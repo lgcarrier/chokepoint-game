@@ -118,6 +118,12 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
   }
 
   return { step, state, seed, get tick() { return tick; },
+    eyeHeight(id) { return eyeHeight(match.getPlayer(id)); },
+    // A network host can discard one invalid sender before assembling a
+    // frame. step() still checks ownership and the final commands atomically.
+    validateInput(id,input) {
+      controllers.validate({[id]:input});
+    },
     setController(id,kind) {
       if (model) throw Error('Controller changes require scripted bots');
       return controllers.setController(id,kind);

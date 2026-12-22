@@ -1,6 +1,6 @@
 # Frimas headless simulation
 
-This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops and five Mercs. Each seat can be driven by a human input frame or a Tactical bot. The match uses the Chokepoint rules and a fixed 60 Hz clock. Offline controls, preferences and Vintage rendering stay in the browser. Phase 2 exposes local controllers. The online client, authenticated connections, lobbies and matchmaking are still future work.
+This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops and five Mercs. Each seat can be driven by a human input frame or a Tactical bot. The match uses the Chokepoint rules and a fixed 60 Hz clock. Offline controls, preferences and Vintage rendering stay in the browser. Phase 3 connects two local browsers to the same authoritative match. Public networking, authenticated connections, invitations, lobbies and matchmaking are still future work.
 
 ## Run a match
 
@@ -69,7 +69,24 @@ Each `step()` validates the frame, updates active equipment, moves all humans, r
 | Bot movement, senses, radio admission and policy decisions | `engine/simulation/{round-bots,radio,hearing,sounds,clearance}.js`, `engine/bots/` |
 | Damage, armor, shot volumes, grenade motion, smoke and flash | `engine/simulation/{round,hit-volumes,equipment,flashbang}.js`, `engine/combat/firearms.js` |
 
-The headless host has direct access to every position and decision. Treat that state as private to the future server. Clients will need filtered snapshots and validated commands. The offline host still controls rendering, audio playback, menus, browser visibility, cameras, practice and recordings. No legacy, ML training or private map repository is needed to run this pilot.
+The headless host has direct access to every position and decision. Treat that state as private to the server. The offline host still controls rendering, audio playback, menus, browser visibility, cameras, practice and recordings. No legacy, ML training or private map repository is needed to run this pilot.
+
+## Phase 3 local multiplayer
+
+The separate `chokepoint-game-server` checkout imports the built `dist/engine/simulation/frimas.js` module and serves browser assets from the same build. Rebuild this game before restarting the server. The default sibling layout works without extra configuration.
+
+```sh
+npm run build
+cd ../chokepoint-game-server
+npm ci
+npm start
+```
+
+Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
+
+The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The local browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns all WebSocket, room, HUD and controller code.
+
+Run `npm test` and `npm run test:browser -- --round --reconnect` in the server checkout for two-client verification. A disconnect transfers the actor to a bot. The original tab can reconnect for 30 seconds even when both players have left. This pilot sends both clients all ten player poses for rendering. It needs visibility filtering before testing with untrusted clients.
 
 ## Reproduce the offline reference
 
@@ -135,6 +152,16 @@ These commands exercise the controller API without live players. They give no ev
 All 151 automated tests passed, including 26 for the human controllers, movement and combat. Node matched all 30 scripted opening traces and the full scripted match from the frozen browser reference. Chrome matched all 33 offline openings, both complete offline matches and their 1,099 equipment events. All 65 official missions launched and four round-transition scenarios passed.
 
 After the final headless-only edits, build `42c9659da6c43e90233f` repeated the scripted seed-1 opening and matched all six frozen 1920×1080 High/Vintage views byte for byte. A 30-second sample in Chrome 159 on Apple M1 Max averaged 59.04 FPS with a 16.7 ms p95 frame time. The frozen reference measured 59.24 FPS and 16.8 ms on the same machine.
+
+## Phase 3 results
+
+Two independent Chrome contexts joined each mode in turn on loopback. Both purchased equipment, moved, turned and fired through keyboard events. Each camera followed its assigned seat with the correct first-person weapon and eight scripted bots. Compared snapshots had identical poses for all ten actors at the same tick. The spectator simulation counters remained at zero.
+
+In the longer co-op check both clients received a smoke throw and detonation, then entered round two with MRC leading 1–0 and both controlled players alive. In versus, interrupting one socket activated a ninth bot and the browser automatically reclaimed `MRC-1`. The socket tests also verified continued simulation with both clients absent, token rotation, command expiry, malformed input rejection and room disposal eligibility.
+
+Offline regression checks on build `8e9d77ae02e573a0ddf4` passed all 151 game tests, 65 mission launches, recording and replay, and four round transitions. The full scripted and V3-B browser matches reproduced the frozen traces and equipment events over 74,919 and 98,613 ticks respectively. All six 1080p Vintage views matched byte for byte. Only the offline regression run used V3-B.
+
+These runs used automated inputs on one machine. The local client interpolates received poses and turns the camera immediately. Movement prediction, reconciliation, lag compensation, real internet tests and human playtesting remain open.
 
 ## Timing and room lifecycle
 

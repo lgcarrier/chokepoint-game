@@ -27,6 +27,11 @@ test('Co-op seats are reserved before purchases and only accept valid player int
   assert.equal(bots.filter(p=>p.team==='MRC').length,5);
   assert.equal(game.diagnostics().policy,null);
   const initial = structuredClone(state);
+  assert.equal(game.eyeHeight(ops),1.68);
+  assert.equal(game.eyeHeight(merc),1.62);
+  assert.doesNotThrow(()=>game.validateInput(ops,{forward:1,fire:true}));
+  assert.throws(()=>game.validateInput(merc,{forward:1}),RangeError);
+  assert.throws(()=>game.validateInput(second,{damage:1}),TypeError);
   for (const invalid of [
     {forward:1.01},{right:-2},{yaw:NaN},{pitch:Infinity},{fire:1},{health:100},
     {target:'MRC-0'},{position:{x:2,y:4,z:1}},{damage:999},{dt:.1},{moving:false},

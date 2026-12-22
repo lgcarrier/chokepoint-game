@@ -162,6 +162,8 @@ The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace
 
 Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node. Run `npm run test:frimas:humans` to exercise co-op and opposing human seats with generated test inputs and eight scripted bots. The [Frimas simulation guide](docs/frimas-headless.md) covers the controller API, fixed clock, browser references and multiplayer readiness checks.
 
+To play with two local browser clients and eight scripted bots, see [Phase 3 local multiplayer](docs/frimas-headless.md#phase-3-local-multiplayer). Only this optional mode needs the separate `chokepoint-game-server` checkout.
+
 ## Distribution
 
 The local server serves only `dist/`. The build excludes development dependencies, screenshots, examples and personal map packages. Review the [credits and provenance notes](THIRD_PARTY_NOTICES.md) before distributing any files.

@@ -425,7 +425,7 @@ async function installMatchRounds(G, config, {
   });
   function eyeHeight(actor) {
     if (actor.human && player.eye && player.pos) return player.eye.y-player.pos.y;
-    return actorEyeHeight(actor);
+    return actor.presentationEyeHeight ?? actorEyeHeight(actor);
   }
   function present(dt) {
     spectator.updateCamera(dt);
@@ -695,6 +695,34 @@ async function installMatchRounds(G, config, {
       hitVolumes.update(dt);
     },
   });
+  // The loopback Frimas client supplies poses to the neutral spectator.
+  // Keep the normal render passes and effects, but never advance a second
+  // match, step the planter, or drive a native player from remote input.
+  if (['127.0.0.1','localhost'].includes(location.hostname) &&
+      ['coop','versus'].includes(query.get('localMatch')) &&
+      query.get('map') === 'frontenac' && query.get('variant') === 'defusal' &&
+      query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
+    api.useSnapshotView = () => {
+      if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      api.update = dt => {
+        const state = match.state;
+        if (round !== state.round) {
+          round = state.round;
+          G.audio?.resetRound?.();
+          G.fx?.clear?.();
+          footfalls.reset();
+          objective.reset();
+          actors.reset(match);
+        }
+        for (const event of state.events) onEvent(event);
+        syncDrops();
+        objective.update(0);
+        sampleFootsteps(dt);
+        present(dt);
+        state.events.length = 0;
+      };
+    };
+  }
   if (query.get('spectator') === '1') {
     const deploy = () => {
       if (!window.__ready) { requestAnimationFrame(deploy); return; }
