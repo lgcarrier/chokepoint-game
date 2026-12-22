@@ -18,6 +18,8 @@ Open the [main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frimas](ht
 
 You can build and play the game without downloading dependencies. Run `npm run build` after changing source files. It replaces the contents of `dist/` with a new static site. To serve the latest build, run `npm run serve`.
 
+For two players and eight scripted bots, the optional [private Frimas pilot](docs/frimas-headless.md#phase-5-private-frimas-matches) uses a separate `chokepoint-game-server` checkout. Choose co-op or versus and invite a guest with a single-use link. The default server accepts connections on this computer only. Offline play requires no match server.
+
 ## Your first round
 
 Choose **Learn to Play** to try every weapon for free at Proving Grounds. To jump into a match, choose **Play Solo → Bomb defusal → Frimas**.
@@ -162,7 +164,7 @@ The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace
 
 Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node. Run `npm run test:frimas:humans` to exercise co-op and opposing human seats with generated test inputs and eight scripted bots. The [Frimas simulation guide](docs/frimas-headless.md) covers the controller API, fixed clock, browser references and multiplayer readiness checks.
 
-To play with two local browser clients and eight scripted bots, see [local multiplayer setup](docs/frimas-headless.md#phase-3-local-multiplayer) and [prediction and latency tests](docs/frimas-headless.md#phase-4-prediction-and-lag-compensation). Only this optional mode needs the separate `chokepoint-game-server` checkout.
+For multiplayer checks, see [local multiplayer setup](docs/frimas-headless.md#phase-3-local-multiplayer), [prediction and latency tests](docs/frimas-headless.md#phase-4-prediction-and-lag-compensation) and [private invitations and reconnects](docs/frimas-headless.md#phase-5-private-frimas-matches).
 
 ## Distribution
 

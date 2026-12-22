@@ -695,10 +695,14 @@ async function installMatchRounds(G, config, {
       hitVolumes.update(dt);
     },
   });
-  // The loopback Frimas client supplies poses to the neutral spectator.
+  // Only the match host injects the private-client marker into its HTML.
+  // Query parameters alone must never opt a hosted offline page into play.
+  const privateClient = location.protocol === 'https:' && query.has('private') &&
+    document.querySelector('meta[name="chokepoint-private"]');
+  // The Frimas client supplies poses to the neutral spectator.
   // Keep the normal render passes and effects, but never advance a second
   // match, step the planter, or drive a native player from remote input.
-  if (['127.0.0.1','localhost'].includes(location.hostname) &&
+  if ((privateClient || ['127.0.0.1','localhost'].includes(location.hostname)) &&
       ['coop','versus'].includes(query.get('localMatch')) &&
       query.get('map') === 'frontenac' && query.get('variant') === 'defusal' &&
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {

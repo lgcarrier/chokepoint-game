@@ -1,6 +1,6 @@
 # Frimas headless simulation
 
-This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops and five Mercs. Each seat can be driven by a human input frame or a Tactical bot. The match uses the Chokepoint rules and a fixed 60 Hz clock. Offline controls, preferences and Vintage rendering stay in the browser. Phase 3 connects two local browsers to the same authoritative match. Public networking, authenticated connections, invitations, lobbies and matchmaking are still future work.
+This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops and five Mercs. Each seat can be driven by a human input frame or a Tactical bot. The match uses the Chokepoint rules and a fixed 60 Hz clock. Offline controls, preferences and Vintage rendering stay in the browser. The [private match pilot](#phase-5-private-frimas-matches) supports co-op and versus with eight scripted bots. Public lobbies, matchmaking and account integration remain future work.
 
 ## Run a match
 
@@ -84,7 +84,7 @@ npm start
 
 Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
 
-The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The local browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns all WebSocket, room, HUD and controller code.
+The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns all WebSocket, room, multiplayer HUD and controller code.
 
 Run `npm test` and `npm run test:browser -- --round --reconnect` in the server checkout for two-client verification. A disconnect transfers the actor to a bot. The original tab can reconnect for 30 seconds even when both players have left. This pilot sends both clients all ten player poses for rendering. It needs visibility filtering before testing with untrusted clients.
 
@@ -105,6 +105,19 @@ npm run test:latency -- --stall 100
 ```
 
 Both clients play versus with eight scripted bots. The harness introduces 50, 100 and 200 ms round trips with up to 8 ms jitter each way while preserving WebSocket ordering. The final command also holds back movement release for 100 ms. It measures local camera response, acknowledgement, movement corrections, convergence after stopping, agreement on shared snapshots and bounded shot rewind. Run `npm test` here for deterministic movement and moving-target tests.
+
+## Phase 5 private Frimas matches
+
+Start the sibling server using the [local setup](#phase-3-local-multiplayer) and open [Private matches](http://127.0.0.1:8769/). The offline launcher stays independent. The match server supplies the English and French setup screen, invitation controls and socket client.
+
+1. Choose **Co-op** to play together on OPS against five bots, or **Versus** to play on opposite teams with four bots each. Choose **Create private match**.
+2. Choose **Open guest window** for another local player or **Copy link** for a second browser on this device. Treat the link as a secret. It admits one guest for up to five minutes. **New link** invalidates the previous one. Waiting rooms expire after ten minutes.
+3. The first freeze starts once both players connect. Keep the tab open to reconnect automatically or reload it within 30 seconds of a detected disconnect. A bot plays the same actor until it is reclaimed. Reconnecting restores the current match state, including any changes while the bot was playing. Closing the tab can lose the credential.
+4. After the guest's reservation expires, the host can press **I** and invite a replacement. The host can also end the match from that menu. If the host does not return, the guest can keep playing against or alongside the bot. Host rights stay with the original host.
+
+The default invitation works only on this computer. The server README describes its optional same-origin TLS proxy configuration for a trusted test group. The game checks for an explicit private page marker over HTTPS. A query string on the deployed offline site cannot start the network client. No public listener, account service or ChatGPT Sites integration is included.
+
+From the server checkout run `npm test`, `npm run test:private` and `npm run test:private:tls`. The browser tests use Chrome. The TLS check also needs OpenSSL and uses a temporary certificate on loopback. The local `/coop` and `/versus` addresses remain separate shared rooms for regression tests.
 
 ## Reproduce the offline reference
 
@@ -197,6 +210,14 @@ The browser reported a bounded historical shot for each seat and profile. A sepa
 
 All 162 game tests and 10 server tests passed. The two-browser smoke throw, co-op round transition and automatic versus reconnection passed. The offline regression run covered 65 missions, four round transitions, recording and replay. The final build `83a852a1b7164c9efcbb` matched the frozen scripted and V3-B browser matches, including their equipment events, and reproduced all six 1080p Vintage views byte for byte.
 
+## Phase 5 results
+
+All 17 server tests passed. They exercised separate private rooms in the same mode, simultaneous claims of one invitation, guest permission checks, expired credentials, replacement, cancellation and a running clock with both clients absent. In a separate versus run the server advanced 1,800 ticks over the default 30-second reservation, refused an early replacement and admitted a new guest into MRC-1 after expiry.
+
+Chrome passed both modes in separate browser contexts. The host could reload or reopen the link in its own tab without consuming the invitation. The guest could reload, retry while the previous socket was still connected and return after a simulated cached-page restore. A third browser could not reuse the invitation. A loopback HTTPS and WSS run tested replacement after a shortened reservation. These checks cover automated clients on one machine. Human play over the internet remains untested.
+
+Game build `dbb466211eed39cb2c7d` passed 162 game tests, all 65 mission launches, recording and replay, and four round transitions. All 30 Node scripted openings and the full scripted match matched the original reference. In Chrome the complete seed-18 scripted and V3-B matches matched the original event and state comparisons at 74,919 and 98,613 ticks respectively. All six 1080p Vintage images were byte-identical to the reference.
+
 ## Timing and room lifecycle
 
 One standalone Node 25.6.0 process on Apple M1 Max ran each accelerated match after browser QA stopped. These are measurements for one match at a time. The 60 Hz budget is 16.67 ms.
@@ -225,4 +246,4 @@ The probe opens an ephemeral loopback port and runs seed 1 from live tick 600. T
 
 The authenticated private launcher and Frimas HTML responses were available and had no restrictive `connect-src` or `default-src` directive. In an isolated browser, the retrieved HTML and applicable policy headers were served under the original origin, with external resources blocked. Both pages could exchange a test message with a local TLS WebSocket echo using a pinned test certificate and a local-network grant. No game data or credentials were sent to the echo server.
 
-This leaves a deployed external WSS endpoint, DNS and certificate path, invited account access, ticket validation and production origin enforcement untested. Incoming WebSockets and Durable Objects on Sites remain unconfirmed. No hosting setting was changed. An actual friend joining a private match still needs access to the private site, a short-lived seat ticket and an authoritative server that validates it.
+This preflight left a deployed external WSS endpoint, DNS and certificate path, invited account access, ticket validation and production origin enforcement untested. Incoming WebSockets and Durable Objects on Sites remain unconfirmed. No hosting setting was changed. Phase 5 tests invitations on the standalone server. A future Sites entry point would still need to authorize invited accounts and pass their identities to the match server.
