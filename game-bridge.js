@@ -1,0 +1,334 @@
+/* Connect the game menu, match lifecycle and launcher. */
+(() => {
+  'use strict';
+  if (window.__CHOKEPOINT_BRIDGE) return;
+  window.__CHOKEPOINT_BRIDGE = true;
+  document.documentElement.classList.add('chokepoint-game');
+  const map = window.__CHOKEPOINT_MAP;
+  const practice = map.variant === 'practice';
+  const query = new URLSearchParams(location.search);
+  const fromHome = practice && query.get('from') === 'home';
+  const mode = map.objective || map.variant;
+  const language = window.CZMapLanguage;
+  const t = (fr,en) => language.language === 'fr' ? fr : en;
+  const match = ['defusal','hostage','vip'].includes(mode);
+  const destination = () => {
+    const url = new URL('index.html', location.href);
+    if (fromHome) url.hash = 'home';
+    else {
+      url.searchParams.set('map',map.id);
+      url.searchParams.set('variant',map.variant);
+      if (practice) url.hash = 'extras';
+    }
+    return url.href;
+  };
+  const backLabel = () => fromHome ? t('Menu principal','Main menu') : t('Retour aux cartes','Back to maps');
+  let menu, dialog, returnFocus, stopped = false;
+  const safe = (object, method, ...args) => {
+    try { const result = object?.[method]?.(...args); result?.catch?.(() => {}); } catch (_) { /* Navigation must still complete. */ }
+  };
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    const g = window.__G;
+    safe(g?.game, 'pause');
+    safe(g?.input, 'setGameplay', false);
+    safe(g?.input, 'exitLock');
+    safe(document, 'exitPointerLock');
+    safe(g?.audio, 'setPaused', true);
+    safe(g?.audio, 'dispose');
+    safe(g?.provingDrills, 'dispose');
+    safe(g?.practiceContacts, 'dispose');
+    safe(g?.renderer, 'setAnimationLoop', null);
+  }
+  async function leave() {
+    stop();
+    const game = window.__G;
+    await Promise.allSettled([game?.gameplay?.finish?.('exit'), game?.botPolicy?.finish?.('exit')]);
+    location.assign(destination());
+  }
+  function confirmExit(button) {
+    const screen = button.closest('[data-s]')?.dataset.s;
+    if (!['title', 'paused', 'dead', 'complete'].includes(screen) || menu.dataset.screen !== screen || window.__G?.game?.state !== screen || !button.getClientRects().length) return;
+    if (screen !== 'paused') { leave(); return; }
+    returnFocus = button;
+    dialog.showModal();
+    dialog.querySelector('[data-cz-stay]').focus();
+  }
+  function installPolicyButton(session) {
+    const policy = session?.botPolicy;
+    const resume = menu.querySelector('[data-s="paused"] [data-act="resume"]');
+    if (!match || practice || query.has('playback') || !policy?.setMode || !resume) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.dataset.czPolicy = '';
+    button.setAttribute('aria-live','polite');
+    resume.after(button);
+    let pending = false, failed = false, timer;
+    function refresh() {
+      clearTimeout(timer);
+      const ml = policy.mode === 'ml';
+      const busy = pending || policy.loading;
+      const status = busy ? t('Chargement…','Loading…') : ml ? 'ML (V3-B)'
+        : failed ? t('ML indisponible','ML unavailable')
+        : policy.mode === 'scripted' ? t('Par scripts','Scripted') : t('Personnalisés','Custom');
+      button.textContent = 'Bots · ' + status;
+      button.title = ml ? t('Utiliser les scripts pour cette partie','Use scripted bots for this match')
+        : t('Activer les bots ML pour cette partie','Enable ML bots for this match');
+      button.setAttribute('aria-pressed', String(ml));
+      button.setAttribute('aria-disabled', String(!!busy));
+      if (!pending && policy.loading && session.game.state === 'paused') timer = setTimeout(refresh, 150);
+    }
+    button.onclick = async () => {
+      if (pending || policy.loading || session.game.state !== 'paused') return;
+      const next = policy.mode === 'ml' ? 'scripted' : 'ml';
+      pending = true;
+      refresh();
+      try { await policy.setMode(next); }
+      catch (error) { console.warn('[bot policy]', error); }
+      pending = false;
+      failed = policy.mode !== next;
+      refresh();
+    };
+    session.events.on('game:state', event => { if (event.state === 'paused') refresh(); });
+    window.addEventListener('maplanguagechange', refresh);
+    refresh();
+  }
+  function mount() {
+    const root = document.querySelector('.menu');
+    if (!root || menu) return;
+    menu = root;
+    menu.querySelectorAll('.map-select').forEach(node => node.remove());
+    const title = menu.querySelector('[data-s="title"]');
+    if (title) {
+      const heading = title.querySelector('.m-word');
+      heading.classList.add('cz-map-name');
+      const brand = document.createElement('div');
+      brand.className = 'cz-brand'; brand.textContent = 'CHOKEPOINT';
+      title.querySelector('.m-title-main').prepend(brand);
+      const locale = document.createElement('select');
+      for (const [id,label] of [['fr','Français'],['en','English']]) locale.add(new Option(label,id));
+      locale.value = language.language; locale.className = 'cz-language';
+      locale.setAttribute('aria-label','Langue / Language');
+      locale.onchange = () => language.choose(locale.value);
+      brand.append(locale);
+      title.addEventListener('click',event => { if (event.target.closest('button[data-team]')) refreshCopy(); });
+    }
+    for (const screen of menu.querySelectorAll('[data-s="paused"], [data-s="dead"], [data-s="complete"]')) {
+      const brand = document.createElement('div');
+      brand.className = 'cz-brand'; brand.textContent = 'CHOKEPOINT · ' + window.__CHOKEPOINT_MAP.name; screen.prepend(brand);
+    }
+    for (const screen of menu.querySelectorAll('[data-s="title"], [data-s="paused"], [data-s="dead"], [data-s="complete"]')) {
+      const actions = screen.querySelector('.m-actions');
+      if (!actions) continue;
+      const button = document.createElement('button');
+      button.className = 'btn cz-return'; button.type = 'button'; button.textContent = 'Map selection';
+      button.addEventListener('click', () => confirmExit(button)); actions.append(button);
+    }
+    dialog = document.createElement('dialog');
+    dialog.className = 'cz-exit-dialog';
+    dialog.setAttribute('aria-labelledby', 'cz-exit-title');
+    dialog.setAttribute('aria-describedby', 'cz-exit-copy');
+    dialog.innerHTML = '<h2 id="cz-exit-title">Leave this mission?</h2><p id="cz-exit-copy">Your progress in this mission will be lost.</p><div class="cz-dialog-actions"><button type="button" class="btn primary" data-cz-stay>Keep playing</button><button type="button" class="btn" data-cz-leave>Leave mission</button></div>';
+
+    document.body.append(dialog);
+    dialog.querySelector('[data-cz-stay]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-cz-leave]').addEventListener('click', leave);
+    dialog.addEventListener('close', () => returnFocus?.focus());
+    // Do not allow Escape or Enter in this dialog to reach the engine's global handlers.
+    dialog.addEventListener('keydown', event => event.stopPropagation());
+  }
+  function refreshCopy() {
+    if (!menu) return;
+    document.documentElement.lang = language.language === 'fr' ? 'fr-CA' : 'en';
+    map.name = language.name(map.id);
+    document.title = 'Chokepoint · ' + map.name;
+    const title = menu.querySelector('.m-title');
+    const put = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
+    const teams = {OPS:CPIdentity.name('OPS'), MRC:CPIdentity.name('MRC'), vip:t('Jouer le VIP','Play as VIP'), spectator:t('Observer','Spectate')};
+    const human = window.__G?.matchRounds?.human;
+    const side = human?.team || (title.querySelector('button[data-team][aria-pressed="true"]')?.dataset.team) || 'OPS';
+    const observing = window.__G?.matchRounds && !window.__G.matchRounds.human;
+    const name = map.briefing ? map.names[language.language] : practice ? t('Terrain d’entraînement','Training grounds') : mode === 'defusal' ? t('Désamorçage','Bomb defusal') : mode === 'vip' ? t('Escorte de VIP','VIP Escort') : mode === 'hostage' ? t('Sauvetage d’otages','Hostage rescue') : t('Mission solo','Solo mission');
+    put(title.querySelector('.m-word'),map.name);
+    put(title.querySelector('.m-eyebrow'),name);
+    title.setAttribute('aria-label',map.name + ' · ' + name);
+    const boulevard = mode === 'vip' && map.id === 'basilique';
+    const frimasVip = mode === 'vip' && map.id === 'frontenac';
+    const objective = frimasVip && !observing
+      ? human?.isVip ? t('Vous êtes le VIP. Rejoignez les fourgons du P’tit Grelot avec votre escorte.','You are the VIP. Reach the vans in Le P’tit Grelot with your escort.')
+        : side === 'OPS' ? t('Escortez le VIP de la cour d’honneur jusqu’aux fourgons du P’tit Grelot.','Escort the VIP from the courtyard to the vans in Le P’tit Grelot.')
+        : t('Interceptez le VIP avant qu’il atteigne les fourgons du P’tit Grelot.','Intercept the VIP before the escort reaches the vans in Le P’tit Grelot.')
+      : boulevard && !observing
+      ? human?.isVip ? t('Vous êtes le VIP. Descendez avec votre escorte jusqu’aux fourgons du boulevard.','You are the VIP. Descend with your escort to the vans on the boulevard.')
+        : side === 'OPS' ? t('Escortez le VIP du sanctuaire jusqu’aux fourgons du boulevard.','Escort the VIP from the sanctuary to the vans on the boulevard.')
+        : t('Interceptez le VIP avant qu’il atteigne le boulevard.','Intercept the VIP before the escort reaches the boulevard.')
+      : human?.isVip ? (map.briefing
+      ? t('Vous êtes le VIP. Rejoignez les fourgons au point B avec votre escorte.','You are the VIP. Reach the vans at B with your escort.')
+      : t('Vous êtes le VIP. Rejoignez la limousine au point A ou les fourgons au point B avec votre escorte.','You are the VIP. Reach the limousine at A or the vans at B with your escort.'))
+      : map.briefing ? map.briefing[language.language] : practice ? t('Essayez les cinq postes du centre.','Explore the five training stations.')
+      : observing ? t('Observez les deux équipes pendant la partie.','Watch both teams play the match.')
+      : mode === 'defusal' ? (side === 'OPS' ? t('Défendez les sites A et B. Si la bombe est posée, désamorcez-la.','Defend sites A and B. If the bomb is planted, defuse it.') : t('Posez la bombe sur le site A ou B et protégez-la.','Plant at site A or B and defend the bomb.'))
+      : mode === 'vip' ? (side === 'OPS' ? t('Escortez le VIP jusqu’à la limousine au point A ou aux fourgons au point B.','Escort the VIP to the limousine at A or the vans at B.') : t('Interceptez le VIP avant qu’il atteigne un véhicule.','Intercept the VIP before the escort reaches a vehicle.'))
+      : mode === 'hostage' ? (side === 'OPS' ? t('Escortez les otages jusqu’à la zone de sauvetage.','Escort the hostages to the rescue zone.') : t('Empêchez l’équipe adverse de libérer les otages.','Prevent the other team from rescuing the hostages.'))
+      : t('Accomplissez votre mission.','Complete your mission.');
+    put(title.querySelector('.m-premise'),objective);
+    for (const button of title.querySelectorAll('button[data-team]')) put(button,teams[button.dataset.team]);
+    const group = title.querySelector('button[data-team]')?.parentElement;
+    if (group && map.briefing && map.side) group.hidden = group.childElementCount < 2;
+    group?.setAttribute('aria-label',t('Choisir son camp','Choose your side'));
+    const picker = title.querySelector('.operator-picker');
+    if (picker && !picker.closest('details')) {
+      const details = document.createElement('details');
+      details.className = 'cz-operator';
+      const summary = document.createElement('summary');
+      picker.before(details); details.append(summary,picker);
+    }
+    const details = title.querySelector('.cz-operator');
+    if (details) {
+      put(details.querySelector('summary'),t('Changer d’opérateur','Change operator'));
+      details.hidden = !!observing || !!human?.isVip;
+      put(picker.querySelector('span:nth-child(2)'),t('Opérateur','Operator'));
+      picker.querySelector('select').setAttribute('aria-label',t('Opérateur','Operator'));
+    }
+    put(title.querySelector('[data-act="deploy"]'), practice ? t('Entrer au centre','Enter training grounds') : observing ? t('Observer la partie','Watch match') : match ? t('Entrer en partie','Enter match') : t('Entrer en mission','Enter mission'));
+    for (const button of menu.querySelectorAll('.cz-return')) put(button,fromHome ? backLabel() : t('Changer de carte','Change map'));
+    for (const [action,fr,en] of [['resume','Reprendre','Resume'],['retry','Rejouer','Play again'],['redeploy','Rejouer','Play again'],['restart','Recommencer','Restart'],['settings','Options','Options'],['controls','Commandes','Controls']]) {
+      for (const button of menu.querySelectorAll('[data-act="'+action+'"]')) put(button,t(fr,en));
+    }
+    for (const screen of menu.querySelectorAll('[data-s="paused"],[data-s="dead"],[data-s="complete"]')) {
+      put(screen.querySelector('.cz-brand'),'CHOKEPOINT · '+map.name);
+      const labels = {paused:['En pause','Paused'],dead:['Signal perdu','Signal lost'],complete:['Mission terminée','Mission complete']};
+      put(screen.querySelector('.m-h'),t(...labels[screen.dataset.s]));
+    }
+    if (dialog) {
+      put(dialog.querySelector('h2'),t('Quitter la partie?','Leave the game?'));
+      put(dialog.querySelector('p'),t('Votre progression dans cette partie sera perdue.','Your progress in this game will be lost.'));
+      put(dialog.querySelector('[data-cz-stay]'),t('Continuer de jouer','Keep playing'));
+      put(dialog.querySelector('[data-cz-leave]'),t('Quitter','Leave game'));
+    }
+    const replay = document.querySelector('.cp-match-replay');
+    if (replay) {
+      put(replay.querySelector('h2'),t('Rejouer','Play again'));
+      for (const button of replay.querySelectorAll('button[data-team]')) put(button,teams[button.dataset.team]);
+      if (!replay.querySelector('.cz-return')) {
+        const back = document.createElement('button'); back.className = 'btn cz-return';
+        back.onclick = leave; replay.append(back);
+      }
+      put(replay.querySelector('.cz-return'),t('Changer de carte','Change map'));
+    }
+  }
+  window.addEventListener('maplanguagechange',refreshCopy);
+  function update() {
+    mount();
+    document.querySelectorAll('.map-select').forEach(node => node.remove());
+    const boot = document.getElementById('boot');
+    const message = document.getElementById('boot-msg');
+    if (message && !message.hasAttribute('role')) { message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); }
+    const crossing = boot?.classList.contains('cp-traversing');
+    if (boot && !crossing && !boot.querySelector('.cz-brand')) {
+      const brand = document.createElement('div'); brand.className = 'cz-brand'; brand.textContent = 'CHOKEPOINT'; boot.prepend(brand);
+      brand.setAttribute('role','status');
+      const objective = document.createElement('p');
+      objective.className = 'cz-loading-objective';
+      objective.textContent = practice ? t('Terrain d’entraînement','Training grounds') : mode === 'hostage' ? t('Sauvetage d’otages · 5 contre 5','Hostage rescue · 5v5')
+        : mode === 'vip' ? t('Escorte de VIP · 5 contre 5','VIP Escort · 5v5')
+        : mode === 'defusal' ? t('Désamorçage · 5 contre 5','Bomb defusal · 5v5') : t('Mission solo','Solo mission');
+      brand.after(objective);
+      if (match && !map.mod) boot.style.setProperty('--cz-map-image','url("assets/launcher/vintage-maps/'+map.id+'.jpg")');
+      const mark = boot.querySelector('.boot-mark');
+      if (mark) mark.textContent = window.__CHOKEPOINT_MAP.name;
+    }
+    if (boot && !boot.querySelector('.cz-loading-back')) {
+      const back = document.createElement('a'); back.className = 'cz-loading-back'; back.href = destination(); back.textContent = backLabel(); back.addEventListener('click', event => { if (window.__ready || window.__G?.game?.state && window.__G.game.state !== 'title') { event.preventDefault(); return; } stop(); }); boot.append(back);
+    }
+    const ready = !!window.__ready && !window.__fatal;
+    document.documentElement.classList.toggle('cz-ready', ready);
+    if (crossing && (ready || window.__fatal)) {
+      window.CPCrossing.finish(ready, window.__G?.game?.state !== 'title');
+    }
+    const deploy = menu?.querySelector('[data-act="deploy"]');
+    if (deploy) deploy.disabled = !ready;
+    if (window.__fatal && !document.querySelector('.cz-error-actions')) {
+      const actions = document.createElement('div'); actions.className = 'cz-error-actions';
+      const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn'; retry.textContent = t('Réessayer','Retry loading'); retry.onclick = () => location.reload();
+      const back = document.createElement('a'); back.className = 'btn'; back.href = destination(); back.textContent = backLabel(); back.onclick = stop;
+      const error = document.createElement('p');
+      error.textContent = t('Le chargement de la carte a échoué.','The map could not start.');
+      actions.append(error,retry, back); (document.getElementById('fatal') || document.body).append(actions);
+    }
+    if (boot && !crossing && message && !ready && !window.__fatal) {
+      const hint = boot.querySelector('.cz-brand');
+      if (hint) hint.textContent = map.name + ' · ' + t('Chargement','Loading');
+    }
+    if (ready && menu) {
+      refreshCopy();
+      if (document.activeElement === document.body && window.__G?.game?.state === 'title') deploy?.focus({preventScroll:true});
+      const session = window.__G;
+      installPolicyButton(session);
+      if (!session?.matchRounds && session?.cpCombat && window.CPCombatUI) {
+        const showSession = state => {
+          if (!['dead','complete','paused'].includes(state)) return;
+          const screen = menu.querySelector('[data-s="' + state + '"]');
+          if (!screen) return;
+          screen.querySelector('.cp-breakdown')?.remove();
+          const report = CPCombatUI.breakdown(session.cpCombat.practiceStats, t('Cette séance','This session'));
+          screen.querySelector('.m-actions')?.before(report);
+        };
+        session.events.on('game:state', event => showSession(event.state));
+        showSession(session.game.state);
+      }
+      if (!query.has('playback')) {
+        const game = window.__G;
+        const rememberMatch = () => {
+          const last = {map:map.id, variant:map.variant, mapHash:map.hash, rules:game?.matchRounds?.rules};
+          const params = new URLSearchParams(location.search);
+          const climate = window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
+          const layer = climate?.weather ?? params.get('layer');
+          if (['sandstorm','winter','snowstorm','rainstorm','coastal-wind','autumn','summer'].includes(layer)) last.layer = layer;
+          const hour = climate ? climate.hour : window.__whiteout ? window.__whiteout.hour : window.CZDesertDaylight?.hour;
+          const authoredMidday = window.CZCanopyClimate && !params.has('hour') && !params.has('timeOfDay');
+          if (Number.isInteger(hour) && !authoredMidday) last.hour = hour;
+          try { localStorage.setItem('chokepoint.last-match.v1',JSON.stringify(last)); } catch {}
+        };
+        game?.events?.on('game:state', event => {
+          if (event.state === 'playing') rememberMatch();
+        });
+        if (game?.game?.state === 'playing') rememberMatch();
+      }
+    }
+    if ((ready && menu) || window.__fatal) clearInterval(timer);
+  }
+  // Readiness is the engine's second rendered frame, never an elapsed-time estimate.
+  const timer = setInterval(update, 100);
+  update();
+  // A visible crossing can yield to the title on the first ready frame.
+  // Keep the regular poll for menu mounting, errors and background tabs.
+  const crossingBoot = document.querySelector('#boot.cp-traversing');
+  if (crossingBoot) requestAnimationFrame(function checkReady() {
+    if (stopped || crossingBoot.inert) return;
+    if (window.__ready || window.__fatal) update();
+    else requestAnimationFrame(checkReady);
+  });
+  addEventListener('pagehide', stop);
+  addEventListener('pageshow', event => {
+    if (event.persisted) {
+      stop();
+      // A restored renderer has no supported restart API. Reload into a fresh ready gate.
+      const url = new URL(location.href);
+      for (const key of ['autostart', 'bench', 'shot']) url.searchParams.delete(key);
+      if (url.hash === '#bench') url.hash = '';
+      location.replace(url.href);
+    }
+  });
+  addEventListener('keydown', event => {
+    if (!window.__ready && (event.code === 'Enter' || event.code === 'NumpadEnter')) {
+      if (event.target.closest?.('.cz-loading-back, .cz-error-actions')) {
+        event.stopImmediatePropagation();
+        return;
+      }
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  }, true);
+})();

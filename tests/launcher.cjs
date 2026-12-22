@@ -1,0 +1,181 @@
+// Exercise the public entry points against a running Chokepoint build.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const official = require('../registry.json');
+const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
+const example = path.join(__dirname, '../examples/kiln-gardens.cpmap');
+
+async function gallery(page) {
+  const counts = {defusal:18,hostage:11,vip:3,solo:32,all:20};
+  for (const [group,count] of Object.entries(counts)) {
+    await page.goto(base+'#'+group);
+    await page.waitForSelector('#maps .card');
+    const cards = await page.locator('#maps .card').evaluateAll(nodes => Promise.all(nodes.map(async node => {
+      const img = node.querySelector('img');
+      await img.decode();
+      const url = node.href && new URL(node.href);
+      return {
+        id:node.dataset.map, variant:node.dataset.variant, title:node.querySelector('strong').firstChild.textContent,
+        map:url && url.searchParams.get('map'), key:url && url.searchParams.get('variant'),
+        file:url && url.pathname.split('/').pop(), image:img.naturalWidth
+      };
+    })));
+    assert.equal(cards.length,count,group);
+    const locale = await page.evaluate(() => CZMapLanguage.language);
+    for (const card of cards) {
+      const entry = official.find(m => m.id === card.id);
+      assert.equal(card.title,entry.names[locale]);
+      assert(card.image>0);
+      if (group === 'all') continue;
+      assert.equal(card.file,'chokepoint.html');
+      assert.equal(card.map,card.id);
+      assert.equal(card.key,card.variant);
+      assert(entry.variants.some(v => v.id === card.key && v.group === group));
+    }
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),group);
+  }
+  const allLinks = await page.evaluate(() => {
+    const urls = [];
+    for (const card of document.querySelectorAll('#maps .card')) {
+      card.click();
+      for (const a of document.querySelectorAll('#map-activities a')) {
+        const url = new URL(a.href);
+        if (url.pathname.split('/').pop() !== 'chokepoint.html' || url.searchParams.has('style')) throw Error(a.href);
+        urls.push([url.searchParams.get('map'),url.searchParams.get('variant')].join('/'));
+      }
+      document.getElementById('map-dialog').close();
+    }
+    return urls.sort();
+  });
+  const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
+  assert.equal(expected.length,65);
+  assert.deepEqual(allLinks,expected);
+  await page.fill('#map-search','frimas');
+  assert.equal(await page.locator('#maps .card:visible').count(),1);
+  await page.click('#maps .card:visible');
+  await page.selectOption('#map-dialog [data-weather-for]','summer');
+  await page.selectOption('#map-dialog [data-time-for]','dawn');
+  const links = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a => a.href));
+  assert.equal(links.length,4);
+  for (const href of links) {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get('map'),'frontenac');
+    assert.equal(url.searchParams.get('layer'),'summer');
+    assert.equal(url.searchParams.get('hour'),'6');
+  }
+  await page.click('#close-map');
+}
+
+// Exercise both sides of each loading scene before any game page is opened.
+async function crossings(page) {
+  const paths = await page.evaluate(async () => {
+    const files = new Set();
+    const maps = await (await fetch('registry.json')).json();
+    for (const map of maps) for (const variant of map.variants) {
+      for (const team of ['OPS','MRC']) {
+        CPCrossing.depart(map.id,variant,new URLSearchParams({team}));
+        const scene = document.querySelector('.cp-crossing');
+        if (scene.dataset.variant !== variant.id || scene.dataset.mode !== (variant.objective || variant.id) ||
+          !scene.querySelector('.cp-crossing-name').getAttribute('aria-label')) throw Error(variant.url);
+        for (const value of ['--poster','--deck','--weather']) files.add(scene.style.getPropertyValue(value));
+        for (const actor of scene.querySelectorAll('.cp-strip')) files.add(actor.style.backgroundImage);
+        scene.remove();
+      }
+    }
+    return [...files].map(value=>value.slice(5,-2));
+  });
+  await page.evaluate(async files => {
+    for (const file of files) {
+      const image = new Image();
+      image.src = file;
+      await image.decode().catch(()=>{ throw Error('Missing image '+file); });
+    }
+  },paths);
+}
+
+async function packages(page) {
+  await page.goto(base+'#mods');
+  await page.waitForSelector('#mod-list .empty');
+  await page.setInputFiles('#map-file',{name:'invalid.cpmap',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await page.waitForFunction(() => document.querySelector('#mod-status').textContent.includes('incompatible'));
+  assert.equal(await page.locator('#mod-list [data-id]').count(),0);
+
+  await page.setInputFiles('#map-file',example);
+  await page.waitForSelector('#package-dialog[open]');
+  assert.deepEqual(await page.evaluate(() => ChokepointMods.list()),[]);
+  await page.click('#package-confirm');
+  await page.waitForSelector('#mod-list .gold');
+  await page.reload();
+  await page.click('#mod-list .gold');
+  const links = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a => a.href));
+  assert.equal(links.length,2);
+  for (const href of links) {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get('map'),'mod-kiln-gardens');
+    assert(['defusal','hostage'].includes(url.searchParams.get('variant')));
+  }
+  await page.click('#close-map');
+  await page.goto(base+'#all');
+  await page.waitForSelector('.map-origin');
+  assert.equal(await page.locator('#maps .card').count(),21);
+  await page.goto(base+'#mods');
+  await page.waitForSelector('#mod-list .gold');
+  const toggle = '#mod-list button:not(.remove):not(.gold)';
+  await page.click(toggle);
+  await page.waitForSelector('#mod-list .gold',{state:'detached'});
+  assert.equal(await page.evaluate(() => ChokepointMods.get('mod-kiln-gardens')),null);
+  await page.click(toggle);
+  await page.waitForSelector('#mod-list .gold');
+  await page.setInputFiles('#map-file',example);
+  await page.waitForSelector('#package-dialog[open]');
+  assert.match(await page.textContent('#package-confirm'),/Remplacer|Replace/);
+  await page.keyboard.press('Escape');
+  await page.click('#mod-list .remove');
+  await page.click('#package-confirm');
+  await page.waitForSelector('#mod-list .empty');
+  assert.deepEqual(await page.evaluate(() => ChokepointMods.list()),[]);
+  assert.deepEqual(await page.evaluate(() => fetch('registry.json').then(r => r.json())),official);
+
+  // A local district has both badges. Neither may cover the other.
+  const {square} = await import('./district-fixture.js');
+  await page.setInputFiles('#map-file',{name:'square.cpmap',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(square()))});
+  await page.click('#package-confirm');
+  await page.waitForSelector('#mod-list .gold');
+  await page.goto(base+'#all');
+  const badges = page.locator('[data-map="mod-square"] .map-badges span');
+  await badges.first().waitFor();
+  assert.deepEqual(await badges.allTextContents(),['HD','Local']);
+  const [hd,local] = await badges.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  assert.equal(hd.top,local.top);
+  assert(hd.right < local.left,'Local badge overlaps HD');
+}
+
+async function run() {
+  const browser = await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome'});
+  try {
+    const errors = [];
+    const page = await browser.newPage({locale:'fr-CA',reducedMotion:'reduce'});
+    page.setDefaultTimeout(8000);
+    page.on('pageerror',err => errors.push(String(err)));
+    page.on('response',response => {if (response.status() >= 400) errors.push(response.url());});
+    await page.goto(base+'?style=invalid');
+    await page.click('#play');
+    await page.waitForSelector('#modes .card');
+    assert.equal(await page.locator('#modes .card').count(),3);
+    await gallery(page);
+    await crossings(page);
+    await page.goto(base+'#options');
+    assert.equal(await page.locator('#style').count(),0);
+    await page.selectOption('#map-language','en');
+    await page.setViewportSize({width:390,height:844});
+    await gallery(page);
+    await packages(page);
+    await page.goto(base+'chokepoint.html?map=mod-missing&variant=defusal');
+    await page.locator('#boot a').click();
+    await page.waitForSelector('#play');
+    assert.deepEqual(errors,[]);
+    console.log('Launcher: 20 maps, 65 variants, localization, weather, mobile layout and local map management passed.');
+  } finally { await browser.close(); }
+}
+run().catch(err => { console.error(err); process.exitCode=1; });

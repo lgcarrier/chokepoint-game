@@ -1,0 +1,55 @@
+{
+  "format": "cpmap/1",
+  "id": "mod-kiln-gardens",
+  "version": "1.0.0",
+  "author": "Chokepoint",
+  "names": {"en":"Kiln Gardens","fr":"Jardins des fours"},
+  "description": {
+    "en":"Two brick kilns frame a sunlit pottery yard. Cross the loading bays or cut through the central courtyard.",
+    "fr":"Deux fours en brique encadrent un atelier de poterie au soleil. Traversez les quais de chargement ou coupez par la cour centrale."
+  },
+  "size": [60,52],
+  "blocks": [
+    {"area":[-4,-19,4,-17],"height":2.5,"material":"zinc"},
+    {"area":[-9,-23,-7,-19],"height":1.4,"material":"wood"},
+    {"area":[7,-22,10,-21],"height":1.1,"material":"wood"},
+    {"area":[-23,-19,-13,-15],"height":5.2,"material":"terracotta"},
+    {"area":[13,-19,22,-15],"height":5.2,"material":"terracotta"},
+    {"area":[-26,-19,-23,-17],"height":1.8,"material":"wood"},
+    {"area":[23,-14,26,-12],"height":1.6,"material":"steel"},
+    {"area":[-25,-10,-23,-4],"height":2.7,"material":"stone"},
+    {"area":[23,-8,25,-2],"height":2.7,"material":"stone"},
+    {"area":[-12,-11,-9,-6],"height":3.6,"material":"stone"},
+    {"area":[9,-10,12,-5],"height":3.6,"material":"stone"},
+    {"area":[-5,-10,3,-7],"height":4.2,"material":"terracotta"},
+    {"area":[2,-7,5,-5],"height":1.25,"material":"wood"},
+    {"area":[-20,-3,-14,-1],"height":1.3,"material":"wood"},
+    {"area":[14,-3,18,-1],"height":1.3,"material":"wood"},
+    {"area":[-7,-2,-5,5],"height":2.6,"material":"zinc"},
+    {"area":[5,-1,7,6],"height":2.6,"material":"zinc"},
+    {"area":[-1,-1,1,1],"height":1.2,"material":"stone"},
+    {"area":[-22,3,-19,10],"height":4.1,"material":"steel"},
+    {"area":[20,4,23,11],"height":4.1,"material":"steel"},
+    {"area":[-29,5,-27,8],"height":1.25,"material":"wood"},
+    {"area":[26,8,30,10],"height":1.25,"material":"wood"},
+    {"area":[-15,5,-10,8],"height":3.5,"material":"terracotta"},
+    {"area":[10,6,16,9],"height":3.5,"material":"terracotta"},
+    {"area":[-9,11,-6,13],"height":1.65,"material":"wood"},
+    {"area":[6,12,9,15],"height":1.65,"material":"wood"},
+    {"area":[-2,7,2,10],"height":3.1,"material":"stone"},
+    {"area":[-24,16,-18,18],"height":2.3,"material":"zinc"},
+    {"area":[18,16,24,18],"height":2.3,"material":"zinc"},
+    {"area":[-4,17,4,19],"height":2.5,"material":"zinc"},
+    {"area":[-10,21,-7,23],"height":1.1,"material":"wood"},
+    {"area":[7,20,9,23],"height":1.4,"material":"wood"}
+  ],
+  "spawns": {
+    "OPS":[[-5,-22],[-2.5,-22],[0,-23],[2.5,-22],[5,-22]],
+    "MRC":[[5,22],[2.5,22],[0,23],[-2.5,22],[-5,22]]
+  },
+  "buyZones": {"OPS":[-6,-25,6,-20],"MRC":[-6,20,6,25]},
+  "variants": [
+    {"id":"defusal","sites":{"A":[-21,-12,-13,-4],"B":[13,-12,21,-4]}},
+    {"id":"hostage","hostages":[[-16,13],[-13,13],[13,13],[16,13]],"rescue":[-6,-25,6,-20]}
+  ]
+}

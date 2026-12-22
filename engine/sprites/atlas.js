@@ -1,0 +1,367 @@
+
+// Each map owns its texture cache for the lifetime of the page. Hostage and
+// defusal maps share the same operator art and only request their own roster.
+const VintageAssets = (() => {
+  const vintageRoot = new URL('assets/vintage/', location.href);
+  const equipment = ['combat_knife','frag_grenade','stun_grenade','smoke_grenade','ballistic_shield','ballistic_vest','vest_helmet','defusal_kit','nvg'];
+  const cache = new Map();
+  // Rise per horizontal pixel along the illustrated bore, measured on the
+  // hip and three-quarter firing keys. All outfits share the gun drawing.
+  const barrelSlopes = {
+    kz_47:[.33,.53], kestrel_m4:[.31,.65], apex_338:[.59,.60], sentinel_556:[.34,.52],
+    rafale_556:[.32,.39], kron_552:[.30,.46], bauer_a77:[.30,.44], bauer_recon:[.45,.45],
+    rh_308_auto:[.37,.66], kron_550_dmr:[.41,.50], arden_saw249:[.36,.42],
+    m10_micro:[.26,.44], bauer_s9:[.30,.46], rh_sub5:[.29,.50], rh_u45:[.33,.48],
+    arden_r90:[.30,.43], moretti_12g:[.45,.59], moretti_auto12:[.38,.53],
+    arden_57:[.31,.42], falcon_50:[.40,.51], kron_p28:[.32,.40],
+    rh_45_covert:[.30,.33], volk_9x19:[.40,.51], moretti_twin_40:[.36,.47],
+  };
+
+  function restingBarrelClip(frames, suppressed, fireClip = 'fire') {
+    // Hold the first idle cel as the reference throughout breathing and recoil.
+    const idle = suppressed && frames.idleSuppressed ? 'idleSuppressed' : 'idle';
+    if (frames[idle]?.[0]?.muzzle) return idle;
+    return suppressed && frames.fireSuppressed ? 'fireSuppressed' : fireClip;
+  }
+
+  // Move the drawing onto the line through the projected hit. Scale about
+  // the new muzzle only if the move would expose a previously cropped edge.
+  function alignBarrel(rect, viewport, hudSize, weapon, anchor, clip, target, weight = 1) {
+    const slopes = barrelSlopes[weapon];
+    if (!slopes || !anchor || !weight) return rect;
+    const [cw,ch] = viewport, [hw,hh] = hudSize;
+    const {x,y,w,h,margin} = rect;
+    const dual = weapon === 'moretti_twin_40';
+    const side = dual && anchor[0] < hw/2 ? -1 : 1;
+    const mx = x + w*anchor[0]/hw + side*margin, my = y + h*anchor[1]/hh;
+    const [tx,ty] = target;
+    const frontal = /^(aim|almost)/i.test(clip);
+    // The Apex barrel rises more steeply in its recoil drawing than at rest.
+    const hipSlope = clip === 'idle' && weapon === 'apex_338' ? .35 : slopes[0];
+    const slope = frontal && dual ? (/^aim/i.test(clip) ? 1.38 : .53) : /^half/i.test(clip) ? slopes[1] : hipSlope;
+    const gap = Math.max(16*w/hw, (mx-cw/2)*side);
+    const aimX = frontal && !dual ? tx : tx + side*gap;
+    const aimY = frontal && !dual ? ty + h/hh : ty + gap*slope;
+    const moveX = (aimX-mx)*weight, moveY = (aimY-my)*weight;
+    const tipX = mx+moveX, tipY = my+moveY;
+    let scale = Math.max(1, (ch-tipY)/Math.max(1,y+h-my));
+    if (x+w+margin >= cw-1) scale = Math.max(scale, (cw-tipX)/Math.max(1,x+w+margin-mx));
+    if (x-margin <= 1) scale = Math.max(scale, tipX/Math.max(1,mx-x+margin));
+    return {x:tipX+(x-mx)*scale, y:tipY+(y-my)*scale, w:w*scale, h:h*scale, margin:margin*scale};
+  }
+
+  function screenImpact(camera, end, width, height) {
+    const center = [width/2,height/2];
+    const p = end?.clone().applyMatrix4(camera.matrixWorldInverse);
+    if (!p || p.z >= -camera.near) return center;
+    p.applyMatrix4(camera.projectionMatrix);
+    if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return center;
+    return [(1+p.x)*width/2,(1-p.y)*height/2];
+  }
+  const gaitSheets = new Map();
+  const gunSheets = new Map();
+  let rosterRequest, c4OverlayRequest;
+
+  async function read(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Missing sprite: ' + url.pathname);
+    return response.json();
+  }
+
+  function getRoster() {
+    rosterRequest ??= read(new URL('roster.json', vintageRoot)).catch(error => { rosterRequest = null; throw error; });
+    return rosterRequest;
+  }
+  async function imageFrom(url) {
+    const image = new Image();
+    image.src = url.href;
+    await image.decode();
+    return image;
+  }
+
+  async function actorTexture(T, url) {
+    if (!window.createImageBitmap) return new T.TextureLoader().loadAsync(url.href);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Missing actor illustration: ' + url.pathname);
+    const blob = await response.blob();
+    // Decode the packed sheet before exposing the material to the live renderer.
+    const bitmap = await createImageBitmap(blob, {premultiplyAlpha:'none', colorSpaceConversion:'none'});
+    const texture = new T.Texture(bitmap);
+    texture.flipY = false;
+    texture.userData.sourceURL = url.href;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function loadC4Overlay() {
+    const url = new URL('ui/c4-overlay.json', vintageRoot);
+    c4OverlayRequest ??= read(url).then(async ({ glyphs, led }) => {
+      const [glyphImage, ledImage] = await Promise.all([
+        imageFrom(new URL(glyphs.image, url)), imageFrom(new URL(led.image, url))
+      ]);
+      return {glyphs, led, glyphImage, ledImage};
+    }).catch(error => { c4OverlayRequest = null; throw error; });
+    return c4OverlayRequest;
+  }
+
+  function formatC4Timer(seconds) {
+    const remaining = Math.max(0, seconds);
+    const pad = n => String(n).padStart(2, '0');
+    if (remaining < 10) {
+      const tenths = Math.floor(remaining * 10);
+      return pad(Math.floor(tenths / 10)) + '.' + tenths % 10;
+    }
+    const whole = Math.ceil(remaining);
+    return pad(Math.floor(whole / 60)) + ':' + pad(whole % 60);
+  }
+
+  function drawC4Overlay(ctx, overlay, anchor, label, light) {
+    const {glyphs, led, glyphImage, ledImage} = overlay;
+    if (anchor.display && label) {
+      const [width, height] = glyphs.displaySpace;
+      const advance = char => char === '.' || char === ':' ? glyphs.separatorAdvance : glyphs.digitAdvance;
+      let x = width - glyphs.rightMargin - Array.from(label).reduce((sum, char) => sum + advance(char), 0);
+      const drawGlyph = char => {
+        const [sx, sy, sw, sh] = glyphs.rects[char];
+        ctx.drawImage(glyphImage, sx, sy, sw, sh, x - 2 / glyphs.scale, 0, sw / glyphs.scale, sh / glyphs.scale);
+      };
+      ctx.save();
+      ctx.transform(...anchor.display);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
+      for (const char of label) {
+        if (char !== '.' && char !== ':') drawGlyph('ghost');
+        drawGlyph(char);
+        x += advance(char);
+      }
+      ctx.restore();
+    }
+    if (anchor.led && led.rects[light]) {
+      const [x, y, radius] = anchor.led;
+      const [sx, sy, sw, sh] = led.rects[light];
+      const w = sw * radius / led.coreRadius, h = sh * radius / led.coreRadius;
+      ctx.drawImage(ledImage, sx, sy, sw, sh, x - w / 2, y - h / 2, w, h);
+    }
+  }
+
+  function loadGunSheet(url) {
+    if (!gunSheets.has(url.href)) {
+      gunSheets.set(url.href, imageFrom(url).catch(error => { gunSheets.delete(url.href); throw error; }));
+    }
+    return gunSheets.get(url.href);
+  }
+
+  function loadGaitSheet(key) {
+    if (!gaitSheets.has(key)) {
+      const url = new URL(key+'.json', vintageRoot);
+      gaitSheets.set(key, read(url).then(async sheet => ({
+        ...sheet, image:await imageFrom(new URL(sheet.image,url))
+      })).catch(error => { gaitSheets.delete(key); throw error; }));
+    }
+    return gaitSheets.get(key);
+  }
+
+  async function loadActorGait({legs: legKey, upper: topKey}, grid) {
+    const [legs, upper] = await Promise.all([loadGaitSheet(legKey),loadGaitSheet(topKey)]);
+    const actions = {...grid.actions}, rows = [], satchelAnchors = [];
+    for (const [name, tops] of Object.entries(upper.frames)) {
+      const gait = name.replace(/^raised([A-Z])/, (_, c) => c.toLowerCase());
+      const phases = legs.frames[gait];
+      const offsets = legs.upperOffsets[gait];
+      const action = {row:grid.rows+rows.length, count:phases.length, fps:{walk:12,run:15,crouchWalk:10}[gait]};
+      // Separate pickup props share the hand painted on the neutral upper.
+      // Contacts use logical cell pixels, while layer offsets are at 2x.
+      const grips = upper.grips?.[name];
+      if (grips) action.contacts = offsets.map(dy => grips.map(([x,y]) => [[x, y + dy/2]]));
+      actions[name] = action;
+      const crowns = upper.satchelAnchors?.[name];
+      phases.forEach((feet, phase) => {
+        const dy = offsets[phase];
+        rows.push({feet,tops,dy});
+        if (crowns) satchelAnchors.push(...crowns.map(([x,y]) => [x, y + dy/2]));
+      });
+    }
+    return {legs:legs.image, upper:upper.image, rows, satchelAnchors, start:grid.rows,
+      grid:{...grid, rows:grid.rows+rows.length, actions}};
+  }
+
+  function actorCell(atlas, row, column) {
+    const g = atlas.frames;
+    const gaitRow = atlas.gait?.rows[row - atlas.gait.start];
+    if (gaitRow) {
+      // Both sheets store native 2x offsets from the operator's center line.
+      const foot = gaitRow.feet[column], top = gaitRow.tops[column], dy = gaitRow.dy;
+      const left = Math.min(foot[4],top[4]), y = Math.min(foot[5],top[5]+dy);
+      const right = Math.max(foot[4]+foot[2],top[4]+top[2]);
+      const bottom = Math.max(foot[5]+foot[3],top[5]+dy+top[3]);
+      return [[0,0,right-left,bottom-y], (g.cellWidth+left)/2,y/2,(g.cellWidth+right)/2,bottom/2,
+        {foot, top, dx:-left, dy:-y, rise:dy}];
+    }
+    // Unused columns in the rear-pistol row are transparent in the source.
+    return atlas.vintageCells[row * g.columns + column] || [[0,0,1,1],0,0,1,1];
+  }
+
+  function createActorSurface(T) {
+    // Keep one small GPU texture per actor. A new pose only uploads its own
+    // pixels, even when the artist's sheet contains thousands of other cells.
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d',{willReadFrequently:true});
+    const texture = new T.CanvasTexture(canvas);
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.minFilter = texture.magFilter = T.LinearFilter;
+    texture.generateMipmaps = false;
+    function draw(atlas, rect, layers) {
+      const [, , w, h] = rect;
+      if (w > canvas.width || h > canvas.height) {
+        texture.dispose();
+        canvas.width = canvas.height = 2 ** Math.ceil(Math.log2(Math.max(w,h)));
+      }
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if (layers) {
+        const {foot, top, dx, dy, rise} = layers;
+        ctx.drawImage(atlas.gait.legs,foot[0],foot[1],foot[2],foot[3],foot[4]+dx,foot[5]+dy,foot[2],foot[3]);
+        ctx.drawImage(atlas.gait.upper,top[0],top[1],top[2],top[3],top[4]+dx,top[5]+dy+rise,top[2],top[3]);
+      } else {
+        ctx.drawImage(atlas.image,...rect,0,0,w,h);
+      }
+      texture.userData.sourceURL = layers ? atlas.gait.upper.src : atlas.texture.userData.sourceURL || atlas.image.src;
+      texture.userData.legSourceURL = layers ? atlas.gait.legs.src : null;
+      texture.needsUpdate = true;
+    }
+    return {texture,canvas,draw};
+  }
+
+  function applyActorFrame(mesh, atlas, row, column, surface) {
+    const g = atlas.frames;
+    const [rect, x, y, right, bottom, layers] = actorCell(atlas,row,column);
+    const [x0, y0, width, height] = rect;
+    if (surface) surface.draw(atlas,rect,layers);
+    const image = surface ? surface.canvas : atlas.image;
+    const sx = surface ? 0 : x0, sy = surface ? 0 : y0;
+    const tl = (sx+.5)/image.width, tr = (sx+width-.5)/image.width;
+    const tt = 1-(sy+.5)/image.height, tb = 1-(sy+height-.5)/image.height;
+    const {uv, position} = mesh.geometry.attributes;
+    uv.setXY(0,tl,tt); uv.setXY(1,tr,tt); uv.setXY(2,tl,tb); uv.setXY(3,tr,tb);
+    uv.needsUpdate = true;
+    const left = x/g.cellWidth-.5, end = right/g.cellWidth-.5;
+    const top = .5-y/g.cellHeight, floor = .5-bottom/g.cellHeight;
+    position.setXY(0,left,top); position.setXY(1,end,top);
+    position.setXY(2,left,floor); position.setXY(3,end,floor);
+    position.needsUpdate = true;
+    // Every crop fits inside the original quad, including future poses.
+    if (!mesh.geometry.boundingSphere) {
+      mesh.geometry.computeBoundingSphere();
+      mesh.geometry.boundingSphere.center.set(0,0,0);
+      mesh.geometry.boundingSphere.radius = Math.SQRT1_2;
+    }
+  }
+
+  // Each sheet carries its own animation data and links to the shared layers
+  // it needs. Actor grids and first-person clips use logical drawing coordinates.
+  function load(T, key) {
+    const url = new URL(key + '.json', vintageRoot);
+    if (!cache.has(url.href)) {
+      const promise = read(url).then(async meta => {
+        const {grid, clips, hudSize, frameDurationsMs, c4Overlay, codeEntry, locomotion} = meta;
+        const image = new URL(meta.image, url);
+        const [texture, arms, objectiveOverlay, gait, gunImage] = await Promise.all([
+          grid ? actorTexture(T, image) : new T.TextureLoader().loadAsync(image.href),
+          meta.arms ? imageFrom(new URL(meta.arms, url)) : null,
+          c4Overlay ? loadC4Overlay() : null,
+          locomotion ? loadActorGait(locomotion, grid) : null,
+          meta.gunLayer ? loadGunSheet(new URL(meta.gunLayer, url)) : null
+        ]);
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.minFilter = texture.magFilter = T.LinearFilter;
+        texture.generateMipmaps = false;
+        if (arms && (arms.width !== texture.image.width || arms.height !== texture.image.height))
+          throw Error('Misregistered first-person arm matte for ' + key);
+        const frameEnds = {};
+        for (const [clip, durations] of Object.entries(frameDurationsMs || {})) {
+          let end = 0;
+          frameEnds[clip] = durations.map(ms => (end += ms / 1000));
+        }
+        return {
+          texture, image: texture.image, gunImage, arms,
+          frames: gait?.grid || grid || clips, gait, hudSize, frameEnds, objectiveOverlay, codeEntry,
+          vintageCells: meta.frames, vintageGunCells: meta.gunFrames, vintageDensity: meta.density,
+          satchelAnchors: meta.satchelAnchors?.concat(gait?.satchelAnchors || []),
+          vintageSourceFrames: meta.sourceMatches, vintageTotalFrames: meta.cells
+        };
+      }).catch(error => { cache.delete(url.href); throw error; });
+      cache.set(url.href, promise);
+    }
+    return cache.get(url.href);
+  }
+
+  async function loadRoster(T, includeHostages, includeHeldItems = false, npcSkins = []) {
+    const roster = await getRoster();
+    const names = [...roster.OPS, ...roster.MRC, ...(includeHostages ? roster.hostages : [])];
+    const entries = names.map(name => [name, roster.aliases[name] || 'roster/' + name]);
+    for (const skin of new Set(npcSkins)) {
+      if (!Object.hasOwn(roster.vintageNPCs, skin)) throw Error('Unknown Vintage NPC: ' + skin);
+      entries.push([skin, 'roster/' + skin]);
+    }
+    if (includeHeldItems) {
+      for (const [skin, items] of Object.entries(roster.heldItems || {})) {
+        // Have a neutral pose for each skin while weapon and equipment sheets stream.
+        // Keep the original GI-7 launch loadout warm for its instant item switches.
+        const initial = skin === 'gi_7' ? ['unarmed', 'kestrel_m4', 'rh_45_covert', 'smoke_grenade'] : ['unarmed'];
+        if (skin !== 'gi_7') initial.push(roster.MRC.includes(skin) ? 'volk_9x19' : 'rh_45_covert');
+        for (const item of initial) {
+          if (items.includes(item)) entries.push([skin + '-' + item, 'roster/' + skin + '-' + item]);
+        }
+      }
+    }
+    const atlases = await Promise.all(entries.map(async ([name, path]) => [name, await load(T, path)]));
+    return {roster, atlases: Object.fromEntries(atlases)};
+  }
+
+  const loadHeldActor = (T, key) => load(T, 'roster/' + key);
+  const loadVintageNPC = loadHeldActor;
+
+  async function loadItem(T, id) {
+    // Training lets operators outside MRC handle the charge. This drawing
+    // uses a cloth matte, so it shares the active operator's uniform.
+    if (id === 'c4') return load(T, 'practice/c4');
+    throw Error('No first-person view for ' + id);
+  }
+  const operatorImage = id => imageFrom(new URL('uniforms/' + id + '.png', vintageRoot));
+  const vintagePropURL = id => new URL('props/' + id + '.webp', vintageRoot).href;
+  function iconURL(key) {
+    return vintagePropURL(key.startsWith('ballistic_shield_') ? 'ballistic_shield' : key);
+  }
+  const outfits = {c_squadron:'original', free_rifles:'A', gi_7:'B', jackal_crew:'C', sonder_9:'sonder_9', cold_front:'cold_front', navtac:'navtac', red_cell:'red_cell', vip:'vip'};
+  const pistols = new Set(['volk_9x19','rh_45_covert','kron_p28','falcon_50','arden_57','moretti_twin_40']);
+  const smgShotguns = new Set(['moretti_12g','moretti_auto12','m10_micro','bauer_s9','rh_sub5','rh_u45','arden_r90']);
+  const deliveredRifles = new Set(['sentinel_556','rafale_556','kron_552','bauer_a77','bauer_recon','rh_308_auto','kron_550_dmr','arden_saw249']);
+  const paintedEquipment = new Set(['combat_knife','frag_grenade','stun_grenade','smoke_grenade','defuse']);
+  const ballisticShieldCompanions = new Set(['volk_9x19','rh_45_covert','kron_p28','falcon_50','arden_57','combat_knife']);
+  function ballisticShieldView(skin, companion, suppressed = false) {
+    if (outfits[skin] && ballisticShieldCompanions.has(companion))
+      return 'equipment/'+skin+'/ballistic_shield_'+companion+(companion === 'rh_45_covert' && suppressed ? '_suppressed' : '');
+    return null;
+  }
+  function viewKey(skin, id, team, companion = 'kron_p28', suppressed = false) {
+    if (id === 'ballistic_shield') return ballisticShieldView(skin, companion, suppressed);
+    if (pistols.has(id) && outfits[skin]) return 'pistols/'+outfits[skin]+'/'+id;
+    if (smgShotguns.has(id) && outfits[skin]) return 'smg-shotguns/'+outfits[skin]+'/'+id;
+    if (outfits[skin] && (deliveredRifles.has(id) || ['kestrel_m4','kz_47','apex_338'].includes(id))) return skin+'/'+id;
+    if (skin === 'vip') return ['combat_knife','frag_grenade','stun_grenade','smoke_grenade'].includes(id) ? 'equipment/vip/'+id : null;
+    if (team === 'MRC' && id === 'c4') return 'equipment/'+skin+'/c4';
+    if (team === 'OPS' && id === 'defuse') return 'equipment/'+skin+'/defuse-c4';
+    if (paintedEquipment.has(id) && outfits[skin]) return 'equipment/'+skin+'/'+id;
+    return null;
+  }
+  async function loadView(T, id, key) {
+    const atlas = await load(T,key);
+    const paintedPistol = pistols.has(id);
+    return {...atlas, paintedPistol, useReloadProgress:paintedPistol || deliveredRifles.has(id)};
+  }
+  return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
+    loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer};
+})();
+
+export { VintageAssets };

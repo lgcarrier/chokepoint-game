@@ -1,0 +1,169 @@
+# Chokepoint
+
+Chokepoint is a tactical first-person shooter with 3D environments and animated 2D characters, weapons and equipment. Both the launcher and the game are available in English and French.
+
+Play offline 5v5 matches with bots. **Spec-Ops** defend bomb sites, rescue hostages or escort a VIP. **Mercs** plant the C4, guard the hostages or intercept the VIP. You have one life per round. The first team to win 16 rounds takes the match.
+
+[Play locally](#play-locally) · **[Player manual](docs/player-manual.md)** · [Bots and machine learning](#bots-and-machine-learning) · [Community maps (mods)](#community-maps-mods) · [Test a change](#test-a-change)
+
+## Play locally
+
+Use Node.js 22 or later. From the repository root, run the following command.
+
+```sh
+npm start
+```
+
+Open the [main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frimas](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal) in a browser with WebGL 2 enabled. To change the port, set `PORT` when you start the server, as in `PORT=9441 npm start`. The browser stores installed maps and replays for the address you use, including the port.
+
+You can build and play the game without downloading dependencies. Run `npm run build` after changing source files. It replaces the contents of `dist/` with a new static site. To serve the latest build, run `npm run serve`.
+
+## Your first round
+
+Choose **Learn to Play** to try every weapon for free at Proving Grounds. To jump into a match, choose **Play Solo → Bomb defusal → Frimas**.
+
+1. Choose **Spec-Ops**, pick a uniform under **Change operator** and select **Enter match**.
+2. At spawn, press **O** then **7** to buy a Defusal Kit. Press **O** then **5** for a Smoke Grenade. You have $300 left and a loaded pistol.
+3. Press **Z** then **5** to ask a teammate to follow you. Move with **W A S D**, aim with the mouse and left-click to fire. Follow the **A** or **B** marker to defend a site.
+4. To block a sightline, press **Q** until you see **Smoke**, hold the left mouse button to prepare the throw and release it. Press **2** to draw your pistol again.
+5. If the Mercs plant the bomb, check the site below the radar and follow the beeps. Get close, face the C4 and hold **E** without moving until the progress bar fills. Your kit cuts the time from 10 seconds to 5.
+
+The **[player manual](docs/player-manual.md)** covers [gameplay](docs/player-manual.md#gameplay), [controls](docs/player-manual.md#controls), [operators](docs/player-manual.md#operators), [weapons](docs/player-manual.md#weapons), [equipment](docs/player-manual.md#equipment) and [radio commands](docs/player-manual.md#radio-commands).
+
+## Why I built Chokepoint
+
+As a teenager, I played Valve’s [Counter-Strike 1.6](https://store.steampowered.com/app/10/CounterStrike/). Years later, [Felix Rieseberg](https://claude.ai/u/felix) shared [Saltline](https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp), a first-person shooter that runs in a browser. His demo inspired me to build a game that captured what I loved about those Counter-Strike matches.
+
+[Saltline’s code](THIRD_PARTY_NOTICES.md#saltline) gave me a starting point. Since then, Chokepoint has grown well beyond the original demo. As new frontier large language models (LLMs) become available, I plan to integrate more tech demos into Chokepoint to see how far these models can go when their work has to fit into an existing game.
+
+## Bots and machine learning
+
+In a standard 5v5 match, four bots fight alongside you and five play against you. They use sight, sounds and reports from teammates to decide where to look for opponents. A bot can remember a dangerous doorway across rounds, peek from cover or flank while a teammate covers the approach. This memory stays within the match. Playing never retrains the model.
+
+Choose **[Options](http://127.0.0.1:8768/#options) → Next 5v5 match → Bot control** to set the default for both teams. During a match, press **Esc** and select **Bots** to switch for that match only.
+
+| Bot control | What happens in a firefight |
+|---|---|
+| **ML (V3-B)** · default | A small neural network helps the bot move, aim and time its shots when it sees an opponent. The game still decides whether the bot can fire. |
+| **Scripted** | The tactical scripts control every movement, aim adjustment and shot. |
+
+Both settings use the same scripts to choose targets, plan routes and carry out objectives such as defusing a bomb or escorting a VIP. To compare them, start Bomb Defusal on Frimas with [ML (V3-B)](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=ml) or [Scripted](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=scripted). Both links use the same starting seed and leave your preference unchanged.
+
+### How V3-B works
+
+The [bot controller](engine/bots/policy.js) runs the [V3-B model](assets/ml/bots-v3-b.json) locally in your browser 16 times per second. It uses the bot’s four most recent observations, including movement, ammunition, nearby obstacles and visible targets. If the model fails to load or run, the scripts take over.
+
+V3-B learned by imitating actions recorded in simulated 5v5 matches. The original experiment used two Bomb Defusal maps and split 62 matches into 50 for training, six for validation and six for testing. Training emphasized successful retakes and defenses after a bomb plant.
+
+### Record rounds and train a model
+
+Under **Options → Recordings**, two independent settings are off by default. Both work in Bomb Defusal, Hostage Rescue and VIP Escort.
+
+- **Record my rounds for bot training** saves your controls and game state for playback or export.
+- **Record bot decisions** saves each bot’s observations and actions for export only.
+
+The game stores recordings in your browser and never uploads them. Use [View recordings](http://127.0.0.1:8768/#recordings) → **Export** to keep a copy before clearing site data.
+
+The separate `chokepoint-game-ml` repository trains models offline with PyTorch from exported rounds or automated matches on official and [community maps](#community-maps-mods). Its Frimas pilot trains a candidate, evaluates it on an unseen match, exports it and checks that the browser reproduces the PyTorch predictions.
+
+The pilot leaves V3-B in place. To judge playing strength, compare the candidate against V3-B across multiple maps, sides and seeds.
+
+<details>
+<summary>Run the Frimas pilot from the ML repository</summary>
+
+Build the game with `npm run build`. With the two repositories side by side, follow the setup instructions in `chokepoint-game-ml`, then run this command from its root with a fresh output directory.
+
+```sh
+npm run ml:pilot -- --map Frimas --variant defusal --out ml/runs/frimas-example
+```
+
+To try a community map, replace `--map Frimas` with `--package ../chokepoint-game/examples/kiln-gardens.cpmap` and choose a new output directory.
+
+</details>
+
+## Maps
+
+The 20 official maps offer 65 variants, including 18 Bomb Defusal scenarios, 11 Hostage Rescue scenarios, 3 VIP Escort scenarios, 32 solo missions and the Proving Grounds training course.
+
+[Furnace](maps/official/furnace/furnace.cpmap) is the only official map in the [V2 format](docs/cpmap-v2.md). The game uses the same loader for the official map and a copy installed through **Additional maps**. The package describes the stairs, walkways, scenery, lighting, sounds and objectives. The other 19 official maps use their existing modules.
+
+## Community maps (mods)
+
+A map mod is a single `.cpmap` file. It describes the environment, spawn points and objectives. Some V2 formats also include custom loading screens. The game supplies the rules, bots and animations. Packages contain data only and cannot run scripts or load external assets.
+
+### Install and play
+
+1. Start the game with `npm start` and open [Additional maps](http://127.0.0.1:8768/#mods).
+2. Drag [Kiln Gardens](examples/kiln-gardens.cpmap) from the repository’s `examples/` folder onto the drop zone, or use **Choose file**.
+3. Review the author, version and available modes, then select **Install**.
+4. Select **Play** and choose **Bomb Defusal** or **Hostage Rescue**. You can also find the map in [All maps](http://127.0.0.1:8768/#all) with a **Local** badge. Both modes support the same bot controls and recordings as official maps.
+
+Return to **Additional maps** to **Disable**, **Enable** or **Remove** a map. Installing a file with the same map ID prompts you to **Replace** the previous version. Your browser stores the library in IndexedDB for the current profile, site and port. The official catalog and build stay unchanged.
+
+**Keep the original file for each version you play.** A replay requires the exact package to be installed and enabled. Even a change in whitespace changes the file hash.
+
+### Create and test a map
+
+Copy Kiln Gardens to a personal folder outside the repository. Give it a unique ID such as `mod-my-courtyard`, update the author, names and version, then move a block. Use the format guides below to choose terrain and mission types.
+
+| Format | Terrain and modes | Maximum size |
+|---|---|---|
+| [V1](docs/mods.md) · [JSON schema](docs/mods.schema.json) | Single-level courtyard with Bomb Defusal or Hostage Rescue | 64 KiB |
+| [V2 · `industrial/1`](docs/cpmap-v2.md) | Multilevel solids with Bomb Defusal | 512 KiB |
+| [V2 · `landscape/1`](docs/landscape.md) | Meshes, triangle collisions and a custom loading screen for Bomb Defusal | 48 MiB |
+| [V2 · `district/1`](docs/district.md) | Bomb Defusal, Hostage Rescue or solo missions with custom loading screens | 96 MiB |
+| [V2 · `harbor/1`](docs/harbor.md) | Solo mission and practice course with custom loading screens | 32 MiB |
+
+Run either example from the repository root, then substitute the path to your own file to validate your changes.
+
+```sh
+npm run check:map -- examples/kiln-gardens.cpmap
+npm run check:map -- maps/official/furnace/furnace.cpmap
+```
+
+Install your file through **Additional maps**. For team modes, play on both sides and watch the bots as a spectator. Check that they can leave spawn, reach the objectives and use cover.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `index.html`, `launcher.js`, `registry.json` | Menu, settings and catalog of official variants |
+| `chokepoint.html`, `engine/start.js` | Shared game page and handling of the `map` and `variant` parameters |
+| `engine/`, `rendering/` | Simulation, controls, objectives, effects and rendering |
+| `engine/bots/`, `assets/ml/` | Tactical decisions, navigation, combat, browser inference and the V3-B model |
+| `assets/vintage/`, `engine/sprites/` | Final sprite sheets, poses, timing, anchor points and layer compositing |
+| `maps/official/`, `maps/shared/` | Official scenes, world bounds and shared scenery components |
+| `mods.js`, `map-library.js`, `maps/community/` | Package validation, local map library and community scene construction |
+| `gameplay-format.js`, `gameplay-store.js`, `engine/gameplay.js` | Match recording, export and playback |
+| `tools/`, `tests/` | Build tools, local server, map validation and automated checks |
+
+The images and animation data are source files. To change an animation, edit the sprite sheets and their metadata together, keeping the layers aligned. The build copies these files unchanged. Scenery remains in 3D.
+
+## Test a change
+
+`npm test` checks the official catalog, sprite data, replay identifiers and community map loader. Browser tests require Google Chrome and Playwright. Leave `npm start` running and open a second terminal in the repository root.
+
+```sh
+npm ci
+npm test
+npm run test:browser
+```
+
+The browser suite tests the launcher, map installation and replays, then starts all 65 variants. Use the map ID `frontenac` to test Bomb Defusal and VIP Escort on Frimas. You can also save screenshots or test a different server.
+
+```sh
+npm run test:rounds
+npm run test:missions -- frontenac/defusal frontenac/vip
+CHOKEPOINT_SHOTS=output/screenshots npm run test:missions -- proving-grounds
+CHOKEPOINT_URL=http://127.0.0.1:9441/ npm run test:mods
+```
+
+The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace, Frimas and Rig 09. It checks movement, scoring and the return to play in round two. The tests use temporary browser profiles. A successful launch confirms that the scene loads and the first frames are playable. Play a full round to assess movement, objectives and team behavior.
+
+## Distribution
+
+The local server serves only `dist/`. The build excludes development dependencies, screenshots, examples and personal map packages. Review the [credits and provenance notes](THIRD_PARTY_NOTICES.md) before distributing any files.
+
+## License
+
+Copyright © 2026 Louis-Guillaume Carrier-Bédard. All rights reserved. See [LICENSE](LICENSE) for the terms that apply to original Chokepoint material. Third-party components retain their own licenses.

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head><script src="map-language.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141917"><title>Chokepoint</title><link rel="icon" href="data:,">
+  <link rel="stylesheet" href="launcher.css"><script defer src="engine/audio.js"></script>
+  <link rel="stylesheet" href="crossing.css"><script defer src="crossing.js"></script>
+  <link rel="stylesheet" href="assets/hud/items/interface.css"><script defer src="assets/hud/items/index.js"></script><script defer src="assets/hud/items/interface.js"></script>
+  <script type="module" src="mods.js"></script><script defer src="map-library.js"></script>
+  <script defer src="match-rules.js"></script>
+  <script defer src="gameplay-format.js"></script><script defer src="gameplay-store.js"></script><script defer src="launcher.js"></script>
+</head>
+<body>
+  <div class="poster" aria-hidden="true"><img alt="" fetchpriority="high"></div>
+  <main>
+    <section id="home" hidden>
+      <span class="tagline" data-fr="Un FPS tactique à l’ancienne">An old-school tactical FPS</span>
+      <h1 aria-label="Chokepoint">
+        <svg viewBox="0 0 750 136" aria-hidden="true">
+          <text y="131" textLength="750" lengthAdjust="spacingAndGlyphs">CHOKE<tspan>POINT</tspan></text>
+        </svg>
+      </h1>
+      <nav class="home-actions">
+        <a class="primary" id="play" href="#modes" data-fr="Jouer en solo">Play Solo</a>
+        <a id="learn" href="chokepoint.html?map=proving-grounds&amp;variant=practice&amp;from=home" data-weather-map="proving-grounds" data-fr="Apprendre à jouer">Learn to Play</a>
+        <a href="#mods" data-fr="Cartes additionnelles">Additional maps</a>
+        <a href="#career" data-fr="Statistiques de jeu">Game Statistics</a>
+        <a href="#options">Options</a>
+        <a href="#extras">Extras</a>
+      </nav>
+    </section>
+    <section id="interior" hidden>
+      <header><a href="#home" class="wordmark">Choke<em>point</em></a><a id="back" href="#home" data-fr="← Retour">← Back</a></header>
+      <div class="page-title">
+        <h2 id="heading" tabindex="-1"></h2>
+        <nav id="mode-actions" hidden>
+          <a id="replay" hidden></a>
+          <a href="#mods" data-fr="Cartes additionnelles">Additional maps</a>
+          <a id="browse" href="#all">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h7v7H9z"/></svg>
+            <span data-fr="Toutes les cartes">All maps</span>
+          </a>
+        </nav>
+        <div id="map-filters" hidden>
+          <label class="hd-filter"><input type="checkbox" id="hd-only"><span data-fr="HD seulement">HD only</span></label>
+          <label class="map-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="map-search" type="search" autocomplete="off">
+          </label>
+        </div>
+      </div>
+      <div id="modes" class="mode-grid" hidden></div>
+      <div id="map-bar" hidden>
+        <output id="map-count" for="hd-only map-search"></output>
+        <div id="match-rules" hidden>
+          <label><span data-fr="Règles de la partie">Match rules</span>
+            <select id="rules"><option value="chokepoint">Chokepoint</option><option value="legacy" data-fr="Règles d’époque">Legacy Rules</option></select>
+          </label>
+          <output id="rules-summary" for="rules"></output>
+        </div>
+        <a id="all-link" href="#all" data-fr="Toutes les cartes">All maps</a>
+      </div>
+      <div id="maps" class="map-grid" hidden></div>
+      <div id="no-maps" hidden><span data-fr="Aucun résultat">No matches</span>
+        <button type="button" id="clear-filters" data-fr="Effacer les filtres">Clear filters</button>
+      </div>
+      <dialog id="map-dialog" aria-labelledby="map-name">
+        <form method="dialog"><button type="submit" id="close-map" autofocus>×</button></form>
+        <div class="map-cover"><img alt="" id="map-photo"><h3 id="map-name"></h3></div>
+        <div id="map-settings"></div>
+        <div id="map-activities" class="list"></div>
+      </dialog>
+      <div class="list" id="extras" hidden>
+        <a href="#solo" data-fr="Missions solo">Solo missions</a>
+        <button id="proving-grounds" aria-haspopup="dialog" data-fr="Proving Grounds · Arsenal libre">Proving Grounds · Free arsenal</button>
+      </div>
+      <section id="mods" hidden>
+        <div id="drop-zone">
+          <div>
+            <h3 data-fr="Glissez un fichier .cpmap ici (V1 · 64 Kio, V2 · 512 Kio, V2 paysage · 48 Mio, quartier · 96 Mio)">Drop a .cpmap file here (V1 · 64 KiB, V2 · 512 KiB, V2 landscape · 48 MiB, district · 96 MiB)</h3>
+            <p data-fr="Les cartes restent dans ce navigateur. Gardez vos fichiers pour pouvoir les réinstaller.">Maps stay in this browser. Keep your files in case you need to reinstall them.</p>
+          </div>
+          <button type="button" id="add-map" data-fr="Choisir un fichier">Choose file</button>
+          <input type="file" id="map-file" accept=".cpmap" hidden>
+        </div>
+        <p id="mod-status" role="status"></p>
+        <ul id="mod-list"></ul>
+        <dialog id="package-dialog" aria-labelledby="package-title">
+          <form method="dialog">
+            <p class="tagline" data-fr="Carte additionnelle">Additional map</p>
+            <h3 id="package-title"></h3>
+            <p id="package-author"></p>
+            <p id="package-description"></p>
+            <p id="package-info"></p>
+            <p id="package-prompt"></p>
+            <div class="map-actions">
+              <button value="cancel" autofocus data-fr="Annuler">Cancel</button>
+              <button value="confirm" id="package-confirm" class="gold"></button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <section id="career" hidden></section>
+      <form id="options" hidden>
+        <label><span data-fr="Langue">Language</span><select id="map-language"><option value="fr">Français</option><option value="en">English</option></select></label>
+        <fieldset><legend data-fr="Affichage">Display</legend>
+          <label><span data-fr="Qualité graphique">Graphics quality</span><select id="quality"><option value="auto" data-fr="Automatique">Automatic</option><option value="low" data-fr="Faible">Low</option><option value="medium" data-fr="Moyenne">Medium</option><option value="high" data-fr="Élevée">High</option><option value="ultra">Ultra</option></select></label>
+          <label><span data-fr="Champ de vision">Field of view</span><input id="fov" type="range" min="60" max="95"><output for="fov"></output></label>
+          <label><span data-fr="Afficher le pourcentage de chargement">Show loading percentage</span><input id="crossing-percent" type="checkbox" aria-describedby="crossing-percent-help"></label>
+          <p id="crossing-percent-help" data-fr="Pendant la traversée, le pourcentage indique l’étape de préparation en cours. La durée de chaque étape varie.">During a crossing, the percentage shows the current loading stage. Each stage can take a different amount of time.</p>
+        </fieldset>
+        <label><span data-fr="Volume général">Master volume</span><input id="volume" type="range" min="0" max="1" step=".05"><output for="volume"></output></label>
+        <label><span data-fr="Sensibilité de la souris">Mouse sensitivity</span><input id="sens" type="range" min=".2" max="3" step=".05"><output for="sens"></output></label>
+        <label><span data-fr="Inverser l’axe vertical">Invert vertical look</span><input id="invertY" type="checkbox"></label>
+        <fieldset id="bot-options">
+          <legend data-fr="Prochaine partie à 5 contre 5">Next 5v5 match</legend>
+          <label><span data-fr="Contrôle des bots">Bot control</span>
+            <select id="bot-policy" aria-describedby="bot-policy-help">
+              <option value="ml" selected>ML (V3-B)</option>
+              <option value="scripted" data-fr="Par scripts">Scripted</option>
+            </select>
+          </label>
+          <p id="bot-policy-help" data-fr="En mode ML, un modèle entraîné guide les déplacements et la visée des bots au combat. Les scripts gèrent toujours les trajets et les objectifs.">In ML mode, a trained model guides how bots move and aim in combat. Scripts still plan routes and handle objectives.</p>
+        </fieldset>
+        <fieldset id="recording-options">
+          <legend data-fr="Enregistrements">Recordings</legend>
+          <label><span data-fr="Enregistrer mes manches pour entraîner les bots">Record my rounds for bot training</span><input id="record-gameplay" type="checkbox" aria-describedby="recording-help"></label>
+          <p id="recording-help" data-fr="Ce navigateur conserve vos commandes et l’état du jeu pendant les manches de désamorçage, de sauvetage d’otages et d’escorte de VIP. Aucune donnée n’est transmise.">This browser saves your controls and game state during live rounds of Bomb defusal, Hostage rescue and VIP Escort. Nothing is uploaded.</p>
+          <label><span data-fr="Enregistrer les décisions des bots">Record bot decisions</span><input id="record-bots" type="checkbox" aria-describedby="bot-recording-help"></label>
+          <p id="bot-recording-help" data-fr="Ce navigateur conserve les observations et les commandes des bots séparément pour chaque manche. Ces données sont réservées à l’exportation.">This browser saves bot observations and controls separately for each round. Bot data is available for export only.</p>
+          <a id="open-recordings" href="#recordings" data-fr="Voir mes enregistrements">View recordings</a>
+        </fieldset>
+        <details><summary data-fr="Commandes">Controls</summary>
+          <p data-fr="W A S D · Se déplacer　 Souris · Regarder　 Clic gauche · Tirer　 Clic droit · Viser">W A S D · Move　 Mouse · Look　 Left click · Fire　 Right click · Aim</p>
+          <p data-fr="R · Recharger　 E · Interagir　 Espace · Sauter　 Ctrl · S’accroupir　 Échap · Pause">R · Reload　 E · Interact　 Space · Jump　 Ctrl · Crouch　 Esc · Pause</p>
+          <p data-fr="Maj · Marcher　 F · Mêlée　 Z / X / C · Radio　 B · Acheter">Shift · Walk　 F · Melee　 Z / X / C · Radio　 B · Buy</p>
+          <p data-fr="Écran tactile · Déplacez-vous avec le pouce gauche et regardez avec le pouce droit.">Touch · Move with your left thumb and look with your right thumb.</p>
+        </details>
+      </form>
+      <section id="recordings" hidden>
+        <div class="recording-bar">
+          <p data-fr="Les manches sont conservées dans ce navigateur. Exportez celles que vous voulez garder avant d’effacer les données du site.">Your rounds are stored in this browser. Export any you want to keep before clearing site data.</p>
+          <button type="button" id="import-recording" data-fr="Importer une manche">Import round</button>
+          <input id="recording-import" type="file" hidden accept=".gz,.json,application/json,application/gzip">
+        </div>
+        <p id="recording-status" role="status"></p>
+        <ul id="recording-list"></ul>
+      </section>
+    </section>
+    <div id="status" role="status"></div>
+  </main>
+</body></html>

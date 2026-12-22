@@ -1,0 +1,59 @@
+.cp-item-icon {display:inline-block;vertical-align:middle;pointer-events:none;flex:none;overflow:hidden}
+.cp-stats {width:2.4em;height:2.4em}
+.cp-feed {display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+.cp-feed .cp-kill-row {display:flex;align-items:center;gap:5px;background:#121714ee;color:#f2eee2;padding:2px 7px;border-radius:3px;max-width:100%;transition:opacity .5s}
+.cp-feed .expiring {opacity:0}
+.cp-feed .team-OPS {color:#a9d6f5}
+.cp-feed .team-MRC {color:#f1cd91}
+.cp-feed .cp-killfeed {width:auto;height:24px}
+.cp-feed .cp-kill-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:2ch}
+.cp-feed .cp-kill-weapon-label {font-size:11px}
+.cp-shop-item .cp-buy {width:100%;height:clamp(22px,2.6vw,40px);grid-column:3}
+.cp-shop-preview .cp-buy {width:clamp(95px,10vw,150px);height:auto;background:#504e45;border-radius:3px}
+.cp-shop-preview {align-items:center}
+.cp-shop-preview .cp-preview-detail {display:grid;gap:.25em;text-align:right}
+.match-ammo .cp-held {display:inline-flex;align-items:center;gap:.4em;justify-content:flex-end}
+.cp-held .cp-stats {width:34px;height:34px}
+.cp-score-c4 .cp-stats,.score-c4 .cp-stats {width:22px;height:22px}
+.cp-equipment-grid .cp-buy {width:100%;max-width:110px;height:42px}
+.cp-breakdown {max-width:100%;overflow:auto}
+.cp-breakdown h3 {margin:.35em 0;font-size:1em}
+.cp-breakdown table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.cp-breakdown th,.cp-breakdown td {padding:.25em .5em;text-align:right;border-bottom:1px solid #8885}
+.cp-breakdown th:first-child {text-align:left}
+.cp-breakdown tbody th {font-weight:500}
+.cp-breakdown .cp-stats {margin-right:.4em}
+.cp-match-replay:has(.cp-breakdown) {max-height:80dvh;max-width:94vw;overflow:auto;pointer-events:auto}
+#career {width:min(52rem,100%);margin-inline:auto}
+#range-feed {position:absolute;right:12px;top:16%;max-width:95vw;z-index:3}
+#range-results {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#141915f5;padding:1em;max-height:70vh;overflow:auto}
+#buy-items .cp-buy {width:64px;height:32px}
+@media (max-height:480px),(max-width:620px) {
+  .cp-shop-preview .cp-buy {display:none}
+  .cp-held .cp-stats {width:22px;height:22px}
+  .cp-feed .cp-killfeed {height:18px}
+  .cp-feed .cp-kill-weapon-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .cp-breakdown th,.cp-breakdown td {padding:.2em}
+  .cp-breakdown .cp-stats {width:24px;height:24px}
+}
+@media(prefers-reduced-motion:reduce){.cp-feed .cp-kill-row{transition:none}}
+
+.cp-buy {background-color:#62625238;border-radius:2px}
+.cp-breakdown {overscroll-behavior:contain}
+.m-card > .cp-breakdown {max-height:25vh}
+.cp-feed .cp-text-feed .cp-kill-weapon-label,
+.cp-feed .cp-kill-row:has([visibility="hidden"]) .cp-kill-weapon-label {position:static;clip-path:none;width:auto;height:auto}
+
+.cp-practice-slot:empty {display:none}
+.cp-practice-slot .cp-stats {width:32px;height:25px}
+.sp-team-gear .sp-icon {width:16px;height:16px;margin:0}
+.cp-equipment-grid .cp-buy {float:left;width:3.5rem;margin-right:.45rem}
+
+/* A pointer moving onto an ammo command must never move that command. */
+.cp-match-shop .cp-shop-preview {box-sizing:border-box;height:clamp(68px,6.5vw,92px);flex:none;align-items:center}
+.cp-shop-item .cp-buy {background-color:#54564a}
+.cp-shop-item[aria-disabled=true] .cp-buy {background-color:#363830}
+@media(max-height:480px),(max-width:620px) {
+  .cp-match-shop .cp-shop-preview {height:32px}
+  .cp-shop-preview .cp-preview-detail {width:100%;display:flex;align-items:center;justify-content:space-between;font-size:.86em}
+}

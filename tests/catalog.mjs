@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { worlds } from '../maps/official/worlds.js';
+
+const root = new URL('../', import.meta.url);
+const catalog = JSON.parse(await readFile(new URL('registry.json', root), 'utf8'));
+const official = [
+  'basilique', 'bastion', 'bayou', 'canopy', 'chasm', 'cloister', 'dry-dock',
+  'frontenac', 'furnace', 'isotope', 'kowloon', 'marquee', 'nightshift',
+  'nocturne', 'proving-grounds', 'rig09', 'sandstone', 'switchback', 'tarmac', 'whiteout'
+];
+
+test('Official maps have a single scene entry point, bounds and cover art', async () => {
+  const dirs = await readdir(new URL('maps/official/', root), {withFileTypes:true});
+  assert.deepEqual(dirs.filter(d => d.isDirectory()).map(d => d.name).sort(), official);
+  assert.deepEqual(catalog.map(m => m.id).sort(), official);
+  assert.deepEqual(Object.keys(worlds).sort(), official);
+  for (const map of catalog) {
+    const {id, names, image} = map;
+    assert.ok(names.en && names.fr, id);
+    const [x0,x1,z0,z1] = worlds[id].bounds;
+    assert.ok(x0 < x1 && z0 < z1, id);
+    assert.equal(image, 'assets/launcher/vintage-maps/' + id + '.jpg');
+    assert.equal(map.vintageImage, image);
+    for (const file of [image, 'maps/official/' + id + '/' + (map.package ? id+'.cpmap' : 'scene.js')]) {
+      assert.ok((await stat(new URL(file, root))).isFile(), file);
+    }
+  }
+});
+
+test('All 65 missions link to the common game page and declare their objectives', () => {
+  const urls = new Set();
+  const counts = {defusal:0, hostage:0, vip:0, solo:0, practice:0};
+  for (const map of catalog) {
+    assert.ok(map.variants.length > 0, map.id);
+    const modes = new Set(map.variants.map(v => v.id));
+    for (const v of map.variants) {
+      assert.equal(v.url, 'chokepoint.html?map=' + map.id + '&variant=' + v.id);
+      assert.ok(!urls.has(v.url), v.url);
+      urls.add(v.url);
+      if (v.id === 'practice') {
+        assert.equal(map.id, 'proving-grounds');
+        counts.practice++;
+      } else if (v.group === 'solo') {
+        assert.ok(['OPS','MRC'].includes(v.side), v.url);
+        assert.ok(modes.has(v.objective), v.url);
+        assert.ok(v.names.en && v.names.fr && v.briefing.en && v.briefing.fr, v.url);
+        counts.solo++;
+      } else {
+        assert.ok(['defusal','hostage','vip'].includes(v.id), v.url);
+        assert.equal(v.id, v.group);
+        counts[v.group]++;
+      }
+    }
+  }
+  assert.equal(urls.size, 65);
+  assert.deepEqual(counts, {defusal:18, hostage:11, vip:3, solo:32, practice:1});
+});
+
+test('Replay identifiers match the package version and the bundled bot policy', async () => {
+  const entry = await readFile(new URL('engine/start.js', root), 'utf8');
+  const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
+  const model = await readFile(new URL('assets/ml/bots-v3-b.bin', root));
+  const hash = createHash('sha256').update(model).digest('hex');
+  assert.ok(entry.includes("window.CPGameplayBuild = 'chokepoint-" + pkg.version + "'"));
+  assert.ok(entry.includes("window.CPBotModelHash = '" + hash + "'"));
+});

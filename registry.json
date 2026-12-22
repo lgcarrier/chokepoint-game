@@ -1,0 +1,1088 @@
+[
+  {
+    "id": "sandstone",
+    "sandstorm": true,
+    "timeOfDay": true,
+    "description": "The ruined dome overlooks Long A. A stone bridge spans Lower Mid, where a vaulted passage leads to the eastern courtyard.",
+    "image": "assets/launcher/vintage-maps/sandstone.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=sandstone&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "sandstone_mid_control",
+        "defaultBots": "tactical",
+        "label": "Doorway Discipline",
+        "names": {
+          "en": "Doorway Discipline",
+          "fr": "La garde des portes"
+        },
+        "url": "chokepoint.html?map=sandstone&variant=sandstone_mid_control",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the paired gates at Mid. Listen for movement beneath the bridge as the attackers approach the sites.",
+          "fr": "Tenez les doubles portes au centre. Écoutez les pas sous le pont pour repérer les adversaires qui approchent des sites."
+        }
+      },
+      {
+        "id": "sandstone_desert_split",
+        "defaultBots": "tactical",
+        "label": "Belvedere Breach",
+        "names": {
+          "en": "Belvedere Breach",
+          "fr": "Percée au belvédère"
+        },
+        "url": "chokepoint.html?map=sandstone&variant=sandstone_desert_split",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 up Long A to the ruined dome. Your teammates approach the belvedere by the short ramp.",
+          "fr": "Emportez le C4 par le passage long vers A et posez-le près du dôme en ruine. Vos coéquipiers rejoignent le belvédère par la rampe courte."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/sandstone-solo.jpg"
+      }
+    ],
+    "names": {
+      "en": "Sandstone",
+      "fr": "Sandstone"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/sandstone.jpg",
+    "hd": true
+  },
+  {
+    "id": "furnace",
+    "package": "cpmap/2",
+    "legacyBuild": "65f60dcad55648e4bc8c",
+    "description": "Cross the mid control booth or take the catwalk to Smelter Floor (A). The west lane leads to Cooling Vat (B).",
+    "image": "assets/launcher/vintage-maps/furnace.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=furnace&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      }
+    ],
+    "names": {
+      "en": "Furnace",
+      "fr": "Fournaise"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/furnace.jpg",
+    "version": "1.0.0",
+    "hash": "8072999d7dd0a89a7bce94238d8cee234bf366403c0a29574d5e6fa18e44788e"
+  },
+  {
+    "id": "dry-dock",
+    "description": "A sandstone arch courtyard and a steel freight warehouse flank a sunken mid crossed by a stone viaduct. Two bombsites, two skylights.",
+    "image": "assets/launcher/vintage-maps/dry-dock.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=dry-dock&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      }
+    ],
+    "names": {
+      "en": "Dry Dock",
+      "fr": "Cale sèche"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/dry-dock.jpg",
+    "hd": true
+  },
+  {
+    "id": "chasm",
+    "description": "Cross the suspension bridge or follow the frozen gorge between the Stupa Courtyard and Bell Sanctuary.",
+    "image": "assets/launcher/vintage-maps/chasm.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=chasm&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      }
+    ],
+    "names": {
+      "en": "Chasm",
+      "fr": "Gouffre"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/chasm.jpg",
+    "hd": true
+  },
+  {
+    "id": "whiteout",
+    "snowstorm": true,
+    "timeOfDay": true,
+    "description": "A broken cargo plane and a mountain rescue village stand on opposite sides of a frozen river. Cross the suspension bridge or follow the pine trail, cliff switchbacks and ice caves.",
+    "image": "assets/launcher/vintage-maps/whiteout.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=whiteout&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "whiteout_blackbox",
+        "label": "Blackbox Recovery",
+        "names": {
+          "en": "Blackbox Recovery",
+          "fr": "La boîte noire"
+        },
+        "url": "chokepoint.html?map=whiteout&variant=whiteout_blackbox",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the suspension bridge. Listen for footsteps below to read which site the attackers are approaching.",
+          "fr": "Tenez le pont suspendu. Écoutez les pas en contrebas pour savoir vers quel site se dirigent les adversaires."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/whiteout-solo.jpg"
+      },
+      {
+        "id": "whiteout_ice_breach",
+        "label": "Sub-Zero Split",
+        "names": {
+          "en": "Sub-Zero Split",
+          "fr": "Percée sous la glace"
+        },
+        "url": "chokepoint.html?map=whiteout&variant=whiteout_ice_breach",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Take the C4 through the ice caves to the rescue village. Your teammates join you by the east switchback.",
+          "fr": "Transportez le C4 jusqu’au village de secours par les grottes de glace. Vos coéquipiers vous y rejoignent par le sentier en lacets à l’est."
+        }
+      }
+    ],
+    "names": {
+      "en": "Whiteout",
+      "fr": "Whiteout"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/whiteout.jpg",
+    "hd": true
+  },
+  {
+    "id": "isotope",
+    "description": "Follow the west ramp or the silo yard to two stacked sites in a coastal geothermal station.",
+    "image": "assets/launcher/vintage-maps/isotope.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=isotope&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "vent-blitz",
+        "label": "Reactor Vent Blitz",
+        "names": {
+          "en": "Reactor Vent Blitz",
+          "fr": "Percée par le conduit"
+        },
+        "url": "chokepoint.html?map=isotope&variant=vent-blitz",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the device through the reactor hall and down the floor vent. Plant it in Lower Containment and defend it.",
+          "fr": "Transportez la bombe dans la salle du réacteur et descendez par le conduit au sol. Posez-la dans l’enceinte inférieure et protégez-la."
+        }
+      },
+      {
+        "id": "core-retake",
+        "label": "Meltdown Retake",
+        "names": {
+          "en": "Meltdown Retake",
+          "fr": "Reprise du réacteur"
+        },
+        "url": "chokepoint.html?map=isotope&variant=core-retake",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "The device is already ticking in Lower Containment. Reach the core and defuse it with your team.",
+          "fr": "La bombe est déjà amorcée dans l’enceinte inférieure. Rejoignez le cœur du réacteur et désamorcez-la avec votre équipe."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/isotope-solo.jpg"
+      }
+    ],
+    "names": {
+      "en": "Isotope",
+      "fr": "Isotope"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/isotope.jpg",
+    "hd": true
+  },
+  {
+    "id": "bayou",
+    "rainstorm": true,
+    "timeOfDay": true,
+    "description": "Four hostages are split between a cypress sawmill and a tin-walled compound. Bring them down the boardwalks to the airboat landing.",
+    "image": "assets/launcher/vintage-maps/bayou.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=bayou&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=bayou&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "bayou_silent_extract",
+        "names": {
+          "en": "Cypress Extraction",
+          "fr": "Extraction aux cyprès"
+        },
+        "label": "Cypress Extraction",
+        "url": "chokepoint.html?map=bayou&variant=bayou_silent_extract",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Take the west boardwalk to the sawmill, then cross to the compound. Bring all four hostages back to the airboat landing.",
+          "fr": "Prenez la passerelle ouest jusqu’à la scierie, puis traversez jusqu’au camp. Ramenez les quatre otages au quai des hydroglisseurs."
+        }
+      },
+      {
+        "id": "bayou_culvert_ambush",
+        "names": {
+          "en": "High Water",
+          "fr": "La crue"
+        },
+        "label": "High Water",
+        "url": "chokepoint.html?map=bayou&variant=bayou_culvert_ambush",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Hold the sawmill and the compound. Listen for the rescue team in the canal below the covered bridge.",
+          "fr": "Tenez la scierie et le camp. Écoutez les déplacements de l’équipe de sauvetage dans le canal sous le pont couvert."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/bayou-solo.jpg"
+      }
+    ],
+    "names": {
+      "en": "Bayou",
+      "fr": "Bayou"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/bayou.jpg",
+    "hd": true
+  },
+  {
+    "id": "nocturne",
+    "description": "Cross the village bridge and lantern-lit market to reach four hostages in the winemaker’s manor.",
+    "image": "assets/launcher/vintage-maps/nocturne.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=nocturne&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=nocturne&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "nocturne_night_extract",
+        "names": {
+          "en": "Midnight Extraction",
+          "fr": "Extraction de minuit"
+        },
+        "label": "Midnight Extraction",
+        "url": "chokepoint.html?map=nocturne&variant=nocturne_night_extract",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Your squad draws attention in the market. Take Olive Alley to the manor and escort all four hostages to the bridge.",
+          "fr": "Votre escouade fait diversion au marché. Prenez la ruelle des Oliviers jusqu’au manoir et ramenez les quatre otages au pont."
+        }
+      },
+      {
+        "id": "nocturne_manor_siege",
+        "names": {
+          "en": "Vigneron Siege",
+          "fr": "Siège du manoir"
+        },
+        "label": "Vigneron Siege",
+        "url": "chokepoint.html?map=nocturne&variant=nocturne_manor_siege",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Hold the manor. The rescue team is approaching through the balcony, the front steps and the east stair.",
+          "fr": "Tenez le manoir. L’équipe de sauvetage approche par le balcon, le parvis et l’escalier est."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/nocturne-solo.jpg"
+      }
+    ],
+    "names": {
+      "en": "Nocturne",
+      "fr": "Nocturne"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/nocturne.jpg",
+    "hd": true
+  },
+  {
+    "id": "nightshift",
+    "description": "Cross the snowy quay to the port authority headquarters. A glass atrium links cargo dispatch, the server room and the executive wing.",
+    "image": "assets/launcher/vintage-maps/nightshift.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=nightshift&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=nightshift&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "nightshift_after_hours",
+        "names": {
+          "en": "After Hours",
+          "fr": "Après la fermeture"
+        },
+        "label": "After Hours",
+        "url": "chokepoint.html?map=nightshift&variant=nightshift_after_hours",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Meet your team at the executive suite via the skybridge or cubicles. Bring all four employees back to the south plaza.",
+          "fr": "Passez par la passerelle ou les cubicules pour rejoindre votre équipe au bureau de la direction. Ramenez les quatre employés au parvis sud."
+        }
+      },
+      {
+        "id": "nightshift_hostile_takeover",
+        "names": {
+          "en": "Hostile Takeover",
+          "fr": "Prise de contrôle"
+        },
+        "label": "Hostile Takeover",
+        "url": "chokepoint.html?map=nightshift&variant=nightshift_hostile_takeover",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Hold the executive wing. The rescue team is coming through the main hall, the skybridge and the server room.",
+          "fr": "Tenez l’aile de la direction. L’équipe de sauvetage arrive par le couloir principal, la passerelle et la salle des serveurs."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/nightshift-solo.jpg"
+      }
+    ],
+    "names": {
+      "en": "Nightshift",
+      "fr": "Nightshift"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/nightshift.jpg",
+    "hd": true
+  },
+  {
+    "id": "switchback",
+    "description": "Follow the switchbacks to an alpine manor. Bring all four hostages back to the road turnout or contest the hall and mechanical room.",
+    "image": "assets/launcher/vintage-maps/switchback.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=switchback&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=switchback&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "switchback_sewer_breach",
+        "names": {
+          "en": "Under the Fortress",
+          "fr": "Sous la forteresse"
+        },
+        "label": "Under the Fortress",
+        "url": "chokepoint.html?map=switchback&variant=switchback_sewer_breach",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Take the cave and storm drain to the furnace room while your squad draws attention on the road. Bring all four hostages back to the turnout.",
+          "fr": "Passez par la grotte et le collecteur pluvial jusqu’à la chaufferie pendant que votre escouade fait diversion sur la route. Ramenez les quatre otages au stationnement."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/switchback-solo.jpg"
+      },
+      {
+        "id": "switchback_glass_siege",
+        "names": {
+          "en": "Seven Ways In",
+          "fr": "Sept voies d’accès"
+        },
+        "label": "Seven Ways In",
+        "url": "chokepoint.html?map=switchback&variant=switchback_glass_siege",
+        "objective": "hostage",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Hold the manor with your four teammates. The rescue squad is approaching the garage, veranda, skylight and mechanical room.",
+          "fr": "Défendez le manoir avec vos quatre coéquipiers. L’escouade de sauvetage approche par le garage, la véranda, le puits de lumière et la chaufferie."
+        }
+      }
+    ],
+    "names": {
+      "en": "Switchback",
+      "fr": "Switchback"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/switchback.jpg",
+    "hd": true
+  },
+  {
+    "id": "marquee",
+    "description": "Escort the VIP from the royal wing of a grand opera house to the marquee limousine or the backstage vans.",
+    "image": "assets/launcher/vintage-maps/marquee.jpg",
+    "variants": [
+      {
+        "id": "vip",
+        "label": "VIP Escort",
+        "url": "chokepoint.html?map=marquee&variant=vip",
+        "group": "vip"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=marquee&variant=hostage",
+        "group": "hostage"
+      },
+      {
+        "id": "marquee_encore_escape",
+        "label": "Final Curtain",
+        "names": {
+          "en": "Final Curtain",
+          "fr": "Le dernier rideau"
+        },
+        "url": "chokepoint.html?map=marquee&variant=marquee_encore_escape",
+        "objective": "vip",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Draw the guards toward the grand foyer. Escort the VIP through the scenery workshop to the vans at B.",
+          "fr": "Attirez les gardes vers le grand foyer. Escortez le VIP par l’atelier de décors jusqu’aux fourgons au point B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/marquee-solo.jpg"
+      },
+      {
+        "id": "marquee_box_seat",
+        "label": "Box Seat Ambush",
+        "names": {
+          "en": "Box Seat Ambush",
+          "fr": "Embuscade en loge"
+        },
+        "url": "chokepoint.html?map=marquee&variant=marquee_box_seat",
+        "objective": "vip",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Take the rigging catwalk above the stage. Listen for footsteps on the boards and intercept the VIP before either extraction.",
+          "fr": "Prenez la passerelle des cintres au-dessus de la scène. Écoutez les pas sur les planches et interceptez le VIP avant son évacuation."
+        }
+      }
+    ],
+    "names": {
+      "en": "Marquee",
+      "fr": "Marquee"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/marquee.jpg",
+    "hd": true
+  },
+  {
+    "id": "canopy",
+    "rainstorm": true,
+    "timeOfDay": true,
+    "names": {
+      "en": "Canopy",
+      "fr": "Canopée"
+    },
+    "description": "Follow the red-dirt trail to the temple terrace or cross the river gorge to reach the jungle communications hangar. Bring all four hostages back to the southern clearing.",
+    "image": "assets/launcher/vintage-maps/canopy.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/canopy.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=canopy&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=canopy&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "canopy_hangar_snatch",
+        "label": "Signal Lost",
+        "names": {
+          "en": "Signal Lost",
+          "fr": "Signal perdu"
+        },
+        "url": "chokepoint.html?map=canopy&variant=canopy_hangar_snatch",
+        "group": "solo",
+        "objective": "hostage",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Your squad draws attention to the temple terrace. Take the eastern tunnels to the comm post, then escort all four hostages from the hangar back through the gorge.",
+          "fr": "Votre escouade fait diversion à la terrasse du temple. Passez par les tunnels de l’est pour rejoindre le poste radio, puis ramenez les quatre otages du hangar par la gorge."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/canopy-solo.jpg"
+      },
+      {
+        "id": "canopy_aqueduct_hold",
+        "label": "Green Hell",
+        "names": {
+          "en": "Green Hell",
+          "fr": "L’enfer vert"
+        },
+        "url": "chokepoint.html?map=canopy&variant=canopy_aqueduct_hold",
+        "group": "solo",
+        "objective": "hostage",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Guard the aqueduct’s timber doors. Listen for footsteps in the water below to intercept a rescue before the escort reaches the southern clearing.",
+          "fr": "Gardez les portes en bois de l’aqueduc. Écoutez les pas dans l’eau en contrebas pour intercepter l’escorte avant qu’elle atteigne la clairière au sud."
+        }
+      }
+    ],
+    "hd": true
+  },
+  {
+    "id": "cloister",
+    "coastalWind": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "description": "A cypress lane climbs to the bell tower. Beneath the abbey, the sunken cistern opens into the wine vaults.",
+    "image": "assets/launcher/vintage-maps/cloister.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=cloister&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=cloister&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "cloister_vintage_hold",
+        "names": {
+          "en": "Cellar Discipline",
+          "fr": "La garde des chais"
+        },
+        "label": "Cellar Discipline",
+        "url": "chokepoint.html?map=cloister&variant=cloister_vintage_hold",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "group": "solo",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the cloister doors. Listen for footsteps in the vaults and cover the approach to the wine cellar.",
+          "fr": "Tenez les portes du cloître. Écoutez les pas sous les voûtes et couvrez l’accès au chai."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/cloister-solo.jpg"
+      },
+      {
+        "id": "cloister_abbey_split",
+        "names": {
+          "en": "Vespers Breach",
+          "fr": "À l’heure des vêpres"
+        },
+        "label": "Vespers Breach",
+        "url": "chokepoint.html?map=cloister&variant=cloister_abbey_split",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "group": "solo",
+        "side": "MRC",
+        "briefing": {
+          "en": "Take the coastal lane to the bell tower while your squad climbs the terrace steps. Plant at A.",
+          "fr": "Gagnez le clocher par le chemin côtier pendant que votre escouade monte l’escalier de la terrasse. Posez la bombe en A."
+        }
+      }
+    ],
+    "names": {
+      "en": "Cloister",
+      "fr": "Cloister"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/cloister.jpg",
+    "hd": true
+  },
+  {
+    "id": "bastion",
+    "names": {
+      "en": "Bastion",
+      "fr": "Bastion"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "description": "A narrow bridge spans the flooded cistern of an Atlantic sea fort. The west stairs lead to the watchtower and the eastern cells open into the treasury.",
+    "image": "assets/launcher/vintage-maps/bastion.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/bastion.jpg",
+    "hd": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=bastion&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=bastion&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "bastion_courtyard_hold",
+        "label": "High Tide",
+        "names": {
+          "en": "High Tide",
+          "fr": "Marée haute"
+        },
+        "url": "chokepoint.html?map=bastion&variant=bastion_courtyard_hold",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the bridge over the cistern. Listen for footsteps in the galleries and stop the Mercs from reaching the treasury at B.",
+          "fr": "Tenez la passerelle au-dessus de la citerne. Guettez les bruits de pas dans les galeries et bloquez l’accès à la salle du trésor, au site B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/bastion-solo.jpg"
+      },
+      {
+        "id": "bastion_zodiac_assault",
+        "label": "Storming the Fort",
+        "names": {
+          "en": "Storming the Fort",
+          "fr": "À l’assaut du fort"
+        },
+        "url": "chokepoint.html?map=bastion&variant=bastion_zodiac_assault",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Leave the Zodiac dock and climb the west stairs while your squad crosses the bridge. Plant at A, under the watchtower.",
+          "fr": "Quittez le quai des Zodiacs et montez l’escalier ouest pendant que votre escouade traverse la passerelle. Posez la bombe au site A, au pied de la tour de guet."
+        }
+      }
+    ]
+  },
+  {
+    "id": "basilique",
+    "names": {
+      "en": "Basilique",
+      "fr": "Basilique"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "winter": true,
+    "snowstorm": true,
+    "timeOfDay": true,
+    "description": "Autumn or winter on Mount Royal. Climb the hillside stairs to the west colonnade or follow the crypt to the vaulted nave.",
+    "image": "assets/launcher/vintage-maps/basilique.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/basilique.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=basilique&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "vip",
+        "label": "VIP Escort",
+        "group": "vip",
+        "url": "chokepoint.html?map=basilique&variant=vip"
+      },
+      {
+        "id": "basilique_dome_hold",
+        "label": "Mount Royal Watch",
+        "names": {
+          "en": "Mount Royal Watch",
+          "fr": "La garde du mont Royal"
+        },
+        "url": "chokepoint.html?map=basilique&variant=basilique_dome_hold",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the portico above the grand staircase. Listen for footsteps in the crypt and move to the nave to defend B.",
+          "fr": "Tenez le portique en haut du grand escalier. Guettez les bruits de pas dans la crypte et rejoignez la nef pour défendre le site B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/basilique-solo.jpg"
+      },
+      {
+        "id": "basilique_autumn_assault",
+        "label": "Pilgrim’s Breach",
+        "names": {
+          "en": "Pilgrim’s Breach",
+          "fr": "La percée des pèlerins"
+        },
+        "url": "chokepoint.html?map=basilique&variant=basilique_autumn_assault",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Climb from the boulevard to the esplanade. Screen the portico with smoke and take the crypt while your squad crosses the narthex. Plant at B in the nave.",
+          "fr": "Montez du boulevard à l’esplanade. Lancez un fumigène devant le portique et empruntez la crypte pendant que votre escouade traverse le narthex. Posez la bombe au site B, dans la nef."
+        }
+      }
+    ],
+    "hd": true
+  },
+  {
+    "id": "frontenac",
+    "names": {
+      "en": "Frimas",
+      "fr": "Frimas"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "winter": true,
+    "snowstorm": true,
+    "autumn": true,
+    "summer": true,
+    "timeOfDay": true,
+    "description": "Visit Château Frimas in summer, autumn or winter. Cross the Terrasse des Flocons to the ramparts or climb the funicular tunnel to the grand ballroom.",
+    "image": "assets/launcher/vintage-maps/frontenac.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/frontenac.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=frontenac&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "vip",
+        "label": "VIP Escort",
+        "group": "vip",
+        "url": "chokepoint.html?map=frontenac&variant=vip"
+      },
+      {
+        "id": "frontenac_crypt_read",
+        "label": "Cap Cristal Watch",
+        "names": {
+          "en": "Cap Cristal Watch",
+          "fr": "La garde du cap Cristal"
+        },
+        "url": "chokepoint.html?map=frontenac&variant=frontenac_crypt_read",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the Terrasse des Flocons. Listen for the creak of the planks or echoes from the crypt, then fall back to defend B in the ballroom.",
+          "fr": "Tenez la terrasse des Flocons. Guettez le craquement des planches ou l’écho des pas dans la crypte, puis repliez-vous vers la salle de bal pour défendre le site B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/frontenac-solo.jpg"
+      },
+      {
+        "id": "frontenac_funicular_breach",
+        "label": "Winter Ascent",
+        "names": {
+          "en": "Winter Ascent",
+          "fr": "L’ascension hivernale"
+        },
+        "url": "chokepoint.html?map=frontenac&variant=frontenac_funicular_breach",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Climb from Le P’tit Grelot through the funicular tunnel. Use smoke to screen the gazebo as your squad crosses the boardwalk. Plant at B in the ballroom.",
+          "fr": "Partez du P’tit Grelot et remontez le tunnel du funiculaire. Masquez le kiosque avec un fumigène pendant que votre escouade traverse la terrasse. Posez la bombe au site B, dans la salle de bal."
+        }
+      }
+    ],
+    "hd": true
+  },
+  {
+    "id": "tarmac",
+    "names": {
+      "en": "Tarmac",
+      "fr": "Tarmac"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "defaultWeather": "coastal-wind",
+    "timeOfDay": true,
+    "hd": true,
+    "description": "Cross the glass jetway to the departure lounge or follow the baggage belts to the freighter on the apron.",
+    "image": "assets/launcher/vintage-maps/tarmac.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/tarmac.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=tarmac&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=tarmac&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "tarmac_jetway_hold",
+        "label": "Final Boarding",
+        "names": {
+          "en": "Final Boarding",
+          "fr": "Dernier appel"
+        },
+        "url": "chokepoint.html?map=tarmac&variant=tarmac_jetway_hold",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the glass jetway. Listen for footsteps below the bridge and protect the cargo ramp at B.",
+          "fr": "Tenez la passerelle vitrée. Guettez les bruits de pas sous la passerelle et protégez la rampe de l’avion au site B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/tarmac-solo.jpg"
+      },
+      {
+        "id": "tarmac_conveyor_breach",
+        "label": "Airside Breach",
+        "names": {
+          "en": "Airside Breach",
+          "fr": "Percée côté piste"
+        },
+        "url": "chokepoint.html?map=tarmac&variant=tarmac_conveyor_breach",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Follow the baggage belts to the east ramp. Screen the airside gate with smoke and plant beside the freighter at B.",
+          "fr": "Suivez les convoyeurs à bagages jusqu’à la rampe est. Lancez un fumigène devant la grille et posez la bombe près de l’avion au site B."
+        }
+      }
+    ]
+  },
+  {
+    "id": "rig09",
+    "names": {
+      "en": "Rig 09",
+      "fr": "Rig 09"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "defaultWeather": "coastal-wind",
+    "timeOfDay": true,
+    "hd": true,
+    "description": "Climb from the supply dock to the derrick, or take the lower pipe gallery into the processing hall.",
+    "image": "assets/launcher/vintage-maps/rig09.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/rig09.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=rig09&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=rig09&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "rig09_helipad_defense",
+        "label": "Black Gold Lockdown",
+        "names": {
+          "en": "Black Gold Lockdown",
+          "fr": "Alerte à la plateforme"
+        },
+        "url": "chokepoint.html?map=rig09&variant=rig09_helipad_defense",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the truss bridge below the control tower. Listen for footsteps on the grating and stop the Mercs from planting in the processing hall at B.",
+          "fr": "Tenez la passerelle sous la tour de contrôle. Écoutez les pas sur le caillebotis et empêchez les Mercs de poser la bombe dans la salle de traitement au site B."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/rig09-solo.jpg"
+      },
+      {
+        "id": "rig09_rhib_assault",
+        "label": "North Sea Breach",
+        "names": {
+          "en": "North Sea Breach",
+          "fr": "Percée en mer du Nord"
+        },
+        "url": "chokepoint.html?map=rig09&variant=rig09_rhib_assault",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Slip through the lower pipe gallery from the boat dock. Take the east stairs while your squad crosses the bridge and plant beside the separators at B.",
+          "fr": "Depuis le quai, traversez discrètement la galerie de conduites. Montez l’escalier est pendant que votre équipe franchit la passerelle et posez la bombe près des séparateurs au site B."
+        }
+      }
+    ]
+  },
+  {
+    "id": "kowloon",
+    "names": {
+      "en": "Kowloon",
+      "fr": "Kowloon"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "defaultWeather": "rainstorm",
+    "timeOfDay": true,
+    "hd": true,
+    "description": "Cross the catwalk above the night market, or take the subway beneath the stalls to reach the covered hall.",
+    "image": "assets/launcher/vintage-maps/kowloon.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/kowloon.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=kowloon&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=kowloon&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "kowloon_catwalk_watch",
+        "label": "Midnight Signal",
+        "names": {
+          "en": "Midnight Signal",
+          "fr": "Le signal de minuit"
+        },
+        "url": "chokepoint.html?map=kowloon&variant=kowloon_catwalk_watch",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Hold the catwalk above the night market. Listen for footsteps in the subway and stop the Mercs from planting at B inside the market hall.",
+          "fr": "Tenez la passerelle au-dessus du marché de nuit. Guettez les bruits de pas dans le métro et empêchez les mercenaires de poser la bombe au site B, dans le marché couvert."
+        },
+        "vintageImage": "assets/launcher/vintage-maps/kowloon-solo.jpg"
+      },
+      {
+        "id": "kowloon_subway_breach",
+        "label": "Neon Undertow",
+        "names": {
+          "en": "Neon Undertow",
+          "fr": "Sous les néons"
+        },
+        "url": "chokepoint.html?map=kowloon&variant=kowloon_subway_breach",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "defaultBots": "tactical",
+        "briefing": {
+          "en": "Take the subway past the turnstiles. Climb the east stairs while your squad takes the escalators, then plant at B in the market hall.",
+          "fr": "Passez les tourniquets du métro. Montez l’escalier est pendant que votre escouade emprunte les escaliers mécaniques, puis posez la bombe au site B dans le marché couvert."
+        }
+      }
+    ]
+  },
+  {
+    "id": "proving-grounds",
+    "hd": true,
+    "coastalWind": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "description": "An alpine training complex with a free armory and five multi-level stations.",
+    "image": "assets/launcher/vintage-maps/proving-grounds.jpg",
+    "variants": [
+      {
+        "id": "practice",
+        "group": "solo",
+        "label": "Arsenal practice",
+        "url": "chokepoint.html?map=proving-grounds&variant=practice",
+        "names": {
+          "en": "Arsenal practice",
+          "fr": "Entraînement à l’arsenal"
+        },
+        "briefing": {
+          "en": "Choose your gear in the rotunda. Follow the numbered gates to the range, timed course, village, retake pit and acoustic canyon.",
+          "fr": "Choisissez votre équipement dans la rotonde. Les cinq portes mènent au champ de tir, au parcours chronométré, au village, à la fosse et au canyon acoustique."
+        }
+      }
+    ],
+    "names": {
+      "en": "Proving Grounds",
+      "fr": "Proving Grounds"
+    },
+    "vintageImage": "assets/launcher/vintage-maps/proving-grounds.jpg"
+  }
+]

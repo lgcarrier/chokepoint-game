@@ -1,0 +1,86 @@
+import '../mods.js';
+import { worlds } from '../maps/official/worlds.js';
+
+window.CPGameplayBuild = 'chokepoint-1.0.0';
+window.CPBotModelHash = 'b9d0b8fd9eaa6d3f190831f7600dea5e872e48ee5757b07afdec0c4f17b80328';
+
+function worldFor([width, depth]) {
+  const x = width / 2, z = depth / 2;
+  return {
+    bounds: [-x-2,x+2,-z-2,z+2],
+    min: [-x-2,-6,-z-2], max: [x+2,30,z+2],
+    shadow: [[-x,-1,-z],[x,12,z],[-x-6,-6,-z-6],[x+6,30,z+6]]
+  };
+}
+
+async function officialPackage(map) {
+  const response = await fetch('maps/official/'+map.id+'/'+map.id+'.cpmap');
+  if (!response.ok) throw Error('Map unavailable / Carte indisponible');
+  const text = await response.text();
+  const data = ChokepointMods.parse(text);
+  if (data.format!==map.package || data.id!=='mod-'+map.id ||
+      data.version!==map.version || await ChokepointMods.digest(text)!==map.hash)
+    throw Error('Map package mismatch / Version de carte incompatible');
+  return data;
+}
+
+async function enter() {
+  const query = new URLSearchParams(location.search);
+  const id = query.get('map');
+  const variant = query.get('variant');
+  if (!id) return location.replace('./index.html');
+
+  // Only official IDs from the built-in catalog select executable modules.
+  const mod = id.startsWith('mod-');
+  const installed = mod ? await ChokepointMods.get(id) : null;
+  const catalog = !mod || installed?.format==='cpmap/2' ? await (await fetch('registry.json')).json() : [];
+  if (installed) ChokepointMods.applyPresentation(installed,catalog);
+  const map = mod ? installed : catalog.find(row=>row.id===id);
+  const mission = map?.variants.find(row => row.id === variant);
+  if (!mission || (!mod && !Object.hasOwn(worlds,id))) throw Error('Mission unavailable / Mission indisponible');
+  const data = mod ? await ChokepointMods.load(id,map.hash) :
+    map.package ? await officialPackage(map) : null;
+  const v2 = data?.format==='cpmap/2';
+  const mode = mission.objective || variant;
+  window.__CHOKEPOINT_MAP = {
+    ...mission, variant, id, mode, mapNames:map.names,
+    mod, hash:map.hash, version:map.version,
+    legacyBuild:map.legacyBuild,
+    cellSize: data?.kit === 'harbor/1' ? .5 : .75,
+    worldBox: v2 ? data.world : mod ? worldFor(data.size) : worlds[id]
+  };
+  CZMapLanguage.openMap(window.__CHOKEPOINT_MAP);
+  await import('../crossing.js');
+  await import('../game-bridge.js');
+
+  // Initialize shared state before registering objective handlers.
+  await import('./rules/simulation.js');
+  const { startGame, communityServices } = await import('./runtime.js');
+  const scene = data?.kit==='harbor/1' ?
+    (await import('../maps/community/v2/harbor-scene.js')).createHarbor(data,variant) :
+    data?.kit==='district/1' ?
+    (await import('../maps/community/v2/district-scene.js')).createDistrict(communityServices(),data,variant) :
+    data?.kit==='landscape/1' ?
+    (await import('../maps/community/v2/landscape-scene.js')).createLandscape(communityServices(),data) :
+    v2 ?
+    (await import('../maps/community/v2/scene.js')).createScene(communityServices(),data,variant) :
+    mod ?
+    (await import('../maps/community/scene.js')).createScene(communityServices(),data,variant) :
+    (await import('../maps/official/' + id + '/scene.js')).createScene(mode);
+  await startGame(scene);
+}
+
+enter().catch(error => {
+  window.__fatal = error?.stack || String(error);
+  console.error(error);
+  const boot = document.getElementById('boot');
+  const message = document.createElement('p');
+  message.textContent = error.message;
+  const back = document.createElement('a');
+  back.href = 'index.html';
+  back.className = 'btn';
+  back.textContent = CZMapLanguage.language === 'fr' ? 'Retour aux cartes' : 'Back to maps';
+  boot.replaceChildren(message, back);
+  boot.hidden = false;
+  boot.className = '';
+});

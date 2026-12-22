@@ -1,0 +1,27 @@
+{
+  "name": "chokepoint-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chokepoint — Vintage tactical FPS",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "pack:furnace": "node tools/furnace.mjs",
+    "serve:furnace-reference": "node tools/serve.mjs --furnace-reference",
+    "test:furnace:gameplay": "node tests/furnace-gameplay.cjs",
+    "test:furnace:fpv": "node tests/furnace-fpv.cjs",
+    "test:furnace:visual": "node tests/furnace-visual.cjs",
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && node tools/serve.mjs",
+    "serve": "node tools/serve.mjs",
+    "test": "node --test tests/*.mjs",
+    "check:map": "node tools/check-mod.mjs",
+    "test:launcher": "node tests/launcher.cjs",
+    "test:missions": "node tests/missions.cjs",
+    "test:rounds": "node tests/rounds.cjs",
+    "test:mods": "node tests/mods-browser.cjs",
+    "test:recordings": "node tests/recordings.cjs",
+    "test:browser": "npm run test:launcher && npm run test:mods && npm run test:recordings && npm run test:missions"
+  },
+  "devDependencies": { "playwright": "1.66.1" }
+}

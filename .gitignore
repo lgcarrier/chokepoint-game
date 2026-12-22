@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cache/
+*.log
+.DS_Store
+playwright-report/
+test-results/
+coverage/
+output/
+*.cpmap
+!examples/kiln-gardens.cpmap
+!maps/official/furnace/furnace.cpmap
+.env
+.env.*

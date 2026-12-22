@@ -1,0 +1,1007 @@
+import { CPWeaponRules } from './combat/firearms.js';
+import { VintageAssets } from './sprites/atlas.js';
+import { itemLabel } from './audio/scene.js';
+
+(function (CZ) {
+  'use strict';
+  const itemName = id => CPCombatUI.itemName(id,true);
+  function playerName(p) {
+    if (p.name || p.human) return p.name || 'You';
+    const suffix = p.id.match(/-(\d+)$/);
+    return suffix ? p.team + ' ' + (Number(suffix[1]) + 1) : p.id;
+  }
+  CZ.spectatorName = playerName;
+  function node(tag, cls, value) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (value != null) el.textContent = value;
+    return el;
+  }
+
+  // Use the same angular spread, half-pixel rounding and HUD geometry as the
+  // player. previewSpread works on a copy, so watching never advances a shot.
+  function crosshairGap(p, time, fov) {
+    const profile = CZ.weaponProfile(p.weapon);
+    let spread = .012;
+    if (profile) {
+      const ammo = p.ammo[p.weapon];
+      const accuracy = p.accuracy?.[p.weapon] ?? CPWeaponRules.createAccuracy(profile);
+      spread = CPWeaponRules.previewSpread(profile,p,accuracy,time,
+        {scope:p.scoped, silenced:ammo?.silenced, burst:ammo?.burst});
+    }
+    const pixels = Math.tan(spread) / Math.tan(fov*Math.PI/360) * (innerHeight/2);
+    return Math.round(Math.max(4,Math.min(70,pixels + 4 + (p.sprinting ? 10 : 0)))*2)/2;
+  }
+
+  function lowHealth(health, max) {
+    const t = Math.min(1,Math.max(0,(.55 - health/max)/.43));
+    return t*t*(3-2*t);
+  }
+
+  CZ.createSpectatorFeedback = function (dock, camera, post) {
+    const layer = node('div','sp-fpv');
+    layer.hidden = true;
+    layer.setAttribute('aria-hidden','true');
+    const cross = node('div','h-cross');
+    for (const part of ['t','b','l','r','dot']) cross.append(node('i','c-'+part));
+    layer.append(cross);
+    // The map HUD has four directional arcs. Keep its SVGs independent of
+    // the player:hit listener, which still belongs to the local controller.
+    const arcs = document.querySelector('.hud .h-arcs')?.cloneNode(true);
+    if (arcs) layer.append(arcs);
+    dock.prepend(layer);
+    let lastGap;
+
+    // Sample impulses on match time, including across camera changes and
+    // paused redraws. Each player owns only their own recent impacts.
+    const hits = new Map();
+    const pulse = (hit, now) => hit ? Math.max(0,hit.strength - 1.9*(now-hit.time)) : 0;
+    const dim = (hit, now, target) => hit ? target + (hit.start-target)*Math.exp(-4*(now-hit.time)) : target;
+    function setDamageView(damage, lowHealth) {
+      if (post) {
+        // The local controller stops updating when eliminated, including ADS.
+        post.damage = damage;
+        post.lowHealth = lowHealth;
+        post.ads = 0;
+      } else {
+        // Systems Range uses a CSS vignette instead of the map post pass.
+        layer.style.setProperty('--damage',damage);
+      }
+    }
+    function damage(m, event) {
+      const p = m.getPlayer(event.player);
+      if (!p || p.human || p.health <= 0) return;
+      const old = hits.get(p), {time,amount} = event;
+      const sources = old?.sources || [];
+      const attacker = m.getPlayer(event.attacker);
+      if (arcs && attacker && attacker !== p) {
+        sources.unshift({time, x:attacker.position.x, z:attacker.position.z});
+        sources.length = Math.min(sources.length,arcs.children.length);
+      }
+      hits.set(p, {time, sources, strength:Math.min(1,pulse(old,time)+.35+amount/40),
+        start:dim(old,time,lowHealth(p.health+amount,m.config.health))});
+    }
+    function update(m, p) {
+      layer.hidden = !p;
+      if (!p) { setDamageView(0,0); return; }
+      const now = m.state.elapsed, hit = hits.get(p);
+      setDamageView(pulse(hit,now),dim(hit,now,lowHealth(p.health,m.config.health)));
+      if (arcs) for (let i=0; i<arcs.children.length; i++) {
+        const arc = arcs.children[i], source = hit?.sources[i];
+        const life = source ? 1.5 - (now-source.time) : 0;
+        arc.hidden = life <= 0;
+        if (arc.hidden) continue;
+        const angle = Math.atan2(source.x-p.position.x, p.position.z-source.z) + camera.rotation.y;
+        arc.style.transform = 'translate(-50%,-50%) rotate('+Math.round(angle*180/Math.PI)+'deg)';
+        arc.style.opacity = Math.round(Math.min(1,life/.6)*20)/20;
+      }
+      const gap = crosshairGap(p,now,camera.fov);
+      if (gap !== lastGap) {
+        lastGap = gap;
+        cross.style.setProperty('--gap',gap+'px');
+      }
+    }
+    return {update, damage, reset:()=>hits.clear()};
+  };
+
+  function icon(id,options) {
+    const graphic = CPCombatUI.icon(id,'stats',options) || node('span','');
+    graphic.classList.add('sp-icon');
+    return graphic;
+  }
+  function rounds(p, id) {
+    const ammo = p.ammo[id];
+    return ammo ? ammo.ammo + '/' + ammo.reserve : '—';
+  }
+  const dollars = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
+  function cash(p) { return dollars.format(Math.floor(p.money)); }
+  function health(p) { return Math.max(0, Math.ceil(p.health)); }
+  function armor(p) { return Math.max(0, Math.ceil(p.armor)); }
+  function gearChip(id, text, owned = true) {
+    const chip = node('span', 'sp-chip' + (owned ? '' : ' sp-absent'));
+    if (id && id !== 'flare') chip.append(icon(id));
+    chip.append(document.createTextNode(text));
+    return chip;
+  }
+  function loadoutSlot(label, id, p) {
+    const slot = node('div', 'sp-slot');
+    const active = id && id === p.weapon;
+    slot.dataset.active = String(!!active);
+    slot.append(node('small', '', label + (active ? ' · ACTIVE' : '')));
+    const line = node('div', 'sp-gun');
+    if (id) line.append(icon(id,{suppressed:!!p.ammo[id]?.silenced}));
+    line.append(node('strong','', itemName(id)));
+    slot.append(line, node('span','sp-ammo', id ? rounds(p,id) : '—'));
+    return slot;
+  }
+  function vital(label, value, max) {
+    const box = node('div','sp-vital');
+    const line = node('div');
+    line.append(node('small','',label), node('b','',value));
+    const meter = node('span','sp-meter');
+    const fill = node('i');
+    fill.style.width = Math.min(100, value * 100 / Math.max(1,max)) + '%';
+    meter.append(fill);
+    box.append(line,meter);
+    return box;
+  }
+  function fillCard(card, m, p, portraitIndex) {
+    const {objective} = m.state;
+    const main = p.inventory.find(id => m.config.items[id]?.slot === 'primary');
+    const pistol = p.inventory.find(id => m.config.items[id]?.slot === 'secondary');
+    const top = node('div','sp-identity');
+    const person = node('div','sp-person');
+    if (portraitIndex >= 0) {
+      const portrait = node('span','operator-portrait');
+      portrait.style.backgroundPositionX = -40 * portraitIndex + 'px';
+      portrait.setAttribute('aria-hidden','true');
+      person.append(portrait);
+    }
+    const identity = node('div');
+    identity.append(node('small','','FOLLOWING · ' + p.team),node('strong','sp-name',playerName(p)));
+    if (p.skin) identity.append(node('span','sp-model',CPIdentity.unit(p.skin, true)));
+    const balance = node('span','sp-cash',cash(p));
+    balance.title = 'Available cash';
+    identity.append(balance);
+    person.append(identity);
+    top.append(person, vital('HP',health(p),m.config.health),vital('ARMOR',armor(p),m.config.armor));
+    const slots = node('div','sp-slots');
+    slots.append(loadoutSlot('PRIMARY',main,p),loadoutSlot('SECONDARY',pistol,p));
+    const utility = node('div','sp-utility');
+    const grenades = Object.entries(p.grenades).filter(([,count])=>count > 0);
+    if (!grenades.length) utility.append(gearChip(null,'No grenades',false));
+    for (const [id,count] of grenades) utility.append(gearChip(id,itemName(id) + ' ×' + count));
+    const equipment = node('div','sp-utility');
+    for (const id of p.inventory.filter(id=>id!==main && id!==pistol)) {
+      equipment.append(gearChip(id,itemName(id) + (p.weapon === id ? ' · active' : '')));
+    }
+    equipment.append(gearChip('vest_helmet', p.helmet && p.armor > 0 ? 'Helmet' : 'No helmet', p.helmet && p.armor > 0));
+    if (objective.kind === 'defusal') {
+      const carrier = objective.carrier === p.id;
+      equipment.append(gearChip('defusal_kit',p.hasDefusalKit ? itemName('defusal_kit') : 'No kit',p.hasDefusalKit),
+        gearChip('c4',carrier ? 'C4 carrier' : 'No C4',carrier));
+    }
+    if (p.nvg) equipment.append(gearChip('nvg',itemName('nvg') + (p.nvActive ? ' on' : '')));
+    if (p.flashlight) equipment.append(gearChip(null,'Light on'));
+    if (objective.drive?.carrierId === p.id) equipment.append(gearChip(null,'Data drive'));
+    if (p.reload) equipment.append(gearChip(null,'Reloading'));
+    card.dataset.team = p.team;
+    card.dataset.player = p.id;
+    card.replaceChildren(top,slots,utility,equipment);
+  }
+  function cardKey(p,objective) {
+    return JSON.stringify([p.id,playerName(p),p.team,p.skin,p.money,health(p),armor(p),p.helmet,p.hasDefusalKit,p.nvg,p.nvActive,
+      p.flashlight,p.weapon,p.inventory.map(id=>[id,rounds(p,id),p.ammo[id]?.silenced]),p.grenades,!!p.reload,
+      objective.kind,objective.carrier===p.id,objective.drive?.carrierId===p.id]);
+  }
+
+  CZ.createSpectatorHUD = function (onFollow) {
+    const group = node('div','sp-readouts');
+    const card = node('section','sp-card');
+    card.setAttribute('aria-label','Followed player inventory');
+    const board = node('section','sp-board');
+    board.setAttribute('aria-label','Live team stats');
+    board.id = 'spectator-team-stats';
+    group.append(card,board);
+    const tables = new Map(), rowKeys = new WeakMap();
+    let lastCard = '';
+    let portraits = [];
+    // The operator picker and its portrait atlas use this same roster order.
+    VintageAssets.getRoster().then(({OPS:ct,MRC:t,special}) => {
+      portraits = [...ct,...t,...special];
+      lastCard = '';
+    }).catch(() => {});
+    function teamTable(team) {
+      const wrap = node('div','sp-team');
+      wrap.dataset.team = team;
+      const heading = node('div','sp-team-title');
+      const alive = node('span');
+      heading.append(node('b','', team), alive);
+      const table = node('table');
+      table.setAttribute('aria-label',team + ' players');
+      const head = table.createTHead().insertRow();
+      for (const [name,hint] of [['Player','Player'],['HP','Health'],['AR','Armor'],['Weapon','Active weapon'],
+        ['Ammo','Magazine / reserve'],['Cash','Available cash'],['K/D','Kills / deaths'],['PTS','Points']]) {
+        const th = node('th','',name);
+        th.scope = 'col';
+        th.title = hint;
+        head.append(th);
+      }
+      const body = table.createTBody();
+      wrap.append(heading,table);
+      board.append(wrap);
+      let bomb;
+      if (team === 'MRC') {
+        const footer = table.createTFoot();
+        footer.hidden = true;
+        footer.className = 'sp-planted';
+        const row = footer.insertRow();
+        const label = row.insertCell();
+        label.colSpan = head.cells.length - 2;
+        const site = node('strong');
+        label.append(icon('c4'),site);
+        const clock = row.insertCell();
+        clock.colSpan = 2;
+        clock.setAttribute('role','timer');
+        clock.setAttribute('aria-label','Time until explosion');
+        bomb = {footer,site,clock};
+      }
+      return {wrap,alive,body,bomb,columns:head.cells.length};
+    }
+    function updateTeam(m,team,selected) {
+      const table = tables.get(team);
+      const objective = m.state.objective;
+      if (table.bomb) {
+        const {footer,site,clock} = table.bomb;
+        footer.hidden = !(objective.kind === 'defusal' && objective.planted && !objective.resolution);
+        if (!footer.hidden) {
+          const seconds = Math.max(0, Math.ceil(Math.round(objective.fuse * 1000) / 1000));
+          const countdown = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+          const label = 'C4 planted' + (objective.site ? ' · Site ' + objective.site : '');
+          if (site.textContent !== label) site.textContent = label;
+          if (clock.textContent !== countdown) clock.textContent = countdown;
+        }
+      }
+      const players = m.state.players.filter(p=>p.team===team);
+      const summary = players.filter(p=>p.alive).length + '/' + players.length + ' alive';
+      if (table.alive.textContent !== summary) table.alive.textContent = summary;
+      players.forEach((p,i) => {
+        const row = table.body.rows[i] || table.body.insertRow();
+        const ammo = p.alive ? rounds(p,p.weapon) : '—';
+        const hasTeamGear = p.alive && (team === 'OPS'
+          ? p.hasDefusalKit : objective.kind === 'defusal' && objective.carrier === p.id);
+        const key = JSON.stringify([p.id,playerName(p),p.money,hasTeamGear,p.alive,health(p),armor(p),p.weapon,p.ammo[p.weapon]?.silenced,ammo,p.kills,p.deaths,p.points,p.id===selected]);
+        if (rowKeys.get(row) === key) return;
+        rowKeys.set(row,key);
+        row.dataset.player = p.id;
+        row.dataset.selected = String(p.id===selected);
+        row.dataset.alive = String(p.alive);
+        let button = row.querySelector('button');
+        if (!button) {
+          button = node('button');
+          button.type = 'button';
+          button.onclick = () => onFollow(row.dataset.player);
+          const badge = team === 'OPS' ? node('span','sp-team-gear sp-kit','KIT') : node('span','sp-team-gear sp-carrier','C4');
+          badge.prepend(icon(team === 'OPS' ? 'defusal_kit' : 'c4',{variant:'mono'}));
+          badge.title = team === 'OPS' ? itemLabel('defusal_kit') : 'C4 carrier';
+          badge.setAttribute('aria-label',badge.title);
+          row.insertCell().append(button,badge);
+          while (row.cells.length < table.columns) row.insertCell();
+        }
+        row.querySelector('.sp-team-gear').hidden = !hasTeamGear;
+        button.textContent = playerName(p);
+        button.disabled = !p.alive;
+        button.title = p.alive ? 'Follow ' + playerName(p) : 'Eliminated';
+        const gun = row.cells[3];
+        const item = p.alive && p.weapon || '';
+        if (gun.dataset.weapon !== item || gun.dataset.silenced !== String(!!p.ammo[item]?.silenced)) {
+          gun.dataset.silenced = String(!!p.ammo[item]?.silenced);
+          gun.dataset.weapon = item;
+          gun.replaceChildren();
+          if (item) gun.append(icon(item,{variant:'mono', suppressed:!!p.ammo[item]?.silenced}));
+          gun.append(node('span','',p.alive ? itemName(item) : 'Down'));
+        } else if (!item) gun.textContent = p.alive ? '—' : 'Down';
+        for (const [cell,value] of [[1,health(p)],[2,armor(p)],[4,ammo],[5,cash(p)],[6,p.kills+'/'+p.deaths],[7,p.points]])
+          row.cells[cell].textContent = value;
+      });
+      while (table.body.rows.length > players.length) table.body.deleteRow(-1);
+    }
+    for (const team of ['OPS','MRC']) tables.set(team,teamTable(team));
+    return {group,update(m,p,mode,side,showBoard) {
+      card.hidden = mode === 'ghost' || !p;
+      board.hidden = !showBoard;
+      if (!card.hidden) {
+        const key = cardKey(p,m.state.objective);
+        if (key !== lastCard) { lastCard = key; fillCard(card,m,p,portraits.indexOf(p.skin)); }
+      }
+      if (showBoard) {
+        for (const [team,table] of tables) {
+          table.wrap.hidden = side !== 'both' && side !== team;
+          if (!table.wrap.hidden) updateTeam(m,team,mode === 'ghost' ? null : p?.id);
+        }
+      }
+    }};
+  };
+})(globalThis.CZ);
+
+/* Match observer. Only the host advances the match or draws the world. */
+(function (root) {
+  'use strict';
+  const modes = ['third', 'fpv', 'ghost'];
+  const modeNames = { third: 'Third person', fpv: 'First person', ghost: 'Ghost' };
+  const sides = ['both', 'OPS', 'MRC'];
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'KeyE', 'KeyQ'];
+  const blocked = new Set([...movement, 'Space', 'KeyV', 'KeyH', 'KeyI', 'Tab', 'KeyB', 'KeyG', 'KeyR', 'KeyT', 'KeyF', 'KeyZ', 'KeyX', 'KeyC',
+    'Comma', 'Period', ...Array.from({length: 10}, (_, i) => 'Digit' + i)]);
+
+  function makePanel() {
+    const dock = document.createElement('div');
+    dock.className = 'sp-dock';
+    dock.hidden = true;
+    const bar = document.createElement('section');
+    bar.dataset.spectatorPanel = '';
+    bar.setAttribute('aria-label', 'Spectator controls');
+    bar.hidden = true;
+    const status = document.createElement('output');
+    const stats = document.createElement('button');
+    stats.type = 'button';
+    stats.dataset.spec = 'stats';
+    stats.textContent = 'Team stats (I)';
+    stats.setAttribute('aria-controls', 'spectator-team-stats');
+    stats.title = 'Toggle live team stats, or hold Tab for a quick look';
+    bar.append(status);
+    function select(key, label) {
+      const el = document.createElement('select');
+      el.dataset.spec = key;
+      el.setAttribute('aria-label', label);
+      bar.append(el);
+      return el;
+    }
+    const side = select('side', 'Teams to observe');
+    const mode = select('mode', 'Camera');
+    const target = select('target', 'Follow player');
+    target.title = 'Space: next player · Shift + Space: previous player';
+    function options(el, entries) {
+      el.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+    }
+    options(side, [['both','Both teams'],['OPS','OPS'],['MRC','MRC']]);
+    const hide = document.createElement('button');
+    hide.type = 'button';
+    hide.dataset.spec = 'hud';
+    hide.textContent = 'Hide HUD (H)';
+    bar.append(stats, hide);
+    dock.append(bar);
+    document.body.append(dock);
+    return {dock,bar,status,stats,side,mode,target,hide,options};
+  }
+
+  function makeWatchOverlay(panel,params) {
+    const t = (en,fr) => root.CPCombatUI?.t(en,fr) ?? en;
+    const button=document.createElement('button'), canvas=document.createElement('canvas');
+    button.type='button';
+    button.textContent=t('Watch angles','Angles de vue');
+    button.dataset.spec='watch';
+    panel.bar.append(button);
+    canvas.width=254; canvas.height=176;
+    canvas.style.cssText='position:fixed;right:12px;top:18%;width:min(254px,43vw);height:auto;pointer-events:none;background:#101b22ed;border:1px solid #82949a';
+    panel.dock.append(canvas);
+    const ctx=canvas.getContext('2d');
+    let enabled=params.get('watch')==='1', lastTick=-100, lastActor;
+    function set(on) {
+      enabled=!!on;
+      button.setAttribute('aria-pressed',String(enabled));
+      canvas.hidden=!enabled;
+      lastTick=-100;
+    }
+    set(enabled);
+    button.onclick=()=>set(!enabled);
+    function draw(data) {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if (!data?.ray) return;
+      const {post,ray}=data, base=ray.origin;
+      const span=Math.max(6,...[post?.position,post?.aimPoint,ray.kind!=='miss' && ray.end]
+        .filter(Boolean).map(p=>Math.max(Math.abs(p.x-base.x),Math.abs(p.z-base.z))));
+      const project=p=>[127+(p.x-base.x)*52/span,65+(p.z-base.z)*52/span];
+      function line(a,b,color,dashed=false) {
+        ctx.strokeStyle=color; ctx.lineWidth=1.6; ctx.setLineDash(dashed?[4,3]:[]);
+        ctx.beginPath(); ctx.moveTo(...project(a)); ctx.lineTo(...project(b)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      function dot(p,color,size) {
+        ctx.fillStyle=color; ctx.beginPath(); ctx.arc(...project(p),size,0,Math.PI*2); ctx.fill();
+      }
+      ctx.save(); ctx.beginPath(); ctx.rect(0,0,254,119); ctx.clip();
+      if (post) {line(post.position,post.aimPoint,'#7ce1f5',true); dot(post.position,'#92ecaa',5);}
+      line(base,ray.end,'#ffe1a1'); dot(base,'#ffffff',2);
+      if (ray.kind!=='miss') dot(ray.end,'#ff997d',4.5);
+      if (post) {
+        ctx.strokeStyle='#7ce1f5'; ctx.lineWidth=2; ctx.beginPath();
+        ctx.arc(...project(post.aimPoint),6,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.font='12px system-ui';
+      const label=(msg,x,y,color)=>{ctx.fillStyle=color;ctx.fillText(msg,x,y);};
+      label(t('Post','Poste'),10,135,'#92ecaa');
+      label(t('Opening','Ouverture')+(post?' Δy '+(post.aimPoint.y-base.y).toFixed(1)+' m':' —'),64,135,'#7ce1f5');
+      const kinds={world:t('Scenery','Décor'),friendly:t('Ally or hostage','Allié ou otage'),
+        hit:t('Opponent','Adversaire'),ballistic_shield:t('Shield','Bouclier'),miss:t('Clear','Dégagé')};
+      const info=t('Barrel','Canon')+' · '+kinds[ray.kind]+' · '+ray.distance.toFixed(1)+' m';
+      label(info,10,158,'#ffb59d'); canvas.setAttribute('aria-label',info);
+    }
+    return {set,update(p,tick,read) {
+      canvas.hidden=!enabled || !p;
+      if (canvas.hidden || (lastActor===p && tick>=lastTick && tick-lastTick<6)) return;
+      lastTick=tick; lastActor=p; draw(read(p));
+    }};
+  }
+
+  root.CZ.createSpectator = function (host) {
+    const {THREE, camera} = host;
+    const params = new URLSearchParams(location.search);
+    const panel = makePanel();
+    const feedback = CZ.createSpectatorFeedback(panel.dock,camera,host.post);
+    const watchOverlay = params.get('dbg')==='1' && host.watchDebug && makeWatchOverlay(panel,params);
+    const readouts = CZ.createSpectatorHUD(id => {
+      if (follow(id) && mode === 'ghost') setMode('third');
+    });
+    panel.dock.prepend(readouts.group);
+    let statsOpen = false, statsHeld = false;
+    const pressed = new Set();
+    const focus = new THREE.Vector3(), direction = new THREE.Vector3();
+    const position = new THREE.Vector3(), rotation = new THREE.Euler(0, 0, 0, 'YXZ');
+    let mode, side, selected, hud, distance, orbitYaw, orbitPitch, speed, fov;
+    let hasPose, tick, time, previousActive = false, dragging = false, listKey = '', modeKey = '';
+    const journal = [];
+    const match = () => host.match();
+    const neutral = () => !!match() && !host.human();
+    const active = () => !!match() && !!host.playing() && !host.human()?.alive;
+    const allowedSide = () => neutral() ? side : host.human()?.team;
+    const canFly = () => neutral() && side === 'both';
+    const roster = () => match()?.state.players || [];
+    const allowed = p => p.alive && (allowedSide() === 'both' || p.team === allowedSide());
+    const targets = () => roster().filter(allowed);
+    function target() {
+      const players = roster();
+      const index = players.findIndex(p => p.id === selected);
+      if (index >= 0 && allowed(players[index])) return players[index];
+      for (let offset = 1; offset <= players.length; offset++) {
+        const p = players[(index + offset) % players.length];
+        if (allowed(p)) { selected = p.id; return p; }
+      }
+      return null;
+    }
+    function reset() {
+      side = sides.includes(params.get('side')) ? params.get('side') : 'both';
+      mode = modes.includes(params.get('cam')) ? params.get('cam') : 'third';
+      selected = null;
+      hud = true;
+      distance = 2.7;
+      orbitYaw = 0;
+      orbitPitch = .24;
+      speed = 7;
+      fov = originalFov;
+      hasPose = false;
+      tick = time = 0;
+      previousActive = false;
+      listKey = modeKey = '';
+      journal.length = 0;
+      feedback.reset();
+      pressed.clear();
+      dragging = false;
+      document.documentElement.classList.remove('cz-capture-clean');
+      statsOpen = statsHeld = false;
+      panel.dock.hidden = panel.bar.hidden = true;
+    }
+    function effectiveMode() { return mode === 'ghost' && !canFly() ? 'third' : mode; }
+    function followPose(p, firstPerson) {
+      const eye = host.eyeHeight?.(p) ?? (p.crouching ? .80 : 1.55);
+      focus.set(p.position.x, p.position.y + eye, p.position.z);
+      const aim = host.aimPoint?.(p);
+      const heading = aim ? Math.atan2(aim.x - focus.x, aim.z - focus.z) : p.yaw || 0;
+      if (firstPerson) {
+        position.copy(focus);
+        const pitch = aim ? Math.atan2(aim.y - focus.y, Math.hypot(aim.x-focus.x, aim.z-focus.z)) : p.pitch || 0;
+        rotation.set(pitch, heading + Math.PI, 0, 'YXZ');
+      } else {
+        const az = heading + orbitYaw, cp = Math.cos(orbitPitch);
+        direction.set(-Math.sin(az)*cp, Math.sin(orbitPitch), -Math.cos(az)*cp);
+        const hit = host.collide?.(focus, direction, distance);
+        const radius = Number.isFinite(hit) ? clamp(hit - .10, .02, distance) : distance;
+        position.copy(focus).addScaledVector(direction, radius);
+        rotation.set(-orbitPitch, az + Math.PI, 0, 'YXZ');
+      }
+      hasPose = true;
+    }
+    function moveGhost(dt) {
+      const axis = (positive, negative) => Number(positive.some(k=>pressed.has(k))) - Number(negative.some(k=>pressed.has(k)));
+      const forward = axis(['KeyW','ArrowUp'],['KeyS','ArrowDown']);
+      const right = axis(['KeyD','ArrowRight'],['KeyA','ArrowLeft']);
+      const up = axis(['KeyE'],['KeyQ']);
+      if (!(forward || right || up)) return;
+      const yaw = rotation.y, pitch = rotation.x;
+      direction.set(right*Math.cos(yaw)-forward*Math.sin(yaw)*Math.cos(pitch),
+        up+forward*Math.sin(pitch), -right*Math.sin(yaw)-forward*Math.cos(yaw)*Math.cos(pitch));
+      position.addScaledVector(direction.normalize(), dt * speed);
+    }
+    function updateCamera(dt = 0) {
+      if (!active()) {
+        if (previousActive) {
+          if (host.human()?.alive) {
+            camera.fov = originalFov;
+            camera.updateProjectionMatrix();
+            hud = true;
+            mode = 'third';
+            selected = null;
+            hasPose = false;
+          }
+          pressed.clear();
+          dragging = false;
+          refresh();
+        }
+        previousActive = false;
+        return false;
+      }
+      previousActive = true;
+      mode = effectiveMode();
+      const p = target();
+      if (p && (mode !== 'ghost' || !hasPose)) followPose(p, mode === 'fpv');
+      if (!hasPose) {
+        position.copy(camera.position);
+        rotation.setFromQuaternion(camera.quaternion, 'YXZ');
+        hasPose = true;
+      }
+      if (mode === 'ghost' && dt > 0) moveGhost(dt);
+      camera.position.copy(position);
+      camera.rotation.copy(rotation);
+      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      camera.updateMatrixWorld(true);
+      refresh();
+      return true;
+    }
+    function refresh() {
+      const observing = active();
+      document.documentElement.classList.toggle('cz-capture-clean', observing && !hud);
+      if (!observing) statsHeld = false;
+      panel.dock.hidden = panel.bar.hidden = !observing || !hud;
+      if (observing) feedback.update(match(),hud && effectiveMode() === 'fpv' ? target() : null);
+      if (panel.bar.hidden) return;
+      const p = target(), options = targets();
+      watchOverlay?.update?.(p,tick,watchData);
+      const label = 'Round ' + match().state.round;
+      if (panel.status.textContent !== label) panel.status.textContent = label;
+      const signature = options.map(p=>p.id + p.team).join('|');
+      if (signature !== listKey || !panel.target.options.length) {
+        listKey = signature;
+        const entries = options.map(p => [p.id, CZ.spectatorName(p)]);
+        panel.options(panel.target, entries.length ? entries : [['','Waiting for next spawn']]);
+      }
+      const key = canFly() ? 'all' : 'team';
+      if (key !== modeKey) {
+        modeKey = key;
+        panel.options(panel.mode, modes.filter(m=>m !== 'ghost' || canFly()).map(m=>[m,modeNames[m]]));
+      }
+      panel.target.value = p?.id || '';
+      panel.target.disabled = !options.length;
+      panel.mode.value = effectiveMode();
+      const hint = mode === 'ghost' ? 'Fly with WASD, ascend with E, descend with Q. Drag to look and scroll to change speed.'
+        : mode === 'third' ? 'Drag to orbit and scroll to change distance.' : 'Look through the eyes of the selected player.';
+      if (panel.mode.title !== hint) panel.mode.title = hint;
+      panel.side.value = allowedSide();
+      panel.side.disabled = !neutral();
+      const showStats = statsOpen || statsHeld;
+      panel.stats.setAttribute('aria-expanded', String(showStats));
+      readouts.update(match(),p,mode,allowedSide(),showStats);
+    }
+    const originalFov = camera.fov;
+    function watchData(actor) {
+      if (!active() || !actor || !host.watchDebug) return null;
+      const aim=host.aimPoint(actor), origin=actor.position;
+      return host.watchDebug(actor,{x:aim.x-origin.x,y:aim.y-origin.y-host.eyeHeight(actor),z:aim.z-origin.z});
+    }
+    reset();
+    function setSide(value) {
+      if (!active() || !neutral() || !sides.includes(value)) return false;
+      side = value;
+      mode = effectiveMode();
+      updateCamera();
+      return true;
+    }
+    function setMode(value) {
+      if (!active() || !modes.includes(value) || (value === 'ghost' && !canFly())) return false;
+      mode = value;
+      updateCamera();
+      return true;
+    }
+    function follow(id) {
+      if (!active() || !targets().some(p=>p.id === id)) return false;
+      selected = id;
+      updateCamera();
+      return true;
+    }
+    function next(delta = 1) {
+      const players = targets();
+      if (!active() || !players.length || !Number.isInteger(delta)) return false;
+      const index = players.indexOf(target());
+      return follow(players[((index + delta) % players.length + players.length) % players.length].id);
+    }
+    function setHUD(visible) {
+      if (!active()) return false;
+      hud = !!visible;
+      refresh();
+      return true;
+    }
+    function setPose(values) {
+      if (!active() || !values || typeof values !== 'object') return false;
+      const fields = Object.keys(values);
+      const allowed = ['fov', ...(mode === 'ghost' ? ['x','y','z','yaw','pitch'] : mode === 'third' ? ['distance','orbitYaw','orbitPitch'] : [])];
+      if (!fields.every(k=>allowed.includes(k) && Number.isFinite(values[k]))) return false;
+      updateCamera();
+      if ('fov' in values) fov = clamp(values.fov, 20, 120);
+      if ('distance' in values) distance = clamp(values.distance, .35, 16);
+      if ('orbitYaw' in values) orbitYaw = values.orbitYaw;
+      if ('orbitPitch' in values) orbitPitch = clamp(values.orbitPitch, -1.45, 1.45);
+      for (const k of ['x','y','z']) if (k in values) position[k] = values[k];
+      if ('yaw' in values) rotation.y = values.yaw;
+      if ('pitch' in values) rotation.x = clamp(values.pitch, -1.55, 1.55);
+      updateCamera();
+      return true;
+    }
+    panel.side.onchange = () => setSide(panel.side.value);
+    panel.mode.onchange = () => setMode(panel.mode.value);
+    panel.target.onchange = () => follow(panel.target.value);
+    function toggleStats() {
+      statsOpen = !statsOpen;
+      refresh();
+    }
+    panel.stats.onclick = toggleStats;
+    panel.hide.onclick = () => setHUD(false);
+    window.addEventListener('keydown', e => {
+      if (!active() || e.ctrlKey || e.metaKey || e.altKey || !blocked.has(e.code)) return;
+      if (e.code === 'KeyR' && match().state.phase === 'matchEnd') return;
+      if (e.code === 'Tab' && panel.dock.contains(e.target)) {
+        // Let the browser move focus between panel controls, without opening the player's scoreboard.
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (panel.bar.contains(e.target) && ['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (movement.includes(e.code)) pressed.add(e.code);
+      if (e.repeat) return;
+      if (e.code === 'Tab') { statsHeld = true; refresh(); }
+      if (e.code === 'KeyI') toggleStats();
+      if (e.code === 'Space') next(e.shiftKey ? -1 : 1);
+      if (e.code === 'KeyH') setHUD(!hud);
+      if (e.code === 'KeyV') {
+        const available = canFly() ? modes : modes.slice(0, 2);
+        setMode(available[(available.indexOf(effectiveMode())+1) % available.length]);
+      }
+    }, true);
+    window.addEventListener('keyup', e => {
+      pressed.delete(e.code);
+      if (e.code === 'Tab' && statsHeld) { statsHeld = false; refresh(); }
+    }, true);
+    window.addEventListener('blur', () => {
+      pressed.clear();
+      dragging = false;
+      if (statsHeld) { statsHeld = false; refresh(); }
+    });
+    const insideControls = e => panel.dock.contains(e.target) || e.target.closest?.('button,select,input,a,[role="dialog"]');
+    window.addEventListener('pointerdown', e => {
+      if (!active() || insideControls(e) || e.button !== 0) return;
+      dragging = true;
+    }, true);
+    window.addEventListener('pointerup', () => { dragging = false; }, true);
+    window.addEventListener('pointercancel', () => { dragging = false; }, true);
+    window.addEventListener('pointermove', e => {
+      if (!active() || !(dragging || document.pointerLockElement)) return;
+      if (mode === 'third') {
+        orbitYaw -= e.movementX * .004;
+        orbitPitch = clamp(orbitPitch + e.movementY * .004, -1.45, 1.45);
+      } else if (mode === 'ghost') {
+        rotation.y -= e.movementX * .003;
+        rotation.x = clamp(rotation.x - e.movementY * .003, -1.55, 1.55);
+      }
+    }, true);
+    window.addEventListener('wheel', e => {
+      if (!active() || insideControls(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const scale = Math.exp(clamp(e.deltaY, -200, 200)*.002);
+      if (mode === 'third') distance = clamp(distance*scale, .35, 16);
+      if (mode === 'ghost') speed = clamp(speed/scale, .4, 80);
+    }, {passive:false,capture:true});
+
+    const api = {get active(){return active();}, get neutral(){return neutral();}, get mode(){return effectiveMode();},
+      get side(){return allowedSide();}, get target(){return active() ? target() : null;},
+      updateCamera, reset, refresh, next,
+      tick(dt) { tick++; time += dt; },
+      event(event) {
+        if (event.type === 'roundStart') feedback.reset();
+        if (event.type === 'damage') feedback.damage(match(),event);
+        if (params.get('dbg') !== '1') return;
+        journal.push({...event,tick});
+        if (journal.length > 256) journal.shift();
+      },
+    };
+    if (params.get('dbg') === '1') {
+      const playerInfo = p => ({id:p.id, team:p.team, name:p.name, human:p.human, alive:p.alive, weapon:p.weapon, position:{...p.position}});
+      root.__spectator = {
+        state() {
+          const info = host.info();
+          return {...info, gameMode:info.mode, mode:effectiveMode(), active:active(), neutral:neutral(), side:allowedSide(),
+            target:active() ? target()?.id ?? null : null, hud, round:match()?.state.round,phase:match()?.state.phase,
+            tick,time,pose:{x:position.x,y:position.y,z:position.z,yaw:rotation.y,pitch:rotation.x,fov,
+              ...(mode === 'third' ? {distance,orbitYaw,orbitPitch} : {})},roster:roster().map(playerInfo)};
+        },
+        targets:()=>active() ? targets().map(playerInfo) : [], follow, setSide, setMode, setPose, setHUD, next,
+        watchDebug:()=>watchData(active() && target()),
+        setWatchDebug(on) { watchOverlay?.set?.(on); refresh(); },
+        manual:on=>host.manual(!!on),
+        step(count=1) {
+          if (!Number.isInteger(count) || count < 0 || count > 36000) throw Error('Expected 0–36000 simulation steps');
+          for (let i=0;i<count;i++) host.step(1/60);
+          return tick;
+        },
+        draw:()=>host.draw(), ready:()=>host.ready?.() ?? Promise.resolve(),
+        events:()=>journal.map(e=>({...e})),
+      };
+    }
+    return api;
+  };
+})(globalThis);
+
+// A read-only first-person view. Sampling the bot must never equip or fire a local gun.
+function createSpectatorWeapon({ THREE, renderer, visual }) {
+  const lighting=visual?.equipment;
+  let previousLight;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'spectator-weapon';
+  canvas.hidden = true;
+  canvas.dataset.spectatorWorld = '';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  renderer.domElement.after(canvas);
+  const ctx = canvas.getContext('2d');
+  const poseCanvas = document.createElement('canvas');
+  const poseCtx = poseCanvas.getContext('2d');
+  let request = null, current = null, key = null, subject = null, matchState = null, printedError = null;
+
+  let previousAtlas, previousFrame, muzzleNDC, shotImpact;
+  function paint() {
+    if (!subject || !current) { canvas.hidden = true; return; }
+    const actor = subject, atlas = current, state = matchState;
+    const { weapon, reload } = actor;
+    const objective = state.objective?.actor === actor.id && state.objective.action;
+    const suppressed = actor.ammo?.[weapon]?.silenced;
+    let clip = suppressed && atlas.frames.idleSuppressed ? 'idleSuppressed' : 'idle';
+    let progress = 0;
+    if (objective === 'defuse') {
+      clip = (actor.hasDefusalKit ? 'kit' : 'nokit') + '_full';
+      progress = state.objective.progress / state.objective.required;
+    } else if (objective === 'plant') {
+      clip = 'plant';
+      progress = state.objective.progress / state.objective.required;
+    } else if (actor.drawUntil > state.elapsed) {
+      clip = suppressed && atlas.frames.drawSuppressed ? 'drawSuppressed' : 'draw';
+      progress = 1 - (actor.drawUntil - state.elapsed) / CZ.botDrawSeconds;
+    } else if (reload?.weapon === weapon) {
+      clip = suppressed && atlas.frames.reloadSuppressed ? 'reloadSuppressed' :
+        atlas.frames.reload ? 'reload' : (atlas.frames.reloadInsert ? 'reloadInsert' : 'reload');
+      progress = 1 - reload.remaining / reload.duration;
+    } else if (state.elapsed <= actor.muzzleUntil && actor.cooldown > 0) {
+      clip = suppressed && atlas.frames.fireSuppressed ? 'fireSuppressed' :
+        weapon === 'combat_knife' && atlas.frames.attack ? 'attack' : 'fire';
+      if (weapon === 'moretti_twin_40') {
+        const side = actor.ammo[weapon].ammo % 2 ? 'fireLeft' : 'fireRight';
+        if (atlas.frames[side]) clip = side;
+      }
+      const cycle = CZ.weaponProfile(weapon)?.cycleTime || .4;
+      progress = 1 - actor.cooldown / cycle;
+    }
+    if (!atlas.frames[clip]?.length) clip = atlas.frames.idle ? 'idle' : Object.keys(atlas.frames)[0];
+    const frames = atlas.frames[clip], ends = atlas.frameEnds[clip];
+    const fraction = Math.max(0, Math.min(1, progress || 0));
+    const index = Math.min(frames.length - 1, ends ? ends.filter(t => t <= ends.at(-1) * fraction).length : Math.floor(fraction * frames.length));
+    const f = frames[index], [width,height] = atlas.hudSize || [f.w,f.h];
+    const view = renderer.domElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.max(1, Math.round(view.clientWidth*dpr)), ch = Math.max(1, Math.round(view.clientHeight*dpr));
+    const isC4Plant = objective === 'plant' && !!atlas.objectiveOverlay && !!f.c4;
+    if (!shotImpact && !isC4Plant && !canvas.hidden && current === previousAtlas && f === previousFrame &&
+        canvas.width === cw && canvas.height === ch && previousLight===lighting?.revision) return;
+    previousLight=lighting?.revision;
+    previousAtlas = current;
+    previousFrame = f;
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    ctx.clearRect(0,0,cw,ch);
+    const nonFirearm = objective || ['combat_knife','c4','defuse','ballistic_shield','frag_grenade','stun_grenade','smoke_grenade'].includes(weapon);
+    let scale = Math.min(cw/width, ch/height) * (nonFirearm ? 1 : .8);
+    const w = width*scale, h = height*scale;
+    const centered = objective || weapon === 'moretti_twin_40' || weapon === 'c4' || weapon === 'ballistic_shield';
+    const base = {x:centered ? (cw-w)/2 : cw-w,y:ch-h,w,h,margin:0};
+    const referenceClip = shotImpact ? clip : VintageAssets.restingBarrelClip(atlas.frames,suppressed);
+    const tip = shotImpact ? f.muzzle : atlas.frames[referenceClip]?.[0]?.muzzle;
+    const pose = nonFirearm ? base : VintageAssets.alignBarrel(base,[cw,ch],[width,height],weapon,tip,referenceClip,shotImpact || [cw/2,ch/2]);
+    shotImpact = null;
+    scale = pose.w/width;
+    const x = pose.x + (f.ox || 0)*scale, y = pose.y + (f.oy || 0)*scale;
+    const cellKey = [f.x,f.y,f.w,f.h].join(',');
+    const hd = atlas.vintageCells?.[cellKey];
+    const gunCell = atlas.vintageGunCells?.[cellKey];
+    if (atlas.vintageCells) {
+      if (hd || (gunCell && atlas.gunImage)) {
+        const density = atlas.vintageDensity || (hd ? hd[0][2] / (hd[3]-hd[1]) : (gunCell[0][2] / (gunCell[3]-gunCell[1])));
+        const pw = Math.max(1, Math.round(density * f.w)), ph = Math.max(1, Math.round(density * f.h));
+        if (poseCanvas.width !== pw || poseCanvas.height !== ph) {
+          poseCanvas.width = pw; poseCanvas.height = ph;
+        } else poseCtx.clearRect(0,0,pw,ph);
+        if (gunCell && atlas.gunImage) {
+          const [gs,gx,gy,gr,gb] = gunCell;
+          poseCtx.drawImage(atlas.gunImage,...gs,gx*density,gy*density,(gr-gx)*density,(gb-gy)*density);
+        }
+        if (hd) {
+          const [source,left,top,right,bottom] = hd;
+          poseCtx.drawImage(atlas.image,...source,left*density,top*density,(right-left)*density,(bottom-top)*density);
+        }
+        const painted=lighting ? lighting.paint(poseCanvas,atlas,f,hd,gunCell,density,objective||weapon) : poseCanvas;
+        ctx.drawImage(painted,0,0,pw,ph,x,y,f.w*scale,f.h*scale);
+      }
+    } else ctx.drawImage(atlas.image,f.x,f.y,f.w,f.h,x,y,f.w*scale,f.h*scale);
+    if (isC4Plant) {
+      const digits = atlas.codeEntry?.findLast(([at]) => fraction >= at);
+      const text = digits?.[1] || '';
+      const light = digits && digits === atlas.codeEntry.at(-1) ? 'red_100' : null;
+      if (text || light) {
+        ctx.save();
+        ctx.translate(pose.x, pose.y);
+        ctx.scale(pose.w / width, pose.h / height);
+        VintageAssets.drawC4Overlay(ctx, atlas.objectiveOverlay, f.c4, text, light);
+        ctx.restore();
+      }
+    }
+    // Anchors are in the full HUD frame, including the trimmed cell's offset.
+    muzzleNDC = f.muzzle && (hd || (gunCell && atlas.gunImage) || !atlas.vintageCells) ? [
+      2 * (x + (f.muzzle[0] - (f.ox || 0)) * scale) / cw - 1,
+      1 - 2 * (y + (f.muzzle[1] - (f.oy || 0)) * scale) / ch,
+    ] : null;
+    canvas.dataset.frame = clip + '/' + index;
+    canvas.dataset.weapon = weapon;
+    canvas.hidden = false;
+  }
+
+  function update(actor, state, camera, end) {
+    subject = actor;
+    matchState = state;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    shotImpact = end && VintageAssets.screenImpact(camera,end,
+      Math.round(renderer.domElement.clientWidth*dpr),Math.round(renderer.domElement.clientHeight*dpr));
+    const action = actor && state.objective?.actor === actor.id && state.objective.action;
+    const item = action === 'plant' ? 'c4' : action === 'defuse' ? 'defuse' : actor?.weapon;
+    const skin = actor?.skin || (actor?.team === 'OPS' ? 'gi_7' : 'jackal_crew');
+    const view = item && VintageAssets.viewKey(skin,item,actor.team);
+    const next = view || item || null;
+    if (next !== key) {
+      key = next;
+      current = request = printedError = null;
+      if (next) {
+        const pending = view ? VintageAssets.loadView(THREE,item,view) : VintageAssets.loadItem(THREE,item);
+        request = pending.then(atlas => {
+          if (key === next) { current = atlas; paint(); }
+        }).catch(error => {
+          if (key === next) { printedError = error; console.error('Spectator weapon',error); }
+        });
+      }
+    }
+    paint();
+  }
+  function muzzleWorld(camera, end) {
+    if (canvas.hidden || !muzzleNDC) return null;
+    // Place the painted muzzle in front of the lens, short of a close impact.
+    const point = end.clone().applyMatrix4(camera.matrixWorldInverse);
+    const depth = Math.max(camera.near * 1.05, Math.min(.5, -point.z * .8));
+    point.set(muzzleNDC[0], muzzleNDC[1], .5).applyMatrix4(camera.projectionMatrixInverse);
+    return point.multiplyScalar(-depth / point.z).applyMatrix4(camera.matrixWorld);
+  }
+  return { update, muzzleWorld, async ready() { await request; if (printedError) throw printedError; } };
+}
+
+// Metres from the actor's feet. Both player and bot traces use the same
+// stance and expose the same hit group regardless of presentation.
+(function (root) {
+  const CZ = root.CZ = root.CZ || {};
+  CZ.standingHitHeight = 1.82;
+  CZ.crouchingHitHeight = 36 * .0254;
+  const groups = [
+    ['head', 1.48, CZ.standingHitHeight, .18],
+    ['chest', 1.02, 1.48, .29],
+    ['stomach', .72, 1.02, .25],
+    ['leg', .04, .72, .23],
+  ];
+  // Intersect the same animated volumes for projectiles, sight and occupied posts.
+  CZ.firstBodyOnRay = function (origin, direction, limit, actors, ignoreId, ignoreHuman = false) {
+    const {x, y, z} = direction;
+    let closest = null;
+    for (const actor of actors) {
+      if (!actor.position || actor.rescued || !(actor.alive ?? actor.health > 0) ||
+          (ignoreId != null && actor.id === ignoreId) || (ignoreHuman && actor.human)) continue;
+      const p = actor.position, scale = actor.hitboxScale ?? (actor.crouching ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1);
+      const dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
+      const lateral = dx*z - dz*x;
+      if (lateral*lateral > .17*(x*x+z*z)) continue;
+      for (const [part, lo, hi, radius] of groups) {
+        const low = dy + lo*scale, high = dy + hi*scale;
+        if ((!x && Math.abs(dx)>radius) || (!z && Math.abs(dz)>radius) || (!y && (low>0 || high<0))) continue;
+        const ax = x ? (dx-radius)/x : -Infinity, bx = x ? (dx+radius)/x : Infinity;
+        const az = z ? (dz-radius)/z : -Infinity, bz = z ? (dz+radius)/z : Infinity;
+        const ay = y ? low/y : -Infinity, by = y ? high/y : Infinity;
+        const enter = Math.max(Math.min(ax,bx),Math.min(ay,by),Math.min(az,bz));
+        const leave = Math.min(Math.max(ax,bx),Math.max(ay,by),Math.max(az,bz));
+        const dist = enter>=0 ? enter : leave;
+        if (leave>=enter && dist>=0 && dist<=limit && (!closest || dist<closest.dist)) closest={actor,part,dist};
+      }
+    }
+    return closest;
+  };
+  CZ.createRoundHitVolumes = function (T, getMatch) {
+    let targets = [];
+    function reset() {
+      const {players, objective} = getMatch().state;
+      targets = players.concat(objective.hostages || []);
+      for (const actor of players) {
+        if (actor.human) continue;
+        actor.crouchBlend = 0;
+        actor.hitboxScale = 1;
+      }
+    }
+    function update(dt) {
+      const {players, objective} = getMatch().state;
+      const delta = Math.min(1, Math.max(0, dt) / .1);
+      for (const actor of players) {
+        if (actor.human) continue;
+        const working = objective.actor === actor.id;
+        const kneeling = working && objective.stance ? objective.stance === 'kneeling' :
+          actor.crouching || (working && objective.action === 'defuse');
+        const progress = actor.crouchBlend || 0;
+        actor.crouchBlend = actor.alive && kneeling ? Math.min(1, progress + delta) : Math.max(0, progress - delta);
+        actor.hitboxScale = 1 + (CZ.crouchingHitHeight / CZ.standingHitHeight - 1) * actor.crouchBlend;
+      }
+    }
+    function raycast(origin, direction, maxDistance = Infinity, ignoreId = null) {
+      const hit = CZ.firstBodyOnRay(origin, direction, maxDistance, targets, ignoreId, ignoreId == null);
+      if (hit) hit.point = new T.Vector3(origin.x+direction.x*hit.dist, origin.y+direction.y*hit.dist, origin.z+direction.z*hit.dist);
+      return hit;
+    }
+    function sampleClear(observer,target,from,sample,direction,clearSegment) {
+      const distance=sample.distanceTo(from);
+      if (distance<1e-5) return false;
+      direction.set((sample.x-from.x)/distance,(sample.y-from.y)/distance,(sample.z-from.z)/distance);
+      const first=raycast(from,direction,distance+.005,observer.id);
+      return first?.actor===target && clearSegment(from,sample);
+    }
+    function seesSample(observer,target,eyeHeight,clearSegment,point) {
+      if (!point) return false;
+      const a=observer.position, from=new T.Vector3(a.x,a.y+eyeHeight(observer),a.z);
+      return sampleClear(observer,target,from,new T.Vector3(point.x,point.y,point.z),new T.Vector3(),clearSegment);
+    }
+    // Optical sight starts at the eyes. Return a point actually seen, which
+    // may differ from both the actor's centre and what the muzzle can reach.
+    function visiblePoint(observer, target, eyeHeight, clearSegment, inView) {
+      if (!observer?.position || !target?.position || target.rescued ||
+          !(target.alive ?? target.health > 0) || observer === target) return null;
+      const a=observer.position, b=target.position, scale=target.hitboxScale ?? 1;
+      const from=new T.Vector3(a.x,a.y+eyeHeight(observer),a.z);
+      const dx=b.x-a.x, dz=b.z-a.z, flat=Math.hypot(dx,dz) || 1;
+      const sample=new T.Vector3(), dir=new T.Vector3();
+      function exposed(height, side=0) {
+        sample.set(b.x+side*dz/flat,b.y+height*scale,b.z-side*dx/flat);
+        return (!inView || inView(sample)) && sampleClear(observer,target,from,sample,dir,clearSegment);
+      }
+      return exposed(1.22) || exposed(1.62) || exposed(1.36,-.23) || exposed(1.36,.23) ||
+        exposed(.52) ? sample : null;
+    }
+    return {reset, update, raycast, visiblePoint, seesSample};
+  };
+})(globalThis);
+
+export { createSpectatorWeapon };

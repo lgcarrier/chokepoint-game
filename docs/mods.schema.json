@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chokepoint map package, version 1",
+  "description": "Editor hints for .cpmap files. Run tools/check-mod.mjs for geometry, clearance and route checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format","id","version","author","names","description","size","blocks","spawns","buyZones","variants"],
+  "properties": {
+    "format": {"const":"cpmap/1"},
+    "id": {"type":"string","maxLength":48,"pattern":"^mod-[a-z0-9]+(-[a-z0-9]+)*$"},
+    "version": {"type":"string","pattern":"^[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,4}$"},
+    "author": {"type":"string","minLength":1,"maxLength":60},
+    "names": {
+      "type":"object","additionalProperties":false,"required":["en","fr"],
+      "properties":{"en":{"$ref":"#/$defs/title"},"fr":{"$ref":"#/$defs/title"}}
+    },
+    "description": {
+      "oneOf": [
+        {"$ref":"#/$defs/description"},
+        {
+          "type":"object","additionalProperties":false,"required":["en","fr"],
+          "properties":{"en":{"$ref":"#/$defs/description"},"fr":{"$ref":"#/$defs/description"}}
+        }
+      ]
+    },
+    "size": {"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":20,"maximum":80}},
+    "blocks": {
+      "type":"array","maxItems":192,
+      "items": {
+        "type":"object","additionalProperties":false,"required":["area","height","material"],
+        "properties": {
+          "area":{"$ref":"#/$defs/area"},
+          "height":{"type":"number","minimum":0.5,"maximum":12},
+          "material":{"enum":["stone","terracotta","zinc","wood","steel"]}
+        }
+      }
+    },
+    "spawns": {
+      "type":"object","additionalProperties":false,"required":["OPS","MRC"],
+      "properties":{"OPS":{"$ref":"#/$defs/starts"},"MRC":{"$ref":"#/$defs/starts"}}
+    },
+    "buyZones": {
+      "type":"object","additionalProperties":false,"required":["OPS","MRC"],
+      "properties":{"OPS":{"$ref":"#/$defs/area"},"MRC":{"$ref":"#/$defs/area"}}
+    },
+    "variants": {
+      "type":"array","minItems":1,"maxItems":2,
+      "items":{"oneOf":[{"$ref":"#/$defs/defusal"},{"$ref":"#/$defs/hostage"}]},
+      "allOf":[
+        {"contains":{"$ref":"#/$defs/defusal"},"minContains":0,"maxContains":1},
+        {"contains":{"$ref":"#/$defs/hostage"},"minContains":0,"maxContains":1}
+      ]
+    }
+  },
+  "$defs": {
+    "title":{"type":"string","minLength":1,"maxLength":48},
+    "description":{"type":"string","minLength":1,"maxLength":180},
+    "coordinate":{"type":"number","minimum":-40,"maximum":40},
+    "point":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/coordinate"}},
+    "area":{"type":"array","minItems":4,"maxItems":4,"items":{"$ref":"#/$defs/coordinate"}},
+    "starts":{"type":"array","minItems":5,"maxItems":5,"items":{"$ref":"#/$defs/point"}},
+    "defusal":{
+      "type":"object","additionalProperties":false,"required":["id","sites"],
+      "properties":{
+        "id":{"const":"defusal"},
+        "sites":{
+          "type":"object","additionalProperties":false,"required":["A","B"],
+          "properties":{"A":{"$ref":"#/$defs/area"},"B":{"$ref":"#/$defs/area"}}
+        }
+      }
+    },
+    "hostage":{
+      "type":"object","additionalProperties":false,"required":["id","hostages","rescue"],
+      "properties":{
+        "id":{"const":"hostage"},
+        "rescue":{"$ref":"#/$defs/area"},
+        "hostages":{"type":"array","minItems":4,"maxItems":6,"items":{"$ref":"#/$defs/point"}}
+      }
+    }
+  }
+}

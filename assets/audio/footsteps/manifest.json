@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "materials": {
+    "concrete": {
+      "left": [
+        "concrete/l1.wav",
+        "concrete/l2.wav",
+        "concrete/l3.wav",
+        "concrete/l4.wav"
+      ],
+      "right": [
+        "concrete/r1.wav",
+        "concrete/r2.wav",
+        "concrete/r3.wav",
+        "concrete/r4.wav"
+      ]
+    },
+    "sand": {
+      "left": [
+        "sand/l1.wav",
+        "sand/l2.wav",
+        "sand/l3.wav",
+        "sand/l4.wav"
+      ],
+      "right": [
+        "sand/r1.wav",
+        "sand/r2.wav",
+        "sand/r3.wav",
+        "sand/r4.wav"
+      ]
+    },
+    "wood": {
+      "left": [
+        "wood/l1.wav",
+        "wood/l2.wav",
+        "wood/l3.wav",
+        "wood/l4.wav"
+      ],
+      "right": [
+        "wood/r1.wav",
+        "wood/r2.wav",
+        "wood/r3.wav",
+        "wood/r4.wav"
+      ]
+    },
+    "vent": {
+      "left": [
+        "vent/l1.wav",
+        "vent/l2.wav",
+        "vent/l3.wav",
+        "vent/l4.wav"
+      ],
+      "right": [
+        "vent/r1.wav",
+        "vent/r2.wav",
+        "vent/r3.wav",
+        "vent/r4.wav"
+      ]
+    },
+    "stone": {
+      "left": [
+        "stone/l1.wav",
+        "stone/l2.wav",
+        "stone/l3.wav",
+        "stone/l4.wav"
+      ],
+      "right": [
+        "stone/r1.wav",
+        "stone/r2.wav",
+        "stone/r3.wav",
+        "stone/r4.wav"
+      ]
+    },
+    "asphalt": {
+      "left": [
+        "asphalt/l1.wav",
+        "asphalt/l2.wav",
+        "asphalt/l3.wav",
+        "asphalt/l4.wav"
+      ],
+      "right": [
+        "asphalt/r1.wav",
+        "asphalt/r2.wav",
+        "asphalt/r3.wav",
+        "asphalt/r4.wav"
+      ]
+    },
+    "gravel": {
+      "left": [
+        "gravel/l1.wav",
+        "gravel/l2.wav",
+        "gravel/l3.wav",
+        "gravel/l4.wav"
+      ],
+      "right": [
+        "gravel/r1.wav",
+        "gravel/r2.wav",
+        "gravel/r3.wav",
+        "gravel/r4.wav"
+      ]
+    },
+    "dirt": {
+      "left": [
+        "dirt/l1.wav",
+        "dirt/l2.wav",
+        "dirt/l3.wav",
+        "dirt/l4.wav"
+      ],
+      "right": [
+        "dirt/r1.wav",
+        "dirt/r2.wav",
+        "dirt/r3.wav",
+        "dirt/r4.wav"
+      ]
+    },
+    "snow": {
+      "left": [
+        "snow/l1.wav",
+        "snow/l2.wav",
+        "snow/l3.wav",
+        "snow/l4.wav"
+      ],
+      "right": [
+        "snow/r1.wav",
+        "snow/r2.wav",
+        "snow/r3.wav",
+        "snow/r4.wav"
+      ]
+    },
+    "water": {
+      "left": [
+        "water/l1.wav",
+        "water/l2.wav",
+        "water/l3.wav",
+        "water/l4.wav"
+      ],
+      "right": [
+        "water/r1.wav",
+        "water/r2.wav",
+        "water/r3.wav",
+        "water/r4.wav"
+      ]
+    },
+    "water_deep": {
+      "left": [
+        "water_deep/l1.wav",
+        "water_deep/l2.wav",
+        "water_deep/l3.wav",
+        "water_deep/l4.wav"
+      ],
+      "right": [
+        "water_deep/r1.wav",
+        "water_deep/r2.wav",
+        "water_deep/r3.wav",
+        "water_deep/r4.wav"
+      ]
+    },
+    "metal": {
+      "left": [
+        "metal/l1.wav",
+        "metal/l2.wav",
+        "metal/l3.wav",
+        "metal/l4.wav"
+      ],
+      "right": [
+        "metal/r1.wav",
+        "metal/r2.wav",
+        "metal/r3.wav",
+        "metal/r4.wav"
+      ]
+    },
+    "grate": {
+      "left": [
+        "grate/l1.wav",
+        "grate/l2.wav",
+        "grate/l3.wav",
+        "grate/l4.wav"
+      ],
+      "right": [
+        "grate/r1.wav",
+        "grate/r2.wav",
+        "grate/r3.wav",
+        "grate/r4.wav"
+      ]
+    },
+    "ladder": {
+      "left": [
+        "ladder/l1.wav",
+        "ladder/l2.wav",
+        "ladder/l3.wav",
+        "ladder/l4.wav"
+      ],
+      "right": [
+        "ladder/r1.wav",
+        "ladder/r2.wav",
+        "ladder/r3.wav",
+        "ladder/r4.wav"
+      ]
+    },
+    "glass": {
+      "left": [
+        "glass/l1.wav",
+        "glass/l2.wav",
+        "glass/l3.wav",
+        "glass/l4.wav"
+      ],
+      "right": [
+        "glass/r1.wav",
+        "glass/r2.wav",
+        "glass/r3.wav",
+        "glass/r4.wav"
+      ]
+    }
+  },
+  "playbackGainDb": {
+    "glass": 6.0
+  }
+}
