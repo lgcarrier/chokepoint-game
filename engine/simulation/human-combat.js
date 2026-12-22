@@ -1,5 +1,6 @@
 import { Euler, Quaternion, Vector3 } from '../../vendor/three/three.module.min.js';
-import { CPWeaponRules, scopeLevels, tracePlayerPellet, weaponModeProfile } from '../combat/firearms.js';
+import { CPWeaponRules, scopeLevels, tracePlayerPellet, weaponModeProfile,
+  aimWeight, isSniper, requiresAimedScope, stepAim, suppressorDuration } from '../combat/firearms.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { CPEquipmentRules } from './equipment.js';
 import { resolveRoundDamage } from './round.js';
@@ -32,6 +33,8 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
 
   function reset(actor) {
     controls.delete(actor);
+    actor.aiming = false;
+    actor.silencerUntil = 0;
     scope(actor);
   }
 
@@ -112,9 +115,10 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
 
   function changeMode(actor, slot, magazine) {
     const id = actor.weapon;
+    const duration = suppressorDuration(id);
     if (id === 'volk_9x19' || id === 'rafale_556') magazine.burst = !magazine.burst;
-    else if (id === 'rh_45_covert' || id === 'kestrel_m4') {
-      slot.silencerAt = state.elapsed + (id === 'rh_45_covert' ? 3 : 2);
+    else if (duration) {
+      actor.silencerUntil = state.elapsed + duration;
     } else if (scopeLevels[id]) {
       scope(actor, ((slot.resume || actor.scopeLevel || 0) + 1) % (scopeLevels[id].length + 1));
       slot.resume = 0;
@@ -136,9 +140,11 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
       scope(actor);
     }
     if (!slot || changed) {
+      actor.silencerUntil = 0;
       slot = { id, magazine, lastSlash:-Infinity, queue:[], modeReadyAt:0, nextShot:0 };
       controls.set(actor, slot);
     }
+    actor.aiming = false;
     const busy = input.interact || input.grenade || !ready(now, actor.drawUntil || 0);
     const held = !busy && !!input.fire;
     const edge = held && !slot.held;
@@ -152,7 +158,8 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     match.updateBotAccuracy(actor, dt, held || slot.queue.length > 0);
     if (busy) {
       slot.queue.length = 0;
-      slot.autoReloadAt = slot.silencerAt = slot.resume = 0;
+      slot.autoReloadAt = actor.silencerUntil = slot.resume = 0;
+      if (slot.aim !== undefined) slot.aim = 0;
       scope(actor);
       return false;
     }
@@ -160,9 +167,19 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     if (id === knife) return (held || secondary) && !(actor.cooldown > 1e-9) && swing(actor, slot, secondary);
     const base = gun(id);
     if (!base || !magazine) return false;
-    if (slot.silencerAt && ready(now, slot.silencerAt)) {
+    if (actor.silencerUntil && ready(now, actor.silencerUntil)) {
       magazine.silenced = !magazine.silenced;
-      slot.silencerAt = 0;
+      actor.silencerUntil = 0;
+    }
+    actor.aiming = !!input.ads && !isSniper(id) && !actor.reload && !actor.silencerUntil;
+    // Ordinary sights are visual only. For the two rifle optics, match the
+    // offline aim ramp and require the button to remain held. Legacy clients
+    // never send ads and keep their existing secondary-only scope toggle.
+    let canToggle = true;
+    if (requiresAimedScope(id) && (input.ads !== undefined || slot.aim !== undefined)) {
+      slot.aim = stepAim(slot.aim ?? 0, actor.aiming, dt);
+      canToggle = actor.aiming && aimWeight(slot.aim) >= .95;
+      if (!canToggle && actor.scoped) scope(actor);
     }
     if (slot.resume && actor.cooldown <= 1e-9) {
       scope(actor, slot.resume);
@@ -176,14 +193,17 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
         return discharge(actor, slot, base, magazine, dt, true);
       }
     }
-    if (toggle && !slot.silencerAt && !actor.reload && ready(now, slot.modeReadyAt)) changeMode(actor, slot, magazine);
-    if (slot.silencerAt) {
+    if (toggle && canToggle && !actor.silencerUntil && !actor.reload && ready(now, slot.modeReadyAt)) changeMode(actor, slot, magazine);
+    if (actor.silencerUntil) {
+      actor.aiming = false;
       slot.held = false;
       return false;
     }
     if (reload || (slot.autoReloadAt && ready(now, slot.autoReloadAt))) {
       slot.autoReloadAt = 0;
       if (match.reload(actor.id)) {
+        actor.aiming = false;
+        if (slot.aim !== undefined) slot.aim = 0;
         scope(actor);
         slot.resume = 0;
       }

@@ -1,4 +1,4 @@
-import { CPWeaponRules } from '../combat/firearms.js';
+import { CPWeaponRules, stepAim, aimWeight as ease } from '../combat/firearms.js';
 
 // The weapon clock runs independently of sprite decoding and frame rate.
 // An unattached transform supplies the depth of the muzzle flash and the
@@ -17,7 +17,6 @@ async function dm(i) {
   const mix = (a,b,t) => a + (b-a)*t;
   const clamp = (x,min=0,max=1) => Math.min(max, Math.max(min, x));
   const damp = (x,target,speed,dt) => target + (x-target)*Math.exp(-speed*dt);
-  const ease = x => x*x*x*(x*(6*x-15)+10);
   const profile = () => weapon.cpEffectiveProfile || weapon.profile;
   const weapon = {
     root, name: '', magSize: 30, damage: 26, rpm: 720, spread: .0125,
@@ -156,7 +155,7 @@ async function dm(i) {
 
     const aiming = input.ads && i.inventory?.canAim !== false && !modes?.hasSecondary &&
       modes?.canFire !== false && !i.cpEquipment?.active && !state.reload && state.sprintT < .35;
-    state.adsLin = clamp(state.adsLin + (aiming ? dt : -dt) / .18);
+    state.adsLin = stepAim(state.adsLin,aiming,dt);
     weapon.ads = ease(state.adsLin);
     const speed = player.speed || 0;
     if (trigger || input.ads || state.reload || speed > .2 || state.sprintT > .1 ||

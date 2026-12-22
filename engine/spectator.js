@@ -769,12 +769,78 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
   let request = null, current = null, key = null, subject = null, matchState = null, printedError = null;
 
   let previousAtlas, previousFrame, muzzleNDC, shotImpact;
+  let network, previousAim = 0;
+  // Only network FPV actors supply these presentation clocks. The offline
+  // observer continues to sample the simulated bot's draw/reload/cooldown.
+  function networkAction(actor, atlas, suppressed, elapsed) {
+    const {weapon, networkWeapon:motion} = actor;
+    const {frames:clips, frameEnds:ends} = atlas;
+    const suffix = suppressed ? 'Suppressed' : '';
+    if (!motion || !clips['aim'+suffix]) return;
+    if (network?.actor !== actor || network.atlas !== atlas) {
+      network = {actor, atlas, age:Infinity, shots:0};
+    }
+    const {aim, lowering, silencerProgress:change, shotAge:age} = motion;
+    const reload = actor.reload?.weapon === weapon;
+    const delivered = !suppressed && !!clips.lower;
+    const moving = aim > 0 && (aim < 1 || change != null || reload) && clips['raise'+suffix];
+    let shot, duration, firing = false;
+    // Match the native Vintage strips, including their final resting cel.
+    // A short aimed shot cannot restart a longer hip strip when lowering.
+    if (Number.isFinite(age)) {
+      const fresh = age < network.age || !!shotImpact;
+      if (fresh) {
+        network.shots++;
+        network.transition = aim > 0 && aim < 1;
+      }
+      const prefix = delivered ? ['fire','halfFire','almostFire','aimFire'][Math.round(aim*3)] :
+        aim >= .5 ? 'aimFire' : 'fire';
+      const rounds = actor.ammo?.[weapon]?.ammo;
+      const side = weapon === 'moretti_twin_40' ? (rounds%2 ? 'Left' : 'Right') : '';
+      const empty = rounds === 0 || (side === 'Left' && rounds === 1) ? 'Empty' : '';
+      const variation = (network.shots-1) % (clips[prefix+'3'+suffix] ? 3 : 2);
+      shot = [prefix+side+empty+suffix, prefix+side+suffix, prefix+suffix].find(name=>clips[name]);
+      if (variation && shot === prefix+suffix && clips[prefix+(variation+1)+suffix]) shot = prefix+(variation+1)+suffix;
+      duration = ends[shot]?.at(-1) ?? ends['fire'+suffix]?.at(-1) ?? CZ.weaponProfile(weapon)?.cycleTime;
+      if (fresh) network.duration = duration;
+      firing = !!shot && !reload && change == null && age < duration && age < network.duration;
+    }
+    network.age = age;
+    if (moving) {
+      if (!delivered) {
+        const flash = firing && clips['raiseFire'+suffix];
+        return {clip:(flash ? 'raiseFire' : 'raise')+suffix, progress:aim, aim, raising:true};
+      }
+      if (!firing || !network.transition || age >= (ends[shot]?.at(-2) ?? duration)) {
+        return {clip:lowering ? 'lower' : 'raise', progress:lowering ? 1-aim : aim, aim, raising:true};
+      }
+    }
+    if (change != null && clips.attach && clips.detach)
+      return {clip:suppressed ? 'detach' : 'attach', progress:change, aim:0};
+    if (reload) return;
+    if (firing) return {clip:shot, progress:age/duration, aim};
+    if (aim > 0) {
+      const clip = 'aim'+suffix, duration = ends[clip]?.at(-1);
+      return {clip, aim, progress:duration ? (elapsed % duration)/duration : 0};
+    }
+  }
+
   function paint() {
-    if (!subject || !current) { canvas.hidden = true; return; }
+    if (!subject || !current) {
+      if (network) canvas.removeAttribute('data-aimed');
+      network = null;
+      previousAim = 0;
+      canvas.hidden = true;
+      return;
+    }
     const actor = subject, atlas = current, state = matchState;
     const { weapon, reload } = actor;
     const objective = state.objective?.actor === actor.id && state.objective.action;
     const suppressed = actor.ammo?.[weapon]?.silenced;
+    const action = !objective && !(actor.drawUntil > state.elapsed) &&
+      networkAction(actor,atlas,suppressed,state.elapsed);
+    const aim = action?.aim || 0;
+    if (network && (aim > .65) !== (previousAim > .65)) canvas.toggleAttribute('data-aimed',aim > .65);
     let clip = suppressed && atlas.frames.idleSuppressed ? 'idleSuppressed' : 'idle';
     let progress = 0;
     if (objective === 'defuse') {
@@ -786,6 +852,8 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
     } else if (actor.drawUntil > state.elapsed) {
       clip = suppressed && atlas.frames.drawSuppressed ? 'drawSuppressed' : 'draw';
       progress = 1 - (actor.drawUntil - state.elapsed) / CZ.botDrawSeconds;
+    } else if (action) {
+      ({clip,progress} = action);
     } else if (reload?.weapon === weapon) {
       clip = suppressed && atlas.frames.reloadSuppressed ? 'reloadSuppressed' :
         atlas.frames.reload ? 'reload' : (atlas.frames.reloadInsert ? 'reloadInsert' : 'reload');
@@ -803,14 +871,16 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
     if (!atlas.frames[clip]?.length) clip = atlas.frames.idle ? 'idle' : Object.keys(atlas.frames)[0];
     const frames = atlas.frames[clip], ends = atlas.frameEnds[clip];
     const fraction = Math.max(0, Math.min(1, progress || 0));
-    const index = Math.min(frames.length - 1, ends ? ends.filter(t => t <= ends.at(-1) * fraction).length : Math.floor(fraction * frames.length));
+    const index = action?.raising ? Math.round(fraction * (frames.length - 1)) :
+      Math.min(frames.length - 1, ends ? ends.filter(t => t <= ends.at(-1) * fraction).length : Math.floor(fraction * frames.length));
     const f = frames[index], [width,height] = atlas.hudSize || [f.w,f.h];
     const view = renderer.domElement;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = Math.max(1, Math.round(view.clientWidth*dpr)), ch = Math.max(1, Math.round(view.clientHeight*dpr));
     const isC4Plant = objective === 'plant' && !!atlas.objectiveOverlay && !!f.c4;
-    if (!shotImpact && !isC4Plant && !canvas.hidden && current === previousAtlas && f === previousFrame &&
+    if (!shotImpact && !network?.kick && aim === previousAim && !isC4Plant && !canvas.hidden && current === previousAtlas && f === previousFrame &&
         canvas.width === cw && canvas.height === ch && previousLight===lighting?.revision) return;
+    previousAim = aim;
     previousLight=lighting?.revision;
     previousAtlas = current;
     previousFrame = f;
@@ -818,12 +888,33 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
     ctx.clearRect(0,0,cw,ch);
     const nonFirearm = objective || ['combat_knife','c4','defuse','ballistic_shield','frag_grenade','stun_grenade','smoke_grenade'].includes(weapon);
     let scale = Math.min(cw/width, ch/height) * (nonFirearm ? 1 : .8);
+    // The suppressor strips span both edges. Keep the off-hand sleeve on
+    // the left edge throughout the gesture, including trimmed Vintage cels.
+    const adjusting = action && (clip === 'attach' || clip === 'detach');
+    if (adjusting) scale = cw/(width-4);
+    // Start from the observer's existing hip placement. At full aim the
+    // authored sight pivot is centered even on a narrow or ultrawide canvas.
+    if (aim) scale += (ch/height - scale) * aim;
     const w = width*scale, h = height*scale;
-    const centered = objective || weapon === 'moretti_twin_40' || weapon === 'c4' || weapon === 'ballistic_shield';
-    const base = {x:centered ? (cw-w)/2 : cw-w,y:ch-h,w,h,margin:0};
-    const referenceClip = shotImpact ? clip : VintageAssets.restingBarrelClip(atlas.frames,suppressed);
-    const tip = shotImpact ? f.muzzle : atlas.frames[referenceClip]?.[0]?.muzzle;
-    const pose = nonFirearm ? base : VintageAssets.alignBarrel(base,[cw,ch],[width,height],weapon,tip,referenceClip,shotImpact || [cw/2,ch/2]);
+    const centered = adjusting || objective || weapon === 'moretti_twin_40' || weapon === 'c4' || weapon === 'ballistic_shield';
+    const base = {x:centered ? (cw-w)/2 : (cw-w)*(1-.5*aim),y:ch-h,w,h,margin:0};
+    const referenceClip = shotImpact && !action ? clip : VintageAssets.restingBarrelClip(atlas.frames,suppressed);
+    const tip = shotImpact && !action ? f.muzzle : atlas.frames[referenceClip]?.[0]?.muzzle;
+    const target = shotImpact && !action ? shotImpact : [cw/2,ch/2];
+    const pose = nonFirearm || adjusting ? base : VintageAssets.alignBarrel(base,[cw,ch],[width,height],weapon,tip,referenceClip,target,1-aim);
+    if (action && shotImpact) {
+      const stage = /^raise/.test(clip) ? (aim >= .8 ? 'aim' : aim >= .25 ? 'half' : 'fire') : clip;
+      const fired = VintageAssets.alignBarrel(base,[cw,ch],[width,height],weapon,f.muzzle,stage,shotImpact);
+      network.kick = {clip, start:network.age, x:fired.x-pose.x, y:fired.y-pose.y, w:fired.w-pose.w, h:fired.h-pose.h};
+    }
+    if (network?.kick) {
+      const kick = network.kick, age = network.age-kick.start;
+      if (action && kick.clip === clip && age >= 0 && age < .1) {
+        const weight = 1-age/.1;
+        pose.x += kick.x*weight; pose.y += kick.y*weight;
+        pose.w += kick.w*weight; pose.h += kick.h*weight;
+      } else network.kick = null;
+    }
     shotImpact = null;
     scale = pose.w/width;
     const x = pose.x + (f.ox || 0)*scale, y = pose.y + (f.oy || 0)*scale;

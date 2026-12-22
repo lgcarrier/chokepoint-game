@@ -40,6 +40,7 @@ function fixture(weapon = 'rh_45_covert') {
   const equipment = createRoundEquipment({match, physics, eyeHeight, hearing});
   const combat = createHumanCombat({match, physics, bots:{hitVolumes}, eyeHeight, equipment,
     onImpact:hit => impacts.push(hit)});
+  combat.reset(shooter);
   function step(input = {}) {
     const fired = combat.update(shooter, input, dt);
     match.tick(dt);
@@ -149,6 +150,8 @@ test('Knife reach, repeated slashes and backstabs use the attack direction', () 
   const {shooter, victim, step, advance, events} = fixture('combat_knife');
   shooter.pitch = Math.atan2(-.43,1.2);
   victim.position.x = 54.2;
+  assert.equal(step({ads:true}), false);
+  assert.equal(shooter.aiming, false);
   assert.ok(step({secondary:true}));
   assert.equal(events('shot')[0].contact, 'miss');
   advance(60);
@@ -182,22 +185,89 @@ test('Shotgun reloads commit one shell at a time and pellets share a single shot
   assert.ok(events('damage').length > 1);
 });
 
-test('Suppressor, bolt scope and scheduled burst honor action locks', () => {
-  const pistol = fixture();
-  assert.equal(pistol.step({secondary:true,fire:true}), false);
-  pistol.advance(179);
-  assert.ok(pistol.step({fire:true}));
-  assert.equal(pistol.events('shot')[0].silenced, true);
+test('Ordinary aim changes neither firing mode nor shot spread, and ends on reload or interaction', () => {
+  for (const id of ['rh_45_covert','kestrel_m4','volk_9x19','rafale_556','kz_47']) {
+    const hip = fixture(id), aimed = fixture(id);
+    hip.advance(12);
+    aimed.advance(12, {ads:true});
+    assert.equal(aimed.shooter.aiming, true);
+    assert.ok(hip.step({fire:true}));
+    assert.ok(aimed.step({ads:true,fire:true}));
+    assert.deepEqual(aimed.events('shot'), hip.events('shot'));
+    assert.deepEqual(aimed.magazine, hip.magazine);
+    aimed.step({ads:true,interact:true});
+    assert.equal(aimed.shooter.aiming, false);
+    aimed.step({ads:true,reload:true});
+    assert.ok(aimed.shooter.reload);
+    assert.equal(aimed.shooter.aiming, false);
+  }
+});
+
+test('A77 and 552 require raised sights for their optic and keep legacy secondary controls', () => {
+  for (const id of ['bauer_a77','kron_552']) {
+    const {shooter,step,advance} = fixture(id);
+    step({ads:false,secondary:true});
+    assert.equal(shooter.scoped, false);
+    step({ads:true});
+    step({ads:true,secondary:true});
+    assert.equal(shooter.aiming, true);
+    assert.equal(shooter.scoped, false);
+    advance(10,{ads:true});
+    step({ads:true,secondary:true});
+    assert.equal(shooter.scopeLevel, 1);
+    step({ads:false});
+    assert.equal(shooter.scoped, false);
+    assert.equal(shooter.aiming, false);
+    const legacy = fixture(id);
+    legacy.step({secondary:true});
+    legacy.step();
+    assert.equal(legacy.shooter.scopeLevel, 1);
+  }
+});
+
+test('Suppressor deadlines block aim and fire until completion and cancel on use or switch', () => {
+  for (const [id,seconds] of [['rh_45_covert',3],['kestrel_m4',2]]) {
+    const {step,advance,state,shooter,magazine,events} = fixture(id);
+    step({ads:true});
+    const deadline = state.elapsed + seconds;
+    assert.equal(step({secondary:true,ads:true,fire:true}), false);
+    assert.equal(shooter.aiming, false);
+    assert.equal(shooter.silencerUntil, deadline);
+    advance(seconds*60-1, {ads:true,fire:true});
+    assert.equal(events('shot').length, 0);
+    assert.ok(step({ads:true,fire:true}));
+    assert.equal(shooter.silencerUntil, 0);
+    assert.equal(shooter.aiming, true);
+    assert.equal(events('shot')[0].silenced, true);
+    step({secondary:true});
+    assert.ok(shooter.silencerUntil > state.elapsed);
+    step({interact:true});
+    assert.equal(shooter.silencerUntil, 0);
+    advance(20);
+    step({secondary:true});
+    assert.ok(shooter.silencerUntil > state.elapsed);
+    step({weapon:'combat_knife',ads:true});
+    assert.equal(shooter.aiming, false);
+    assert.equal(shooter.silencerUntil, 0);
+    advance(seconds*60);
+    assert.equal(magazine.silenced, true);
+  }
+});
+
+test('Bolt scope and scheduled burst honor action locks independently of ordinary aim', () => {
   const sniper = fixture('apex_338');
-  sniper.step({secondary:true});
+  sniper.step({ads:true,secondary:true});
+  assert.equal(sniper.shooter.aiming, false);
   assert.equal(sniper.shooter.scopeLevel, 1);
   sniper.step({fire:true});
   assert.equal(sniper.shooter.scoped, false);
   sniper.advance(88);
   assert.equal(sniper.shooter.scopeLevel, 1);
   const burst = fixture('volk_9x19');
-  burst.step({secondary:true, fire:true});
+  burst.step({secondary:true, ads:true, fire:true});
+  assert.equal(burst.shooter.aiming, true);
   burst.advance(12);
+  assert.equal(burst.shooter.aiming, false);
   assert.equal(burst.events('shot').length, 3);
   assert.equal(burst.magazine.ammo, 17);
   burst.advance(20);

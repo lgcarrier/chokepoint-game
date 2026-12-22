@@ -1,7 +1,7 @@
 import { Vector3 as W, Euler as In } from '../vendor/three/three.module.min.js';
 import { hasRoundRadio } from './rules/config.js';
 import { Fo, Pi, Zn, bi, kn, oi, sl } from './world.js';
-import { cpPlayerSpeed, cpPlayerStance } from './combat/firearms.js';
+import { aimFov, aimSensitivity, cpPlayerSpeed, cpPlayerStance } from './combat/firearms.js';
 
 var pi = (i, e, t) => Math.min(t, Math.max(e, i)),
   Pv = (i, e, t) => {
@@ -456,8 +456,8 @@ var Mt = {
     landDip: 0.36,
     landDipMax: 0.2,
     fovSprint: 6,
-    fovAds: 52,
-    adsLook: 0.6,
+    fovAds: aimFov,
+    adsLook: aimSensitivity,
     regenDelay: 4,
     regenRate: 25,
     recoilKeep: 0.35,

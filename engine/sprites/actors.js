@@ -376,7 +376,10 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (!rec.previous) rec.previous = {x: pos.x, z: pos.z};
       else if (dt > 0 || !rec.stride) { rec.previous.x = pos.x; rec.previous.z = pos.z; }
       const alive = rec.npc || (rec.hostage ? player.health > 0 : player.alive);
-      const requestedCrouch = player.human ? G.player.crouching : player.crouchBlend > 0;
+      // A network player's eye height eases toward standing and can retain
+      // a tiny residual blend. Their collision stance is already discrete.
+      const requestedCrouch = player.human ? G.player.crouching :
+        player.networkHuman ? player.crouching : player.crouchBlend > 0;
       const objectiveStance = objectiveAction && objective.stance;
       const crouched = !rec.hostage && alive && (objectiveStance
         ? objectiveStance === 'kneeling' : requestedCrouch);
@@ -449,7 +452,11 @@ async function createVintageActors(G, {match, localOnly = false}) {
       rec.mesh.rotation.y = facingCamera;
       rec.mesh.scale.set(grid.worldWidth, grid.worldHeight, 1);
       rec.mesh.position.set(pos.x, pos.y + (grid.footY-.5) * grid.worldHeight, pos.z);
-      rec.shadow.position.set(pos.x, pos.y + .012, pos.z);
+      // The landing packet can arrive while the feet are still interpolating.
+      // Keep the shadow on the map throughout the final descent, too.
+      const floor = player.networkHuman && rec.shadow.visible
+        ? G.physics.groundHeight(pos.x, pos.z, pos.y + .01) : pos.y;
+      rec.shadow.position.set(pos.x, floor + .012, pos.z);
       rec.age += dt;
       rec.remaining = Math.max(0, rec.remaining-dt);
       rec.shotAge += dt;

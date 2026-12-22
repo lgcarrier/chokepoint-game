@@ -43,8 +43,8 @@ game.setController('MRC-1', 'human');
 | --- | --- |
 | `forward`, `right` | Signed axes from −1 to 1. Diagonals are normalized. At yaw 0, forward is +Z and right is −X. |
 | `yaw`, `pitch` | Absolute angles in radians. Yaw ranges from −π to π with positive turns toward +X. Pitch ranges from −π/2 to π/2 with positive angles upward. |
-| `walk`, `crouch`, `jump` | Boolean movement controls. Jump requires a new press and ground contact. |
-| `weapon`, `fire`, `secondary`, `reload` | Select an owned firearm or `combat_knife`. The three buttons are booleans. Weapon rules determine rate of fire, penetration, recoil, reload stages and secondary function. |
+| `walk`, `crouch`, `jump` | Boolean movement controls. Jump requires a new press and ground contact. Hold crouch in flight to tuck and land crouched. Release before landing to stand if there is headroom. |
+| `weapon`, `fire`, `ads`, `secondary`, `reload` | Select an owned firearm or `combat_knife`. The buttons are booleans. Hold `ads` to aim down sights. Use `secondary` for a weapon mode, sniper zoom or knife stab. The server controls firing, penetration, recoil, reloads and mode changes. |
 | `buy` | One item ID, `primammo`, `secammo`, `autobuy` or `rebuy`. The match checks team, inventory, funds, time and buy zone. |
 | `grenade` | Supply `frag_grenade`, `stun_grenade` or `smoke_grenade` to prime. Keep supplying the ID to hold. Omit it to release once the pin action completes. Launch uses the actor's eye, view and velocity. |
 | `drop`, `interact` | Drop `'weapon'` or `'bomb'` explicitly. Hold the boolean interact button to plant or defuse, or press it to recover a drop. Placement, facing, distance, movement and timing are computed by the simulation. |
@@ -53,7 +53,7 @@ Only the host may choose the seat. The simulation rejects invalid input fields, 
 
 Call `setController(id, 'bot')` on disconnect and `setController(id, 'human')` on an authorized return, between steps. The same player keeps position, velocity, inventory, cooldown, reload, money, health, deaths, score and C4 ownership. A change clears pending input, priming, aim modes and active objective progress. A dead player remains dead until the next round. A returning bot replans from its current position. Seat IDs survive halftime, so read the actor's current `team` for buy and objective rules. A missing command alone does not signal a disconnect.
 
-The pilot uses a 0.32-second draw lock, direct secondary toggles for rifle optics and no headless ballistic shield purchases. Camera shake, bob and the rendered viewmodel stay local. The host reconstructs fall duration from vertical velocity when taking over an airborne bot. The browser retains its native player controller and all offline equipment.
+The pilot uses a 0.32-second draw lock. Clients predict the 0.18-second sight raise locally. Ordinary sights leave the shot rules unchanged. The Bauer A-77 and Kron 552 require at least 95% aim to enable their optics and release them when aim ends. Older clients that omit `ads` retain direct secondary toggles. The server reports `aiming` and the suppressor deadline `silencerUntil` to the owner and authorized observers. Camera shake, bob and the rendered viewmodel stay local. The host reconstructs fall duration from vertical velocity when taking over an airborne bot. The browser retains its native player controller and all offline equipment. Headless shield purchases are unavailable.
 
 ## Where the clock and state live
 
@@ -82,9 +82,11 @@ npm ci
 npm start
 ```
 
-Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
+Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for team statistics or F1 for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
 
 The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns all WebSocket, room, multiplayer HUD and controller code.
+
+For human seats the renderer uses the server's `crouching` flag to select the Vintage pose. The continuously eased eye height can still be rising after the body stands. The client keeps `networkHuman` separate from the offline controller's `human` flag, so a bot taking over the same seat resumes its own stance animation. Run `npm run test:stance` in the server checkout to check both players' views of grounded and airborne poses.
 
 Run `npm test` and `npm run test:browser -- --round --reconnect` in the server checkout for two-client verification. A disconnect transfers the actor to a bot. The original tab can reconnect for 30 seconds even when both players have left. This pilot sends both clients all ten player poses for rendering. It needs visibility filtering before testing with untrusted clients.
 
@@ -115,9 +117,34 @@ Start the sibling server using the [local setup](#phase-3-local-multiplayer) and
 3. The first freeze starts once both players connect. Keep the tab open to reconnect automatically or reload it within 30 seconds of a detected disconnect. A bot plays the same actor until it is reclaimed. Reconnecting restores the current match state, including any changes while the bot was playing. Closing the tab can lose the credential.
 4. After the guest's reservation expires, the host can press **I** and invite a replacement. The host can also end the match from that menu. If the host does not return, the guest can keep playing against or alongside the bot. Host rights stay with the original host.
 
-The default invitation works only on this computer. The server README describes its optional same-origin TLS proxy configuration for a trusted test group. The game checks for an explicit private page marker over HTTPS. A query string on the deployed offline site cannot start the network client. No public listener, account service or ChatGPT Sites integration is included.
+The default invitation works only on this computer. The game checks for an explicit private page marker over HTTPS. A query string on the deployed offline site cannot start the network client. For an internet guest, use the separate invitation endpoint below.
 
 From the server checkout run `npm test`, `npm run test:private` and `npm run test:private:tls`. The browser tests use Chrome. The TLS check also needs OpenSSL and uses a temporary certificate on loopback. The local `/coop` and `/versus` addresses remain separate shared rooms for regression tests.
+
+## Phase 6 internet matches
+
+Build the game and install server dependencies as in [local setup](#phase-3-local-multiplayer). The host also needs [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/). In the server checkout run `npm run internet`. Wait until the terminal reports that the [local host launcher](http://127.0.0.1:8769/) is ready. A new address can take a couple of minutes to resolve.
+
+1. Choose **Co-op** or **Versus**, then **Create private match**. Keep this computer awake and the server running.
+2. Select **Copy link** and send the complete HTTPS link privately. The first person to click **Join match** with that link gets the guest seat. A link preview alone does not claim it. Use **New link** to revoke an unused link or a pending download.
+3. Your friend opens the link in a desktop browser with WebGL 2 and clicks **Join match**. The guest needs no server installation. Allow time for the game download. The simulation starts when both clients are connected. The same 30-second reservation applies once an active player disconnects.
+4. Press **I** for the host menu. End the match to revoke access. To stop the entire temporary host and tunnel use Ctrl+C in its terminal or `npm run internet:stop` from the server checkout. It also shuts down after two hours without a room. Restarting creates a new address and invalidates old links.
+
+Once both players have joined, click inside the game to capture the mouse. Hold the **right mouse button** to aim down the sights and release to lower the weapon. With the Covert .45, press **T** to attach or remove the suppressor over three seconds. With a sniper rifle, tap the right button to cycle zoom. With a knife, use it to stab. If your browser blocks mouse capture, move the cursor near an edge to keep turning. On a shared computer, click the window you want to control. Hold **Tab** for both teams' scores, **Alt** for a larger radar or **F1** for controls. Press **M** to switch radar modes.
+
+The [temporary Cloudflare tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) forwards only the invitation listener. The host lobby stays on loopback. A guest exchanges a one-use link for a browser cookie before loading the Frimas resources or opening a secure WebSocket. This pilot assumes a trusted friend. It has no account verification, and clients still receive all ten player poses. The server README covers the access checks and validation commands. Rebuild the local game after pulling the multiplayer fixes. The offline launcher and deployed Sites build require no changes.
+
+### Spectating a private match
+
+After elimination, **Space** follows the next surviving teammate and **Shift + Space** goes back. **V** switches between first and third person. Drag to orbit and scroll to zoom. The camera automatically moves on if the selected teammate dies. If nobody survives, it waits for the next round. Click inside the game when your player returns.
+
+To invite a separate viewer, select **Create spectator link** in the waiting room or open the host menu with **I**. For an internet match, the viewer can scan the QR code under **Spectator** with their phone camera, open the link and tap **Watch match**. **Copy link** shares the same single-use invitation. The code disappears on redemption, revocation or expiry after five minutes. Keep it out of public streams and screenshots. **Revoke access** disconnects the spectator independently of the two players.
+
+On a phone, tap the arrows to change players, drag to orbit and tap the scene to hide or restore the controls. In **Free flight**, drag to look and hold **Forward** or **Back** to move. Tap **Scores** to open the scoreboard and tap again to dismiss it. A loopback-only match cannot be reached from a phone, so the local launcher only shows a link in that mode.
+
+The invited viewer can see both teams live, including their equipment. Share the link only with someone you trust. With **Both teams** selected, choose **Free flight** and use **WASD** to move, **E** to rise and **Q** to descend. Drag to look around and scroll to adjust speed. Press **H** to hide or restore the HUD, hold **Tab** for scores or hold **F1** for controls.
+
+The viewer has no player seat. Joining cannot start the round or replace a bot. The same 30-second reconnect window applies. Use different browser profiles to test both remote roles on one computer. In the server checkout, `npm run test:spectate` checks both player cameras and the viewer. Add `-- --mode coop` to exercise co-op.
 
 ## Reproduce the offline reference
 
@@ -217,6 +244,16 @@ All 17 server tests passed. They exercised separate private rooms in the same mo
 Chrome passed both modes in separate browser contexts. The host could reload or reopen the link in its own tab without consuming the invitation. The guest could reload, retry while the previous socket was still connected and return after a simulated cached-page restore. A third browser could not reuse the invitation. A loopback HTTPS and WSS run tested replacement after a shortened reservation. These checks cover automated clients on one machine. Human play over the internet remains untested.
 
 Game build `dbb466211eed39cb2c7d` passed 162 game tests, all 65 mission launches, recording and replay, and four round transitions. All 30 Node scripted openings and the full scripted match matched the original reference. In Chrome the complete seed-18 scripted and V3-B matches matched the original event and state comparisons at 74,919 and 98,613 ticks respectively. All six 1080p Vintage images were byte-identical to the reference.
+
+## Phase 6 results
+
+Both co-op and versus passed through a temporary Cloudflare Quick Tunnel. The host used the loopback launcher. A second Chrome context used the internet hostname with normal DNS, HTTPS certificate checks and WSS. Both players moved and fired with eight scripted bots. A guest socket drop triggered bot takeover and reconnection to the original seat. A third browser failed to reuse the invitation or retrieve the engine. Closing the room revoked the guest's access. A local TLS run also checked guest page reloads.
+
+The first tunnel startup timed out during DNS propagation. The launcher now waits for the HTTPS entry resource before announcing readiness. Both live browser contexts used the same Mac. These runs do not measure performance across separate households or prove sustained availability.
+
+The initial internet pilot used game build `dbb466211eed39cb2c7d`. All 24 server tests and 162 game tests passed. The offline run covered 65 missions, four transitions, recording and replay. The 30 scripted Node openings and full scripted match matched their baseline. Both complete browser matches (scripted and V3-B) and all six 1080p Vintage reference images matched.
+
+After the HUD, spectator, aiming and stance fixes, game build `7554997cc0502d56eb5e` passed 168 game tests and the companion server passed 34 tests. All 30 scripted Frimas openings and the full 74,919-tick match again matched the Chromium reference. Two co-op browsers also checked aimed shots with and without the suppressor and each player's view of the other's crouch, release and both jump landings through the tunnel. The spectator QR check used a mobile browser profile. A physical phone and players on separate networks remain to be tested.
 
 ## Timing and room lifecycle
 

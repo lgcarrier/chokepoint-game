@@ -29,11 +29,12 @@ test('Co-op seats are reserved before purchases and only accept valid player int
   const initial = structuredClone(state);
   assert.equal(game.eyeHeight(ops),1.68);
   assert.equal(game.eyeHeight(merc),1.62);
-  assert.doesNotThrow(()=>game.validateInput(ops,{forward:1,fire:true}));
+  assert.doesNotThrow(()=>game.validateInput(ops,{forward:1,fire:true,ads:true}));
   assert.throws(()=>game.validateInput(merc,{forward:1}),RangeError);
   assert.throws(()=>game.validateInput(second,{damage:1}),TypeError);
   for (const invalid of [
     {forward:1.01},{right:-2},{yaw:NaN},{pitch:Infinity},{fire:1},{health:100},
+    {ads:1},{aiming:true},{silencerUntil:0},
     {target:'MRC-0'},{position:{x:2,y:4,z:1}},{damage:999},{dt:.1},{moving:false},
     {plantTarget:{}},{buy:'constructor'},{weapon:'no_such_gun'},{grenade:'c4'},null,
   ]) assert.throws(()=>game.step({[ops]:{buy:'defusal_kit'},[second]:invalid}),TypeError);
@@ -52,19 +53,116 @@ test('Co-op seats are reserved before purchases and only accept valid player int
   assert.equal(actor(ops).ammo.rh_45_covert.ammo,12);
   assert.equal(actor(second).yaw,.1);
   live();
-  advance(20,{[ops]:{forward:1},[second]:{right:1}});
+  advance(20,{[ops]:{forward:1,ads:true},[second]:{right:1}});
+  assert.equal(actor(ops).aiming,true);
+  assert.equal(actor(ops).speed,actor(second).speed);
   assert.ok(actor(ops).position.z>initial.players[0].position.z+1);
   assert.ok(actor(second).position.x<initial.players[1].position.x-1);
   advance(20);
+  assert.equal(actor(ops).aiming,false);
   assert.equal(actor(ops).speed,0);
   assert.equal(actor(second).speed,0);
   assert.equal(actor(second).yaw,.1);
+});
+
+test('Each co-op seat can crouch and stand independently of its teammate', () => {
+  const second = 'OPS-1';
+  const {game,actor,advance,live} = match([ops,second]);
+  live();
+  for (const [id,other] of [[second,ops],[ops,second]]) {
+    const p = actor(id);
+    const standingScale = p.hitboxScale;
+    advance(36,{[id]:{crouch:true}});
+    assert.ok(p.onGround && p.crouching);
+    assert.equal(p.hitboxScale,standingScale/2);
+    assert.ok(Math.abs(game.eyeHeight(id)-.762)<.005);
+    assert.equal(actor(other).crouching,false);
+    assert.ok(Math.abs(game.eyeHeight(other)-1.68)<.005);
+
+    // The body can stand immediately in open space while the camera is
+    // still rising. A positive residual blend does not mean crouch is held.
+    game.step({[id]:{crouch:false}});
+    assert.equal(p.crouching,false);
+    assert.equal(p.hitboxScale,standingScale);
+    assert.ok(game.eyeHeight(id)>.762 && game.eyeHeight(id)<1.68);
+    advance(36);
+    assert.ok(p.onGround && !p.crouching && p.crouchBlend<.005);
+    assert.ok(Math.abs(game.eyeHeight(id)-1.68)<.005);
+  }
+});
+
+test('Co-op jumpers land crouched when held or standing when released in flight', () => {
+  const second = 'OPS-1';
+  const {game,actor,advance,live} = match([ops,second]);
+  live();
+  for (const [hold,release] of [[second,ops],[ops,second]]) {
+    const low = actor(hold), high = actor(release);
+    const floors = [low.position.y,high.position.y];
+    advance(6,{[hold]:{jump:true},[release]:{jump:true}});
+    assert.ok([low,high].every(p=>!p.onGround && !p.crouching));
+    advance(9,{[hold]:{crouch:true},[release]:{crouch:true}});
+    assert.ok([low,high].every(p=>!p.onGround && p.crouching));
+    const input = {[hold]:{crouch:true},[release]:{crouch:false}};
+    game.step(input);
+    assert.ok(!low.onGround && low.crouching && !high.onGround && !high.crouching);
+    for (let i=0;i<60 && (!low.onGround || !high.onGround);i++) {
+      game.step(input);
+      assert.ok(low.crouching && !high.crouching);
+    }
+    assert.ok(low.onGround && high.onGround);
+    assert.deepEqual([low.position.y,high.position.y],floors);
+    advance(36,input); // Allow the camera to recover from the landing dip.
+    assert.ok(Math.abs(game.eyeHeight(hold)-.762)<.005);
+    assert.ok(Math.abs(game.eyeHeight(release)-1.68)<.005);
+    advance(36);
+    assert.ok(!low.crouching && !high.crouching);
+  }
 });
 
 test('Unknown, duplicate and ML-backed human assignments fail before play', () => {
   for (const humans of [[ops,ops],['OPS-5'],['human'],['ops-0'],[{}],'OPS-0'])
     assert.throws(()=>createNodeMatch({humans}),/seat/);
   assert.throws(()=>createNodeMatch({humans:[ops],policy:'ml'}),/scripted/);
+});
+
+test('Aim and pending suppressor changes clear on takeover, death, round end and respawn', () => {
+  const {game,state,actor,live} = match();
+  const p = actor(ops), opponent = actor(merc);
+  const idle = player => {
+    assert.equal(player.aiming,false);
+    assert.equal(player.silencerUntil,0);
+  };
+  idle(p);
+  idle(opponent);
+  live();
+  game.step({[ops]:{secondary:true},[merc]:{ads:true}});
+  assert.ok(p.silencerUntil > state.elapsed);
+  assert.equal(opponent.aiming,true);
+  for (const player of [p,opponent]) {
+    game.setController(player.id,'bot');
+    idle(player);
+    game.setController(player.id,'human');
+    idle(player);
+  }
+  Object.assign(p.position,{x:53,y:5.5,z:54});
+  Object.assign(opponent.position,{x:58,y:5.5,z:54});
+  p.health = 1;
+  game.step({[ops]:{secondary:true}});
+  assert.ok(p.silencerUntil > state.elapsed);
+  game.step({[merc]:{yaw:-Math.PI/2,ads:true,fire:true}});
+  assert.equal(p.alive,false);
+  idle(p);
+  assert.equal(opponent.aiming,true);
+  state.remaining = .01;
+  game.step({[merc]:{ads:true}});
+  assert.equal(state.phase,'roundEnd');
+  idle(opponent);
+  state.endRemaining = .01;
+  game.step();
+  assert.equal(state.phase,'freeze');
+  assert.equal(actor(ops).alive,true);
+  idle(actor(ops));
+  idle(actor(merc));
 });
 
 test('Headless plant, interruption, facing checks, kit defuse and next round use the real match clock', () => {
@@ -191,9 +289,12 @@ test('Opposing humans hit through the shared ray path and cannot revive by chang
   const attacker=actor(ops), target=actor(merc);
   Object.assign(attacker.position,{x:53,y:5.5,z:54});
   Object.assign(target.position,{x:58,y:5.5,z:54});
+  game.step({[merc]:{ads:true}});
+  assert.equal(target.aiming,true);
   game.step({[ops]:{yaw:Math.PI/2,fire:true}});
   assert.equal(target.health,0);
   assert.equal(target.alive,false);
+  assert.equal(target.aiming,false);
   assert.equal(attacker.kills,1);
   assert.equal(state.weaponStats[ops].rh_45_covert.headshots,1);
   assert.ok(state.objective.dropped);

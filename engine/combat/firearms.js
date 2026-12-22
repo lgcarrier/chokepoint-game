@@ -375,6 +375,15 @@ function installCPCombat(G){
 
 export const scopeLevels={apex_338:[40,10],bauer_recon:[40,15],rh_308_auto:[40,15],kron_550_dmr:[40,15],bauer_a77:[55],kron_552:[55]};
 
+// Sight motion uses a linear clock so releasing the button partway through
+// a raise retraces the same arc. Only the presentation weight is eased.
+export const stepAim=(linear,held,dt)=>Math.min(1,Math.max(0,linear+(held ? dt : -dt)/.18));
+export const aimWeight=x=>x*x*x*(x*(6*x-15)+10);
+export const requiresAimedScope=id=>id==='bauer_a77'||id==='kron_552';
+export const isSniper=id=>!!scopeLevels[id] && !requiresAimedScope(id);
+export const suppressorDuration=id=>id==='rh_45_covert' ? 3 : id==='kestrel_m4' ? 2 : 0;
+export const aimFov=52, aimSensitivity=.6;
+
 export function weaponModeProfile(base, r, following=false) {
   const changes={};
   if(r.silenced){if(base.id==='rh_45_covert')changes.damage=30;else if(base.id==='kestrel_m4'){changes.damage=33;changes.rangeModifier=.95;}}
@@ -392,8 +401,6 @@ function installCPFireModes(G){
   const sourceFov=(id,level)=>scopeLevels[id]?.[level-1]||null;
   const scopeFov=(id,level)=>{const degrees=sourceFov(id,level);return degrees?2*Math.atan(Math.tan(degrees*Math.PI/360)*.75)*180/Math.PI:null;};
   const supported=id=>id==='volk_9x19'||id==='rafale_556'||id==='rh_45_covert'||id==='kestrel_m4'||!!scopeLevels[id];
-  const requiresAimedScope=id=>id==='bauer_a77'||id==='kron_552';
-  const isSniper=id=>!!scopeLevels[id] && !requiresAimedScope(id);
   const aimingThroughScope=()=>!!G.input?.ads&&(weapon.ads||0)>=.95&&weapon.state!=='reloading';
   // Weapon spread and camera recoil share an isolated stream. Cosmetic shell
   // ejection, muzzle flashes and atlas loading cannot advance a shot's RNG.
@@ -427,7 +434,7 @@ function installCPFireModes(G){
     if(current==='volk_9x19'||current==='rafale_556'){
       r.burst=!r.burst;G.events.emit('weapon:mode',{phase:'done',mode:'burst',enabled:r.burst,duration:0});
     }else if(current==='rh_45_covert'||current==='kestrel_m4'){
-      const duration=current==='rh_45_covert'?3:2,enabled=!r.silenced;
+      const duration=suppressorDuration(current),enabled=!r.silenced;
       transition={until:time+duration,duration,enabled,id:current};
       G.events.emit('weapon:mode',{phase:'start',mode:'silencer',enabled,duration,clip:enabled?'add_silencer':'detach_silencer'});
     }else{r.scope=((resume?.scope??r.scope)+1)%(scopeLevels[current].length+1);resume=null;scopeEvent(true);}

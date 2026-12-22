@@ -4,7 +4,7 @@ import { CPEquipmentRules, grenadeIds } from './equipment.js';
 import { createHumanMovement } from './human-movement.js';
 import { createHumanCombat } from './human-combat.js';
 
-const buttons = new Set(['fire','secondary','reload','jump','walk','crouch','interact']);
+const buttons = new Set(['fire','ads','secondary','reload','jump','walk','crouch','interact']);
 const purchases = new Set(['primammo','secammo','autobuy','rebuy']);
 const neutral = Object.freeze({forward:0,right:0,walk:false,crouch:false,jump:false});
 const record = value => value !== null && typeof value === 'object' &&
@@ -66,14 +66,16 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     }
   }
 
+  function cancelActions(actor) {
+    combat.reset(actor);
+    actor.primedGrenade = null;
+  }
+
   function reset() {
     for (const p of state.players) {
       if (!p.human) continue;
       movement.reset(p);
-      combat.reset(p);
-      p.primedGrenade = null;
-      p.scoped = false;
-      p.scopeLevel = 0;
+      cancelActions(p);
       p.yaw = Math.atan2(Math.sin(p.position.yaw+Math.PI),Math.cos(p.position.yaw+Math.PI));
       p.pitch = 0;
     }
@@ -89,8 +91,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     if (actor.human===human) return false;
     const yaw = actor.yaw ?? 0, pitch = actor.pitch ?? 0;
     match.mode.cancelInteraction(actor);
-    combat.reset(actor);
-    actor.primedGrenade = null;
+    cancelActions(actor);
     actor.botTriggerHeld = false;
     actor.human = human;
     if (human) {
@@ -212,5 +213,5 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     return inputs;
   }
 
-  return {reset,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
+  return {reset,cancelActions,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
 }

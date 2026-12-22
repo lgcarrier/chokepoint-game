@@ -74,10 +74,13 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
   hooks.onEvent = event => {
     const { type } = event;
     if (type === 'roundEnd' || type === 'planted' || type === 'defused') channels.hold(clock);
+    if (type === 'roundEnd') {
+      for (const actor of state.players) if (actor.human) controllers.cancelActions(actor);
+    }
     if (type === 'death' || type === 'damage') {
       const actor = match.getPlayer(event.player);
       const attacker = match.getPlayer(event.attacker);
-      if (type==='death' && actor?.human) actor.primedGrenade = null;
+      if (type==='death' && actor?.human) controllers.cancelActions(actor);
       if (actor && event.attacker && actor.team !== attacker?.team) {
         if (type === 'death') channels.admit(clock, 'enemydown', attacker);
         else bots.ai.observeDamage(actor.id);
