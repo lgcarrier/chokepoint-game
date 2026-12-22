@@ -1,3 +1,4 @@
+import { createCPFootsteps } from '../simulation/sounds.js';
 import { Go, r_ } from '../synthesis.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 
@@ -89,52 +90,6 @@ function createCPHostAudio(G) {
   const baseLoop=audio.loop;
   audio.loop=(name,o={})=>baseLoop(name,{native:true,range:25,...o});
   return audio;
-}
-
-// Gameplay and hearing share a single distance accumulator for each moving actor.
-function createCPFootsteps(emit, surfaceAt, audioMaterialAt = surfaceAt, audibleWalkAt) {
-  let tracks = new WeakMap();
-  function sample(actor, dt, options = {}) {
-    const position = actor.position;
-    if (!(dt > 0) || !position || actor.alive === false || actor.health <= 0 || actor.rescued) {
-      tracks.delete(actor);
-      return;
-    }
-    const hostage = !actor.team;
-    const previous = tracks.get(actor);
-    const onGround = !!(options.onGround ?? actor.onGround);
-    const ladder = !!options.ladder;
-    const silent = options.silent ?? (actor.walking || actor.ducking || actor.crouching);
-    const next = {...position, onGround, ladder, travel:0, side:previous?.side || 'left', downSpeed:0};
-    tracks.set(actor, next);
-    if (!previous) return;
-    const vertical = position.y - previous.y;
-    const horizontal = Math.hypot(position.x - previous.x, position.z - previous.z);
-    if (horizontal > dt * 9 + .1 || Math.abs(vertical) > dt * 42 + .1) return;
-    if (!onGround && !ladder) {
-      next.downSpeed = Math.max(previous.downSpeed, -vertical / dt);
-      return;
-    }
-    if (!actor.human && !ladder && !previous.onGround && previous.downSpeed > 2.5)
-      emit({type:'land', source:actor, position, surface:surfaceAt(position) || actor.groundSurface,
-        audioMaterial:audioMaterialAt(position) || actor.groundSurface, landingSpeed:previous.downSpeed});
-    const distance = ladder ? Math.abs(vertical) : horizontal;
-    const threshold = hostage || silent ? .6 : ladder ? .8 : 3.4;
-    if (hostage && !actor.leader || distance <= threshold * dt) return;
-    if (silent && (ladder || !audibleWalkAt?.(position))) return;
-    const stride = ladder ? .72 : hostage || silent ? 1.15 : 1.8;
-    next.travel = (previous.ladder === ladder ? previous.travel : 0) + distance;
-    if (next.travel < stride) return;
-    next.travel %= stride;
-    const surface = ladder ? 'ladder' : surfaceAt(position) || actor.groundSurface || 'concrete';
-    const scale = surface === 'water' ? 1.15 : ['metal','grate'].includes(surface) ? 1.08 : 1;
-    const loudness = scale * (options.loudness ?? 1);
-    emit({type:'step', source:actor, position, surface, loudness, side:next.side, ...(silent && {walking:true}),
-      audioMaterial:ladder ? 'ladder' : audioMaterialAt(position) || actor.groundSurface || 'concrete'});
-    next.side = next.side === 'left' ? 'right' : 'left';
-    return ladder ? 'ladder' : hostage ? 'hostages' : silent ? 'walking' : 'running';
-  }
-  return {sample, reset(){ tracks = new WeakMap(); }};
 }
 
 function itemLabel(id, field = 'display_name', locale = globalThis.window?.CZMapLanguage?.language) {

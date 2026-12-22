@@ -1,13 +1,12 @@
 import { Vector3 as W } from '../vendor/three/three.module.min.js';
-import { f3, u1 } from './world.js';
+import { asVector3, STEP_HEIGHT as STEP } from './simulation/collision.js';
 
 /* Chokepoint collision adapter. Metres, Y-up, capsule position is the feet.
  * Geometry and navigation use the same triangles. The graph retains a node
  * for every walkable vertical layer instead of flattening the warehouse roofs.
  */
-function sAP(o, i, navHeight = 1.5, splitClimb = false) {
+export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
   const tris = [], bins = new Map(), movingGroups = [], CELL = 2, EPS = 0.002;
-  const STEP = typeof u1 === 'number' ? u1 : 0.42;
   const counters = { rays: 0, rayTriangles: 0, movements: 0, substeps: 0, navSearches: 0, navExpanded: 0, navCacheHits: 0, navDisconnected: 0, navDynamicGroups: 0, navDynamicGroupsRejected: 0 };
   const clock = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
   const pathCache = new Map(), dangerFields = new Map(), passages = new Map(), passageProbes = new Map();
@@ -139,7 +138,7 @@ function sAP(o, i, navHeight = 1.5, splitClimb = false) {
     let y=-Infinity;for(const id of group.ids){const t=tris[id];if(t.ny<.65)continue;const h=heightOn(t,x,z);if(h!==null&&h<=ceiling+EPS)y=Math.max(y,h);}return y;
   };
   o.ladders = [];
-  o.addLadder = (min,max) => { const L={min:f3(min),max:f3(max)};o.ladders.push(L);return L; };
+  o.addLadder = (min,max) => { const L={min:asVector3(min),max:asVector3(max)};o.ladders.push(L);return L; };
 
   // Amanatides-Woo traversal visits only grid cells crossed by the ray.
   function rayCandidates(origin, dir, limit) {
@@ -619,4 +618,7 @@ function sAP(o, i, navHeight = 1.5, splitClimb = false) {
   return o;
 }
 
-export { sAP };
+// Preserve the browser adapter signature for existing map loaders.
+export function sAP(physics, game, navHeight, splitClimb) {
+  return addTrianglePhysics(physics, navHeight, splitClimb);
+}

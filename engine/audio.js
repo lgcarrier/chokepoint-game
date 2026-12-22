@@ -215,10 +215,8 @@
       const strength=event.loudness??1, range=(event.range??profile.range??16)*strength;
       const rounds=G.matchRounds;
       if(strength<=0||range<=0)return null;
-      const hearing=event.hearing===undefined?profile.hearing:event.hearing;
-      if(hearing&&valid(p)&&rounds?.ai&&['live','planted'].includes(rounds.state.phase)){
-        rounds.ai.observeSound({type:hearing,cue:event.type,position:p,sourceId:source?.id??event.sourceId,team:source?.team??event.team,loudness:strength,radius:range});counts.heard++;
-      }
+      if(rounds?.ai && root.CPAudioSFX.observeGameplaySound(rounds.ai,rounds.state.phase,event,p,profile))
+        counts.heard++;
       if(event.loopId&&!realizing&&!event.loopId.startsWith('world:'))return rememberLoop(event);
       if(ctx?.state!=='running'||paused||blockedFocus||!unlocked||event.gain===0)return null;
       const id=event.loopId;

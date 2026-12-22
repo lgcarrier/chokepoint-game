@@ -1,13 +1,12 @@
 import { matchPerformance } from '../../../engine/performance.js';
-import { createFrontenacLayout } from './frontenac-layout.js';
-import { addBasiliqueCollision } from '../../shared/basilique-layout.js';
+import { createFrontenacCollision, createFrontenacGroundSurface } from './frontenac-gameplay.js';
 import { buildFrontenacArt } from './frontenac-art.js';
 import { createFrontenacWeather } from './frontenac-environment.js';
 
 async function C1(G) {
   matchPerformance(G);
   const T=G.THREE,vec=p=>new T.Vector3(...p);
-  const layout=createFrontenacLayout(),{crates}=addBasiliqueCollision(G.physics,layout,'frontenac-guard');
+  const {layout,crates}=createFrontenacCollision(G.physics);
   const root=new T.Group();root.name='terrasse-des-flocons';G.scene.add(root);
   const art=buildFrontenacArt(G,layout,root);
   const weather=createFrontenacWeather(G,root,layout,art);
@@ -47,7 +46,6 @@ async function C1(G) {
       missing:layout.walls.filter(wall=>!art.wallBands.some(b=>b.wall===wall.id && b.height===.35)).map(wall=>wall.id)},
     weather:weather.snapshot(),nav:G.physics.matchDebug.stats()});
   window.__frontenac={layout,shots,overviewLens,cutaway,diagnostics};
-  const down=new T.Vector3(0,-1,0),origin=new T.Vector3();
   return {root,layout,crates,weather,stats,diagnostics,playerStart:{pos:vec(layout.spawns.OPS[2]),yaw:Math.PI},
     extraction:{pos:vec(layout.vipGoal),radius:3},objectives:[],enemySpawns:[],coverPoints:[],placed:[],zones:layout.zones,
     cinematicPath:['skyline','landing','bastion','crypt','ballroom','boardwalk'].map(id=>({pos:shots[id].slice(0,3),look:shots[id].slice(3)})),
@@ -55,11 +53,7 @@ async function C1(G) {
     ambientSources:weather.ambientSources,ambientGain:weather.ambientGain,spriteDaylightAt:weather.spriteDaylightAt,
     wetnessAt:weather.wetnessAt,groundWetnessAt:weather.groundWetnessAt,
     vantage:{stairsFoot:vec(layout.anchors.south_cliff_landing),roof:vec(layout.siteGoals.A)},
-    groundSurfaceAt(x,z){
-      const feet=G.player?.pos,y=feet&&Math.hypot(x-feet.x,z-feet.z)<1?feet.y+.4:16;
-      const surface=G.physics.raycast(origin.set(x,y,z),down,30)?.surface||'stone';
-      return surface==='snowy_cobblestone'&&weather.season!=='winter'?'stone':surface;
-    },
+    groundSurfaceAt:createFrontenacGroundSurface(G.physics,weather,()=>G.player?.pos),
     reset(){},update(dt){art.update?.(dt);weather.update(dt);}
   };
 }

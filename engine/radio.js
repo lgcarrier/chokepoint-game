@@ -1,3 +1,4 @@
+import { createRadioChannels } from './simulation/radio.js';
 
 const ROUND_RADIO = {
   "menus": [
@@ -927,7 +928,7 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   const buffers = new Map();
   const queue = [];
   const contacts = new Map();
-  const channels = new Map();
+  const channels = createRadioChannels();
   const counts = {automatic:0, suppressed:0, automaticPresented:0, captions:0};
   let active = null, source = null, clock = 0, lastRoger = false, lastReceiver = null;
   let decoded = 0, failures = 0;
@@ -1002,18 +1003,10 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   function receiverTeam() {
     return rounds.human?.team || (G.spectator?.mode !== 'ghost' ? G.spectator?.target?.team : null);
   }
-  function channelFor(team) {
-    if (!channels.has(team)) channels.set(team, {until:0, nextRoutine:0, senderUntil:new Map()});
-    return channels.get(team);
-  }
   function enqueue(id, sender, priority, auto = false) {
     if (disposed) return;
     if (tactical && (priority >= 2 || sender && sender === rounds.human && !auto)) {
-      const holdUntil = clock + 2;
-      for (const side of sender ? [sender.team] : ['OPS','MRC']) {
-        const channel = channelFor(side);
-        channel.until = Math.max(channel.until,holdUntil);
-      }
+      channels.hold(clock, sender);
     }
     const team = receiverTeam();
     if (!team || sender && sender.team !== team) return;
@@ -1032,16 +1025,9 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   // Admission is per faction even when the human is muted, in the other faction or spectating.
   function automatic(id, sender) {
     if (disposed || !sender?.alive) return false;
-    if (tactical) {
-      const channel = channelFor(sender.team);
-      const routine = id !== 'enemyspot';
-      if (clock < channel.until || routine && clock < channel.nextRoutine || clock < (channel.senderUntil.get(sender.id) || 0)) {
-        counts.suppressed++;
-        return false;
-      }
-      channel.until = clock + 5;
-      channel.senderUntil.set(sender.id, clock + 8);
-      if (routine) channel.nextRoutine = clock + 10;
+    if (tactical && !channels.admit(clock, id, sender)) {
+      counts.suppressed++;
+      return false;
     }
     counts.automatic++;
     enqueue(id, sender, tactical || id === 'enemyspot' ? 0 : 1, true);

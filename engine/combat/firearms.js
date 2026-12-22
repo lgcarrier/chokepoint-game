@@ -204,6 +204,18 @@ const CPCombatRules={
   },
   material(surface){return ({metal:[.15,.2],concrete:[.25,.5],grate:[.5,.4],vent:[.5,.45],tile:[.65,.3],computer:[.4,.45],wood:[1,.6]})[surface]||[1,.5];},
 };
+function typedArmor(damage,armor,ratio,hitgroup,helmet,type){
+  if(!['frag_grenade','explosion','c4'].includes(type))return CPCombatRules.applyArmor(damage,armor,ratio,hitgroup,helmet);
+  const value=Math.max(0,damage),available=Math.max(0,armor||0);
+  if(!available)return {healthDamage:value,armorLeft:0,armorDamage:0};
+  // Vanilla HE has a separate exhaustion branch (player.cpp1002-1005).
+  // Both DMG_EXPLOSION and DMG_BLAST return through this branch at1114;
+  // the later blast bonus change is not reached.
+  const health=value*ratio,cost=(value-health)*.5;
+  if(cost>available)return {healthDamage:Math.max(0,value-available),armorLeft:0,armorDamage:available};
+  return {healthDamage:health,armorLeft:available-cost,armorDamage:cost};
+}
+
 function installCPCombat(G){
   if(!G.combat||!G.cp?.equipWeapon||!G.weapon?.profile||G.cp.diagnostics.fallback||G.cp.diagnostics.disabled)return;
   const combat=G.combat,originalMethods={playerShot:combat.playerShot,enemyShot:combat.enemyShot,reset:combat.reset},originalPlayerShot=combat.playerShot.bind(combat),originalEnemyShot=combat.enemyShot.bind(combat);
@@ -227,17 +239,6 @@ function installCPCombat(G){
     currentHit={hitgroup,helmet,armorDamage:result.armorDamage};
     try{player.damage(result.healthDamage,fromPos);}
     finally{currentHit=previous;}
-  }
-  function typedArmor(damage,armor,ratio,hitgroup,helmet,type){
-    if(!['frag_grenade','explosion','c4'].includes(type))return CPCombatRules.applyArmor(damage,armor,ratio,hitgroup,helmet);
-    const value=Math.max(0,damage),available=Math.max(0,armor||0);
-    if(!available)return {healthDamage:value,armorLeft:0,armorDamage:0};
-    // Vanilla HE has a separate exhaustion branch (player.cpp1002-1005).
-    // Both DMG_EXPLOSION and DMG_BLAST return through this branch at1114;
-    // the later blast bonus change is not reached.
-    const health=value*ratio,cost=(value-health)*.5;
-    if(cost>available)return {healthDamage:Math.max(0,value-available),armorLeft:0,armorDamage:available};
-    return {healthDamage:health,armorLeft:available-cost,armorDamage:cost};
   }
   function damagePlayer(damage,fromPos,{armorRatio=.5,hitgroup='generic',type='bullet',ownerId,blind}={}){
     if(G.matchRounds)return G.matchRounds.damageHuman(damage,fromPos,{armorRatio,hitgroup,type,ownerId,blind});
@@ -536,4 +537,4 @@ function installCPWeaponAudio(G){
   G.cpAudio=api;return api;
 }
 
-export { CPCombatRules, CPProceduralWeaponAudio, CPWeaponRules, cpPlayerSpeed, cpPlayerStance, installCPCombat, installCPFireModes, installCPWeaponAudio };
+export { typedArmor, CPCombatRules, CPProceduralWeaponAudio, CPWeaponRules, cpPlayerSpeed, cpPlayerStance, installCPCombat, installCPFireModes, installCPWeaponAudio };

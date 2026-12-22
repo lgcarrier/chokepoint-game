@@ -223,6 +223,6 @@ const MATCH_ROUND_CONFIG = {
   "muzzleRevealTime": 0.15,
   "combatKnifeDamage": 25
 };
-const hasRoundRadio=window.__CHOKEPOINT_MAP.mode!=="practice";
+const hasRoundRadio = globalThis.__CHOKEPOINT_MAP?.mode !== 'practice';
 
 export { MATCH_ROUND_CONFIG, hasRoundRadio };

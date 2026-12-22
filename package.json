@@ -19,6 +19,9 @@
     "test:launcher": "node tests/launcher.cjs",
     "test:missions": "node tests/missions.cjs",
     "test:rounds": "node tests/rounds.cjs",
+    "simulate:frimas": "node tools/frimas-headless.mjs",
+    "test:frimas:reference": "node tools/frimas-reference.cjs",
+    "test:frimas:parity": "node tools/frimas-parity.mjs",
     "test:mods": "node tests/mods-browser.cjs",
     "test:recordings": "node tests/recordings.cjs",
     "test:browser": "npm run test:launcher && npm run test:mods && npm run test:recordings && npm run test:missions"

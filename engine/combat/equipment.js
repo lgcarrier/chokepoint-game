@@ -2,25 +2,11 @@ import { FlashbangExposure } from './flashbang.js';
 import { itemLabel } from '../audio/scene.js';
 import { CP_WEAPON_DATA } from './arsenal.js';
 import { CPWeaponRules } from './firearms.js';
+import { CPEquipmentRules, createGrenadeSimulation, blastAt, flashTarget, updateBlindness } from '../simulation/equipment.js';
 
-const CPEquipmentRules={
-  fuse:1.5,heDamage:100,heRadius:350*.0254,flashRadius:FlashbangExposure.radius,
-  smokeDuration:21,smokeRadius:3,plantSeconds:3,bombSeconds:45,defuseKitSeconds:5,defuseSeconds:10,
-  bombDamage:500,bombRadius:1750*.0254,slashRange:48*.0254,stabRange:32*.0254,
-  ballisticShieldCompanion(held,owned){
-    const pistols=['kron_p28','rh_45_covert','volk_9x19','falcon_50','arden_57'];
-    if(held==='combat_knife' || (pistols.includes(held) && owned.includes(held)))return held;
-    return pistols.find(id=>owned.includes(id)) || 'combat_knife';
-  },
-  throwPitch(pitchDegrees){return -10+pitchDegrees*(pitchDegrees<0?80/90:100/90);},
-  throwSpeed(pitchDegrees){return Math.min(750,Math.max(0,(90-pitchDegrees)*6))*.0254;},
-  blastVisible(type,lineOfSight){return type==='c4'||lineOfSight;},
-  blast(damage,radius,distance){return damage*Math.max(0,1-Math.max(0,distance)/radius);},
-  flash(distance,facing){return FlashbangExposure.curve(distance, typeof facing==='boolean' ? (facing ? 1 : -1) : facing);},
-};
 function installCPEquipment(G){
   if(!G.cp?.equipEquipment||!G.inventory||G.cp.diagnostics?.fallback||G.cp.diagnostics?.disabled)return;
-  const T=G.THREE,lib=G.cp,R=CPEquipmentRules,projectiles=[],clouds=[];
+  const T=G.THREE,lib=G.cp,R=CPEquipmentRules;
   const practiceSite=G.level?.practiceSite;
   const definitions=[['combat_knife','combat_knife','Slash / stab'],['frag_grenade','frag_grenade','1 carried · 1.5 s fuse'],['stun_grenade','stun_grenade','2 carried · 1.5 s fuse'],['smoke_grenade','Smoke grenade','1 carried · sight-blocking cloud'],['c4','Practice C4','Hold fire to plant in the training pit'],['ballistic_shield','ballistic_shield','Right click raises / lowers'],['ballistic_vest','ballistic_vest','100 armor'],['vest_helmet','Vest + helmet','100 armor · helmet'],['defusal_kit','Defuse kit','5 s defuse · E near practice C4'],['nvg','Night vision','Toggle · also N']].map(([id, label, hint]) => [id, itemLabel(id) || label, hint]);
   const cycle=['combat_knife','frag_grenade','stun_grenade','smoke_grenade','c4','ballistic_shield'];
@@ -29,7 +15,7 @@ function installCPEquipment(G){
   const flash = exposureRules.envelope();
   const flashWorld = window.createFlashbangWorld(G);
   let active=null,busy=false,menuOpen=false,menuIndex=0,epoch=0,disposed=false,counts={},cooldown=0,lastSlash=-99,elapsed=0,prevFire=false,prevAds=false,heldE=false,plantT=0,bomb=null,nvg=false,ballisticShieldRaised=false,error=null;
-  let zone=null,zoneRing=null,nvgLight=null,serial=0,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
+  let zone=null,zoneRing=null,nvgLight=null,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
   const isGrenade=id=>id==='frag_grenade'||id==='stun_grenade'||id==='smoke_grenade';
   const PULLPIN_DURATION=.98,THROW_DURATION=.77,DRAW_DURATION=.75;
   let ballisticShieldCompanion='kron_p28';
@@ -66,7 +52,6 @@ function installCPEquipment(G){
   function message(text){G.hud?.message?.(text,3);}
   function event(name,payload={}){G.events.emit('equipment:'+name,payload);}
   function disposeMesh(group){group.removeFromParent();const geometries=new Set(),materials=new Set();group.traverse(n=>{if(n.geometry)geometries.add(n.geometry);if(n.material)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
-  function removeProjectile(p){const i=projectiles.indexOf(p);if(i>=0)projectiles.splice(i,1);p.root.removeFromParent();p.instance.dispose();}
   function animate(names,options={}){const instance=lib?.weapon;if(!instance)return;for(const name of names){const actual=instance.entry.clipAliases?.[name]||name;if(instance.entry.clips.some(c=>c.name===actual)){event('animation',{id:active,clip:name,once:true,...options});return;}}}
   function paint(){
     document.body.dataset.cpEquipment=active||'';
@@ -190,20 +175,40 @@ function installCPEquipment(G){
     prop.ready.catch(e => { if (!disposed) error = e.message; });
     return prop;
   }
-  function grenadeLaunch(origin, direction, inheritedVelocity) {
-    direction = direction.clone().normalize();
-    const pitch = R.throwPitch(-Math.asin(Math.max(-1, Math.min(1, direction.y))) * 180 / Math.PI);
-    const angle = pitch * Math.PI / 180;
-    direction.y = 0;
-    if (direction.lengthSq() < 1e-8) direction.set(0, 0, -1);
-    direction.normalize().multiplyScalar(Math.cos(angle));
-    direction.y = -Math.sin(angle);
-    const velocity = direction.clone().multiplyScalar(R.throwSpeed(pitch));
-    if (inheritedVelocity) velocity.add(inheritedVelocity);
-    const obstacle = G.physics.raycast(origin, direction, 16 * .0254 + .045);
-    const position = origin.clone().addScaledVector(direction, obstacle ? Math.max(0, obstacle.dist - .08) : 16 * .0254);
-    return {position,velocity,bounces:0};
-  }
+  const props = new WeakMap();
+  const grenades = createGrenadeSimulation({
+    physics: G.physics, event, blast, stun: stun_grenade,
+    canThrow: () => !disposed && G.game.state === 'playing' && ['live','planted'].includes(G.matchRounds?.state.phase),
+    surfaceAt: p => G.audio?.surfaceAt?.(p) || G.ground?.surfaceAt?.(p.x,p.z),
+    ownerBlind(id) {
+      const rounds = G.matchRounds;
+      const owner = rounds?.state?.players.find(player => player.id === id);
+      return (owner?.blindedUntil > rounds?.state?.elapsed) || ((!owner || owner.human) && personallyImpaired());
+    },
+    effects: {
+      spawn(p) {
+        const root = new T.Group();
+        root.name = 'Thrown ' + p.type;
+        props.set(p, { root, instance: attachWorldItem(root, p.type) });
+        root.position.copy(p.position);
+        world.add(root);
+      },
+      move(p, dt) {
+        const { root } = props.get(p);
+        root.position.copy(p.position);
+        root.rotation.x += dt*5;
+        root.rotation.z += dt*3;
+      },
+      remove(p) {
+        const { root, instance } = props.get(p);
+        root.removeFromParent();
+        instance.dispose();
+        props.delete(p);
+      },
+      puff: smokePuff,
+    },
+  });
+  const { projectiles, clouds, grenadeLaunch, moveProjectile, spawnGrenade, throwRoundGrenade, occludes } = grenades;
   // Reuse the actual throw and collision integrator for the sandbox guide.
   // No scene objects, audio events or changes to the player's equipment.
   function previewTrajectory(points) {
@@ -215,33 +220,6 @@ function installCPEquipment(G){
       projectile.position.toArray(points,3*i);
     }
     return count+1;
-  }
-  function spawnGrenade(id, origin, direction, inheritedVelocity, ownerId) {
-    const {position,velocity}=grenadeLaunch(origin,direction,inheritedVelocity);
-    const root = new T.Group();
-    root.name = 'Thrown ' + id;
-    const instance = attachWorldItem(root, id);
-    root.position.copy(position);
-    world.add(root);
-    const rounds = G.matchRounds;
-    const owner = rounds?.state?.players.find(player => player.id === ownerId);
-    const blind = (owner?.blindedUntil > rounds?.state?.elapsed) || ((!owner || owner.human) && personallyImpaired());
-    const p = {id: ++serial, type: id, ownerId, blind, root, instance, position: root.position, velocity, remaining: R.fuse, bounces: 0};
-    projectiles.push(p);
-    event('throw', {id:p.id, type:id, ownerId, position:p.position.clone(), velocity:velocity.clone()});
-    return p;
-  }
-  function throwRoundGrenade(id, owner, target) {
-    const item = ['frag_grenade','stun_grenade','smoke_grenade'].includes(id) && id;
-    if (!item || !owner?.alive || !(owner.grenades?.[item] > 0) || disposed ||
-        G.game.state !== 'playing' || !['live','planted'].includes(G.matchRounds?.state.phase)) return false;
-    const origin = new T.Vector3(owner.position.x, owner.position.y + 1.35, owner.position.z);
-    const direction = target.clone().sub(origin);
-    if (direction.lengthSq() < .01) return false;
-    owner.grenades[item]--;
-    event('pin',{type:id,ownerId:owner.id,position:origin.clone()});
-    spawnGrenade(id, origin, direction, null, owner.id);
-    return true;
   }
   function primeGrenade(id) {
     if (cooldown > 0 || primed || !counts[id] || !playing() || G.matchRounds && !G.matchRounds.canFight) return false;
@@ -289,10 +267,19 @@ function installCPEquipment(G){
     return true;
   }
   function blast(position,damage,radius,type,ownerId,blind=false){
-    for(const enemy of G.enemies.list||[]){if(!enemy.alive)continue;const point=enemy.pos.clone().add(new T.Vector3(0,.8,0)),distance=point.distanceTo(position);if(distance>=radius||!R.blastVisible(type,type==='c4'||G.physics.lineOfSight(position,point)))continue;const amount=R.blast(damage,radius,distance),direction=point.clone().sub(position).normalize();
+    for(const enemy of G.enemies.list||[]){
+      if(!enemy.alive)continue;
+      const point=enemy.pos.clone().add(new T.Vector3(0,.8,0));
+      const amount=blastAt(G.physics,position,point,damage,radius,type);
+      if(!amount)continue;
+      const direction=point.clone().sub(position).normalize();
       if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind});else enemy.damage(amount,point,direction,'body');
     }
-    const point=G.player.eye.clone(),distance=point.distanceTo(position);if(distance<radius&&R.blastVisible(type,type==='c4'||G.physics.lineOfSight(position,point)))(G.cpCombat?.damagePlayer?G.cpCombat.damagePlayer(R.blast(damage,radius,distance),position,{armorRatio:.5,hitgroup:'generic',type,ownerId,blind}):G.player.damage(R.blast(damage,radius,distance),position));
+    const amount=blastAt(G.physics,position,G.player.eye.clone(),damage,radius,type);
+    if(amount){
+      if(G.cpCombat?.damagePlayer)G.cpCombat.damagePlayer(amount,position,{armorRatio:.5,hitgroup:'generic',type,ownerId,blind});
+      else G.player.damage(amount,position);
+    }
     G.fx?.explosion?.(position,type==='c4'?4:1.2,true);
     event('detonate',{type,ownerId,position:position.clone(),damage,radius});
   }
@@ -313,40 +300,17 @@ function installCPEquipment(G){
       if (!enemy.alive || !enemy.pos) continue;
       const actor = enemy.roundActor;
       if (actor) casters.push(actor);
-      // Round operators look along +Z. 
+      // Round operators look along +Z.
       const yaw = (enemy.yaw || 0) + (enemy.gy || 0);
       const pitch = actor ? 0 : -(enemy.gp || 0);
-      forward.set(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch));
       const aim = actor && rounds?.ai?.control(actor)?.aimDirection;
-      if (aim) forward.copy(aim).normalize();
       const eye = enemy.flashEye || enemy.sensor || enemy.headPos || enemy.pos.clone().add(new T.Vector3(0,1,0));
-      const duration = exposureRules.impairedDuration(exposureRules.sample(position, eye, forward, clear));
-      if (duration > 0) {
-        enemy.cpBlindRemaining = Math.max(enemy.cpBlindRemaining || 0, duration);
-        if (actor && rounds) actor.blindedUntil = Math.max(actor.blindedUntil || 0, rounds.state.elapsed + duration);
-      }
+      flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state: rounds?.state });
     }
     flashWorld.burst(position, casters, elapsed);
     event('detonate',{type:'stun_grenade',ownerId,position:position.clone(),radius:R.flashRadius,exposure,dominant});
   }
-  function removeCloud(cloud){
-    clouds.splice(clouds.indexOf(cloud),1);
-    event('smokeEnd',{id:cloud.canister.id});
-    removeProjectile(cloud.canister);
-  }
-  function startSmoke(p){
-    projectiles.splice(projectiles.indexOf(p),1);
-    const position=p.position.clone();
-    position.y+=.85;
-    clouds.push({canister:p,position,remaining:R.smokeDuration,age:0,radius:R.smokeRadius,nextPuff:0});
-    event('detonate',{id:p.id,type:p.type,ownerId:p.ownerId,position:p.position.clone(),duration:R.smokeDuration,radius:R.smokeRadius,adapter:true});
-  }
-  function updateSmoke(cloud,dt){
-    cloud.remaining-=dt;
-    cloud.age+=dt;
-    if(cloud.remaining<=0){removeCloud(cloud);return;}
-    if(cloud.age<cloud.nextPuff||cloud.remaining<2.5)return;
-    cloud.nextPuff=cloud.age+.12;
+  function smokePuff(cloud){
     const angle=cloud.age*7.3;
     const vent=cloud.canister.position.clone();
     vent.y+=.09;
@@ -354,26 +318,6 @@ function installCPEquipment(G){
     G.fx.smoke(vent,{size:.48,life:.85,count:3,alpha:.84,rise:.5,vel:velocity,color:0xbabbb6});
     velocity.multiplyScalar(2);
     G.fx.smoke(vent,{size:1.9,life:2.4,count:2,alpha:.47,rise:.42,vel:velocity,color:0xbabbb6});
-  }
-  function detonate(p){
-    if(p.type==='smoke_grenade'){
-      const floor=G.physics.groundHeight(p.position.x,p.position.z,p.position.y+.1);
-      if(p.position.y<=floor+.12&&p.velocity.lengthSq()<1)startSmoke(p);
-      return;
-    }
-    const position=p.position.clone();
-    removeProjectile(p);
-    if(p.type==='frag_grenade')blast(position,R.heDamage,R.heRadius,p.type,p.ownerId,p.blind);
-    else stun_grenade(position,p.ownerId);
-  }
-  function moveProjectile(p,dt){
-    const n=Math.max(1,Math.ceil(dt/.02)),step=dt/n;
-    for(let i=0;i<n;i++){p.velocity.y-=10.16*step;const delta=p.velocity.clone().multiplyScalar(step),length=delta.length();if(length<1e-8)continue;const direction=delta.multiplyScalar(1/length),hit=G.physics.raycast(p.position,direction,length+.045);
-      if(hit){p.position.copy(hit.point).addScaledVector(hit.normal,.05);const dot=p.velocity.dot(hit.normal);if(dot<0)p.velocity.addScaledVector(hit.normal,-1.45*dot);if(hit.normal.y>.65){p.velocity.x*=.76;p.velocity.z*=.76;if(Math.abs(p.velocity.y)<.35)p.velocity.y=0;}p.bounces++;if(p.root&&p.bounces<15&&dot<-.55)event('bounce',{id:p.id,type:p.type,ownerId:p.ownerId,surface:hit.surface,position:p.position.clone()});}
-      else p.position.addScaledVector(direction,length);
-      const floor=G.physics.groundHeight(p.position.x,p.position.z,p.position.y+.1);if(Number.isFinite(floor)&&p.position.y<floor+.045){p.position.y=floor+.045;if(p.velocity.y<0){if(p.root&&!hit&&p.bounces<14&&p.velocity.y<-.55)event('bounce',{id:p.id,type:p.type,ownerId:p.ownerId,surface:G.audio?.surfaceAt?.(p.position)||G.ground?.surfaceAt?.(p.position.x,p.position.z),position:p.position.clone()});p.velocity.y*=-.45;p.velocity.x*=.76;p.velocity.z*=.76;p.bounces++;}}
-    }
-    if(p.root){p.root.rotation.x+=dt*5;p.root.rotation.z+=dt*3;}
   }
   function nearBomb(){return bomb&&G.player.pos.distanceTo(bomb.position)<2.4&&G.physics.lineOfSight(G.player.eye,bomb.position.clone().add(new T.Vector3(0,.15,0)));}
   function plant() {
@@ -432,7 +376,6 @@ function installCPEquipment(G){
     const hit=origin.clone().addScaledVector(dir,distance),offset=hit.clone().sub(centre),right=new T.Vector3(normal.z,0,-normal.x);
     if(Math.abs(offset.dot(right))>.46||Math.abs(offset.y)>.65)return false;return {point:hit,normal,dist:distance,surface:'ballistic_shield',enemy:null};
   }
-  function occludes(from,to){const segment=to.clone().sub(from),lengthSq=segment.lengthSq();if(lengthSq<1e-6)return false;for(const c of clouds){const radius=c.radius*Math.min(1,c.age/1.2),t=Math.max(0,Math.min(1,c.position.clone().sub(from).dot(segment)/lengthSq));if(from.clone().addScaledVector(segment,t).distanceTo(c.position)<radius*.92)return true;}return false;}
   function enemyBlinded(enemy){return (enemy?.cpBlindRemaining||enemy?.enemy?.cpBlindRemaining||enemy?.owner?.cpBlindRemaining||0)>0;}
   function update(dt){
     if(disposed)return;if(!G.matchRounds)initZone();if(!playing()&&!(G.matchRounds&&G.game?.state==='playing')){paint();return;}dt=Math.max(0,Math.min(dt,.1));elapsed+=dt;cooldown=Math.max(0,cooldown-dt);
@@ -471,9 +414,8 @@ function installCPEquipment(G){
       }
       if(ballisticShieldPoseT>0){ballisticShieldPoseT=Math.max(0,ballisticShieldPoseT-dt);if(ballisticShieldPoseT===0)animate(ballisticShieldRaised?['ballistic_shield_idle']:['idle'],{once:false});}
     }
-    for(const enemy of G.enemies.list||[])if(enemy.cpBlindRemaining>0)enemy.cpBlindRemaining=Math.max(0,enemy.cpBlindRemaining-dt);
-    for(const p of [...projectiles]){moveProjectile(p,dt);p.remaining-=dt;if(p.remaining<=0)detonate(p);}
-    for(const c of [...clouds])updateSmoke(c,dt);
+    updateBlindness(G.enemies.list||[], dt);
+    grenades.update(dt);
     flashWorld.update(elapsed);
     if(bomb){bomb.remaining-=dt;bomb.beep-=dt;if(bomb.beep<=1e-8){const interval=Math.max(.15,bomb.remaining/R.bombSeconds);
       bomb.beep+=interval;if(bomb.beep<=1e-8)bomb.beep=interval;event('beep',{practice:true,position:bomb.position.clone()});}
@@ -483,7 +425,7 @@ function installCPEquipment(G){
     }paint();
   }
   function reset(){ballisticShieldCompanion='kron_p28';++epoch;busy=false;active=null;menuOpen=false;error=null;counts={frag_grenade:1,stun_grenade:2,smoke_grenade:1,c4:1,ballistic_vest:1,vest_helmet:1};cooldown=0;elapsed=0;lastSlash=-99;prevFire=false;prevAds=false;heldE=false;plantT=0;roundPlanting=false;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;retire=null;redraw=null;primed=null;nvg=false;if(nvgLight)nvgLight.intensity=0;flash.reset();flashWorld.reset();
-    for(const p of [...projectiles])removeProjectile(p);for(const c of [...clouds])removeCloud(c);removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
+    grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
     if(G.matchRounds){counts={frag_grenade:0,stun_grenade:0,smoke_grenade:0,c4:0,ballistic_shield:0};}
     else if(G.player){G.player.armor=100;G.player.helmet=true;G.player.hasDefusalKit=true;}paint();
   }

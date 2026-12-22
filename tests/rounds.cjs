@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/';
-const cases = [['furnace', 'defusal'], ['frontenac', 'vip'], ['rig09', 'hostage']];
+const cases = [['furnace', 'defusal'], ['frontenac', 'defusal'], ['frontenac', 'vip'], ['rig09', 'hostage']];
 async function play(browser, map, variant) {
   const page = await browser.newPage({viewport:{width:960,height:540}});
   page.setDefaultTimeout(120000);

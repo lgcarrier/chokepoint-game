@@ -1,10 +1,9 @@
 import { createVintageActors } from './sprites/actors.js';
-import { createMatchRoundNav } from './bots/navigation.js';
-import { createMatchBotTactics } from './bots/tactics.js';
-import { createMatchBotCombat } from './bots/combat.js';
+import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
+import { resolveRoundDamage, roundConfig } from './simulation/round.js';
+import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
-import { createMatchBotAI } from './bots/decisions.js';
-import { CPEquipmentRules } from './combat/equipment.js';
+import { grenadeIds } from './simulation/equipment.js';
 import { createSpectatorWeapon } from './spectator.js';
 import { CPCombatRules } from './combat/firearms.js';
 import { createRoundRadio } from './radio.js';
@@ -36,24 +35,12 @@ async function installMatchRounds(G, config, {
   mapName = window.__CHOKEPOINT_MAP?.name || mapName;
   const defaultBots = window.__CHOKEPOINT_MAP?.defaultBots ?? 'classic';
   const tactical = (query.get('bots') || defaultBots) === 'tactical';
-  const nav = createMatchRoundNav(G, map, { tactical });
-  G.level?.connector?.navigation(nav,tactical);
-  const tactics = createMatchBotTactics(G, map, nav);
   const flags = CZ.parseFlags(location.search);
   const requestedSeed = Number(query.get('seed'));
   let seed;
   const rules = CZMatchRules.selected(mode, query.get('rules'));
-  const matchConfig = { ...config, ...CZMatchRules.settings(mode, rules), items: { ...config.items },
-    botMode: tactical ? 'tactical' : 'classic', pilotEconomy: false };
-  if (flags.mp_roundtime) matchConfig.mp_roundtime = flags.mp_roundtime;
-  delete matchConfig.items.flare;
-  if (mode !== 'defusal') delete matchConfig.items.defusal_kit;
-  for (const id of Object.keys(matchConfig.items)) {
-    const { slot } = matchConfig.items[id];
-    if (['primary', 'secondary'].includes(slot) && !G.cp.firearms.includes(id)) delete matchConfig.items[id];
-  }
-
-  matchConfig.items.ballistic_shield = {team:'OPS',slot:'primary',price:2200};
+  const matchConfig = roundConfig(config, {mode, settings:CZMatchRules.settings(mode, rules),
+    tactical, firearms:G.cp.firearms, roundTime:flags.mp_roundtime});
   const player = G.player;
   const nativeDamage = player.damage.bind(player);
   let fallContact = null;
@@ -67,7 +54,6 @@ async function installMatchRounds(G, config, {
   });
   const nativeEnemies = G.enemies;
   const proxies = new Map();
-  const grenadeIds = new Set(['frag_grenade','stun_grenade','smoke_grenade']);
   const dropModels = new Map();
   const dropRoot = new Group();
   dropRoot.name = mapName + ' round weapon drops';
@@ -81,15 +67,16 @@ async function installMatchRounds(G, config, {
     query.get('team') === 'vip' ? 'vip' : CPIdentity.side(query.get('team'));
   let selection = teamChoices.includes(requestedTeam) ? requestedTeam : teamChoices[0];
   let match, actors, ai, ui, radio, human, objective, round = 0, loadoutError = null;
-  const hitVolumes = CZ.createRoundHitVolumes(G.THREE, () => match);
-  const botCombat = createMatchBotCombat(G, { getMatch: () => match, raycastActors: hitVolumes.raycast });
+  const bots = createRoundBots(G, {map, tactical, createBotObjective, eyeHeight, sampleFootsteps,
+    blinded:bot => G.cpEquipment.enemyBlinded(actorProxy(bot)),
+    onRadioContact:(sender, enemy) => radio.contact(sender, enemy)});
+  const { nav, tactics, botCombat, hitVolumes, visible, visiblePoint, cpu } = bots;
   const emitFootfall = event => G.audio?.emitGameplaySound?.(event);
   const footfalls = createCPFootsteps(event => map.playFootfall ? map.playFootfall(event, emitFootfall) : emitFootfall(event),
     p => G.audio?.surfaceAt?.(p), p => G.audio?.audioMaterialAt?.(p), map.audibleWalkAt);
   let dropError = null, booted = false, markerKey = '';
   let dropSwitch = null;
   let finalRescue = null;
-  const cpu = { cognitionMs: 0, movementMs: 0, combatMs: 0 };
   const footstepCounts = { running: 0, walking: 0, hostages: 0, ladder: 0 };
   const resetEvent = () => {
     ui?.update();
@@ -98,26 +85,6 @@ async function installMatchRounds(G, config, {
   G.events.on('game:state', resetEvent);
   const hostages = () => match.state.objective.hostages || [];
   const activePhase = () => match.state.phase === 'live' || match.state.phase === 'planted';
-
-  function visible(a, b, observer, target) {
-    const fromHeight = 1.2 * (observer?.hitboxScale ?? 1);
-    const toHeight = 1.2 * (target?.hitboxScale ?? 1);
-    if (!nav.lineOfSight(a, b, fromHeight, toHeight)) return false;
-    const fromEye = vec(a, fromHeight), toEye = vec(b, toHeight);
-    return !G.cpEquipment.occludes(fromEye, toEye) && !G.level?.obscuresSight?.(fromEye, toEye);
-  }
-  function opticalSegment(a,b) {
-    return nav.lineOfSight(a,b,0,0) && !G.cpEquipment.occludes(a,b) &&
-      !G.level?.obscuresSight?.(a,b) && !map.obscuresVision?.(a,b);
-  }
-  function visiblePoint(observer,target,inView) {
-    return hitVolumes.visiblePoint(observer,target,eyeHeight,opticalSegment,inView);
-  }
-  function sensorSight(from,to,observer,target) {
-    if (observer && target?.position && target.id) return !!visiblePoint(observer,target);
-    const sampleHeight = target || observer ? botCombat.aimHeight(target || observer) : 1.2;
-    return opticalSegment(vec(from,observer ? eyeHeight(observer) : 1.2),vec(to,sampleHeight));
-  }
 
   function actorProxy(actor) {
     let proxy = proxies.get(actor.id);
@@ -142,18 +109,6 @@ async function installMatchRounds(G, config, {
     return [...match.state.players.filter((p) => !p.human), ...hostages()].map(actorProxy);
   }
 
-  function moveActor(actor, target, dt, speed) {
-    const began = performance.now();
-    const { x, z } = actor.position;
-    const navigation = !actor.human && actor.team ? ai?.control(actor)?.navContext : undefined;
-    const next = nav.movePlayer(actor, target, dt, speed, navigation) || actor.position;
-    cpu.movementMs += performance.now() - began;
-    if (!actor.team && Math.hypot(next.x - x, next.z - z) > 0.005) {
-      actor.yaw = Math.atan2(next.x - x, next.z - z);
-    }
-    return next;
-  }
-
   function sound(type, source, position = source?.position, options = {}) {
     G.audio?.emitGameplaySound?.({type, source, position, ...options});
   }
@@ -169,24 +124,8 @@ async function installMatchRounds(G, config, {
   }
 
   function installBrain() {
-    const objectiveStrategy = createBotObjective?.({ match, map, nav, tactical, visible:sensorSight, seed,
-      defuseApproaches: objective?.defuseApproaches });
-    G.level?.connector?.orders(objectiveStrategy,tactical);
-    ai = createMatchBotAI({ match, map, nav, tactics, visible:sensorSight, visiblePoint,
-      soundClear: (listener, emitter) => nav.lineOfSight(listener, emitter, 1.2, .06), eyeHeight, aimHeight: botCombat.aimHeight,
-      canSense: bot => !G.cpEquipment.enemyBlinded(actorProxy(bot)), seed, objectiveStrategy,
-      onRadioContact: (sender, enemy) => radio.contact(sender, enemy) });
-  }
-
-  function attemptGrenade(bot, request) {
-    const type = grenadeIds.has(request.item) && request.item;
-    if (!type || !bot.alive || !activePhase() || !bot.grenades[request.item] ||
-        !request.position || match.state.objective.actor === bot.id) return;
-    const point = vec(request.position, .65);
-    if (!G.physics.lineOfSight(vec(bot.position, 1.35), point)) return;
-    if (request.item !== 'smoke_grenade' && match.state.players.some(p => p.alive && p.team === bot.team &&
-        CZ.distance(p.position, request.position) < CPEquipmentRules.heRadius)) return;
-    if (G.cpEquipment.throwRoundGrenade(type, bot, point)) ai?.noteGrenade?.(bot.id, request);
+    bots.installBrain(match, seed, objective?.defuseApproaches);
+    ai = bots.ai;
   }
 
   function onEvent(event) {
@@ -195,6 +134,15 @@ async function installMatchRounds(G, config, {
     spectator.event(event);
     radio.event(event);
     const who = match.getPlayer(event.player);
+    const cue = roundSound(event, who, botCombat.aimHeight);
+    // Firearms reach the mixer through match:botShot after positioning the tracer.
+    if (cue && cue.type !== 'shot') {
+      if (cue.type === 'fall' && who?.human && fallContact) {
+        Object.assign(cue, fallContact);
+        fallContact = null;
+      }
+      G.audio?.emitGameplaySound?.(cue);
+    }
     switch (event.type) {
       case 'matchEnd':
         if (human && window.CPCombatUI && !G.gameplay?.playback)
@@ -213,13 +161,8 @@ async function installMatchRounds(G, config, {
         finalRescue = null;
         break;
       case 'shot': {
-        if (!who || who.human) break;
-        if (event.weapon === 'combat_knife') {
-          const cue = event.contact === 'hit' ? 'combat_knife_flesh' : event.contact === 'world' ? 'combat_knife_wall' : 'combat_knife_air';
-          sound(cue, who);
-          break;
-        }
-        const origin = vec(who.position, botCombat.aimHeight(who));
+        if (cue?.type !== 'shot') break;
+        const origin = cue.position;
         const direction = event.direction ? vec(event.direction).normalize() : new Vector3(Math.sin(who.yaw), 0, Math.cos(who.yaw));
         const end = origin.clone().addScaledVector(direction, Math.min(event.distance ?? matchConfig.botAttackRange, matchConfig.botAttackRange));
         if (spectator.mode === 'fpv' && spectator.target === who) {
@@ -228,15 +171,7 @@ async function installMatchRounds(G, config, {
         G.events.emit('match:botShot', { ...event, source:who, origin });
         break;
       }
-      case 'reloadStage':
-        sound(event.cue, who, who?.position, {weapon:event.weapon,phase:event.phase,empty:event.empty});
-        break;
       case 'damage': {
-        const cue = event.cause === 'fall' ? 'fall' : event.helmetHit ? 'hit_helmet' :
-          event.hitgroup === 'head' ? 'hit_head' : event.armorHit ? 'hit_armor' : 'hit_flesh';
-        const contact=event.cause === 'fall' && who?.human ? fallContact : null;
-        if (contact) fallContact=null;
-        sound(cue, who, event.position, contact || {impactGroup:event.impactGroup});
         if (who && !who.human && event.attacker && event.attacker !== who.id &&
             match.getPlayer(event.attacker)?.team !== who.team) ai?.observeDamage?.(who.id);
         if (who?.human && player.alive) {
@@ -246,7 +181,6 @@ async function installMatchRounds(G, config, {
         break;
       }
       case 'death':
-        sound('death', who);
         if (who?.human) {
           if (G.input.locked) G.input.exitLock?.();
           G.cp.holsterWeapon();
@@ -270,77 +204,12 @@ async function installMatchRounds(G, config, {
         else sound('hostage_rescue', actor);
         break;
       }
-      case 'plantStarted': case 'defuseStarted':
-        sound(event.type === 'plantStarted' ? 'c4_plant' : 'c4_defuse', who, event.position);
-        break;
-      case 'defused':
-        sound('c4_defused', null, event.position);
-        break;
-      case 'bombDropped': case 'weaponDropped':
-        sound('drop', who, event.position, {local:false});
-        break;
-      case 'bombPickedUp': case 'weaponPickedUp': case 'defuseKitPickedUp':
-        sound('pickup', who);
-        break;
-      case 'buy': case 'spawnGear':
-        if (who && !event.atSpawn) G.audio?.emitGameplaySound?.(CPAudioSFX.gearEvent(who, event.item));
-        break;
     }
     objective?.onEvent(event);
     G.events.emit('match:roundEvent', event);
   }
 
-  const hooks = {
-    lineOfSight: visible,
-    movePlayer: moveActor,
-    settlePlayer: nav.settle,
-    beforeBots(dt) {
-      const began = performance.now();
-      sampleFootsteps(dt);
-      nav.beginFrame([...match.state.players, ...hostages()], {
-        dt,
-        anchoredId: match.state.objective.action === 'defuse' ? match.state.objective.actor : null,
-      });
-      ai?.update(dt);
-      G.botPolicy?.begin(dt);
-      cpu.cognitionMs += performance.now() - began;
-    },
-    botControl(bot, dt) {
-      const native = ai?.control(bot);
-      const control = G.botPolicy?.control(bot,native,dt) ?? native;
-      if (bot.onGround) {
-        bot.crouching = CZ.movement.crouchInput(bot, !!control?.crouching, dt) ||
-          (bot.crouching && !G.physics.canStand(vec(bot.position), CZ.movement.standHeight, .32));
-      }
-      if (control?.grenade) attemptGrenade(bot, control.grenade);
-      return control;
-    },
-    canRecoverWeapon: bot => ai?.canRecoverWeapon(bot) ?? false,
-    canTarget: (bot) => !G.cpEquipment.enemyBlinded(actorProxy(bot)),
-    botFire(bot, enemy, control) {
-      const began = performance.now();
-      try {
-        if (!control.aimDirection) return false;
-        const clear = enemy ? hitVolumes.seesSample(bot,enemy,eyeHeight,opticalSegment,control.aimPoint) &&
-          botCombat.canFire(bot, enemy, control.aimPoint) :
-          tactical && botCombat.canFireAt(bot, control.coverPoint, control.aimDirection, CZ.weaponProfile(bot.weapon));
-        if (!clear) return false;
-        const fired = match.fire(bot.id, enemy?.id ?? null, { bot: true, direction: control.aimDirection });
-        if (fired) ai.noteShot(bot.id);
-        return fired;
-      } finally { cpu.combatMs += performance.now() - began; }
-    },
-    resolveBotShot: (bot, shot) => botCombat.resolveShot(bot, shot),
-    weaponDamage(target, amount, attacker, { weapon, profile, headshot, hitgroup, shot, blind, backstab }) {
-      return resolveDamage(target, amount, attacker.id, {
-        armorRatio: profile?.armorRatio ?? .5,
-        hitgroup: hitgroup || (headshot ? 'head' : 'chest'),
-        type: profile ? 'bullet' : 'combat_knife', shot, blind, backstab,
-        weapon,
-      });
-    },
-    onEvent,
-  };
+  const hooks = { ...bots.hooks, onEvent };
 
   function createMatch() {
     seed = CZ.matchSeed(requestedSeed);
@@ -425,27 +294,11 @@ async function installMatchRounds(G, config, {
     G.audio?.resetRound?.();
     finalRescue = null;
     round = match.state.round;
-    cpu.cognitionMs = cpu.movementMs = cpu.combatMs = 0;
     for (const key of Object.keys(footstepCounts)) footstepCounts[key] = 0;
     if (human) G.vintageAssets?.operator?.setMatchSide(human.team, human.isVip);
     markerKey = '';
     footfalls.reset();
-    nav.reset(match.state);
-    ai?.reset();
-    botCombat.reset();
-    for (const p of match.state.players) {
-      p.reload = null;
-      p.botMoving = false;
-      p.botTriggerHeld = false;
-      p.walking = p.ducking = p.crouching = false;
-      p.duckTime = 0;
-      p.onGround = false;
-      p.groundSurface = null;
-      p.accuracy = null;
-      p.punch = null;
-      p.aimTarget = null;
-      p.aimReadyAt = 0;
-    }
+    bots.reset();
     G.level.reset?.();
     firstPersonTracers.length = 0;
     G.fx?.clear?.();
@@ -572,7 +425,7 @@ async function installMatchRounds(G, config, {
   });
   function eyeHeight(actor) {
     if (actor.human && player.eye && player.pos) return player.eye.y-player.pos.y;
-    return 1.62 - (1.62-.762) * (actor.crouchBlend ?? Number(!!actor.crouching));
+    return actorEyeHeight(actor);
   }
   function present(dt) {
     spectator.updateCamera(dt);
@@ -608,14 +461,7 @@ async function installMatchRounds(G, config, {
     spectator.tick(dt);
     match.tick(dt, human ? { human: input } : {}, seconds);
     if (round !== match.state.round) resetRound();
-    hitVolumes.update(dt);
-    if (activePhase()) {
-      const o = match.state.objective;
-      const anchoredDefusalKit = objective?.stationaryDefuse && o.action === 'defuse' ? o.actor : null;
-      const began = performance.now();
-      nav.separateActors([...match.state.players, ...hostages()], dt, anchoredDefusalKit);
-      cpu.movementMs += performance.now() - began;
-    }
+    bots.afterTick(dt);
     syncVitals();
     syncDrops();
     if (objective) objective.update(dt);
@@ -628,22 +474,8 @@ async function installMatchRounds(G, config, {
     ui.update();
   }
 
-  function resolveDamage(target, amount, attacker, { armorRatio = .5, hitgroup = 'chest', type, weapon, shot, wallbang, blind, backstab } = {}) {
-    if (!target?.alive || !(amount > 0)) return false;
-    const group = hitgroup === 'leg' ? 'legs' : hitgroup;
-    const result = type === 'fall' || type === 'world'
-      ? { healthDamage: amount, armorLeft: target.armor }
-      : G.cpCombat.typedArmor(amount * CPCombatRules.hitgroupScale(group), target.armor, armorRatio, group, target.helmet, type);
-    const source = weapon ?? (['combat_knife', 'frag_grenade', 'c4'].includes(type) ? type : null);
-    return match.damage(target.id, result.healthDamage, attacker, {
-      armorResolved: true,
-      armorLeft: result.armorLeft,
-      weapon: source, shot, wallbang, blind, backstab,
-      hitgroup: group,
-      headshot: type === 'bullet' && group === 'head',
-      cause: type === 'fall' || type === 'world' ? type : undefined,
-      explosion: type === 'explosion',
-    });
+  function resolveDamage(target, amount, attacker, options) {
+    return resolveRoundDamage(match, target, amount, attacker, options);
   }
 
   function damageActor(actor, amount, options) {

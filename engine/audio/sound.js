@@ -1,52 +1,10 @@
+import { weaponGroups, shots, profile, surface, footstepSurface, gearEvent, observeGameplaySound } from '../simulation/sounds.js';
 import { CPProceduralWeaponAudio } from '../combat/firearms.js';
 
 // Mono, deterministic original sounds. The mixer owns playback, space, and AI dispatch.
 (() => {
   const tau = 2 * Math.PI;
   const caches = new WeakMap();
-  const weaponGroups = {
-    apex_338:'apex_338', bauer_recon:'sniper', rh_308_auto:'sniper', kron_550_dmr:'sniper', kz_47:'kz_47',
-    falcon_50:'falcon_50', moretti_12g:'shotgun', moretti_auto12:'shotgun', arden_saw249:'heavy',
-    rh_sub5:'smg', arden_r90:'arden_r90', bauer_s9:'smg', m10_micro:'smg', rh_u45:'smg',
-    volk_9x19:'pistol', moretti_twin_40:'pistol', kron_p28:'pistol', arden_57:'pistol', rh_45_covert:'rh_45_covert', kestrel_m4:'kestrel_m4'
-  };
-  // Range, low resonance (Hz), body decay, bright crack decay, reflection strength.
-  const shots = {
-    rifle:[46,128,.065,.025,.22], kz_47:[48,93,.11,.031,.31], apex_338:[55,65,.205,.046,.48],
-    sniper:[51,96,.13,.035,.33], shotgun:[38,76,.128,.068,.18], smg:[34,172,.039,.018,.11],
-    arden_r90:[36,186,.04,.021,.14], pistol:[34,198,.044,.019,.095], falcon_50:[45,100,.12,.03,.25],
-    heavy:[50,107,.109,.039,.28], rh_45_covert:[34,130,.06,.02,.1], kestrel_m4:[46,110,.078,.025,.23]
-  };
-  function surface(value, fallback='concrete') {
-    const s = String(value || '').toLowerCase();
-    if (/water|puddle|wet/.test(s)) return 'water';
-    if (/ladder|rung/.test(s)) return 'ladder';
-    if (/duct|vent/.test(s)) return 'vent';
-    if (/grate|grill|mesh/.test(s)) return 'grate';
-    if (/metal|steel|iron|shield/.test(s)) return 'metal';
-    if (/wood|crate|crte|crt(?:sm|md|lg)|timber|plank/.test(s)) return 'wood';
-    if (/glass/.test(s)) return 'glass';
-    if (/crete|stone|plaster|brick|asphalt|road|trim|wall|wll|marble|tile/.test(s)) return 'concrete';
-    if (/dirt(?!y)|sand|gravel|grass|earth/.test(s)) return 'dirt';
-    return fallback;
-  }
-  function footstepSurface(value, fallback='concrete') {
-    const s = String(value || '').toLowerCase();
-    const base = surface(s,null);
-    if (/water_deep|deep.?water/.test(s)) return 'water_deep';
-    if (base==='concrete') {
-      if (/asphalt|road/.test(s)) return 'asphalt';
-      if (/stone|marble/.test(s)) return 'stone';
-    }
-    if (base==='dirt' || !base) {
-      if (/sand|dune/.test(s)) return 'sand';
-      if (/gravel/.test(s)) return 'gravel';
-      if (/snow|(?:^|[^a-z])ice(?:$|[^a-z])/.test(s)) return 'snow';
-    }
-    if (/cobbl|pavestone|paver/.test(s)) return 'stone';
-    return base ?? fallback;
-  }
-
   // Each layer describes a decaying noise band, resonator, or voiced impulse.
   // Keeping layers as sample data lets first-person, world, and offline rendering share the same take.
   const noise = (at, level, decay, low, high) => ({ kind:'noise', at, level, decay, low, high });
@@ -148,22 +106,6 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
     thunder:[noise(0,.85,.14,60,1600),tone(.02,.78,.34,80,34),noise(.14,.64,.31,40,440)],
     glassBreak:contact('glass','glassBreak',false)
   };
-  function profile(event) {
-    const t = event.type;
-    if (t === 'shot') return {range:event.silenced?18:shots[weaponGroups[event.weapon] || 'rifle'][0],gain:1,hearing:'shot'};
-    if (t === 'step' || t === 'jump' || t === 'land') return {range:12,gain:t==='step'?.64:.66,hearing:'step'};
-    if (t === 'grenade_he' || t === 'c4_explode') return {range:600,gain:1,hearing:'grenade',propagate:true};
-    if (t === 'flash' || t === 'smoke_pop') return {range:600,gain:t==='flash'?.8:.6,hearing:'grenade',propagate:true};
-    if (t === 'smoke_hiss') return {range:16,gain:.28,hearing:null,loop:true};
-    if (t === 'thunder') return {range:270,gain:.48,hearing:null,bus:'world',propagate:true};
-    if (t.startsWith('buy') || t === 'hostage_rescue') return {range:18,gain:.54,hearing:null};
-    if (t === 'c4_tick') return {range:24,gain:.72,hearing:'impact'};
-    if (t === 'shell_bounce') return {range:8,gain:.34,hearing:null};
-    if (t === 'shield_block') return {range:14,gain:.74,hearing:null};
-    if (t === 'grenade_bounce') return {range:16,gain:.64,hearing:'impact'};
-    if (t === 'glassBreak' || t === 'fall') return {range:20,gain:.84,hearing:'impact'};
-    return {range:14,gain:.72,hearing:'impact'};
-  }
   function shotLayers(group) {
     const [,hz,body,crack,reflection] = shots[group];
     const layers = [noise(0,1.3,crack,1100,9500),noise(.001,.85,body,100,2450),tone(.001,.88,body,hz*1.8,hz*.62),
@@ -351,10 +293,5 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
     on('player:dead',()=>{if(!G.matchRounds)local('death');});
     return ()=>{for(const remove of off)if(typeof remove==='function')remove();};
   }
-  function gearEvent(source, item) {
-    const {x,y,z} = source.position;
-    const type = !item ? 'gear_switch' : ['primammo','secammo'].includes(item) ? 'buy_ammo' : ['vest_helmet','ballistic_vest'].includes(item) ? 'buy_armor' : 'buy';
-    return {type, source, position:{x,y:y+1.2,z}};
-  }
-  globalThis.CPAudioSFX={profile,buffer,bind,surface,footstepSurface,warmContacts,gearEvent};
+  globalThis.CPAudioSFX={profile,observeGameplaySound,buffer,bind,surface,footstepSurface,warmContacts,gearEvent};
 })();

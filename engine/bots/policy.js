@@ -1,5 +1,5 @@
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
-import { createGameplayClearance } from '../gameplay.js';
+import { createGameplayClearance } from '../simulation/clearance.js';
 
 globalThis.CPBotObservations = (() => {
   'use strict';
@@ -686,6 +686,65 @@ globalThis.CPBrowserPolicy = (() => {
   return {modelName,load,create,decode};
 })();
 
+// Sample and apply exactly the same pre-command observations and guards in
+// the browser recorder and the renderer-free simulation.
+function sampleSeats(G, host, players, sensors, seats, segmentTime) {
+  const batch=[];
+  for (const bot of players) {
+    if (!bot.alive || bot.human) continue;
+    if (!sensors.has(bot)) sensors.set(bot,createGameplayClearance(G));
+    const obs=observeBotSeat(bot,host,sensors.get(bot),segmentTime);
+    const seat={id:bot.id,team:bot.team,obs,action:null,source:'native',events:[]};
+    batch.push(seat);
+    seats.set(bot,seat);
+  }
+  return batch;
+}
+
+function controlSeat(seat, bot, native, dt, decisions, runtime, motor) {
+  let input=decisions?.request(bot,dt);
+  const self=seat.obs.self;
+  const view={yaw:self.yaw+Math.PI,pitch:self.pitch};
+  if (runtime) input=runtime.guard(bot,native,input,view,seat.obs,dt);
+  const command=motor.control(bot,native,dt,input,view);
+  seat.action=motor.action(bot) ?? null;
+  seat.source=motor.source(bot) ?? 'native';
+  if (runtime && seat.source==='model') runtime.applied(command);
+  return command;
+}
+
+// The caller supplies validated weights. No fetch, preferences, visibility
+// handlers or recording in a headless match. A failed model is a test error.
+export function createSimulationPolicy(G, host, model) {
+  const roster = () => host.getMatch().state.players;
+  const runtime = CPBrowserPolicy.create({...model, postPlant:model}, roster, 10,
+    () => host.getMatch().state.phase === 'planted');
+  const decisions = createBotDecisions(runtime.predict);
+  const motor = CPBotActions.create(host);
+  const seats = new Map(), sensors = new Map();
+  let segmentTime = 0;
+  return {
+    begin(dt) {
+      seats.clear();
+      decisions.begin(sampleSeats(G, host, roster(), sensors, seats, segmentTime), segmentTime);
+      segmentTime += dt;
+    },
+    control(bot, native, dt) {
+      const seat = seats.get(bot);
+      return seat ? controlSeat(seat, bot, native, dt, decisions, runtime, motor) : native;
+    },
+    reset() {
+      seats.clear();
+      sensors.clear();
+      decisions.reset();
+      motor.reset();
+      runtime.reset();
+      segmentTime = 0;
+    },
+    diagnostics: runtime.diagnostics,
+  };
+}
+
 // One export-only archive per round. Human replays keep their v1 format and
 // never depend on this recorder being enabled, loaded or successfully saved.
 function installBotPolicy(G, rounds, host) {
@@ -845,15 +904,7 @@ function installBotPolicy(G, rounds, host) {
         if (!meta) start();
         if (elapsed>=nextSave || samples.length>=96) { flush(); nextSave=elapsed+1; }
       }
-      const batch=[];
-      for (const bot of rounds.state.players) {
-        if (!bot.alive || bot.human) continue;
-        if (!sensors.has(bot)) sensors.set(bot,createGameplayClearance(G));
-        const obs=observeBotSeat(bot,host,sensors.get(bot),segmentTime);
-        const seat={id:bot.id,team:bot.team,obs,action:null,source:'native',events:[]};
-        batch.push(seat);
-        seats.set(bot,seat);
-      }
+      const batch = sampleSeats(G, host, rounds.state.players, sensors, seats, segmentTime);
       if (decisions) {
         try { decisions.begin(batch,segmentTime); }
         catch (error) {
@@ -874,15 +925,7 @@ function installBotPolicy(G, rounds, host) {
   function control(bot,native,dt) {
     const seat=seats.get(bot);
     if (!motor || !seat) return native;
-    let input=decisions?.request(bot,dt);
-    const self=seat.obs.self;
-    const view={yaw:self.yaw+Math.PI,pitch:self.pitch};
-    if (runtime) input=runtime.guard(bot,native,input,view,seat.obs,dt);
-    const command=motor.control(bot,native,dt,input,view);
-    seat.action=motor.action(bot) ?? null;
-    seat.source=motor.source(bot) ?? 'native';
-    if (runtime && seat.source==='model') runtime.applied(command);
-    return command;
+    return controlSeat(seat, bot, native, dt, decisions, runtime, motor);
   }
   const eventTypes=new Set(['shot','damage','death','reload','roundEnd','planted','defused','hostageRescued','vipEscaped']);
   function event(e) {
