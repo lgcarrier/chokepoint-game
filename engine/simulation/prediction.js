@@ -13,7 +13,7 @@ export function createMovementPrediction(physics) {
     actor = null;
     if (!owner?.human || !owner.alive || !owner.movement) return null;
     for (const other of players) {
-      if (other.id !== owner.id && other.human && other.alive) blockers.push(other);
+      if (other.id !== owner.id && other.human && other.alive && other.position) blockers.push(other);
     }
     const {id, position, yaw, pitch, speed, walking, crouching, crouchBlend, onGround, weapon, scoped} = owner;
     actor = {id, position:{...position}, yaw, pitch, speed, walking, crouching, crouchBlend, onGround, weapon, scoped};

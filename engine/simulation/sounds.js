@@ -89,7 +89,9 @@ function createCPFootsteps(emit, surfaceAt, audioMaterialAt = surfaceAt, audible
       next.downSpeed = Math.max(previous.downSpeed, -vertical / dt);
       return;
     }
-    if (!actor.human && !ladder && !previous.onGround && previous.downSpeed > 2.5)
+    // Network players use the authoritative jump arc. A predicted correction
+    // or midair tuck is not a second ground contact.
+    if (!actor.human && !actor.networkHuman && !ladder && !previous.onGround && previous.downSpeed > 2.5)
       emit({type:'land', source:actor, position, surface:surfaceAt(position) || actor.groundSurface,
         audioMaterial:audioMaterialAt(position) || actor.groundSurface, landingSpeed:previous.downSpeed});
     const distance = ladder ? Math.abs(vertical) : horizontal;

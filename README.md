@@ -18,7 +18,7 @@ Open the [main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frimas](ht
 
 You can build and play the game without downloading dependencies. Run `npm run build` after changing source files. It replaces the contents of `dist/` with a new static site. To serve the latest build, run `npm run serve`.
 
-For two players and eight scripted bots, the optional Frimas pilot uses the separate `chokepoint-game-server` checkout. Choose [private local play](docs/frimas-headless.md#phase-5-private-frimas-matches) or [invite a friend over the internet](docs/frimas-headless.md#phase-6-internet-matches). The normal offline game requires no match server.
+For two players and eight scripted bots, the optional Frimas pilot uses the separate `chokepoint-game-server` checkout. Choose [private local play](docs/frimas-headless.md#phase-5-private-frimas-matches) or [invite a friend over the internet](docs/frimas-headless.md#phase-6-internet-matches). See [private match controls, visibility and hosting](docs/frimas-headless.md#phase-7-private-match-reliability) for the latest options. The normal offline game requires no match server.
 
 ## Your first round
 

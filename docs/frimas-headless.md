@@ -132,7 +132,7 @@ Build the game and install server dependencies as in [local setup](#phase-3-loca
 
 Once both players have joined, click inside the game to capture the mouse. Hold the **right mouse button** to aim down the sights and release to lower the weapon. With the Covert .45, press **T** to attach or remove the suppressor over three seconds. With a sniper rifle, tap the right button to cycle zoom. With a knife, use it to stab. If your browser blocks mouse capture, move the cursor near an edge to keep turning. On a shared computer, click the window you want to control. Hold **Tab** for both teams' scores, **Alt** for a larger radar or **F1** for controls. Press **M** to switch radar modes.
 
-The [temporary Cloudflare tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) forwards only the invitation listener. The host lobby stays on loopback. A guest exchanges a one-use link for a browser cookie before loading the Frimas resources or opening a secure WebSocket. This pilot assumes a trusted friend. It has no account verification, and clients still receive all ten player poses. The server README covers the access checks and validation commands. Rebuild the local game after pulling the multiplayer fixes. The offline launcher and deployed Sites build require no changes.
+The [temporary Cloudflare tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) forwards only the invitation listener. The host lobby stays on loopback. A guest exchanges a one-use link for a browser cookie before loading the Frimas resources or opening a secure WebSocket. This pilot assumes a trusted friend. It has no account verification, and default matches transmit all ten player poses. The server README covers the access checks and validation commands. Rebuild the local game after pulling the multiplayer fixes. The offline launcher and deployed Sites build require no changes.
 
 ### Spectating a private match
 
@@ -145,6 +145,24 @@ On a phone, tap the arrows to change players, drag to orbit and tap the scene to
 The invited viewer can see both teams live, including their equipment. Share the link only with someone you trust. With **Both teams** selected, choose **Free flight** and use **WASD** to move, **E** to rise and **Q** to descend. Drag to look around and scroll to adjust speed. Press **H** to hide or restore the HUD, hold **Tab** for scores or hold **F1** for controls.
 
 The viewer has no player seat. Joining cannot start the round or replace a bot. The same 30-second reconnect window applies. Use different browser profiles to test both remote roles on one computer. In the server checkout, `npm run test:spectate` checks both player cameras and the viewer. Add `-- --mode coop` to exercise co-op.
+
+## Phase 7 private match reliability
+
+Build the game and restart the companion host **between matches**. The server and match client check protocol 7 and the game build ID before assigning a seat. If a stale tab asks for an update, reload in the same tab to keep the session. An expired reservation still needs a new invitation. Avoid rebuilding in place while hosting. A server restart closes all rooms.
+
+* **P** opens the armory. Buy at spawn while the buy timer is active. The shared game rules decide if the purchase succeeds. Click back into play to capture the pointer.
+* **F2** shows client FPS, estimated round trip, server tick frequency, p99 step time over a rolling two-second window, time since the last snapshot, queued predictions and correction distance. The step budget at 60 Hz is 16.67 ms. A stalled browser can also raise snapshot age.
+* **Versus → Limited visibility** filters each seat's data on the server. Existing optical tests check Frimas cover and smoke. Hidden enemies keep their scoreboard rows and lose their coordinates, gear and movement data. The drone cannot recover hidden positions. Bomb markers and some positional sounds are withheld without contact. After death, the seat gets the combined view of living teammates. Unrestricted viewer links and QR codes are disabled for that room. Use trusted versus or co-op for the separate spectator.
+
+The renderer uses the existing Vintage artwork. Server updates drive knife and grenade motions, aimed damage feedback, weapon modes, shell reloads and movement sounds. The offline path continues to own its local inputs, clock and recording. No multiplayer socket, admission check or live server is required to launch a solo mission.
+
+### Hosting alongside solo
+
+Keep the private [solo game](https://chokepoint.aidaredevils.chatgpt.site/) on Sites at its existing URL and access level. An optional second Sites page could link to multiplayer without making the solo launcher depend on a healthy match service. Invitations should open the guest origin directly so a private Sites login is never a prerequisite for the invited player. Keep the secret in the link fragment until the explicit join action. Do not send invitations through analytics, query strings or a Sites redirect.
+
+The inspected Sites project uses a Worker and its R2 bucket. The available bindings list D1 and R2. Cloudflare offers [WebSocket servers backed by Durable Objects](https://developers.cloudflare.com/durable-objects/examples/websocket-server/) on its platform, but the Sites capabilities inspected here do not establish inbound WebSocket support or a Durable Objects binding. Even with those capabilities, the existing Node server depends on its filesystem, loopback HTTP listeners and a continuous 60 Hz clock. A Worker port would require its own scheduling, persistence and performance validation against [Worker limits](https://developers.cloudflare.com/workers/platform/limits/).
+
+For a persistent pilot, run the Node host near both players with the official game build, eight scripted bots and its existing guest gateway. A reverse proxy should publish only the guest listener over HTTPS and WSS. Keep host control on loopback. This removes the need to leave the host's Mac awake. The companion README describes configuration and checks. No site, DNS, account, hosting plan or access changes are needed for local tests.
 
 ## Reproduce the offline reference
 
@@ -254,6 +272,42 @@ The first tunnel startup timed out during DNS propagation. The launcher now wait
 The initial internet pilot used game build `dbb466211eed39cb2c7d`. All 24 server tests and 162 game tests passed. The offline run covered 65 missions, four transitions, recording and replay. The 30 scripted Node openings and full scripted match matched their baseline. Both complete browser matches (scripted and V3-B) and all six 1080p Vintage reference images matched.
 
 After the HUD, spectator, aiming and stance fixes, game build `7554997cc0502d56eb5e` passed 168 game tests and the companion server passed 34 tests. All 30 scripted Frimas openings and the full 74,919-tick match again matched the Chromium reference. Two co-op browsers also checked aimed shots with and without the suppressor and each player's view of the other's crouch, release and both jump landings through the tunnel. The spectator QR check used a mobile browser profile. A physical phone and players on separate networks remain to be tested.
+
+## Phase 7 results
+
+The final game build is `961e93dd9e9e75aa91be` with protocol 7. The shared pricing and inventory rules were the last game change. The game suite passed 175 tests and the companion suite passed 48. All 30 scripted openings and the complete 74,919-tick scripted match matched the original Chromium traces after the pricing change.
+
+* The offline browser sweep on `ac6737eca5ad20144b6e` before pricing extraction passed the launcher, 65 mission launches on 20 maps, four round transitions and three recording, export, import and replay cases. On both that build and the final build, all six 1920×1080 Vintage views matched the reference PNGs byte for byte.
+* Headless tests exercised 24 firearms and the three grenade types, knife and reload presentation, mode cues, controller changes and damage during aim. Both buyers paid $350 to add a helmet to a full vest. Chrome checked the guest’s discounted offer after buying the vest and the host’s pistol purchase. Two Spec Ops browsers exercised ADS, suppressor transitions, crouch and release, and both midair landing poses. After elimination both cameras followed teammates and returned to the player. The neutral viewer could fly, reload and be revoked.
+* Restricted versus covered English and French scoreboards, hidden poses and weapon data, a complete drone sweep without hidden coordinates, blocked spectator invitations, diagnostics, host reload and room closure. A stale page stopped before opening a WebSocket. A rejected handshake preserved a valid invitation and a reserved player’s token.
+* Both trusted modes used a loopback TLS gateway with separate browser profiles, invitation replay denial, WSS disconnect, bot replacement, reconnect and revocation. The QR image was decoded in memory. The phone profile exercised touch controls and free flight.
+
+### Network checks
+
+The six deterministic room tests used both modes at 50, 100 and 200 ms round trip with ±8 ms jitter per direction. They held the release for 100 ms, blocked later outgoing controls for 400 ms and held inbound state for 650 ms. Stale controls expired. Prediction stopped at 32 pending inputs and resumed without a hard snap. Both cameras settled within 2 cm of their authoritative poses.
+
+The two Chrome 159.0.8154.113 clients ran a separate WebSocket delay test with the same jitter and a 100 ms release stall. Pairs show OPS-0 / MRC-1 for each measurement. Both cameras moved before the corresponding command was acknowledged. No hard snap occurred.
+
+| Target RTT | First visible motion (ms) | First acknowledged frame (ms) | Largest sampled correction (cm) | Settled camera error (cm) |
+| --- | ---: | ---: | ---: | ---: |
+| 50 ms | 11.9 / 16.4 | 91.9 / 145.7 | 31.75 / 31.75 | 0 / 0.02 |
+| 100 ms | 10.9 / 14.2 | 144.6 / 147.4 | 31.75 / 31.75 | 0.04 / 0.02 |
+| 200 ms | 9 / 12.1 | 258.9 / 261.9 | 31.75 / 31.75 | 0.06 / 0.06 |
+
+### Endurance and hosting budget
+
+Node v25.6.0 ran one accelerated room at a time on the development Mac with the browser benchmarks stopped. Each mode covered 30 simulated minutes at 60 Hz. On each of 60 three-second outages the other client observed a bot and the returning player reclaimed their seat. The simulation continued through all 216,000 ticks. Turn times include input processing, simulation, optional visibility checks and JSON sends. The test excludes live sockets and TLS. The frame budget for the simulation is 16.67 ms.
+
+| Mode | Rounds entered | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Over budget | JSON to both clients (GB/h) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Trusted co-op | 26 | 0.271 | 0.716 | 1.94 | 27.37 | 3 / 108,000 | 0.94 |
+| Limited versus | 23 | 0.416 | 1.091 | 2.423 | 25.836 | 3 / 108,000 | 0.60 |
+
+A separate run on the same Mac while browser QA was active recorded 93 over-budget turns and a maximum of 176.63 ms. That test used the build immediately before pricing extraction. It demonstrates that a good p99 can coexist with visible stalls. It does not establish the cause of an individual slow tick or prove capacity on a dedicated server.
+
+Reproduce from the game checkout with `npm test`, `npm run test:frimas:parity` and `npm run test:frimas:parity -- --match`. Serve the built game for the [browser checks](#reproduce-the-offline-reference). From the sibling server checkout run `npm test`, `npm run test:phase7`, `npm run test:aim`, `npm run test:stance`, `npm run test:spectate -- --mode coop`, `npm run test:internet` and `npm run test:latency -- --stall 100`. Run `npm run test:soak` separately after stopping browser benchmarks. It writes `output/soak-both-1800.json`. The latency report is in `output/latency-stall.json`.
+
+For the next private trial, use separate networks and a physical phone. Keep a room active through a complete match. Check the audible direction of shots and the bomb, smoke reveals, the drone, spectator transitions, reconnects, background tabs and round changes. Compare F2 readings on both clients. Real packet loss, sustained wide-area performance, mobile GPU load and multi-room capacity are still unmeasured.
 
 ## Timing and room lifecycle
 

@@ -1,5 +1,6 @@
 import './simulation/hit-volumes.js';
 import { CPWeaponRules } from './combat/firearms.js';
+import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
 import { itemLabel } from './audio/scene.js';
 
@@ -71,20 +72,21 @@ import { itemLabel } from './audio/scene.js';
     }
     function damage(m, event) {
       const p = m.getPlayer(event.player);
-      if (!p || p.human || p.health <= 0) return;
+      if (!p?.position || p.human || p.health <= 0) return;
       const old = hits.get(p), {time,amount} = event;
       const sources = old?.sources || [];
       const attacker = m.getPlayer(event.attacker);
-      if (arcs && attacker && attacker !== p) {
+      if (arcs && attacker?.position && attacker !== p) {
         sources.unshift({time, x:attacker.position.x, z:attacker.position.z});
         sources.length = Math.min(sources.length,arcs.children.length);
       }
       hits.set(p, {time, sources, strength:Math.min(1,pulse(old,time)+.35+amount/40),
         start:dim(old,time,lowHealth(p.health+amount,m.config.health))});
     }
-    function update(m, p) {
+    function update(m, p, showCross = true) {
       layer.hidden = !p;
       if (!p) { setDamageView(0,0); return; }
+      cross.hidden = !showCross;
       const now = m.state.elapsed, hit = hits.get(p);
       setDamageView(pulse(hit,now),dim(hit,now,lowHealth(p.health,m.config.health)));
       if (arcs) for (let i=0; i<arcs.children.length; i++) {
@@ -96,6 +98,7 @@ import { itemLabel } from './audio/scene.js';
         arc.style.transform = 'translate(-50%,-50%) rotate('+Math.round(angle*180/Math.PI)+'deg)';
         arc.style.opacity = Math.round(Math.min(1,life/.6)*20)/20;
       }
+      if (!showCross) return;
       const gap = crosshairGap(p,now,camera.fov);
       if (gap !== lastGap) {
         lastGap = gap;
@@ -752,6 +755,78 @@ import { itemLabel } from './audio/scene.js';
   };
 })(globalThis);
 
+// Consume confirmed transitions once per packet, before prediction moves the
+// local camera. Only use the data the server granted to this recipient.
+export function createSnapshotCues(getPlayer, audio) {
+  const tracks = new Map();
+  return (snapshot, fresh, hidden = false) => {
+    const {phase, elapsed} = snapshot;
+    if (fresh || hidden || phase !== 'live' && phase !== 'planted') {
+      for (const track of tracks.values()) track.actor.networkEquipment = null;
+      tracks.clear();
+      if (hidden || phase !== 'live' && phase !== 'planted') return;
+    }
+    for (const p of snapshot.players) {
+      const actor = getPlayer(p.id);
+      if (!actor || !p.position || !p.alive || !p.human) {
+        if (actor) actor.networkEquipment = null;
+        tracks.delete(p.id);
+        continue;
+      }
+      const track = tracks.get(p.id) || {actor};
+      tracks.set(p.id,track);
+      const before = track.previous;
+      const kit = p.observation ?? p;
+      const gun = kit.ammo?.[p.weapon];
+      const emit = (type, data) => audio?.emitGameplaySound?.({
+        type, source:actor, position:p.position, local:!!p.movement, hearing:null, ...data,
+      });
+      const y = p.position.y - (!p.onGround && p.crouching ? CZ.movement.tuck : 0);
+      if (before?.onGround && !p.onGround && y > before.position.y + .03) emit('jump');
+      if (!p.onGround) track.peak = Math.max(track.peak ?? y,y);
+      else if (track.peak != null) {
+        const landingSpeed = Math.sqrt(2 * CZ.movement.gravity * Math.max(0,track.peak-y));
+        // Damaging falls already have an authoritative damage event.
+        if (landingSpeed > 2.5 && landingSpeed <= 13)
+          emit('land',{landingSpeed, audioMaterial:audio?.audioMaterialAt?.(p.position)});
+        track.peak = null;
+      }
+      if (before?.weapon === p.weapon && gun) {
+        const oldKit = before.observation ?? before;
+        const oldGun = oldKit.ammo?.[p.weapon];
+        if (oldGun && kit.silencerUntil > elapsed && !oldKit.silencerUntil)
+          emit('silencer',{weapon:p.weapon,enabled:!gun.silenced});
+        if (oldGun && !!gun.burst !== !!oldGun.burst) emit('selector',{weapon:p.weapon});
+        const bolt = p.weapon === 'apex_338' || p.weapon === 'bauer_recon';
+        if (before.scopeLevel !== p.scopeLevel && !p.reload && !(bolt && (p.cooldown || before.cooldown)))
+          emit('scope',{weapon:p.weapon});
+      }
+      track.previous = p;
+      // Rejoining a primed throw restores the owner's hold without replaying
+      // the pin sound. The existing equipment event stream owns the audio.
+      let action = actor.networkEquipment;
+      if (action && elapsed >= action.until) action = null;
+      if (!action && p.movement?.heldGrenade)
+        action = {item:p.movement.heldGrenade,clip:'hold',start:elapsed};
+      for (const e of snapshot.equipment) {
+        if (e.ownerId !== p.id || !grenadeIds.has(e.type)) continue;
+        if (e.name === 'pin') action = {item:e.type,clip:'pullpin',start:elapsed};
+        if (e.name === 'throw') action = {item:e.type,clip:'throw',start:p.drawUntil-CPEquipmentRules.throwSeconds,until:p.drawUntil};
+      }
+      if (action?.clip === 'pullpin' && elapsed-action.start >= CPEquipmentRules.pullPinSeconds)
+        action = {item:action.item,clip:'hold',start:elapsed};
+      if (action?.item === 'combat_knife' && p.weapon !== action.item) action = null;
+      for (const e of snapshot.events) {
+        if (e.type !== 'shot' || e.player !== p.id || e.weapon !== 'combat_knife' || p.weapon !== e.weapon) continue;
+        if (!e.secondaryKnife) track.left = !track.left;
+        const move = e.secondaryKnife ? 'stab' : track.left ? 'slash1' : 'slash2';
+        action = {item:e.weapon,clip:move+(e.contact === 'hit' ? '_hit' : ''),start:e.time,until:elapsed+p.cooldown};
+      }
+      actor.networkEquipment = action;
+    }
+  };
+}
+
 // A read-only first-person view. Sampling the bot must never equip or fire a local gun.
 function createSpectatorWeapon({ THREE, renderer, visual }) {
   const lighting=visual?.equipment;
@@ -834,21 +909,27 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
       return;
     }
     const actor = subject, atlas = current, state = matchState;
-    const { weapon, reload } = actor;
+    const {reload, networkEquipment:equipment} = actor;
+    const weapon = equipment?.item ?? actor.weapon;
     const objective = state.objective?.actor === actor.id && state.objective.action;
     const suppressed = actor.ammo?.[weapon]?.silenced;
-    const action = !objective && !(actor.drawUntil > state.elapsed) &&
+    const action = !objective && !equipment && !(actor.drawUntil > state.elapsed) &&
       networkAction(actor,atlas,suppressed,state.elapsed);
     const aim = action?.aim || 0;
     if (network && (aim > .65) !== (previousAim > .65)) canvas.toggleAttribute('data-aimed',aim > .65);
     let clip = suppressed && atlas.frames.idleSuppressed ? 'idleSuppressed' : 'idle';
     let progress = 0;
     if (objective === 'defuse') {
-      clip = (actor.hasDefusalKit ? 'kit' : 'nokit') + '_full';
+      clip = ((actor.observation ?? actor).hasDefusalKit ? 'kit' : 'nokit') + '_full';
       progress = state.objective.progress / state.objective.required;
     } else if (objective === 'plant') {
       clip = 'plant';
       progress = state.objective.progress / state.objective.required;
+    } else if (equipment) {
+      clip = equipment.clip;
+      const duration = atlas.frameEnds[clip]?.at(-1) || 1;
+      progress = (state.elapsed-equipment.start)/duration;
+      if (clip === 'hold') progress %= 1;
     } else if (actor.drawUntil > state.elapsed) {
       clip = suppressed && atlas.frames.drawSuppressed ? 'drawSuppressed' : 'draw';
       progress = 1 - (actor.drawUntil - state.elapsed) / CZ.botDrawSeconds;
@@ -858,6 +939,20 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
       clip = suppressed && atlas.frames.reloadSuppressed ? 'reloadSuppressed' :
         atlas.frames.reload ? 'reload' : (atlas.frames.reloadInsert ? 'reloadInsert' : 'reload');
       progress = 1 - reload.remaining / reload.duration;
+      if (actor.networkWeapon) {
+        const gun = CZ.weaponProfile(weapon);
+        if (gun?.reloadShell && atlas.frames.reloadStart && atlas.frames.reloadInsert) {
+          const age = reload.duration-reload.remaining;
+          const start = age < gun.reloadStart;
+          clip = start ? 'reloadStart' : 'reloadInsert';
+          progress = start ? age/gun.reloadStart : ((age-gun.reloadStart)/gun.reloadShell)%1;
+        } else if (atlas.paintedPistol) {
+          const empty = reload.empty ? 'Empty' :
+            weapon === 'moretti_twin_40' && actor.ammo[weapon].ammo === 1 ? 'LeftEmpty' : '';
+          const variant = 'reload'+empty+(suppressed ? 'Suppressed' : '');
+          if (atlas.frames[variant]) clip = variant;
+        }
+      }
     } else if (state.elapsed <= actor.muzzleUntil && actor.cooldown > 0) {
       clip = suppressed && atlas.frames.fireSuppressed ? 'fireSuppressed' :
         weapon === 'combat_knife' && atlas.frames.attack ? 'attack' : 'fire';
@@ -969,7 +1064,7 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
     shotImpact = end && VintageAssets.screenImpact(camera,end,
       Math.round(renderer.domElement.clientWidth*dpr),Math.round(renderer.domElement.clientHeight*dpr));
     const action = actor && state.objective?.actor === actor.id && state.objective.action;
-    const item = action === 'plant' ? 'c4' : action === 'defuse' ? 'defuse' : actor?.weapon;
+    const item = action === 'plant' ? 'c4' : action === 'defuse' ? 'defuse' : actor?.networkEquipment?.item ?? actor?.weapon;
     const skin = actor?.skin || (actor?.team === 'OPS' ? 'gi_7' : 'jackal_crew');
     const view = item && VintageAssets.viewKey(skin,item,actor.team);
     const next = view || item || null;

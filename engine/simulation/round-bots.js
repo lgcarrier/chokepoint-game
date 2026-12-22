@@ -167,5 +167,5 @@ export function createRoundBots(G, {
   }
 
   return { installBrain, reset, afterTick, hooks, nav, tactics, botCombat,
-    cpu, hitVolumes, visible, visiblePoint, get ai() { return ai; } };
+    cpu, hitVolumes, visible, visiblePoint, opticalSegment, get ai() { return ai; } };
 }

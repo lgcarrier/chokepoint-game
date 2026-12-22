@@ -101,9 +101,11 @@ function createTacticalRadar(G, rounds, map, visiblePoint, eyeHeight) {
       const old = contacts.get(enemy.id);
       const p = enemy.position;
       const radius = pulse && Math.min(68, (time - pulse.start) * 38 + 2);
-      const distance = pulse && Math.hypot(p.x - pulse.origin.x, p.z - pulse.origin.z);
+      // Restricted matches can supply a scoreboard row without a pose.
+      // Age any existing contact normally, even during a drone sweep.
+      const distance = pulse && p ? Math.hypot(p.x - pulse.origin.x, p.z - pulse.origin.z) : Infinity;
       const swept = pulse && distance <= 68 && Math.abs(distance - radius) <= 7.5;
-      if (enemy.alive && (swept || allies.some(ally => sees(ally, enemy)))) {
+      if (p && enemy.alive && (swept || allies.some(ally => sees(ally, enemy)))) {
         contacts.set(enemy.id, {position: {...p}, seen: time, current: true});
       } else if (old) {
         old.current = false;
@@ -255,7 +257,7 @@ function createTacticalRadar(G, rounds, map, visiblePoint, eyeHeight) {
       ctx.globalAlpha = .7+.3*Math.sin(time*9);
       for (const h of obj.hostages || []) if (!h.rescued && h.health>0) circle(...project(h.position),4,'#38bdf8',true);
       ctx.globalAlpha = 1;
-    } else if (!obj.resolution && (obj.dropped || obj.planted)) {
+    } else if (!obj.resolution && (obj.dropped || (obj.planted && obj.position))) {
       const [x,y] = project(obj.dropped || obj.position);
       const wave = (time*(obj.planted ? 2.8 : .8))%1;
       ctx.globalAlpha = 1-wave;
@@ -294,7 +296,7 @@ function createTacticalRadar(G, rounds, map, visiblePoint, eyeHeight) {
     if (human.team === 'OPS') {
       for (const h of objective.hostages || []) if (!h.rescued && h.health>0)
         blip(markers,h.position,{kind:h.isVip ? 'vip' : 'hostage'});
-    } else if (!objective.resolution && (objective.dropped || objective.planted)) {
+    } else if (!objective.resolution && (objective.dropped || (objective.planted && objective.position))) {
       blip(markers,objective.dropped || objective.position,{kind:'c4'});
     }
     return {allies,radar,markers,hybrid};

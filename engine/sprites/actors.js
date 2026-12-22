@@ -194,7 +194,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
 
   function heldItem(rec) {
     if (rec.hostage || rec.npc) return null;
-    return rec.actor.human ? G.cpEquipment.active ?? rec.actor.weapon : rec.actor.weapon;
+    return rec.actor.human ? G.cpEquipment.active ?? rec.actor.weapon : rec.actor.networkEquipment?.item ?? rec.actor.weapon;
   }
 
   function plantPose(height, kneeling) {
@@ -407,6 +407,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
           }
         }
       }
+      else if (player.networkEquipment && grenadeItems.has(item))
+        mode = player.networkEquipment.clip === 'throw' ? 'throw' : 'prime';
       else if (rec.remaining > 0 && (rec.impulseItem == null || rec.impulseItem === item)) mode = rec.impulse;
       else if (rearShot && !crouched) mode = rec.impulse;
       else if (item === 'ballistic_shield' && heldItems[rec.skin]?.includes(item) &&

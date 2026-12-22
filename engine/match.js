@@ -4,7 +4,7 @@ import { resolveRoundDamage, roundConfig } from './simulation/round.js';
 import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
 import { grenadeIds } from './simulation/equipment.js';
-import { createSpectatorWeapon } from './spectator.js';
+import { createSnapshotCues, createSpectatorWeapon } from './spectator.js';
 import { CPCombatRules } from './combat/firearms.js';
 import { createRoundRadio } from './radio.js';
 import { createTacticalRadar } from './radar.js';
@@ -708,6 +708,8 @@ async function installMatchRounds(G, config, {
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      const cues = createSnapshotCues(id => match.getPlayer(id), G.audio);
+      api.snapshotCues = (snapshot, fresh) => cues(snapshot, fresh, document.hidden);
       api.update = dt => {
         const state = match.state;
         if (round !== state.round) {

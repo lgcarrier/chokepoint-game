@@ -163,7 +163,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
         break;
       case 'planted':
         if (event.player === human?.id) G.cpEquipment.releaseRoundBomb(true);
-        G.hud?.message?.('C4 planted at site ' + event.site, 3);
+        G.hud?.message?.(event.site ? 'C4 planted at site ' + event.site : 'C4 planted', 3);
         nextBeep = event.time;
         break;
       case 'defused':
@@ -211,7 +211,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
       nextBeep += interval;
       if (nextBeep <= state.elapsed + 1e-8) nextBeep = state.elapsed + interval;
       flashUntil = state.elapsed + Math.min(.14, interval / 2);
-      G.audio?.emitGameplaySound?.({type:'c4_tick', position});
+      if (position) G.audio?.emitGameplaySound?.({type:'c4_tick', position});
     }
     if (position) charge.setBrick(o.planted ? o.fuse : null, c4Light(), (o.placement || workTarget)?.yaw);
     updateMarkers(o);

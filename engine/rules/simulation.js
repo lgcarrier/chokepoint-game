@@ -1,5 +1,25 @@
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 
+// The armory can quote a local snapshot. Only the live match charges money.
+export function roundItemPrice(c, p, id) {
+  if (p?.human && id === "vest_helmet") {
+    if (p.armor >= c.armor && !p.helmet) return c.items.vest_helmet.price - c.items.ballistic_vest.price;
+    if (p.helmet) return c.items.ballistic_vest.price;
+  }
+  return c.items[id].price;
+}
+
+export function atItemLimit(c, p, item) {
+  return !!(
+    (c.grenadeLimits[item] && p.grenades[item] >= c.grenadeLimits[item]) ||
+    (p.human && item === "ballistic_vest" && p.armor >= c.armor) ||
+    (p.human && item === "vest_helmet" && p.helmet && p.armor >= c.armor) ||
+    (item === "defusal_kit" && p.hasDefusalKit) ||
+    (item === "nvg" && p.nvg) ||
+    p.inventory.includes(item)
+  );
+}
+
 /* Original offline round simulation. No renderer or source-derived art. */
 (function (root) {
   "use strict";
@@ -283,13 +303,6 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
       }
     }
     m.replenishBot = replenishBot;
-    const priceFor = (p, id) => {
-      if (p?.human && id === "vest_helmet") {
-        if (p.armor >= c.armor && !p.helmet) return c.items.vest_helmet.price - c.items.ballistic_vest.price;
-        if (p.helmet) return c.items.ballistic_vest.price;
-      }
-      return c.items[id].price;
-    };
     const currentBuy = new Map(), previousBuy = new Map();
     function rememberBuy(p) {
       if (!p.human) return;
@@ -343,12 +356,12 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
       const p = m.getPlayer(id);
       return Object.entries(c.items)
         .filter(([, v]) => v.purchasable !== false && (v.team === "both" || v.team === p?.team))
-        .map(([id, v]) => ({ id, ...v, price:priceFor(p,id) })).concat(["primammo","secammo"].map(item => m.ammoOffer(id,item,options)));
+        .map(([id, v]) => ({ id, ...v, price:roundItemPrice(c,p,id) })).concat(["primammo","secammo"].map(item => m.ammoOffer(id,item,options)));
     };
     m.buy = (id, item, options) => {
       const p = m.getPlayer(id),
         i = c.items[item];
-      const price = p && i ? priceFor(p,item) : 0;
+      const price = p && i ? roundItemPrice(c,p,item) : 0;
       const offer = m.ammoOffer(id,item,options);
       if (offer) {
         if (!m.canBuy(id) || !offer.count || p.money < offer.price) return false;
@@ -368,16 +381,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
           m.mode?.canEquip?.(p, item) === false)
       )
         return false;
-      if (c.grenadeLimits[item] && p.grenades[item] >= c.grenadeLimits[item])
-        return false;
-      if (
-        (p.human && item === "ballistic_vest" && p.armor >= c.armor) ||
-        (p.human && item === "vest_helmet" && p.helmet && p.armor >= c.armor) ||
-        (item === "ballistic_shield" && p.inventory.includes("moretti_twin_40")) ||
-        (item === "defusal_kit" && p.hasDefusalKit) ||
-        (item === "nvg" && p.nvg) ||
-        p.inventory.includes(item)
-      )
+      if (atItemLimit(c,p,item) || (item === "ballistic_shield" && p.inventory.includes("moretti_twin_40")))
         return false;
       m.award(id, -price);
       if (i.slot === "armor") {

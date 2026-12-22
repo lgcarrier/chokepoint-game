@@ -17,6 +17,8 @@ import { createHumanControllers, humanAim, humanSeats } from './human-controller
 import { MAX_REWIND_TICKS } from './hit-volumes.js';
 
 export const TICK_RATE = 60;
+// Increment for incompatible controller, simulation or snapshot contracts.
+export const FRIMAS_PROTOCOL = 7;
 export { MAX_REWIND_TICKS };
 const dt = 1 / TICK_RATE;
 
@@ -130,7 +132,21 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
   }
 
   return { step, state, seed, get tick() { return tick; },
+    canBuy(id) { return !!match.canBuy(id); },
     eyeHeight(id) { return eyeHeight(match.getPlayer(id)); },
+    // Network interest uses the same sight samples, walls and smoke as the
+    // match. Never trust a browser's list of visible opponents.
+    canSee(observerId,targetId) {
+      const observer=match.getPlayer(observerId), target=match.getPlayer(targetId);
+      return !!(observer?.alive && target?.position && bots.visiblePoint(observer,target));
+    },
+    canSeePoint(observerId,point) {
+      const observer=match.getPlayer(observerId);
+      if (!observer?.alive || !point || ![point.x,point.y,point.z].every(Number.isFinite)) return false;
+      const eye=new Vector3().copy(observer.position);
+      eye.y+=eyeHeight(observer);
+      return bots.opticalSegment(eye,new Vector3(point.x,point.y+.1,point.z));
+    },
     movementState(id) { return controllers.movementState(match.getPlayer(id)); },
     // A network host can discard one invalid sender before assembling a
     // frame. step() still checks ownership and the final commands atomically.
