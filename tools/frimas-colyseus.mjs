@@ -16,6 +16,7 @@ const { Client } = load('@colyseus/sdk');
 
 // Start in live play, after the freeze. The only client is a connection probe.
 const game = createNodeMatch({seed:1});
+const seat = game.state.players.find(p=>p.id==='OPS-0');
 const start = 600;
 while (game.tick < start) game.step();
 assert.equal(game.state.phase, 'live');
@@ -30,22 +31,34 @@ const stats = {
 class Probe extends Room {
   onCreate() {
     this.autoDispose = false;
-    this.maxClients = 2;
+    this.maxClients = 1;
     this.setFixedTimestep(({ tick, dt }) => {
       if ((stats.last !== undefined && tick !== stats.last + 1) || dt !== 1/TICK_RATE) stats.anomalies++;
-      game.step();
+      game.step(seat.human ? {[seat.id]:{forward:1}} : undefined);
       stats.last = tick;
       stats.ticks++;
       if (this.clients.length === 0) stats.zeroClientTicks++;
     }, TICK_RATE);
   }
-  onJoin() { stats.joins++; }
+  onJoin(client) {
+    this.owner = client.sessionId;
+    game.setController(seat.id,'human');
+    stats.joins++;
+  }
   onDrop(client) {
+    game.setController(seat.id,'bot');
     stats.drops++;
     this.allowReconnection(client, 5);
   }
-  onReconnect() { stats.reconnects++; }
-  onLeave() { stats.leaves++; }
+  onReconnect(client) {
+    assert.equal(client.sessionId,this.owner);
+    game.setController(seat.id,'human');
+    stats.reconnects++;
+  }
+  onLeave() {
+    game.setController(seat.id,'bot');
+    stats.leaves++;
+  }
   onDispose() { stats.disposed++; }
 }
 async function until(test, description) {
@@ -57,6 +70,8 @@ async function until(test, description) {
 }
 async function measureEmpty(room) {
   assert.equal(room.clients.length, 0);
+  assert.equal(seat.human,false);
+  assert.ok(game.diagnostics().ai.bots.some(b=>b.id===seat.id));
   const then = performance.now(), begin = stats.zeroClientTicks, initialTick = game.tick;
   const positions = game.state.players.map(p=>({...p.position}));
   await sleep(1000);
@@ -66,7 +81,8 @@ async function measureEmpty(room) {
   const moved = game.state.players.filter((p,i)=>CZ.distance(p.position,positions[i])>.01).length;
   assert.ok(moved>0, 'Bots must advance during disconnect');
   assert.ok(Math.abs(1000 * steps / elapsedMs - TICK_RATE) < 4, 'Unexpected idle step frequency');
-  return {elapsedMs:+elapsedMs.toFixed(1), steps, moved};
+  const takeoverMetres = CZ.distance(seat.position,positions[game.state.players.indexOf(seat)]);
+  return {elapsedMs:+elapsedMs.toFixed(1), steps, moved, takeoverMetres:+takeoverMetres.toFixed(3)};
 }
 const listener = createServer();
 const server = new Server({
@@ -81,11 +97,14 @@ try {
   const first = await client.create('probe');
   const room = matchMaker.getLocalRoomById(first.roomId);
   await until(()=>room.clients.length === 1 && stats.ticks > 5,'initial fixed steps');
+  assert.equal(seat.human,true);
+  assert.equal(game.diagnostics().ai.bots.length,9);
   first.reconnection.enabled = false;
   const token = first.reconnectionToken;
   await first.leave(false);
   await until(()=>stats.drops===1 && room.clients.length === 0, 'drop');
   stats.duringReservation = await measureEmpty(room);
+  assert.ok(stats.duringReservation.takeoverMetres>.01,'Replacement bot must move the vacated player');
   const resumed = await client.reconnect(token);
   assert.equal(resumed.sessionId,first.sessionId);
   assert.equal(resumed.roomId,first.roomId);
@@ -93,6 +112,10 @@ try {
   stats.sameSession = true;
   stats.rotatedToken = true;
   await until(()=>stats.reconnects===1 && room.clients.length===1, 'rejoin');
+  assert.equal(seat.human,true);
+  assert.equal(game.state.players.find(p=>p.id===seat.id),seat);
+  assert.equal(game.diagnostics().ai.bots.length,9);
+  stats.reclaimedSeat=seat.id;
   await resumed.leave();
   await until(()=>stats.leaves===1 && room.clients.length===0,'consented leave');
   stats.noReservation = await measureEmpty(room);

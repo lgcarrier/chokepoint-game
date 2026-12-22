@@ -13,17 +13,25 @@ import { createFrimasWorld } from './frimas-world.js';
 import { createRoundEquipment } from './equipment.js';
 import { createRoundHearing } from './hearing.js';
 import { createRadioChannels } from './radio.js';
+import { createHumanControllers, humanAim, humanSeats } from './human-controllers.js';
 
 export const TICK_RATE = 60;
 const dt = 1 / TICK_RATE;
 
-// One isolated, ten-bot frontenac/defusal match. The host supplies time by
-// calling step(). The returned state is privileged and for local use only.
-export function createFrimasSimulation({ seed = 18, model = null, onEquipment } = {}) {
+// One isolated frontenac/defusal match. The host assigns controllers and
+// advances time. The returned state is privileged and for local use only.
+export function createFrimasSimulation({ seed = 18, model = null, humans = [], onEquipment } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
-  const { physics, map, surfaces } = createFrimasWorld();
+  const seats = humanSeats(humans,MATCH_ROUND_CONFIG.teamSize);
+  if (seats.size && model) throw Error('Human seats require scripted bots');
+  let controllers;
+  const eyeHeight = actor => actor.human ? controllers.eyeHeight(actor) : actorEyeHeight(actor);
+  const { physics, map, surfaces } = createFrimasWorld({
+    player:actor => ({eye:controllers.eye(actor),crouching:actor.crouching,tuning:CZ.movement}),
+    direction:(out,actor) => humanAim(actor,out),
+  });
   const host = { THREE: { Vector3 }, physics };
   const config = roundConfig(MATCH_ROUND_CONFIG, {
     mode:'defusal', settings:CZMatchRules.settings('defusal','chokepoint'),
@@ -33,7 +41,7 @@ export function createFrimasSimulation({ seed = 18, model = null, onEquipment } 
   const channels = createRadioChannels();
   const blinded = bot => host.cpEquipment.enemyBlinded(bot);
   const bots = createRoundBots(host, {
-    map, tactical:true, createBotObjective:createDefusalBotObjectives,
+    map, tactical:true, createBotObjective:createDefusalBotObjectives, eyeHeight,
     sampleFootsteps:seconds => hearing.sampleFootsteps(seconds),
     blinded,
     onRadioContact:sender => channels.admit(clock, 'enemyspot', sender),
@@ -42,26 +50,30 @@ export function createFrimasSimulation({ seed = 18, model = null, onEquipment } 
   const hooks = {
     ...bots.hooks,
     stationaryDefuse:true,
+    defuseView:actor => ({eye:controllers.eye(actor),direction:humanAim(actor)}),
     bombPosition:surfaces.groundPosition,
     lineOfSightToBomb:surfaces.lineOfSightToBomb,
     plantTarget:(actor, site, input) => surfaces.select(actor, site, input.stance),
     canMaintainPlant:surfaces.canMaintainPlant,
     canUsePlantedBomb:surfaces.canUsePlantedBomb,
   };
-  const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', seed, hooks });
+  const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', humanSeats:seats, seed, hooks });
   const { state } = match;
   const getAI = () => bots.ai;
   hearing = createRoundHearing({ match, map, physics, getAI, aimHeight:bots.botCombat.aimHeight });
   host.events = { emit(type, event) { if (type === 'impact') hearing.impact(event); } };
-  host.cpEquipment = createRoundEquipment({ match, physics, getAI, eyeHeight:actorEyeHeight, hearing,
+  host.cpEquipment = createRoundEquipment({ match, physics, getAI, eyeHeight, humanAim, hearing,
     onEquipment: onEquipment && ((name, event) => onEquipment(tick + 1, name, event)),
     resolveDamage:(...args) => resolveRoundDamage(match, ...args) });
+  controllers = createHumanControllers({ match, seats, physics, bots, equipment:host.cpEquipment, hearing,
+    onGrenade:sender => channels.admit(clock,'grenade',sender) });
   hooks.onEvent = event => {
     const { type } = event;
     if (type === 'roundEnd' || type === 'planted' || type === 'defused') channels.hold(clock);
     if (type === 'death' || type === 'damage') {
       const actor = match.getPlayer(event.player);
       const attacker = match.getPlayer(event.attacker);
+      if (type==='death' && actor?.human) actor.primedGrenade = null;
       if (actor && event.attacker && actor.team !== attacker?.team) {
         if (type === 'death') channels.admit(clock, 'enemydown', attacker);
         else bots.ai.observeDamage(actor.id);
@@ -86,15 +98,17 @@ export function createFrimasSimulation({ seed = 18, model = null, onEquipment } 
     host.cpEquipment.reset();
     bots.hitVolumes.reset();
     surfaces.reset();
+    controllers.reset();
   }
   resetRound();
 
-  function step() {
+  function step(commands) {
     if (state.phase === 'matchEnd') return state;
+    controllers.validate(commands);
     host.cpEquipment.update(dt);
     // Match the manual spectator clock. An interaction discovered at the
     // end of this frame starts accumulating progress on the next frame.
-    match.tick(dt, {}, dt);
+    match.tick(dt, controllers.update(commands,dt), dt);
     if (state.round !== round) resetRound();
     bots.afterTick(dt);
     surfaces.stepPlanter(match, dt);
@@ -104,6 +118,10 @@ export function createFrimasSimulation({ seed = 18, model = null, onEquipment } 
   }
 
   return { step, state, seed, get tick() { return tick; },
+    setController(id,kind) {
+      if (model) throw Error('Controller changes require scripted bots');
+      return controllers.setController(id,kind);
+    },
     diagnostics() {
       return { cpu:{...bots.cpu}, ai:bots.ai.diagnostics(), combat:bots.botCombat.diagnostics(),
         nav:bots.nav.diagnostics(), policy:host.botPolicy?.diagnostics() ?? null };

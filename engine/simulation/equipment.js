@@ -2,6 +2,7 @@ import { Vector3 } from '../../vendor/three/three.module.min.js';
 import { FlashbangExposure } from './flashbang.js';
 
 export const CPEquipmentRules={
+  pullPinSeconds:.98,throwSeconds:.77,
   fuse:1.5,heDamage:100,heRadius:350*.0254,flashRadius:FlashbangExposure.radius,
   smokeDuration:21,smokeRadius:3,plantSeconds:3,bombSeconds:45,defuseKitSeconds:5,defuseSeconds:10,
   bombDamage:500,bombRadius:1750*.0254,slashRange:48*.0254,stabRange:32*.0254,
@@ -194,7 +195,7 @@ export function createGrenadeSimulation({ physics, canThrow, ownerBlind, event, 
 
 // Tactical match adapter. The offline host also has a local eye, practice
 // targets and a flash renderer. A headless round needs only operator poses.
-export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolveDamage, hearing, onEquipment }) {
+export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolveDamage, hearing, onEquipment, humanAim }) {
   const state = match.state;
   const clear = (from, to) => physics.lineOfSight(from, to);
   function event(name, data) {
@@ -212,7 +213,7 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
     for (const actor of state.players) {
       if (!actor.alive) continue;
       const { x, y, z } = actor.position;
-      const amount = blastAt(physics, position, new Vector3(x, y + .8, z), damage, radius, type);
+      const amount = blastAt(physics, position, new Vector3(x, y + (actor.human ? eyeHeight(actor) : .8), z), damage, radius, type);
       if (amount > 0) resolveDamage(actor, amount, ownerId, { armorRatio: .5, hitgroup: 'generic', type, ownerId, blind });
     }
     event('detonate', { type, ownerId, position, damage, radius });
@@ -223,7 +224,7 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
       if (!actor.alive) continue;
       const { x, y, z } = actor.position;
       flashTarget({ position, eye: new Vector3(x, y + eyeHeight(actor), z), yaw: actor.yaw || 0,
-        pitch: 0, aim: getAI().control(actor)?.aimDirection, clear, enemy: actor, actor, state });
+        pitch: 0, aim: actor.human ? humanAim(actor) : getAI().control(actor)?.aimDirection, clear, enemy: actor, actor, state });
     }
     event('detonate', { type: 'stun_grenade', ownerId, position, radius: R.flashRadius });
   }
@@ -236,6 +237,15 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
   return {
     projectiles: simulation.projectiles, clouds: simulation.clouds,
     throwRoundGrenade: simulation.throwRoundGrenade, occludes: simulation.occludes,
+    pin(actor, type, eye) {
+      event('pin', { type, ownerId:actor.id, position:eye });
+    },
+    release(actor, type, eye) {
+      if (!actor.alive || !grenadeIds.has(type) || !(actor.grenades[type] > 0)) return false;
+      actor.grenades[type]--;
+      simulation.spawnGrenade(type, eye, humanAim(actor), actor.vel, actor.id);
+      return true;
+    },
     enemyBlinded: actor => actor?.cpBlindRemaining > 0,
     update(dt) {
       updateBlindness(state.players, dt);

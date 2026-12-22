@@ -416,10 +416,10 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
       s.drops.push(drop);
       m.emit("weaponDropped", { player: p.id, item, position: drop.position });
     }
-    m.drop = (id) => {
+    m.drop = (id, { weaponOnly = false } = {}) => {
       const p = m.getPlayer(id);
       if (!p?.alive) return false;
-      if (m.mode?.drop?.(p)) return true;
+      if (!weaponOnly && m.mode?.drop?.(p)) return true;
       if (!p.weapon || p.weapon === "combat_knife" || !p.inventory.includes(p.weapon)) return false;
       const item = p.weapon;
       dropWeapon(p, item);
@@ -607,10 +607,13 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
     const humanTeam = opts.playerTeam === "MRC" ? "MRC" : "OPS";
     function addPlayer(team, human) {
       const index = s.players.filter((p) => p.team === team).length;
+      // Local play retains its special player ID. A hosted roster keeps
+      // stable seat IDs across ownership changes and the halftime swap.
+      const id = human ? "human" : team + "-" + index;
       const p = {
-        id: human ? "human" : team + "-" + index,
+        id,
         team,
-        human,
+        human: human || !!opts.humanSeats?.has(id),
         alive: true,
         position: { x: 0, y: 0, z: 0 },
         health: c.health,

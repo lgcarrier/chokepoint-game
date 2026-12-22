@@ -60,6 +60,9 @@
       return true;
     };
     return {
+      cancelInteraction(player) {
+        if (o.actor === player.id) reset();
+      },
       drop: (p) => m.hooks.canDropBomb?.(p) !== false && drop(p, true),
       onDeath(p) {
         drop(p);

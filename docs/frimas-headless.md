@@ -1,6 +1,6 @@
 # Frimas headless simulation
 
-This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops bots and five Mercs. It uses the Chokepoint rules, Tactical AI and a fixed 60 Hz clock. It leaves the offline launcher, player controls, bot preferences and Vintage rendering in the browser. There are no human network seats, matchmaking services or public endpoints.
+This pilot runs the official `frontenac/defusal` mission in Node with five Spec-Ops and five Mercs. Each seat can be driven by a human input frame or a Tactical bot. The match uses the Chokepoint rules and a fixed 60 Hz clock. Offline controls, preferences and Vintage rendering stay in the browser. Phase 2 exposes local controllers. The online client, authenticated connections, lobbies and matchmaking are still future work.
 
 ## Run a match
 
@@ -9,6 +9,8 @@ Use Node 22 or later from the game root. The simulation reads the game sources d
 ```sh
 npm run simulate:frimas
 npm run simulate:frimas -- --seed 1 --rounds 1
+npm run simulate:frimas -- --humans OPS-0,MRC-1 --inputs examples/frimas-inputs.json --rounds 1
+npm run test:frimas:humans
 npm run simulate:frimas -- --seed 18 --policy ml --realtime
 npm run test:frimas:parity
 npm run test:frimas:parity -- --match
@@ -16,18 +18,53 @@ npm run test:frimas:parity -- --match
 
 - The default runs seed 18, scripted bots, as fast as possible until match end. The optional round limit stops at the requested round end or an earlier match end. Seeds range from 1 to 4294967295.
 - Real time uses a monotonic clock. Catch-up yields after five ticks and never stretches a step. A CPU stall still delays simulation. The JSON report separates setup, elapsed and simulated time, tick costs, late steps and the final score. Tick cost excludes the sleep between steps.
-- The ML option checks the packaged V3-B weights against both the model manifest and the browser pin. It fails on missing or mismatched weights. The browser retains its existing fallback and recording behavior.
+- The ML option is for bot-only reference tests. It checks the packaged V3-B weights against both the model manifest and the browser pin. It fails on missing or mismatched weights. The browser retains its existing fallback and recording behavior.
 - The parity commands check all 30 scripted openings or the complete scripted seed-18 match against compact browser fingerprints in `tests/fixtures/frimas-rounds.json`. Use `--policy ml` or `--policy all` to include the stricter runtime-sensitive V3-B comparison described below.
+
+## Phase 2 human controllers
+
+Pass the trusted host a list of starting seats. Use `['OPS-0','OPS-1']` for two defenders with three allies against five bots, or `['OPS-0','MRC-1']` for one human and four bots per side. Two Mercs also work. The remaining seats always use scripted Tactical AI. The first buy pass runs after assigning the humans, so each starts with $800 and the team pistol.
+
+```js
+import { createNodeMatch } from './tools/frimas-headless.mjs';
+
+const game = createNodeMatch({seed:18, humans:['OPS-0','MRC-1']});
+game.step({'OPS-0':{buy:'defusal_kit'}, 'MRC-1':{buy:'smoke_grenade'}});
+while (game.state.phase === 'freeze') game.step();
+game.step({'OPS-0':{forward:1, yaw:0}, 'MRC-1':{right:1, yaw:Math.PI}});
+game.setController('MRC-1', 'bot');
+for (let i=0; i<60; i++) game.step();
+game.setController('MRC-1', 'human');
+```
+
+`step(commands)` advances exactly one tick. Supply one plain input object per controlled seat. A missing input releases the buttons and brakes movement while retaining view direction. The CLI accepts the same data in a JSON object indexed by one-based tick numbers, as in [the input example](../examples/frimas-inputs.json). The example plays a short sequence at the start of a round. The two-match test generates movement, purchases, fire and reload commands throughout play.
+
+| Field | Accepted input and effect |
+| --- | --- |
+| `forward`, `right` | Signed axes from −1 to 1. Diagonals are normalized. At yaw 0, forward is +Z and right is −X. |
+| `yaw`, `pitch` | Absolute angles in radians. Yaw ranges from −π to π with positive turns toward +X. Pitch ranges from −π/2 to π/2 with positive angles upward. |
+| `walk`, `crouch`, `jump` | Boolean movement controls. Jump requires a new press and ground contact. |
+| `weapon`, `fire`, `secondary`, `reload` | Select an owned firearm or `combat_knife`. The three buttons are booleans. Weapon rules determine rate of fire, penetration, recoil, reload stages and secondary function. |
+| `buy` | One item ID, `primammo`, `secammo`, `autobuy` or `rebuy`. The match checks team, inventory, funds, time and buy zone. |
+| `grenade` | Supply `frag_grenade`, `stun_grenade` or `smoke_grenade` to prime. Keep supplying the ID to hold. Omit it to release once the pin action completes. Launch uses the actor's eye, view and velocity. |
+| `drop`, `interact` | Drop `'weapon'` or `'bomb'` explicitly. Hold the boolean interact button to plant or defuse, or press it to recover a drop. Placement, facing, distance, movement and timing are computed by the simulation. |
+
+Only the host may choose the seat. The simulation rejects invalid input fields, non-finite or out-of-range controls and commands for bots before any state advances. A future network adapter should validate each sender separately and discard malformed commands before assembling a frame so an invalid packet cannot stall the room. Never serialize the full simulation state to a player.
+
+Call `setController(id, 'bot')` on disconnect and `setController(id, 'human')` on an authorized return, between steps. The same player keeps position, velocity, inventory, cooldown, reload, money, health, deaths, score and C4 ownership. A change clears pending input, priming, aim modes and active objective progress. A dead player remains dead until the next round. A returning bot replans from its current position. Seat IDs survive halftime, so read the actor's current `team` for buy and objective rules. A missing command alone does not signal a disconnect.
+
+The pilot uses a 0.32-second draw lock, direct secondary toggles for rifle optics and no headless ballistic shield purchases. Camera shake, bob and the rendered viewmodel stay local. The host reconstructs fall duration from vertical velocity when taking over an airborne bot. The browser retains its native player controller and all offline equipment.
 
 ## Where the clock and state live
 
-`engine/simulation/frimas.js` exposes `createFrimasSimulation({seed, model, onEquipment})`. The Node adapter in `tools/frimas-headless.mjs` loads optional weights and exposes `createNodeMatch({seed, policy})`. Each instance owns its state, world, navigation caches, equipment, AI, sensor histories and round clock. The existing shared rule definitions still use the game's CZ namespace. The engine uses the vendored Three.js vector math without creating a renderer.
+`engine/simulation/frimas.js` exposes `createFrimasSimulation({seed, humans, model, onEquipment})`. The Node adapter in `tools/frimas-headless.mjs` loads optional weights and exposes `createNodeMatch({seed, humans, policy, onEquipment})`. Each instance owns its state, world, navigation caches, equipment, AI, sensor histories and round clock. The existing shared rule definitions still use the game's CZ namespace. The engine uses the vendored Three.js vector math without creating a renderer.
 
-Each `step()` updates active equipment, advances the match one frame, resets round state when needed, updates animated hit volumes, separates actors and applies planter movement. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
+Each `step()` validates the frame, updates active equipment, moves all humans, resolves their actions in roster order and advances the match. It then resets round state if needed, updates animated hit volumes, separates actors and applies planter movement. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
 
 | Responsibility | Shared code |
 | --- | --- |
 | Round flow, buying, rewards, side swap and bomb resolution | `engine/rules/{simulation,buy,demolition}.js` |
+| Headless seat ownership, movement, weapons and interaction | `engine/simulation/human-{controllers,movement,combat}.js` |
 | World bounds, collision, layered navigation and plant surfaces | `engine/simulation/{collision,defusal}.js`, `engine/physics.js`, `maps/official/frontenac/frontenac-gameplay.js` |
 | Bot movement, senses, radio admission and policy decisions | `engine/simulation/{round-bots,radio,hearing,sounds,clearance}.js`, `engine/bots/` |
 | Damage, armor, shot volumes, grenade motion, smoke and flash | `engine/simulation/{round,hit-volumes,equipment,flashbang}.js`, `engine/combat/firearms.js` |
@@ -59,7 +96,7 @@ node tools/frimas-parity.mjs --match --compare "$ref"
 
 The browser harness advances the existing spectator one tick at a time. It consumes the rotating match journal on every step, records equipment events separately for full matches, and samples player state once a second and on phase changes. Positions, directions, distances, damage, health and armor are rounded to three decimal places. Event order, tick numbers, player IDs, buying, weapon selection, ammo, scores and objectives must agree. Snapshots exclude presentation state. Matching these traces does not prove equality of every internal field on every tick.
 
-## Results
+## Phase 0 and 1 results
 
 Chrome 159.0.8154.113 on Apple M1 Max compared the frozen game with build `9b5fe3b6059c34dacaea`. All 33 opening rounds matched across 107,298 simulated ticks, 7,337 journal events and 1,902 snapshots. Scripted seeds 1 through 30 produced 18 eliminations, nine defuses and three explosions. V3-B used seeds 1, 2 and 18.
 
@@ -81,6 +118,23 @@ Node 25.6.0 reproduced every scripted opening and the full scripted match agains
 - At tick 1321 two samples of the same target produce an apparent time difference near 1.8e-15 seconds in the existing observation encoder. Dividing a small coordinate difference by this interval amplifies runtime rounding into a different target velocity. Zeroing that velocity experimentally recovered the opening round but changed later behavior. The branch leaves the offline encoder, training contract and weights unchanged. Strict ML comparison intentionally reports a mismatch on affected runtimes.
 
 Use scripted Tactical bots as the initial authoritative baseline. Pin and retest a production runtime before enabling V3-B online. Any encoder change needs a coordinated training and gameplay evaluation. A client must never need to re-simulate a bot to establish an authoritative outcome.
+
+## Phase 2 results
+
+The seed-18 test generated per-tick commands for two seats in Node 25.6.0. Each match started with eight scripted bots. The second player handed control to a ninth bot for 120 live ticks in round one, then reclaimed the same actor. Both matches reached halftime, swapped sides and stopped at match end. Repeated runs produced the same scores and tick counts.
+
+| Starting seats | Bot split at start (OPS/MRC) | Rounds | Ticks | Final score (OPS–MRC) |
+| --- | ---: | ---: | ---: | ---: |
+| Co-op `OPS-0`, `OPS-1` | 3/5 | 17 | 70,225 | 16–1 |
+| Opposing `OPS-0`, `MRC-1` | 4/4 | 25 | 118,610 | 16–9 |
+
+The test confirmed movement and gunfire from each human seat. On Apple M1 Max, the accelerated runs spent 0.516 ms per step at p95 in co-op and 0.482 ms in opposing play. Two co-op steps exceeded the 16.67 ms budget, with a maximum of 18.663 ms. No opposing step exceeded the budget. These measurements cover `game.step()` in a single room and exclude input generation, transport and rendering.
+
+These commands exercise the controller API without live players. They give no evidence of game balance or network responsiveness. The separate loopback test below observed 60 steps during a one-second disconnect. The replacement bot moved 5.76 m, the session reclaimed `OPS-0`, and another 60 steps ran after the last client left.
+
+All 151 automated tests passed, including 26 for the human controllers, movement and combat. Node matched all 30 scripted opening traces and the full scripted match from the frozen browser reference. Chrome matched all 33 offline openings, both complete offline matches and their 1,099 equipment events. All 65 official missions launched and four round-transition scenarios passed.
+
+After the final headless-only edits, build `42c9659da6c43e90233f` repeated the scripted seed-1 opening and matched all six frozen 1920×1080 High/Vintage views byte for byte. A 30-second sample in Chrome 159 on Apple M1 Max averaged 59.04 FPS with a 16.7 ms p95 frame time. The frozen reference measured 59.24 FPS and 16.8 ms on the same machine.
 
 ## Timing and room lifecycle
 
@@ -104,7 +158,7 @@ npm install --prefix .cache/frimas-phase0/colyseus --no-save --no-package-lock -
 node tools/frimas-colyseus.mjs
 ```
 
-The probe opens an ephemeral loopback port and runs scripted seed 1 from live tick 600. With automatic room disposal disabled, the server ran 60 simulation ticks in one second with a disconnected client and a five-second reservation. Ten bots moved. The client recovered the same session with a rotated token. After a voluntary leave with no reservation, the room ran another 60 ticks in one second and nine bots moved. Explicit disposal stopped the clock and closed the listener. This checks lifecycle behavior only. It sends no game state and does not assign any client to a player.
+The probe opens an ephemeral loopback port and runs seed 1 from live tick 600. The client takes seat `OPS-0` on join. The host generates movement while connected. A disconnect assigns a scripted bot to the same actor during a five-second reservation. The probe checks that the replacement moves, that reconnecting restores the original seat and session with a rotated token, and that play continues after a voluntary leave with no clients or reservations. Explicit disposal stops the clock and closes the listener. No player inputs or game state cross the socket in this test.
 
 ### Sites preflight
 

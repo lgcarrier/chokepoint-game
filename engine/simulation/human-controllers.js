@@ -1,0 +1,216 @@
+import { Vector3 } from '../../vendor/three/three.module.min.js';
+import { CP_WEAPON_DATA } from '../combat/arsenal.js';
+import { CPEquipmentRules, grenadeIds } from './equipment.js';
+import { createHumanMovement } from './human-movement.js';
+import { createHumanCombat } from './human-combat.js';
+
+const buttons = new Set(['fire','secondary','reload','jump','walk','crouch','interact']);
+const purchases = new Set(['primammo','secammo','autobuy','rebuy']);
+const neutral = Object.freeze({forward:0,right:0,walk:false,crouch:false,jump:false});
+const record = value => value !== null && typeof value === 'object' &&
+  (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+
+export function humanSeats(ids, teamSize) {
+  if (!Array.isArray(ids)) throw TypeError('Expected an array of human seat IDs');
+  const seats = new Set();
+  for (const id of ids) {
+    if (typeof id !== 'string' || !/^(OPS|MRC)-[0-9]$/.test(id) || Number(id.slice(4)) >= teamSize || seats.has(id))
+      throw RangeError('Unknown or duplicate human seat');
+    seats.add(id);
+  }
+  return seats;
+}
+
+// Only input intent crosses this boundary. All collision, targets, inventory,
+// time and objective progress belong to the match. Check the complete frame
+// before advancing even the first actor or any pending grenade.
+function validField(key, value, items) {
+  if (buttons.has(key)) return typeof value === 'boolean';
+  switch (key) {
+    case 'forward': case 'right': return Number.isFinite(value) && Math.abs(value)<=1;
+    case 'yaw': return Number.isFinite(value) && Math.abs(value)<=Math.PI;
+    case 'pitch': return Number.isFinite(value) && Math.abs(value)<=Math.PI/2;
+    case 'weapon': return value==='combat_knife' || typeof value==='string' && Object.hasOwn(CP_WEAPON_DATA.guns,value);
+    case 'grenade': return grenadeIds.has(value);
+    case 'drop': return value==='weapon' || value==='bomb';
+    case 'buy': return typeof value==='string' && (purchases.has(value) ||
+      Object.hasOwn(items,value) && value!=='ballistic_shield');
+    default: return false;
+  }
+}
+
+export function humanAim(actor, out = new Vector3()) {
+  const cos = Math.cos(actor.pitch);
+  return out.set(Math.sin(actor.yaw)*cos,Math.sin(actor.pitch),Math.cos(actor.yaw)*cos);
+}
+
+export function createHumanControllers({match, seats, physics, bots, equipment, hearing, onGrenade}) {
+  const {state, config} = match;
+  const movement = createHumanMovement({physics,match,onSound:hearing.emit});
+  const {eyeHeight} = movement;
+  const combat = createHumanCombat({match,physics,bots,equipment,eyeHeight,onImpact:hearing.impact});
+  function eye(actor) {
+    const {x,y,z} = actor.position;
+    return new Vector3(x,y+eyeHeight(actor),z);
+  }
+
+  function validate(commands) {
+    if (commands === undefined) return;
+    if (!record(commands)) throw TypeError('Expected commands keyed by seat ID');
+    for (const [id,input] of Object.entries(commands)) {
+      if (!seats.has(id)) throw RangeError('Command for an unassigned seat');
+      if (!record(input)) throw TypeError('Expected a human input object');
+      for (const [key,value] of Object.entries(input)) {
+        if (!validField(key,value,config.items)) throw TypeError('Invalid human input field '+key);
+      }
+    }
+  }
+
+  function reset() {
+    for (const p of state.players) {
+      if (!p.human) continue;
+      movement.reset(p);
+      combat.reset(p);
+      p.primedGrenade = null;
+      p.scoped = false;
+      p.scopeLevel = 0;
+      p.yaw = Math.atan2(Math.sin(p.position.yaw+Math.PI),Math.cos(p.position.yaw+Math.PI));
+      p.pitch = 0;
+    }
+  }
+
+  // The host calls this between ticks. A replacement inherits the actual
+  // player, including death, damage, equipment and any reload in progress.
+  function setController(id, kind) {
+    const actor = match.getPlayer(id);
+    if (!actor || !['human','bot'].includes(kind)) throw RangeError('Invalid seat or controller');
+    if (state.phase==='matchEnd') throw Error('Match ended');
+    const human = kind==='human';
+    if (actor.human===human) return false;
+    const yaw = actor.yaw ?? 0, pitch = actor.pitch ?? 0;
+    match.mode.cancelInteraction(actor);
+    combat.reset(actor);
+    actor.primedGrenade = null;
+    actor.botTriggerHeld = false;
+    actor.human = human;
+    if (human) {
+      seats.add(id);
+      movement.adopt(actor,bots.nav.velocity(actor));
+      bots.nav.handoff(actor);
+    } else {
+      seats.delete(id);
+      bots.nav.handoff(actor,actor.vel);
+      delete actor.vel;
+      if (state.phase==='live' || state.phase==='planted') actor.botTakeoverRound = state.round;
+    }
+    bots.ai.refreshRoster();
+    actor.yaw = yaw;
+    actor.pitch = pitch;
+    if (!human) bots.ai.syncView(actor,yaw,pitch);
+    return true;
+  }
+
+  function buy(actor, item) {
+    const previous = actor.weapon;
+    if (item==='autobuy' || item==='rebuy') match.quickBuy(actor.id,item);
+    else match.buy(actor.id,item);
+    if (actor.weapon !== previous) {
+      actor.reload = null;
+      actor.drawUntil = state.elapsed + CZ.botDrawSeconds;
+      actor.scoped = false;
+      actor.scopeLevel = 0;
+      combat.reset(actor);
+    }
+  }
+
+  function grenade(actor, input, dt) {
+    const primed = actor.primedGrenade;
+    if (primed) {
+      primed.remaining = Math.max(0,primed.remaining-dt);
+      if (!primed.remaining && input.grenade!==primed.type) {
+        actor.primedGrenade = null;
+        if (equipment.release(actor,primed.type,eye(actor))) {
+          actor.drawUntil = state.elapsed+CPEquipmentRules.throwSeconds;
+          onGrenade(actor);
+        }
+      }
+      return true;
+    }
+    if (!input.grenade || !actor.grenades[input.grenade] || actor.reload ||
+        actor.drawUntil>state.elapsed || actor.cooldown>0) return false;
+    actor.primedGrenade = {type:input.grenade, remaining:CPEquipmentRules.pullPinSeconds};
+    equipment.pin(actor,input.grenade,eye(actor));
+    return true;
+  }
+
+  function activeActions(actor, input, moving, dt) {
+    const id = actor.id, o = state.objective;
+    const blocked = () => combat.update(actor,{interact:true},dt);
+    if (grenade(actor,input,dt)) {
+      blocked();
+      return;
+    }
+    if (input.drop) {
+      if (input.drop==='bomb') {
+        if (actor.onGround) match.mode.drop(actor);
+      } else if (match.drop(id,{weaponOnly:true})) {
+        actor.drawUntil = state.elapsed+CZ.botDrawSeconds;
+        actor.scoped = false;
+        actor.scopeLevel = 0;
+      }
+      blocked();
+      return;
+    }
+    const use = input.interact && !actor.reload && !(actor.drawUntil>state.elapsed);
+    if (use && (o.carrier===id && match.mode.siteFor(actor) || match.mode.canDefuse(actor))) {
+      blocked();
+      return {interact:true, moving, stance:actor.crouching?'kneeling':'standing'};
+    }
+    if (use && match.mode.canRecover(actor)) {
+      blocked();
+      return {recoverBomb:true};
+    }
+    if (state.drops.length && (use && match.pickup(id) || match.touchPickup(actor))) {
+      actor.drawUntil = state.elapsed+CZ.botDrawSeconds;
+      actor.scoped = false;
+      actor.scopeLevel = 0;
+      blocked();
+      return;
+    }
+    combat.update(actor,input,dt);
+  }
+
+  function update(commands, dt) {
+    const inputs = {};
+    if (!seats.size) return inputs;
+    const active = state.phase==='live' || state.phase==='planted';
+    const moved = new Map();
+    // Move both humans before tracing either weapon, in roster order
+    // independent of the order in which the host supplied their commands.
+    for (const actor of state.players) {
+      if (!actor.human || !actor.alive) continue;
+      const input = commands?.[actor.id] ?? neutral;
+      if (state.phase==='roundEnd') {
+        actor.primedGrenade = null;
+        if (input.reload) match.reload(actor.id);
+        continue;
+      }
+      actor.yaw = input.yaw ?? actor.yaw;
+      actor.pitch = input.pitch ?? actor.pitch;
+      if (input.buy && !actor.primedGrenade) buy(actor,input.buy);
+      if (!active) {
+        if (input.weapon) match.selectWeapon(actor.id,input.weapon);
+        continue;
+      }
+      moved.set(actor,movement.move(actor,{...neutral,...input},dt));
+    }
+    for (const [actor,moving] of moved) {
+      if (!actor.alive) continue;
+      const action = activeActions(actor,commands?.[actor.id] ?? neutral,moving,dt);
+      if (action) inputs[actor.id] = action;
+    }
+    return inputs;
+  }
+
+  return {reset,validate,update,setController,eyeHeight,eye};
+}

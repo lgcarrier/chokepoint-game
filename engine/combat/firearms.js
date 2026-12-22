@@ -216,6 +216,65 @@ function typedArmor(damage,armor,ratio,hitgroup,helmet,type){
   return {healthDamage:health,armorLeft:available-cost,armorDamage:cost};
 }
 
+function bulletExit(physics,hit,dir,budget){
+  if(!(budget>0))return null;
+  const epsilon=.001;
+  if(hit.box){
+    const b=hit.box;let leave=Infinity;
+    for(const axis of ['x','y','z'])if(Math.abs(dir[axis])>1e-9){const t=((dir[axis]>0?b.max[axis]:b.min[axis])-hit.point[axis])/dir[axis];if(t>=0)leave=Math.min(leave,t);}
+    return leave<=budget&&leave>epsilon?{point:hit.point.clone().addScaledVector(dir,leave+epsilon),thickness:leave}:null;
+  }
+  // A trace from just inside must find an oppositely facing exit, rather
+  // than blindly teleporting penetrationPower units through arbitrary solids.
+  const inside=hit.point.clone().addScaledVector(dir,epsilon),exit=physics.raycast(inside,dir,budget);
+  if(!exit||!exit.tri||exit.normal.dot(dir)<=.001||exit.surface!==hit.surface)return null;
+  return {point:exit.point.clone().addScaledVector(dir,epsilon),thickness:exit.dist+epsilon};
+}
+
+// One player pellet, including any verified exits through thin cover. The
+// host owns actor lookup, damage and effects. Smoke limits sight, not flight.
+export function tracePlayerPellet(physics, origin, dir, profile, options, {
+  raycastActors, actorHit, worldHit, diagnostics,
+}) {
+  let start=origin.clone(), remaining=options.range??profile.maxDistance, total=0;
+  let multiplier=1, power=profile.penetrationPower||0, last=null;
+  const iterations=profile.penetrationCount||1;
+  const trace=diagnostics ? [] : null;
+  for (let pass=0;pass<iterations && remaining>0;pass++) {
+    const wall=physics.raycast(start,dir,remaining);
+    const enemy=raycastActors(start,dir,wall?wall.dist:remaining);
+    const segment=enemy?enemy.dist:wall?wall.dist:remaining;
+    total+=segment;
+    if (enemy) {
+      const base=(options.damageAtDistance?options.damageAtDistance(total):CPWeaponRules.damageAtDistance(profile,total))*multiplier;
+      last=actorHit(enemy,base,total,pass>0);
+      break;
+    }
+    if (!wall) break;
+    last={point:wall.point,normal:wall.normal,dist:total,surface:wall.surface,enemy:null,dir,from:'player',impactGroup:options.impactGroup};
+    worldHit(last);
+    const [powerScale,damageScale]=CPCombatRules.material(wall.surface);
+    power=Math.floor(power*powerScale);
+    if (pass+1>=iterations || total>(profile.penetrationDistance||0)) {
+      if (diagnostics) diagnostics.blocked++;
+      break;
+    }
+    const exit=bulletExit(physics,wall,dir,power*.0254);
+    trace?.push({surface:wall.surface,distance:total,powerUnits:power,thickness:exit?.thickness??null,penetrated:!!exit});
+    if (!exit) {
+      if (diagnostics) diagnostics.blocked++;
+      break;
+    }
+    if (diagnostics) diagnostics.penetrations++;
+    total+=exit.thickness;
+    remaining=Math.max(0,(remaining-segment)*.5-exit.thickness);
+    multiplier*=damageScale;
+    start=exit.point;
+  }
+  if (diagnostics) diagnostics.lastShot={trace,distance:total,hitEnemy:!!last?.enemy};
+  return last;
+}
+
 function installCPCombat(G){
   if(!G.combat||!G.cp?.equipWeapon||!G.weapon?.profile||G.cp.diagnostics.fallback||G.cp.diagnostics.disabled)return;
   const combat=G.combat,originalMethods={playerShot:combat.playerShot,enemyShot:combat.enemyShot,reset:combat.reset},originalPlayerShot=combat.playerShot.bind(combat),originalEnemyShot=combat.enemyShot.bind(combat);
@@ -262,50 +321,26 @@ function installCPCombat(G){
         killed, group === 'head' && type === 'bullet', options.shot);
     return killed;
   }
-  function exitFor(hit,dir,budget){
-    if(!(budget>0))return null;
-    const epsilon=.001;
-    if(hit.box){
-      const b=hit.box;let leave=Infinity;
-      for(const axis of ['x','y','z'])if(Math.abs(dir[axis])>1e-9){const t=((dir[axis]>0?b.max[axis]:b.min[axis])-hit.point[axis])/dir[axis];if(t>=0)leave=Math.min(leave,t);}
-      return leave<=budget&&leave>epsilon?{point:hit.point.clone().addScaledVector(dir,leave+epsilon),thickness:leave}:null;
-    }
-    // A trace from just inside must find an oppositely facing exit, rather
-    // than blindly teleporting penetrationPower units through arbitrary solids.
-    const inside=hit.point.clone().addScaledVector(dir,epsilon),exit=G.physics.raycast(inside,dir,budget);
-    if(!exit||!exit.tri||exit.normal.dot(dir)<=.001||exit.surface!==hit.surface)return null;
-    return {point:exit.point.clone().addScaledVector(dir,epsilon),thickness:exit.dist+epsilon};
-  }
+  const exitFor=(hit,dir,budget)=>bulletExit(G.physics,hit,dir,budget);
   combat.playerShot=function(origin,dir,options={}){
     const profile=options.profile||G.weapon?.profile;
     if(!profile)return originalPlayerShot(origin,dir,options);
     diagnostics.shots++;combat.stats.shots++;
-    let start=origin.clone(),remaining=options.range??profile.maxDistance,total=0,multiplier=1,power=profile.penetrationPower||0,iterations=profile.penetrationCount||1,last=null;
-    const trace=[];
-    for(let pass=0;pass<iterations&&remaining>0;pass++){
-      const wall=G.physics.raycast(start,dir,remaining),enemy=G.enemies.raycast(start,dir,wall?wall.dist:remaining),segment=enemy?enemy.dist:wall?wall.dist:remaining;
-      total+=segment;
-      if(enemy){
+    return tracePlayerPellet(G.physics,origin,dir,profile,options,{
+      diagnostics,
+      raycastActors:(start,dir,limit)=>G.enemies.raycast(start,dir,limit),
+      worldHit:hit=>G.events.emit('impact',hit),
+      actorHit(enemy,base,total,wallbang){
         combat.stats.hits++;
-        const base=(options.damageAtDistance?options.damageAtDistance(total):CPWeaponRules.damageAtDistance(profile,total))*multiplier;
-        const killed=damageEnemy(enemy.enemy,base,enemy.point,dir,enemy.hitgroup||(enemy.part==='weak'?'head':'chest'),{armorRatio:profile.armorRatio,weapon:profile.id,shot:options.shot,wallbang:pass > 0});
-        last={point:enemy.point,normal:enemy.normal||dir.clone().negate(),dist:total,surface:'enemy',enemy:enemy.enemy,part:enemy.part,dir,from:'player',killed,impactGroup:options.impactGroup};
+        const killed=damageEnemy(enemy.enemy,base,enemy.point,dir,enemy.hitgroup||(enemy.part==='weak'?'head':'chest'),{armorRatio:profile.armorRatio,weapon:profile.id,shot:options.shot,wallbang});
+        const last={point:enemy.point,normal:enemy.normal||dir.clone().negate(),dist:total,surface:'enemy',enemy:enemy.enemy,part:enemy.part,dir,from:'player',killed,impactGroup:options.impactGroup};
         // Practice plates score as actors but sound and spark like their material.
         const material=enemy.enemy.practiceSurface;
         G.events.emit('impact',material?{...last,enemy:null,surface:material,practicePlate:material==='metal'}:last);
         if(!G.matchRounds?.isFriendly(enemy.enemy.roundActor||{}))G.events.emit('player:hitEnemy',{enemy:enemy.enemy,part:enemy.part,killed,weak:enemy.part==='weak'});
-        break;
-      }
-      if(!wall)break;
-      last={point:wall.point,normal:wall.normal,dist:total,surface:wall.surface,enemy:null,dir,from:'player',impactGroup:options.impactGroup};G.events.emit('impact',last);
-      const [powerScale,damageScale]=CPCombatRules.material(wall.surface);power=Math.floor(power*powerScale);
-      if(pass+1>=iterations||total>(profile.penetrationDistance||0)){diagnostics.blocked++;break;}
-      const exit=exitFor(wall,dir,power*.0254);
-      trace.push({surface:wall.surface,distance:total,powerUnits:power,thickness:exit?.thickness??null,penetrated:!!exit});
-      if(!exit){diagnostics.blocked++;break;}
-      diagnostics.penetrations++;total+=exit.thickness;remaining=Math.max(0,(remaining-segment)*.5-exit.thickness);multiplier*=damageScale;start=exit.point;
-    }
-    diagnostics.lastShot={trace,distance:total,hitEnemy:!!last?.enemy};return last;
+        return last;
+      },
+    });
   };
   combat.enemyShot=function(origin,dir,options={}){
     const profile=CP_WEAPON_DATA.guns.kz_47,player=G.player;
@@ -338,10 +373,20 @@ function installCPCombat(G){
 }
 
 
+export const scopeLevels={apex_338:[40,10],bauer_recon:[40,15],rh_308_auto:[40,15],kron_550_dmr:[40,15],bauer_a77:[55],kron_552:[55]};
+
+export function weaponModeProfile(base, r, following=false) {
+  const changes={};
+  if(r.silenced){if(base.id==='rh_45_covert')changes.damage=30;else if(base.id==='kestrel_m4'){changes.damage=33;changes.rangeModifier=.95;}}
+  if(r.burst&&(base.id==='volk_9x19'||base.id==='rafale_556')){changes.cycleTime=base.id==='volk_9x19'?.5:.55;changes.trigger='auto';if(base.id==='rafale_556')changes.damage=34;}
+  if(r.scope&&(base.id==='bauer_a77'||base.id==='kron_552'))changes.cycleTime=.135;
+  if(following){if(base.id==='volk_9x19'){changes.damage=25;changes.rangeModifier=.9;}else if(base.id==='rafale_556'){changes.damage=30;changes.rangeModifier=.96;}}
+  return Object.freeze({...base,...changes,silenced:r.silenced,burst:r.burst,scope:r.scope});
+}
+
 function installCPFireModes(G){
   const weapon=G.weapon;if(!weapon?.profile)return;
   const records=new Map(),profiles=new WeakMap(),punch={x:0,y:0};let time=0,current=null,accuracy=null,transition=null,queue=[],following=false,burstSpread=0,secondaryAt=0,wasSecondary=false,disposed=false,resume=null,scopeViewActive=false,normalViewFov=null;
-  const scopeLevels={apex_338:[40,10],bauer_recon:[40,15],rh_308_auto:[40,15],kron_550_dmr:[40,15],bauer_a77:[55],kron_552:[55]};
   // Angles use the 4:3 horizontal framing; Three uses vertical FOV.
   // Preserve that framing vertically, extending peripheral vision on wide screens.
   const sourceFov=(id,level)=>scopeLevels[id]?.[level-1]||null;
@@ -366,12 +411,9 @@ function installCPFireModes(G){
   }
   function sync(){const id=weapon.profile?.id;if(id!==current){cancel();current=id;accuracy=id?CPWeaponRules.createAccuracy(weapon.profile):null;if(id)G.events.emit("weapon:mode",{phase:"done",mode:"equipped",enabled:record(id).silenced,silenced:record(id).silenced,duration:0});}}
   function effectiveProfile(base=weapon.profile){
-    const r=record(base.id),key=[r.burst,r.silenced,r.scope,following].join("|");let cache=profiles.get(base);if(!cache){cache=new Map();profiles.set(base,cache);}if(cache.has(key))return cache.get(key);let changes={};
-    if(r.silenced){if(base.id==='rh_45_covert')changes.damage=30;else if(base.id==='kestrel_m4'){changes.damage=33;changes.rangeModifier=.95;}}
-    if(r.burst&&(base.id==='volk_9x19'||base.id==='rafale_556')){changes.cycleTime=base.id==='volk_9x19'?.5:.55;changes.trigger='auto';if(base.id==='rafale_556')changes.damage=34;}
-    if(r.scope&&(base.id==='bauer_a77'||base.id==='kron_552'))changes.cycleTime=.135;
-    if(following){if(base.id==='volk_9x19'){changes.damage=25;changes.rangeModifier=.9;}else if(base.id==='rafale_556'){changes.damage=30;changes.rangeModifier=.96;}}
-    const result=Object.freeze({...base,...changes,silenced:r.silenced,burst:r.burst,scope:r.scope});cache.set(key,result);return result;
+    const r=record(base.id),key=[r.burst,r.silenced,r.scope,following].join("|");let cache=profiles.get(base);if(!cache){cache=new Map();profiles.set(base,cache);}if(cache.has(key))return cache.get(key);
+    const result=weaponModeProfile(base,r,following);
+    cache.set(key,result);return result;
   }
   function changeMode(){
     sync();

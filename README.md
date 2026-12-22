@@ -160,7 +160,7 @@ CHOKEPOINT_URL=http://127.0.0.1:9441/ npm run test:mods
 
 The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace, Frimas and Rig 09. It checks movement, scoring and the return to play in round two. The tests use temporary browser profiles. A successful launch confirms that the scene loads and the first frames are playable. Play a full round to assess movement, objectives and team behavior.
 
-Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node. The [Frimas simulation guide](docs/frimas-headless.md) covers the fixed clock, optional V3-B inference, browser references and multiplayer readiness checks.
+Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node. Run `npm run test:frimas:humans` to exercise co-op and opposing human seats with generated test inputs and eight scripted bots. The [Frimas simulation guide](docs/frimas-headless.md) covers the controller API, fixed clock, browser references and multiplayer readiness checks.
 
 ## Distribution
 

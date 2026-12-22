@@ -120,6 +120,9 @@ export function createFrontenacRoundMap({ physics, level }, mode, scenario) {
         });
       }
       return (bot,context)=>{
+        // A replacement may already be across the map. Let tactical planning
+        // continue from the current position instead of replaying spawn orders.
+        if (bot.botTakeoverRound===round) return null;
         const {objective,remaining,roundElapsed}=match.state;
         if(objective.planted||objective.actor||objective.droppedAt!=null||remaining<15||roundElapsed>40)return null;
         const order=orders.get(bot.id);

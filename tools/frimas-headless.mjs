@@ -20,9 +20,9 @@ function loadV3B() {
   return { manifest, kernel };
 }
 
-export function createNodeMatch({seed = 18, policy = 'scripted', onEquipment} = {}) {
+export function createNodeMatch({seed = 18, policy = 'scripted', humans = [], onEquipment} = {}) {
   if (!['scripted', 'ml'].includes(policy)) throw RangeError('Expected --policy scripted or ml');
-  return createFrimasSimulation({ seed, model:policy === 'ml' ? loadV3B() : null, onEquipment });
+  return createFrimasSimulation({ seed, model:policy === 'ml' ? loadV3B() : null, humans, onEquipment });
 }
 
 const budget = 1000 / TICK_RATE;
@@ -36,13 +36,20 @@ export function timing(samples) {
 async function main() {
   const {values} = parseArgs({options:{
     seed:{type:'string', default:'18'}, policy:{type:'string', default:'scripted'},
+    humans:{type:'string'},inputs:{type:'string'},
     rounds:{type:'string'}, realtime:{type:'boolean', default:false},
   }});
   const rounds = values.rounds === undefined ? Infinity : Number(values.rounds);
   if (values.rounds !== undefined && (!Number.isInteger(rounds) || rounds < 1 || rounds > 30))
     throw RangeError('Expected --rounds between 1 and 30');
+  const humans = values.humans?.split(',') ?? [];
+  const inputs = values.inputs ? JSON.parse(readFileSync(values.inputs,'utf8')) : {};
+  if (!inputs || typeof inputs!=='object' || Array.isArray(inputs) ||
+      Object.keys(inputs).some(t=>!Number.isSafeInteger(+t) || +t<1 || String(+t)!==t)) {
+    throw TypeError('Expected a JSON object keyed by positive tick numbers');
+  }
   const begin = performance.now();
-  const game = createNodeMatch({seed:Number(values.seed), policy:values.policy});
+  const game = createNodeMatch({seed:Number(values.seed), policy:values.policy, humans});
   const samples = [], results = [];
   const start = performance.now();
   let peakLag = 0;
@@ -62,7 +69,7 @@ async function main() {
     for (let i=0; i<steps; i++) {
       if (game.tick >= 180*30*TICK_RATE) throw Error('Exceeded full-match deadline');
       const before = performance.now();
-      const {phase,round,winner,reason,score} = game.step();
+      const {phase,round,winner,reason,score} = game.step(inputs[game.tick+1]);
       samples.push(performance.now()-before);
       if (phase === 'roundEnd' && round > results.length) {
         results.push({round, tick:game.tick, winner, reason, score:{...score}});
@@ -76,6 +83,8 @@ async function main() {
   const {policy} = game.diagnostics();
   console.log(JSON.stringify({
     map:'frontenac', variant:'defusal', seed:game.seed, policy:values.policy, players:game.state.players.length,
+    humans:game.state.players.filter(p=>p.human).map(({id,team,kills,deaths,points})=>
+      ({id,team,kills,deaths,points,weapons:game.state.weaponStats[id] ?? {}})),
     node:process.version, cpu:cpus()[0].model, realtime:values.realtime, hz:TICK_RATE,
     setupMs:ms(start-begin), elapsedMs:ms(elapsedMs), simulatedSeconds:game.tick/TICK_RATE,
     ticks:game.tick, phase:game.state.phase, score:game.state.score, tickMs:timing(samples),

@@ -1,0 +1,12 @@
+{
+  "1":   {"OPS-0": {"buy":"defusal_kit"}, "MRC-1": {"buy":"smoke_grenade"}},
+  "2":   {"OPS-0": {"buy":"secammo"}, "MRC-1": {"buy":"secammo"}},
+  "362": {"OPS-0": {"forward":1,"fire":true}, "MRC-1": {"forward":1,"jump":true}},
+  "363": {"OPS-0": {"forward":1}, "MRC-1": {"forward":1}},
+  "364": {"OPS-0": {"forward":1}, "MRC-1": {"forward":1}},
+  "365": {"OPS-0": {"forward":1}, "MRC-1": {"forward":1}},
+  "380": {"OPS-0": {"reload":true}, "MRC-1": {"fire":true}},
+  "410": {"MRC-1": {"grenade":"smoke_grenade","pitch":0.25}},
+  "540": {"OPS-0": {"fire":true}, "MRC-1": {"drop":"bomb"}},
+  "541": {"MRC-1": {"interact":true}}
+}

@@ -38,8 +38,7 @@ export function createDefusalLocations({ physics }, mapName) {
   return {floor, staging};
 }
 
-// A browser host supplies the local human adapter. Headless bot placement
-// depends only on each actor's own feet and yaw.
+// The browser adapts its camera. Hosted players supply their own eye and view.
 export function createDefusalPlantSurfaces({ physics }, map, native) {
   const point = (x, y, z) => new Vector3(x, y, z);
   const copy = ({ x, y, z }) => ({ x, y, z });
@@ -79,10 +78,10 @@ export function createDefusalPlantSurfaces({ physics }, map, native) {
   }
   function select(player, site, stance) {
     const foot = player.position;
-    const direction = player.human ? native.direction(point(0, 0, 0)) :
+    const direction = player.human ? native.direction(point(0, 0, 0), player) :
       point(Math.sin(player.yaw || 0), 0, Math.cos(player.yaw || 0));
     const forwardYaw = Math.atan2(direction.x, direction.z);
-    const eye = player.human && native.player().eye;
+    const eye = player.human && native.player(player).eye;
     const placementEye = eye || point(foot.x, foot.y + (stance === 'kneeling' ? 1 : 1.68), foot.z);
     const yawFor = p => horizontal(foot, p) > .01 ? Math.atan2(p.x - foot.x, p.z - foot.z) : forwardYaw;
     const eligible = hit => hit && canMaintainPlant(player, site, { position: hit.point }) &&
@@ -141,7 +140,7 @@ export function createDefusalPlantSurfaces({ physics }, map, native) {
   }
   function canUsePlantedBomb(player, target, range) {
     const foot = player.position;
-    const eyeY = (player.human ? native.player()?.eye?.y : null) ?? foot.y + (player.crouching ? 1 : 1.68);
+    const eyeY = (player.human ? native.player(player)?.eye?.y : null) ?? foot.y + (player.crouching ? 1 : 1.68);
     return canUseFrom(foot, eyeY, target, range);
   }
   // The floor poses reach just ahead of the boots. Allow room for the hips and
@@ -189,7 +188,7 @@ export function createDefusalPlantSurfaces({ physics }, map, native) {
     const from = vector(player.position);
     const distanceToBrick = Math.hypot(from.x - position.x, from.z - position.z);
     if (distanceToBrick <= workDistances(placement)[0] + .01) return;
-    const local = player.human && native.player();
+    const local = player.human && native.player(player);
     const crouching = local ? local.crouching : !!player.crouching;
     const tuning = local ? local.tuning : CZ.movement;
     const height = crouching ? tuning.crouchHeight : tuning.standHeight;
@@ -219,7 +218,7 @@ export function createDefusalPlantSurfaces({ physics }, map, native) {
       dt, .32, height, true);
     const moving = Math.hypot(from.x - player.position.x, from.z - player.position.z) > .001;
     Object.assign(player.position, { x: from.x, y: from.y, z: from.z });
-    if (local) local.pos.copy(from);
+    local?.pos?.copy(from);
     return moving;
   }
   function groundPosition(position) {

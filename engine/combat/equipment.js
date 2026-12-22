@@ -17,7 +17,7 @@ function installCPEquipment(G){
   let active=null,busy=false,menuOpen=false,menuIndex=0,epoch=0,disposed=false,counts={},cooldown=0,lastSlash=-99,elapsed=0,prevFire=false,prevAds=false,heldE=false,plantT=0,bomb=null,nvg=false,ballisticShieldRaised=false,error=null;
   let zone=null,zoneRing=null,nvgLight=null,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
   const isGrenade=id=>id==='frag_grenade'||id==='stun_grenade'||id==='smoke_grenade';
-  const PULLPIN_DURATION=.98,THROW_DURATION=.77,DRAW_DURATION=.75;
+  const PULLPIN_DURATION=R.pullPinSeconds,THROW_DURATION=R.throwSeconds,DRAW_DURATION=.75;
   let ballisticShieldCompanion='kron_p28';
   function ballisticShieldProfile(){
     const base=CP_WEAPON_DATA.guns[ballisticShieldCompanion];

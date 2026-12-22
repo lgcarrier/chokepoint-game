@@ -3,18 +3,18 @@ import { createCPFootsteps, surface, footstepSurface, gearEvent, observeGameplay
 
 // A bot's firing origin is the same point used by the shot trace and tracer.
 // All other match cues originate at the actor or at an explicit world contact.
-export function roundSound(event, who, aimHeight) {
+export function roundSound(event, who, aimHeight, includeHumanShots = false) {
   const { weapon, phase, empty } = event;
   const cue = (type, details) => ({
     type, source: who, position: event.position ?? who?.position, ...details,
   });
   switch (event.type) {
     case 'shot':
-      if (!who || who.human) return;
+      if (!who || who.human && !includeHumanShots) return;
       if (weapon === 'combat_knife') return cue(event.contact === 'hit' ? 'combat_knife_flesh'
         : event.contact === 'world' ? 'combat_knife_wall' : 'combat_knife_air');
       return cue('shot', { weapon, silenced: !!event.silenced,
-        position: new Vector3(who.position.x, who.position.y + aimHeight(who), who.position.z) });
+        position: event.origin ?? new Vector3(who.position.x, who.position.y + aimHeight(who), who.position.z) });
     case 'reloadStage':
       return cue(event.cue, { weapon, phase, empty });
     case 'damage':
@@ -54,7 +54,7 @@ export function createRoundHearing({ match, map, physics, getAI, aimHeight }) {
       for (const player of match.state.players) footfalls.sample(player, dt);
     },
     onEvent(event) {
-      emit(roundSound(event, match.getPlayer(event.player), aimHeight));
+      emit(roundSound(event, match.getPlayer(event.player), aimHeight, true));
     },
     impact(event) {
       if (!event.point || event.enemy?.roundActor || event.melee || event.audioHandled || event.surface === 'ballistic_shield') return;

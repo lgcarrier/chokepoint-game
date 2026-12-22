@@ -198,11 +198,28 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
       gaitSeconds:{run:0,walk:0,crouch:0,air:0},intentionChanges:0, routeFailures:0, stallsByRole:{},stallsByState:{},stallSamples:[] };
     phaseTime = match.state;
     wasPlanted = false;
+    refreshRoster();
+  }
+
+  // A handoff must not restart perception, tactical memory or radio timing
+  // for the other players. Only create or retire the affected brain.
+  function refreshRoster() {
+    for (const [id, brain] of controls) {
+      if (!brain.bot.human) continue;
+      positioning?.cancel(brain.bot);
+      for (const holders of leases.values()) holders.delete(brain);
+      controls.delete(id);
+    }
     roster = match.state.players.filter(p => !p.human);
     const counts = { OPS: 0, MRC: 0 };
     for (let i = 0; i < roster.length; i++) {
       const bot = roster[i];
       const ordinal = counts[bot.team]++;
+      const active = controls.get(bot.id);
+      if (active) {
+        active.ordinal = ordinal;
+        continue;
+      }
       const rally = bot.team === 'OPS' ? map.hostages?.[ordinal % (map.hostages?.length || 1)] : map.spawns?.OPS?.[0];
       // Authored spawn yaw uses camera forward (-Z), while actors look along +Z.
       const yaw = Number.isFinite(bot.position.yaw) ? bot.position.yaw + Math.PI : rally ? yawTo(bot.position, rally) : 0;
@@ -1955,7 +1972,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
   }
 
   reset();
-  return { update, control, observation, syncView, watchPost, canRecoverWeapon, observeSound, observeDamage, noteGrenade, grenadeDetonated, noteShot, issueOrder, reset, diagnostics };
+  return { update, control, observation, syncView, watchPost, canRecoverWeapon, observeSound, observeDamage, noteGrenade, grenadeDetonated, noteShot, issueOrder, reset, refreshRoster, diagnostics };
 }
 
 // Resolve bot fire from the brain's aim vector against native world and actor

@@ -590,7 +590,19 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
     const s=routes.get(idOf(actor));
     return s ? {x:s.horizontal?.x??0, y:s.verticalVelocity??0, z:s.horizontal?.z??0} : null;
   }
-  return {findPath,estimate,upcomingPath,interactionPoints,validateEntryJump,velocity,attachMotor,
+  function handoff(actor, motion) {
+    const id = idOf(actor);
+    routes.delete(id);
+    announcedLanes.delete(id);
+    for (const [key,pair] of rightOfWay) {
+      if (pair.a===id || pair.b===id) rightOfWay.delete(key);
+    }
+    if (motion) routes.set(id, {
+      age:Infinity, stuck:0, waited:0, state:'idle',
+      horizontal:new V(motion.x,0,motion.z), verticalVelocity:motion.y,
+    });
+  }
+  return {findPath,estimate,upcomingPath,interactionPoints,validateEntryJump,velocity,handoff,attachMotor,
     landingCrouch:actor=>(routes.get(idOf(actor))?.landHold??0)>0,
     directWalk:(from,to)=>physics.nav.clearLine(vec(from),vec(to)),passageKey:p=>physics.nav.passageKey?.(p)??null,movePlayer,settle,separateActors,lineOfSight,beginFrame,status,mapRevision,
     reset:matchState=>{
