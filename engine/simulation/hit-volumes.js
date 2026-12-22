@@ -1,5 +1,7 @@
 import '../rules/simulation.js';
 
+export const MAX_REWIND_TICKS = 15;
+
 // Metres from the actor's feet. Both player and bot traces use the same
 // stance and expose the same hit group regardless of presentation.
 (function (root) {
@@ -12,6 +14,7 @@ import '../rules/simulation.js';
     ['stomach', .72, 1.02, .25],
     ['leg', .04, .72, .23],
   ];
+  const scaleOf = actor => actor.hitboxScale ?? (actor.crouching ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1);
   // Intersect the same animated volumes for projectiles, sight and occupied posts.
   CZ.firstBodyOnRay = function (origin, direction, limit, actors, ignoreId, ignoreHuman = false) {
     const {x, y, z} = direction;
@@ -19,7 +22,7 @@ import '../rules/simulation.js';
     for (const actor of actors) {
       if (!actor.position || actor.rescued || !(actor.alive ?? actor.health > 0) ||
           (ignoreId != null && actor.id === ignoreId) || (ignoreHuman && actor.human)) continue;
-      const p = actor.position, scale = actor.hitboxScale ?? (actor.crouching ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1);
+      const p = actor.position, scale = scaleOf(actor);
       const dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
       const lateral = dx*z - dz*x;
       if (lateral*lateral > .17*(x*x+z*z)) continue;
@@ -39,7 +42,9 @@ import '../rules/simulation.js';
   };
   CZ.createRoundHitVolumes = function (T, getMatch) {
     let targets = [];
+    let history, latest, windowTicks, shotTicks;
     function reset() {
+      history = latest = shotTicks = undefined;
       const {players, objective} = getMatch().state;
       targets = players.concat(objective.hostages || []);
       for (const actor of players) {
@@ -61,10 +66,62 @@ import '../rules/simulation.js';
         actor.hitboxScale = 1 + (CZ.crouchingHitHeight / CZ.standingHitHeight - 1) * actor.crouchBlend;
       }
     }
-    function raycast(origin, direction, maxDistance = Infinity, ignoreId = null) {
-      const hit = CZ.firstBodyOnRay(origin, direction, maxDistance, targets, ignoreId, ignoreId == null);
+    function raycast(origin, direction, maxDistance = Infinity, ignoreId = null, bodies = targets) {
+      const hit = CZ.firstBodyOnRay(origin, direction, maxDistance, bodies, ignoreId, ignoreId == null);
       if (hit) hit.point = new T.Vector3(origin.x+direction.x*hit.dist, origin.y+direction.y*hit.dist, origin.z+direction.z*hit.dist);
       return hit;
+    }
+
+    // The network host records only finished ticks, after stance updates and
+    // separation. Reuse the ring's storage and never store mutable positions.
+    function record(tick, maxTicks) {
+      if (!Number.isSafeInteger(tick) || tick < 0 || !Number.isInteger(maxTicks) ||
+          maxTicks < 1 || maxTicks > MAX_REWIND_TICKS) throw RangeError('Invalid hit history window');
+      shotTicks = undefined;
+      if (!history || maxTicks !== windowTicks || tick !== latest+1) history = new Array(maxTicks+1);
+      windowTicks = maxTicks;
+      latest = tick;
+      const frame = history[tick % history.length] ??= [];
+      for (let i=0; i<targets.length; i++) {
+        const actor = targets[i], pose = frame[i] ??= {};
+        pose.alive = !actor.rescued && (actor.alive ?? actor.health > 0);
+        if (!pose.alive) continue;
+        const {x,y,z} = actor.position;
+        pose.x = x;
+        pose.y = y;
+        pose.z = z;
+        pose.scale = scaleOf(actor);
+      }
+    }
+
+    // The host supplies the render tick for each shooter independently. This
+    // metadata never comes from the movement or weapon input object.
+    function setShotTicks(ticks) { shotTicks = ticks; }
+    function rewindShot(id) {
+      const tick = shotTicks?.[id];
+      if (!history || !Number.isFinite(tick) || tick < 0 || tick < latest-windowTicks || tick > latest) return;
+      const from = history[Math.floor(tick) % history.length];
+      const to = history[Math.ceil(tick) % history.length];
+      if (!from || !to) return;
+      const fraction = tick - Math.floor(tick);
+      const lerp = (a,b) => a + (b-a)*fraction;
+      const bodies = [];
+      for (let i=0; i<targets.length; i++) {
+        const actor = targets[i], a = from[i], b = to[i];
+        if (actor.id === id || !a.alive || !b.alive) continue;
+        bodies.push({
+          id:actor.id, source:actor,
+          position:{x:lerp(a.x,b.x),y:lerp(a.y,b.y),z:lerp(a.z,b.z)},
+          hitboxScale:lerp(a.scale,b.scale),
+          // A previous shooter or pellet may already have killed this actor.
+          get alive() { return !actor.rescued && (actor.alive ?? actor.health > 0); },
+        });
+      }
+      return {tick, raycast(origin,direction,limit) {
+        const hit = raycast(origin,direction,limit,id,bodies);
+        if (hit) hit.actor = hit.actor.source;
+        return hit;
+      }};
     }
     function sampleClear(observer,target,from,sample,direction,clearSegment) {
       const distance=sample.distanceTo(from);
@@ -94,6 +151,6 @@ import '../rules/simulation.js';
       return exposed(1.22) || exposed(1.62) || exposed(1.36,-.23) || exposed(1.36,.23) ||
         exposed(.52) ? sample : null;
     }
-    return {reset, update, raycast, visiblePoint, seesSample};
+    return {reset, update, raycast, visiblePoint, seesSample, record, setShotTicks, rewindShot};
   };
 })(globalThis);

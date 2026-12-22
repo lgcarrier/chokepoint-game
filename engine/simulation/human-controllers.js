@@ -212,5 +212,5 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     return inputs;
   }
 
-  return {reset,validate,update,setController,eyeHeight,eye};
+  return {reset,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
 }

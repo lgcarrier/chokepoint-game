@@ -14,16 +14,20 @@ import { createRoundEquipment } from './equipment.js';
 import { createRoundHearing } from './hearing.js';
 import { createRadioChannels } from './radio.js';
 import { createHumanControllers, humanAim, humanSeats } from './human-controllers.js';
+import { MAX_REWIND_TICKS } from './hit-volumes.js';
 
 export const TICK_RATE = 60;
+export { MAX_REWIND_TICKS };
 const dt = 1 / TICK_RATE;
 
 // One isolated frontenac/defusal match. The host assigns controllers and
 // advances time. The returned state is privileged and for local use only.
-export function createFrimasSimulation({ seed = 18, model = null, humans = [], onEquipment } = {}) {
+export function createFrimasSimulation({ seed = 18, model = null, humans = [], onEquipment, maxRewindTicks = 0 } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
+  if (!Number.isInteger(maxRewindTicks) || maxRewindTicks < 0 || maxRewindTicks > MAX_REWIND_TICKS)
+    throw RangeError('Invalid hit history window');
   const seats = humanSeats(humans,MATCH_ROUND_CONFIG.teamSize);
   if (seats.size && model) throw Error('Human seats require scripted bots');
   let controllers;
@@ -102,9 +106,12 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
   }
   resetRound();
 
-  function step(commands) {
+  function step(commands, viewTicks) {
     if (state.phase === 'matchEnd') return state;
     controllers.validate(commands);
+    // Only the authoritative host supplies bounded shot times. Player input
+    // objects cannot request a rewind or change the simulation clock.
+    if (maxRewindTicks) bots.hitVolumes.setShotTicks(viewTicks);
     host.cpEquipment.update(dt);
     // Match the manual spectator clock. An interaction discovered at the
     // end of this frame starts accumulating progress on the next frame.
@@ -114,11 +121,14 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
     surfaces.stepPlanter(match, dt);
     clock += dt;
     tick++;
+    if (maxRewindTicks && (state.phase==='live' || state.phase==='planted'))
+      bots.hitVolumes.record(tick,maxRewindTicks);
     return state;
   }
 
   return { step, state, seed, get tick() { return tick; },
     eyeHeight(id) { return eyeHeight(match.getPlayer(id)); },
+    movementState(id) { return controllers.movementState(match.getPlayer(id)); },
     // A network host can discard one invalid sender before assembling a
     // frame. step() still checks ownership and the final commands atomically.
     validateInput(id,input) {

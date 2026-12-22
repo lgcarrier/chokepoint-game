@@ -12,7 +12,7 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const overlaps = (actor, pos, other) => other !== actor && other.human && other.alive &&
   pos.y + height(actor) > other.position.y && other.position.y + height(other) > pos.y;
 
-export function createHumanMovement({ physics, match, onSound }) {
+export function createHumanMovement({ physics, match, players = match.state.players, onSound }) {
   const host = { physics };
   const states = new WeakMap();
 
@@ -45,12 +45,38 @@ export function createHumanMovement({ physics, match, onSound }) {
     return state ? state.eye + state.dip : actor.crouching ? crouchedEye : standingEye;
   }
 
+  // The public pose already carries position, view, weapon and grounded state.
+  // Keep the rest private to the controlling seat. In particular, a mid-jump
+  // restore must not turn a held jump into another press on landing.
+  function capture(actor) {
+    if (!actor?.human || !actor.alive) return null;
+    const { lastSafe, jumpHeld, airTime, fallSpeed, eye, dip, dipVelocity } = states.get(actor);
+    return {
+      vel:{...actor.vel}, lastSafe:{...lastSafe}, jumpHeld, airTime, fallSpeed, eye, dip, dipVelocity,
+      duckTime:actor.duckTime, ducking:actor.ducking, heldGrenade:actor.primedGrenade?.type,
+      ballisticShieldRaised:actor.ballisticShieldRaised,
+    };
+  }
+
+  function restore(actor, saved) {
+    const { vel, lastSafe, jumpHeld, airTime, fallSpeed, eye, dip, dipVelocity } = saved;
+    actor.vel = new Vector3().copy(vel);
+    actor.duckTime = saved.duckTime;
+    actor.ducking = saved.ducking;
+    actor.primedGrenade = saved.heldGrenade ? {type:saved.heldGrenade} : null;
+    actor.ballisticShieldRaised = saved.ballisticShieldRaised;
+    states.set(actor, {
+      pos:new Vector3().copy(actor.position), lastSafe:new Vector3().copy(lastSafe),
+      jumpHeld, airTime, fallSpeed, eye, dip, dipVelocity,
+    });
+  }
+
   // Navigation moves bots out of the way of humans, but anchors both humans.
   // Clip the requested horizontal velocity at the other human's tangent so
   // the same world sweep still resolves stairs, walls and sliding contact.
   function clipHumans(actor, pos, dt) {
     const vel = actor.vel;
-    for (const other of match.state.players) {
+    for (const other of players) {
       if (!overlaps(actor, pos, other)) continue;
       const p = other.position;
       const dx = pos.x - p.x, dz = pos.z - p.z;
@@ -76,7 +102,7 @@ export function createHumanMovement({ physics, match, onSound }) {
     if (!contact.hitWall) return contact;
     // A wall can remove the outward part of a slide along another player.
     // If it did, retain only the vertical sweep, never push through the wall.
-    for (const other of match.state.players) {
+    for (const other of players) {
       if (!overlaps(actor, pos, other)) continue;
       const p = other.position;
       const before = Math.hypot(position.x - p.x, position.z - p.z);
@@ -111,7 +137,11 @@ export function createHumanMovement({ physics, match, onSound }) {
     const active = magnitude > .1;
     const acceleration = onGround ? (active ? rules.groundAcceleration : 26) : (active ? rules.airAcceleration : .6);
     const heldItem = actor.primedGrenade?.type;
-    let speed = heldItem ? rules.speed(heldItem, actor.walking, actor.ducking || actor.crouching) : match.speed(actor);
+    // Frimas has no environmental or mode-specific speed multipliers. Replay
+    // can use the same weapon speed function without owning a live match.
+    let speed = heldItem ? rules.speed(heldItem, actor.walking, actor.ducking || actor.crouching) :
+      match?.speed(actor) ?? rules.speed(actor.weapon, actor.walking, actor.ducking || actor.crouching,
+        actor.scoped, actor.ballisticShieldRaised);
     if (!onGround && actor.crouching) speed = Math.max(speed, Math.hypot(vel.x, vel.z));
     const scale = speed / Math.max(1, magnitude);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
@@ -160,7 +190,7 @@ export function createHumanMovement({ physics, match, onSound }) {
     }
     actor.position = { x:pos.x, y:pos.y, z:pos.z };
     actor.speed = Math.hypot(vel.x, vel.z);
-    if (damage) resolveRoundDamage(match, actor, damage, null, { type:cause });
+    if (damage && match) resolveRoundDamage(match, actor, damage, null, { type:cause });
 
     const target = actor.ducking || actor.crouching ? crouchedEye : standingEye;
     state.eye = target + (state.eye - target) * Math.exp(-11 * dt);
@@ -170,5 +200,5 @@ export function createHumanMovement({ physics, match, onSound }) {
     return !actor.onGround || actor.speed > .2 || magnitude > .12;
   }
 
-  return { reset, adopt, move, eyeHeight };
+  return { reset, adopt, move, eyeHeight, capture, restore };
 }

@@ -68,19 +68,23 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     magazine.ammo--;
     actor.muzzleUntil = now + match.config.muzzleRevealTime;
     const impaired = blind(actor);
+    // Sample target geometry once per discharge. The authoritative eye, aim,
+    // wall penetration, ammunition, cooldown and damage all stay on this tick.
+    const historical = bots.hitVolumes.rewindShot?.(actor.id);
     let first = true;
     CPWeaponRules.firePellets({profile, spread}, eye(actor), rotation, Vector3, match.random, {
       beginWeaponShot: () => CZ.beginWeaponShot(state.weaponStats[actor.id] ||= {}, profile,
         mode.scope, mode.silenced, impaired),
       playerShot(origin, direction, options) {
         const hit = tracePlayerPellet(physics, origin, direction, profile, options, {
-          raycastActors:(from, dir, limit) => ray(actor, from, dir, limit),
+          raycastActors:historical?.raycast ?? ((from, dir, limit) => ray(actor, from, dir, limit)),
           worldHit:contact => onImpact?.({...contact, source:actor}),
           actorHit:(body, amount, dist, wallbang) => ({...body, amount, dist, wallbang}),
         });
         if (first) {
           first = false;
           match.emit('shot', { player:actor.id, weapon:base.id, target:hit?.actor?.id ?? null,
+            ...(historical && {rewindTick:historical.tick}),
             silenced:mode.silenced, origin, direction, distance:hit?.dist ?? profile.maxDistance,
             contact:hit?.actor ? 'hit' : hit ? 'world' : 'miss' });
         }

@@ -88,6 +88,24 @@ The host calls `game.validateInput(id,input)` per sender before queuing a comman
 
 Run `npm test` and `npm run test:browser -- --round --reconnect` in the server checkout for two-client verification. A disconnect transfers the actor to a bot. The original tab can reconnect for 30 seconds even when both players have left. This pilot sends both clients all ten player poses for rendering. It needs visibility filtering before testing with untrusted clients.
 
+## Phase 4 prediction and lag compensation
+
+The local browser predicts the controlled player's movement at 60 Hz. The server sends a 20 Hz snapshot with the last applied input sequence and a private movement checkpoint for that player. `game.movementState(id)` supplies the velocity, jump edge, crouch, eye smoothing, last safe position and landing state needed to continue the same motion.
+
+`createMovementPrediction(physics)` in `engine/simulation/prediction.js` uses the existing movement controller and the rendered map's collision world. Reset it with the owner's snapshot and the roster, then call `step(input)` once per pending command. The server repository's `public/reconciliation.js` discards acknowledged commands, replays the rest and smooths small corrections only on screen. Other human blockers and the equipped item use the most recent snapshot. A new round, death or reconnection clears prediction. Replaying a jump or fall cannot deal damage, play sounds, spend money or fire another shot.
+
+The server opts into hit history with `createFrimasSimulation({humans, maxRewindTicks:15})`. The default history size is zero. Only the trusted host supplies `step(commands, viewTicks)`, where each value in the second argument is an absolute, possibly fractional tick for that shooter's view. The server measures round-trip time, bounds each requested tick and caps compensation at 250 ms. An unavailable historical frame falls back to the live shot path. Actor poses and stance are interpolated in a fixed-size history. Current world cover, shooter position, ammo, armor and deaths remain authoritative. Only human firearm traces use historical targets. Bot attacks, knives and grenades keep their normal timing.
+
+To reproduce the browser tests, rebuild this game with `npm run build`, then run the following commands in the server checkout.
+
+```sh
+npm test
+npm run test:latency
+npm run test:latency -- --stall 100
+```
+
+Both clients play versus with eight scripted bots. The harness introduces 50, 100 and 200 ms round trips with up to 8 ms jitter each way while preserving WebSocket ordering. The final command also holds back movement release for 100 ms. It measures local camera response, acknowledgement, movement corrections, convergence after stopping, agreement on shared snapshots and bounded shot rewind. Run `npm test` here for deterministic movement and moving-target tests.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
@@ -161,7 +179,23 @@ In the longer co-op check both clients received a smoke throw and detonation, th
 
 Offline regression checks on build `8e9d77ae02e573a0ddf4` passed all 151 game tests, 65 mission launches, recording and replay, and four round transitions. The full scripted and V3-B browser matches reproduced the frozen traces and equipment events over 74,919 and 98,613 ticks respectively. All six 1080p Vintage views matched byte for byte. Only the offline regression run used V3-B.
 
-These runs used automated inputs on one machine. The local client interpolates received poses and turns the camera immediately. Movement prediction, reconciliation, lag compensation, real internet tests and human playtesting remain open.
+These Phase 3 runs used automated inputs on one machine. The Phase 3 client interpolated received poses and turned the camera immediately. Phase 4 adds prediction, reconciliation and lag compensation. Real internet tests and human playtesting remain open.
+
+## Phase 4 results
+
+The final delay runs used Chrome 159.0.8154.113 and two local browser contexts at 960×540 with eight scripted bots. Each range spans the two clients in one trial at that configured round trip. The first visible movement and first frame acknowledging that command are measured from keydown. The configured delays exclude browser, scheduling and snapshot overhead.
+
+| Simulated round trip | First visible movement | First acknowledged frame | Compared snapshots |
+| --- | ---: | ---: | ---: |
+| 50 ms | 19.1–19.4 ms | 119.9–164.6 ms | 17 |
+| 100 ms | 11.4–15.1 ms | 165.7–177.6 ms | 18 |
+| 200 ms | 11.9–17.2 ms | 249.5–260.2 ms | 18 |
+
+With an additional 100 ms delay on key release, all six client trials needed a correction. The largest sampled physics adjustment was 31.75 cm. The corrected camera offset decays with a 45 ms time constant. A 35 cm snap threshold proved too low for cumulative corrections during a delayed stop. With the final 75 cm threshold there were no hard snaps in either run. All 110 matched-tick comparisons agreed on score and actor poses. After braking, the reported final physics error was zero and horizontal camera error was at most 0.06 cm. These are small local samples, not guarantees for remote connections.
+
+The browser reported a bounded historical shot for each seat and profile. A separate controlled Frimas test moved a target across the firing line by 42.5 cm in nine ticks. The 150 ms delayed shot missed with current poses or expired history and hit with valid history. World cover blocked a historical shot and the current armor absorbed damage. The game tests also verify that replay cannot apply fall damage and a held jump cannot trigger twice.
+
+All 162 game tests and 10 server tests passed. The two-browser smoke throw, co-op round transition and automatic versus reconnection passed. The offline regression run covered 65 missions, four round transitions, recording and replay. The final build `83a852a1b7164c9efcbb` matched the frozen scripted and V3-B browser matches, including their equipment events, and reproduced all six 1080p Vintage views byte for byte.
 
 ## Timing and room lifecycle
 
