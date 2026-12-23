@@ -156,13 +156,23 @@ Build the game and restart the companion host **between matches**. The server an
 
 The renderer uses the existing Vintage artwork. Server updates drive knife and grenade motions, aimed damage feedback, weapon modes, shell reloads and movement sounds. The offline path continues to own its local inputs, clock and recording. No multiplayer socket, admission check or live server is required to launch a solo mission.
 
-### Hosting alongside solo
+## Phase 8 hosting alongside solo
 
-Keep the private [solo game](https://chokepoint.aidaredevils.chatgpt.site/) on Sites at its existing URL and access level. An optional second Sites page could link to multiplayer without making the solo launcher depend on a healthy match service. Invitations should open the guest origin directly so a private Sites login is never a prerequisite for the invited player. Keep the secret in the link fragment until the explicit join action. Do not send invitations through analytics, query strings or a Sites redirect.
+The [solo game](https://chokepoint.aidaredevils.chatgpt.site/) and [multiplayer launcher](https://chokepoint-multiplayer.aidaredevils.chatgpt.site/) are separate private ChatGPT Sites. The multiplayer Site handles access, serves the Frimas assets and uses D1 for short-lived connection messages. A dedicated Web Worker in the host tab runs the shared simulation at 60 Hz. The host can inspect match state, so play with trusted friends.
 
-The inspected Sites project uses a Worker and its R2 bucket. The available bindings list D1 and R2. Cloudflare offers [WebSocket servers backed by Durable Objects](https://developers.cloudflare.com/durable-objects/examples/websocket-server/) on its platform, but the Sites capabilities inspected here do not establish inbound WebSocket support or a Durable Objects binding. Even with those capabilities, the existing Node server depends on its filesystem, loopback HTTP listeners and a continuous 60 Hz clock. A Worker port would require its own scheduling, persistence and performance validation against [Worker limits](https://developers.cloudflare.com/workers/platform/limits/).
+**Keep the host tab open and the device awake.** Reloading or closing the host tab ends the room. Browser suspension can interrupt play. The [standalone Node setup](#phase-3-local-multiplayer) and [temporary tunnel](#phase-6-internet-matches) are separate development options with their own reconnect rules.
 
-For a persistent pilot, run the Node host near both players with the official game build, eight scripted bots and its existing guest gateway. A reverse proxy should publish only the guest listener over HTTPS and WSS. Keep host control on loopback. This removes the need to leave the host's Mac awake. The companion README describes configuration and checks. No site, DNS, account, hosting plan or access changes are needed for local tests.
+## Phase 9 private rooms on Sites
+
+1. Choose **Co-op** or **Versus**, enter an optional nickname and choose OPS to defend or MRC to attack. Select **Create private match**.
+2. Send the single-use player link privately to a friend who has access to the multiplayer Site. It lasts up to five minutes. A spectator needs a separate link or QR code. **Limited visibility** in versus disables spectator invitations.
+3. Confirm both teams and select **Ready** on both devices. Changing sides moves both players together in co-op and swaps them in versus. A side change clears both votes. Withdrawing a vote or disconnecting cancels the three-second countdown.
+4. If the guest disconnects, a bot takes over. The guest can rejoin from the same browser tab and profile within 90 seconds of the detected disconnect. After that, the host can press **I** and invite a replacement. A long host outage can also expire the relay session.
+5. After a completed match, both players can choose **Play again** within ten minutes to keep the same room and teams. Ending the room manually closes it for everyone.
+
+Press **F2** to check the connection, round-trip time, jitter and simulation rate. The default tries a direct WebRTC connection, falls back to the Sites relay and retries the direct path. Direct connections can reveal network addresses to other participants. The host can choose **Connection options → Sites relay only** before creating a room to avoid direct connections. This can increase latency.
+
+The companion checkout's `sites-browser/README.md` covers the browser Worker, relay and integration tests. The game checkout supplies the shared simulation and Vintage presentation. Its solo launcher remains independent.
 
 ## Reproduce the offline reference
 
@@ -337,4 +347,4 @@ The probe opens an ephemeral loopback port and runs seed 1 from live tick 600. T
 
 The authenticated private launcher and Frimas HTML responses were available and had no restrictive `connect-src` or `default-src` directive. In an isolated browser, the retrieved HTML and applicable policy headers were served under the original origin, with external resources blocked. Both pages could exchange a test message with a local TLS WebSocket echo using a pinned test certificate and a local-network grant. No game data or credentials were sent to the echo server.
 
-This preflight left a deployed external WSS endpoint, DNS and certificate path, invited account access, ticket validation and production origin enforcement untested. Incoming WebSockets and Durable Objects on Sites remain unconfirmed. No hosting setting was changed. Phase 5 tests invitations on the standalone server. A future Sites entry point would still need to authorize invited accounts and pass their identities to the match server.
+This preflight left a deployed external WSS endpoint, DNS and certificate path, invited account access, ticket validation and production origin enforcement untested. It did not confirm incoming WebSockets or Durable Objects on Sites. The [current private rooms](#phase-9-private-rooms-on-sites) use the browser host and Sites relay.
