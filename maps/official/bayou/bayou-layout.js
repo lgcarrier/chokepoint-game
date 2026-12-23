@@ -280,10 +280,19 @@ function addBayouCollision(physics,layout) {
     const y=top+.035;
     triangles(surface,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]]);
   }
-  for(const {a,b,material:m} of layout.edges) {
+  for(const {a,b,id,material:m} of layout.edges) {
     if(m!=='wood'&&m!=='timber')continue;
     const ring=(p,h)=>[p[0],p[1]+h,p[2]];
-    triangles('wood', [ring(a,.84),ring(b,.84),ring(b,.97),ring(a,.97)]);
+    // The outside rail above the cypress bank rises 65 cm. Keep each
+    // collision span's rise below the 13 cm beam thickness so the capsule's
+    // horizontal slices cannot miss part of it. Keep the visible rail intact.
+    const spans=id==='cypress-bend-4-0'?Math.ceil(Math.abs(b[1]-a[1])/.12):1;
+    let from=a;
+    for(let i=1;i<=spans;i++){
+      const to=i===spans?b:a.map((v,j)=>v+(b[j]-v)*i/spans);
+      triangles('wood', [ring(from,.84),ring(to,.84),ring(to,.97),ring(from,.97)]);
+      from=to;
+    }
   }
   for(const {surface,vertices,noNav} of groups.values())
     physics.addTriangles(Float32Array.from(vertices),Uint32Array.from({length:vertices.length/3},(_,i)=>i),surface,{noNav});

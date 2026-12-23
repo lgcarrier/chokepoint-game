@@ -41,7 +41,7 @@ import { installCPCombat, installCPFireModes, installCPWeaponAudio } from './com
 import { installCPEquipment } from './combat/equipment.js';
 import { installMatchRoundShadows } from './shadows.js';
 import { installVintageWhiskers } from './sprites/visitor.js';
-import { matchPerformance, matchPrewarm } from './performance.js';
+import { installPerformanceMeter, matchPerformance, matchPrewarm } from './performance.js';
 import { createDefusalLocations, installDefusalRounds } from './defusal.js';
 import { installMatchRounds } from './match.js';
 import { createRescueBotObjectives } from './bots/rescue.js';
@@ -611,6 +611,12 @@ function pM(i, e) {
       <div class="panel-b" data-pane="settings">
         <div class="row"><label id="l-q">Graphics quality</label>
           <div class="seg" role="group" aria-labelledby="l-q">${dM.map((U) => `<button data-q="${U}" aria-pressed="false">${U}</button>`).join('')}</div></div>
+        <div class="row">
+          <label id="l-performance" for="s-performance"></label>
+          <button class="toggle" id="s-performance" aria-labelledby="l-performance" aria-pressed="false"><i></i><span></span></button>
+          <div class="panel-note" id="s-performance-note" hidden></div>
+          <button class="btn small" id="s-performance-save" hidden></button>
+        </div>
         <div class="row"><label for="s-sens">Mouse sensitivity</label><div class="slider"><input id="s-sens" type="range" min="0.2" max="3" step="0.05"><output data-o="sens"></output></div></div>
         <div class="row"><label id="l-inv">Invert Y</label><button class="toggle" data-act="invert" aria-labelledby="l-inv" aria-pressed="false"><i></i><span>Off</span></button></div>
         <div class="row"><label for="s-vol">Master volume</label><div class="slider"><input id="s-vol" type="range" min="0" max="100" step="1"><output data-o="vol"></output></div></div>
@@ -630,6 +636,7 @@ function pM(i, e) {
     <div class="loc-card" aria-hidden="true"><i></i><b>Chokepoint \xB7 Vintage</b><span>Chokepoint</span></div>
   `),
     t.appendChild(s));
+  installPerformanceMeter(i, s);
   let o = (U) => s.querySelector(U),
     r = (U) => [...s.querySelectorAll(U)],
     a = o('.panel'),
@@ -1419,6 +1426,9 @@ async function QC() {
     } catch (v) {
       u.err.game || ((u.err.game = 1), console.error('[loop] game.update threw: ' + ((v && v.stack) || v)));
     }
+    const meter = t.frameMeter && t.game.state === 'playing' && !document.hidden && manualDt === undefined
+      ? t.frameMeter : null;
+    let botMs;
     if (n) {
       if (t.showcaseInfo.update)
         try {
@@ -1426,16 +1436,20 @@ async function QC() {
         } catch (v) {
           u.err.sc || ((u.err.sc = 1), console.error('[loop] showcase update threw: ' + ((v && v.stack) || v)));
         }
-    } else
-      d &&
-        (u('cpModes', p),
-        !t.spectator?.active && u('player', p),
-        u('practice', p),
-        u('practiceContacts', p),
-        u('provingDrills', p),
-        u('cpEquipment', p),
-        u('weapon', p),
-        u(t.matchRounds ? 'matchRounds' : 'enemies', p));
+    } else if (d) {
+      u('cpModes', p);
+      if (!t.spectator?.active) u('player', p);
+      u('practice', p);
+      u('practiceContacts', p);
+      u('provingDrills', p);
+      u('cpEquipment', p);
+      u('weapon', p);
+      // The tactical bot counters reset each round. Non-round solo missions
+      // run a separate robot update, while practice has no bot controller.
+      const before = meter && (t.matchRounds?.botCpuMs ?? (t.level.solo ? performance.now() : null));
+      u(t.matchRounds ? 'matchRounds' : 'enemies', p);
+      if (before != null) botMs = (t.matchRounds?.botCpuMs ?? performance.now()) - before;
+    }
     if (t.weapon && t.weapon.setWetness && t.level && t.level.interiorBoxes && t.level.interiorBoxes[0]) {
       let v = t.level.interiorBoxes[0],
         g = t.camera.position,
@@ -1452,6 +1466,7 @@ async function QC() {
       t.gameplay?.end?.(),
       s && (t.camera.position.copy(s.pos), t.camera.lookAt(s.look)),
       t.bench && t.bench.frame(f));
+    const renderStart = meter && performance.now();
     try {
       t.vintageRobots?.update();
       t.whiskers?.update(p);
@@ -1464,6 +1479,7 @@ async function QC() {
     } catch (v) {
       u.err.render || ((u.err.render = 1), console.error('[loop] render.frame threw: ' + ((v && v.stack) || v)));
     }
+    if (meter && t.game.state === 'playing') meter.sample(h, renderStart - h, performance.now() - renderStart, botMs);
     t.input.endFrame?.();
     if (++window.__frames === 2) {
       activeScene.finish?.(t);

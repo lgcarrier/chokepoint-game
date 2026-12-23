@@ -781,6 +781,143 @@ html.cz-capture-clean body [data-spectator-world] * { visibility: visible !impor
   .sp-board tbody td .sp-icon { display: none; }
 }
 
+/* Solo observer. Keep the player's touch bindings off the camera surface. */
+.cp-observing:has(> .sp-touch) :is(.touch, .cp-touch-silencer, .match-radio-opener) { display:none !important; }
+.cp-observing:has(> .sp-solo:not([hidden])) .match-player-info { top:var(--match-top); bottom:auto; }
+.cp-observing:has(> .sp-solo:not([hidden])) .cp-radio-caption { max-width:min(29vw,440px); }
+.sp-solo:not(.sp-touch) .sp-identity { grid-template-columns:minmax(0,1fr) 52px max-content; }
+.sp-solo:not(.sp-touch) .sp-vital:last-child { min-width:60px; }
+.sp-solo [data-spec=takeover] {
+  color:#171b19; background:var(--signal); border-color:var(--signal-hot); font-weight:700;
+}
+.sp-solo [data-spec=takeover]:hover { background:var(--signal-hot); }
+.sp-solo :is([data-spec=prev],[data-spec=next]) { font:bold 21px/.75 system-ui,sans-serif; min-width:29px; }
+.sp-solo :disabled { cursor:default; opacity:.57; }
+.sp-solo :is(button,select):focus-visible { outline:2px solid var(--signal-hot); outline-offset:1px; }
+.sp-touch {
+  --inset:max(8px,var(--sab));
+  inset:auto max(8px,var(--sar)) var(--inset) max(8px,var(--sal));
+  gap:5px; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.sp-touch [data-spectator-panel] { flex-wrap:nowrap; gap:4px; padding:4px; background:#111a1ef5; }
+.sp-touch [data-spectator-panel] :is(select,button) {
+  min-height:44px; padding:3px 7px; font-size:14px; touch-action:manipulation;
+}
+.sp-touch [data-spectator-panel] button:active { background:#dfe8e5; color:#162126; }
+.sp-touch [data-spectator-panel] :is([data-spec=prev],[data-spec=next]) {
+  min-width:44px; font-size:25px; line-height:1;
+}
+.sp-touch :is([data-spec=watch],output) { display:none; }
+.sp-touch [data-spec=target] { color:#fff; font-weight:700; max-width:24vw; }
+.sp-touch [data-spec=takeover] { max-width:142px; line-height:1.15; }
+.sp-touch .sp-readouts { justify-content:center; }
+.sp-touch .sp-card { width:min(100%,408px); padding:4px 9px; }
+.sp-touch .sp-identity { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 32px 32px; gap:8px; }
+.sp-touch .sp-person > div { min-width:0; }
+.sp-touch .sp-person small { font-size:9px; white-space:nowrap; }
+.sp-touch .sp-name, .sp-touch .sp-held strong {
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.sp-touch .sp-name { font-size:16px; }
+.sp-touch .sp-held strong { font-size:13px; margin-bottom:2px; }
+.sp-touch .sp-vital div { display:block; text-align:center; }
+.sp-touch .sp-meter { margin-top:1px; }
+.sp-touch .sp-readouts:has(.sp-board:not([hidden])) .sp-card { display:none; }
+.sp-touch .sp-board {
+  width:min(100%,630px); margin:0; max-height:calc(100dvh - 148px - var(--sat) - var(--inset));
+  touch-action:pan-y; background:#111a1efa;
+}
+.sp-touch .sp-board table { font-size:13px; }
+.sp-touch .sp-board thead th { padding-block:6px; }
+.sp-touch .sp-board tbody tr { height:44px; position:relative; }
+.sp-touch .sp-board td button:enabled::after { content:''; position:absolute; inset:0; }
+.sp-touch .sp-board td button:disabled { opacity:1; }
+.sp-touch .sp-board .sp-team-title {
+  position:sticky; top:0; z-index:1; align-items:center; padding:7px 10px;
+}
+.sp-touch .sp-team-title span { font-size:13px; }
+.sp-flight {
+  display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr 1fr;
+  align-items:center; gap:8px; padding:0 10px;
+}
+.sp-flight button {
+  pointer-events:auto; touch-action:none; -webkit-touch-callout:none; color:var(--bone);
+  font:700 16px/1 var(--f-label); border:1px solid #ddd9cc9c; background:#111a1eb5;
+  border-radius:7px; padding:6px 10px; min-height:46px; min-width:90px;
+}
+.sp-flight button.held { color:var(--signal-hot); background:#19252eeb; border-color:currentColor; }
+.sp-flight [data-spec=move] {
+  grid-area:1/1/3/2; width:clamp(104px,23vmin,132px); aspect-ratio:1; border-radius:50%;
+  display:grid; place-items:center; padding:0; position:relative;
+  background:radial-gradient(circle,#121d26af 48%,#19252ec7 49%);
+}
+.sp-flight [data-spec=move]::before, .sp-flight [data-spec=move]::after {
+  content:''; position:absolute; background:#ddd9cc8f; height:2px; width:88%;
+}
+.sp-flight [data-spec=move]::after { transform:rotate(90deg); }
+.sp-flight i {
+  width:37%; aspect-ratio:1; background:#cbd4d7; border:2px solid #162228;
+  box-shadow:0 0 0 1px #ddd9cc9c; border-radius:50%; z-index:1;
+}
+.sp-flight .held i { background:var(--signal-hot); }
+.sp-flight span {
+  grid-area:1/2/3/3; justify-self:center; align-self:end; text-align:center;
+  padding:5px 9px; border-radius:3px; background:#111a1eb5; text-shadow:var(--shadow);
+}
+@media (max-width:680px) {
+  .cp-observing:has(> .sp-touch) .cp-match-status { max-width:92vw; }
+  .cp-observing:has(> .sp-touch) .cp-match-corner { top:calc(var(--match-top) + 80px); max-width:74vw; }
+  .cp-observing:has(> .sp-touch:not([hidden])) .match-player-info { top:calc(var(--match-top) + 84px); }
+  .cp-observing:has(> .sp-touch:not([hidden])) .cp-radio-caption { font-size:13px; max-width:43vw; }
+  .cp-observing:has(> .sp-touch):has(.cp-radio-caption:not([hidden])) .cp-match-corner { max-width:44vw; }
+  .sp-touch [data-spectator-panel] {
+    width:100%; display:grid;
+    grid-template-columns:44px minmax(0,1.4fr) 44px minmax(0,1fr) minmax(0,1.15fr);
+    grid-template-areas:'prev target next side side' 'mode mode mode stats hud';
+  }
+  .sp-touch [data-spectator-panel] :is(button,select) { padding-inline:3px; font-size:13px; width:100%; max-width:none; }
+  .sp-touch [data-spec=prev] { grid-area:prev; }
+  .sp-touch [data-spec=next] { grid-area:next; }
+  .sp-touch [data-spec=target] { grid-area:target; }
+  .sp-touch :is([data-spec=side],[data-spec=takeover]) { grid-area:side; }
+  .sp-touch [data-spec=mode] { grid-area:mode; }
+  .sp-touch [data-spec=stats] { grid-area:stats; }
+  .sp-touch [data-spec=hud] { grid-area:hud; }
+  .sp-touch .sp-board { max-height:calc(100dvh - 196px - var(--sat) - var(--inset)); }
+}
+@media (max-width:532px) {
+  /* Stack cash under the name and ammo under the weapon. All eight
+     statistics stay visible without panning sideways on narrow screens. */
+  .sp-touch .sp-board :is(table,thead,tbody,tfoot) { display:block; }
+  .sp-touch .sp-board tr {
+    display:grid; align-items:center; gap:1px 4px; padding:4px 7px;
+    grid-template-columns:minmax(0,1.2fr) 26px 26px minmax(0,1fr) 36px 26px;
+    grid-template-areas:'name hp armor weapon kd pts' 'cash hp armor ammo kd pts';
+  }
+  .sp-touch .sp-board :is(th,td) { display:block; width:auto !important; padding:0; white-space:nowrap; }
+  .sp-touch .sp-board :is(th,td):nth-child(1) { grid-area:name; }
+  .sp-touch .sp-board :is(th,td):nth-child(2) { grid-area:hp; }
+  .sp-touch .sp-board :is(th,td):nth-child(3) { grid-area:armor; }
+  .sp-touch .sp-board :is(th,td):nth-child(4) { grid-area:weapon; }
+  .sp-touch .sp-board :is(th,td):nth-child(5) { grid-area:ammo; text-align:left; }
+  .sp-touch .sp-board :is(th,td):nth-child(6) { grid-area:cash; text-align:left; }
+  .sp-touch .sp-board :is(th,td):nth-child(7) { grid-area:kd; }
+  .sp-touch .sp-board :is(th,td):nth-child(8) { grid-area:pts; }
+  .sp-touch .sp-board thead th { padding-block:1px; }
+  .sp-touch .sp-board tbody :is(td:nth-child(4) span,td button) {
+    display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+  }
+  .sp-touch .sp-board tbody td:nth-child(1) { display:flex; align-items:center; min-width:0; }
+  .sp-touch .sp-board tbody td .sp-icon { display:none; }
+  .sp-touch .sp-board tbody :is(td:nth-child(5),td:nth-child(6)) { font-size:12px; color:#c3ccce; }
+  .sp-touch .sp-board tfoot tr { display:flex; justify-content:space-between; background:#352b20; }
+}
+@media (max-width:360px) {
+  .sp-touch .operator-portrait { display:none; }
+  .sp-flight { padding:0; }
+  .sp-flight span { font-size:12px; padding:4px; }
+}
+
 #app[data-proving-grounds] :is(.h-obj,.h-marks,.h-prompt,.comms){display:none}
 .pg-drill{
   position:absolute;z-index:32;

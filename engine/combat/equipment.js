@@ -12,7 +12,8 @@ function installCPEquipment(G){
   const cycle=['combat_knife','frag_grenade','stun_grenade','smoke_grenade','c4','ballistic_shield'];
   const world=new T.Group();world.name='CP equipment projectiles and practice zone';G.scene.add(world);
   const exposureRules = window.FlashbangExposure;
-  const flash = exposureRules.envelope();
+  let flash = exposureRules.envelope();
+  const botFlashes = new Map();
   const flashWorld = window.createFlashbangWorld(G);
   let active=null,busy=false,menuOpen=false,menuIndex=0,epoch=0,disposed=false,counts={},cooldown=0,lastSlash=-99,elapsed=0,prevFire=false,prevAds=false,heldE=false,plantT=0,bomb=null,nvg=false,ballisticShieldRaised=false,error=null;
   let zone=null,zoneRing=null,nvgLight=null,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
@@ -180,6 +181,7 @@ function installCPEquipment(G){
     physics: G.physics, event, blast, stun: stun_grenade,
     canThrow: () => !disposed && G.game.state === 'playing' && ['live','planted'].includes(G.matchRounds?.state.phase),
     surfaceAt: p => G.audio?.surfaceAt?.(p) || G.ground?.surfaceAt?.(p.x,p.z),
+    humanThrow: id => !!id && id === G.matchRounds?.human?.id,
     ownerBlind(id) {
       const rounds = G.matchRounds;
       const owner = rounds?.state?.players.find(player => player.id === id);
@@ -266,18 +268,18 @@ function installCPEquipment(G){
     paint();
     return true;
   }
-  function blast(position,damage,radius,type,ownerId,blind=false){
+  function blast(position,damage,radius,type,ownerId,blind=false,humanThrow){
     for(const enemy of G.enemies.list||[]){
       if(!enemy.alive)continue;
       const point=enemy.pos.clone().add(new T.Vector3(0,.8,0));
       const amount=blastAt(G.physics,position,point,damage,radius,type);
       if(!amount)continue;
       const direction=point.clone().sub(position).normalize();
-      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind});else enemy.damage(amount,point,direction,'body');
+      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind,humanThrow});else enemy.damage(amount,point,direction,'body');
     }
     const amount=blastAt(G.physics,position,G.player.eye.clone(),damage,radius,type);
     if(amount){
-      if(G.cpCombat?.damagePlayer)G.cpCombat.damagePlayer(amount,position,{armorRatio:.5,hitgroup:'generic',type,ownerId,blind});
+      if(G.cpCombat?.damagePlayer)G.cpCombat.damagePlayer(amount,position,{armorRatio:.5,hitgroup:'generic',type,ownerId,blind,humanThrow});
       else G.player.damage(amount,position);
     }
     G.fx?.explosion?.(position,type==='c4'?4:1.2,true);
@@ -305,7 +307,11 @@ function installCPEquipment(G){
       const pitch = actor ? 0 : -(enemy.gp || 0);
       const aim = actor && rounds?.ai?.control(actor)?.aimDirection;
       const eye = enemy.flashEye || enemy.sensor || enemy.headPos || enemy.pos.clone().add(new T.Vector3(0,1,0));
-      flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state: rounds?.state });
+      const seen = flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state: rounds?.state });
+      if (seen && actor && rounds?.lineup?.takeover !== 'off') {
+        if (!botFlashes.has(actor)) botFlashes.set(actor, exposureRules.envelope());
+        botFlashes.get(actor).add(seen,elapsed);
+      }
     }
     flashWorld.burst(position, casters, elapsed);
     event('detonate',{type:'stun_grenade',ownerId,position:position.clone(),radius:R.flashRadius,exposure,dominant});
@@ -424,7 +430,7 @@ function installCPEquipment(G){
       if(bomb&&bomb.remaining<=0){const position=bomb.position.clone();removeBomb('bombExploded');blast(position,R.bombDamage,R.bombRadius,'c4');message('PRACTICE C4 detonated');}
     }paint();
   }
-  function reset(){ballisticShieldCompanion='kron_p28';++epoch;busy=false;active=null;menuOpen=false;error=null;counts={frag_grenade:1,stun_grenade:2,smoke_grenade:1,c4:1,ballistic_vest:1,vest_helmet:1};cooldown=0;elapsed=0;lastSlash=-99;prevFire=false;prevAds=false;heldE=false;plantT=0;roundPlanting=false;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;retire=null;redraw=null;primed=null;nvg=false;if(nvgLight)nvgLight.intensity=0;flash.reset();flashWorld.reset();
+  function reset(){ballisticShieldCompanion='kron_p28';++epoch;busy=false;active=null;menuOpen=false;error=null;counts={frag_grenade:1,stun_grenade:2,smoke_grenade:1,c4:1,ballistic_vest:1,vest_helmet:1};cooldown=0;elapsed=0;lastSlash=-99;prevFire=false;prevAds=false;heldE=false;plantT=0;roundPlanting=false;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;retire=null;redraw=null;primed=null;nvg=false;if(nvgLight)nvgLight.intensity=0;flash.reset();botFlashes.clear();flashWorld.reset();
     grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
     if(G.matchRounds){counts={frag_grenade:0,stun_grenade:0,smoke_grenade:0,c4:0,ballistic_shield:0};}
     else if(G.player){G.player.armor=100;G.player.helmet=true;G.player.hasDefusalKit=true;}paint();
@@ -451,6 +457,18 @@ function installCPEquipment(G){
   const offState=G.events.on('game:state',()=>{if(!playing()){heldE=false;menuOpen=false;plantT=0;primed=null;redraw=null;}paint();});
   const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen;},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
     throwRoundGrenade,flashWorld,previewTrajectory,
+    adoptOperator(actor){
+      ++epoch;
+      busy=false;
+      deactivate();
+      heldE=false;
+      cooldown=0;
+      nvg=false;
+      if(nvgLight)nvgLight.intensity=0;
+      // The local clock is shared, so a flash keeps fading from its original peak.
+      flash=botFlashes.get(actor) || exposureRules.envelope();
+      botFlashes.delete(actor);
+    },
     get grenadeHolding(){return primed?.phase==='hold';},
     get grenadePrimed(){return !!primed;},
     get playerBlinded(){return personallyImpaired();},

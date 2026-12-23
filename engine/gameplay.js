@@ -187,10 +187,15 @@ function installGameplayRecorder(G, rounds, host) {
   }
   function start() {
     const hour = Number(query.get('hour'));
+    // Save the actual sides at capture time. An asymmetric squad switches
+    // sides at halftime, and a teammate takeover starts a new recording.
+    const teamSizes = {OPS:0,MRC:0};
+    for (const player of rounds.state.players) teamSizes[player.team]++;
     meta = {
       version:1, id:CPGameplayStore.newId(), createdAt:Date.now(), build:window.CPGameplayBuild,
       matchId:rounds.matchId, map:slug, variant:window.__CHOKEPOINT_MAP.variant, mapVersion:window.__CHOKEPOINT_MAP.version, mapHash:window.__CHOKEPOINT_MAP.hash, mapName:rounds.mapName, mode:rounds.mode, rules:rounds.rules,
       round:rounds.state.round, team:rounds.human.team, vip:!!rounds.human.isVip, seed:host.seed(),
+      teamSizes, takeover:rounds.human.id !== 'human',
       style:"vintage", bots:host.bots,
       layer:query.get('layer')?.match(/^[a-z-]{1,24}$/)?.[0] || null,
       hour:query.has('hour') && Number.isInteger(hour) && hour>=0 && hour<24 ? hour : null,
@@ -297,12 +302,12 @@ function installGameplayRecorder(G, rounds, host) {
   G.events.on('weapon:fire', e => event('fire', {weapon:e.weaponId, dir:e.dir.toArray()}));
   G.events.on('equipment:ballisticShieldFire', e => event('fire', {weapon:e.weapon}));
   G.events.on('weapon:reload', e => event('reload', {phase:e.phase}));
-  G.events.on('equipment:throw', e => { if (!e.ownerId || e.ownerId === 'human') event('throw', {item:e.type}); });
+  G.events.on('equipment:throw', e => { if (!e.ownerId || e.ownerId === rounds.human?.id) event('throw', {item:e.type}); });
   G.events.on('match:roundEvent', e => {
     if (!frame && !meta) return;
     if (e.type === 'roundStart') { finish('round'); return; }
     const publicEvent = ['death','roundEnd','planted','defused','hostageRescued','vipEscaped'].includes(e.type);
-    if (!publicEvent && e.attacker !== 'human' && e.player !== 'human') return;
+    if (!publicEvent && (!rounds.human || e.attacker !== rounds.human.id && e.player !== rounds.human.id)) return;
     const data = {};
     for (const key of ['player','attacker','weapon','item','amount','hitgroup','winner','reason','site']) {
       if (['string','number'].includes(typeof e[key])) data[key] = e[key];
@@ -422,7 +427,10 @@ function createGameplayReplay(G, rounds, host, slug, id) {
     ({meta,frames} = await CPGameplayStore.read(id));
     if (meta.map!==slug || meta.variant!==window.__CHOKEPOINT_MAP.variant ||
         !CPGameplayFormat.sameMap(window.__CHOKEPOINT_MAP,meta) || meta.mode!==rounds.mode || meta.team!==rounds.human?.team ||
-        meta.vip!==!!rounds.human.isVip) throw Error('Recording does not match roster');
+        meta.vip!==!!rounds.human.isVip ||
+        (meta.teamSizes && ['OPS','MRC'].some(team =>
+          rounds.state.players.filter(p=>p.team===team).length !== meta.teamSizes[team])))
+      throw Error('Recording does not match roster');
     if (G.game.state!=='playing') {
       const deployed = new Promise(resolve => {
         const off=G.events.on('game:state', ({state}) => { if (state==='playing') { off?.(); resolve(); } });

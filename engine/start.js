@@ -41,9 +41,18 @@ async function enter() {
   const data = mod ? await ChokepointMods.load(id,map.hash) :
     map.package ? await officialPackage(map) : null;
   const v2 = data?.format==='cpmap/2';
-  const mode = mission.objective || variant;
+  // Proving Grounds keeps its authored drills and adds a separate team session
+  // on the same geometry. Only this built-in map accepts that switch.
+  const scrimmage = id === 'proving-grounds' && variant === 'practice' && query.get('scrimmage') === '1';
+  const mode = scrimmage ? 'defusal' : mission.objective || variant;
   window.__CHOKEPOINT_MAP = {
     ...mission, variant, id, mode, mapNames:map.names,
+    ...(scrimmage && {scrimmage:true,objective:'defusal',defaultBots:'tactical',
+      names:{en:'Retake pit · Bomb defusal',fr:'Fosse · Désamorçage'},
+      briefing:{
+        en:'Fight for the central floor mark in the retake pit. Mercs plant the C4 there. Spec-Ops defend it or defuse the bomb.',
+        fr:'Prenez le contrôle du centre de la fosse. Les Mercs posent le C4 sur la marque au sol. Les Spec-Ops protègent le site ou désamorcent la bombe.'
+      }}),
     mod, hash:map.hash, version:map.version,
     legacyBuild:map.legacyBuild,
     cellSize: data?.kit === 'harbor/1' ? .5 : .75,

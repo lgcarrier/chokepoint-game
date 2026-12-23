@@ -297,3 +297,156 @@ async function matchPrewarm(i) {
 }
 
 export { matchPerformance, matchPrewarm };
+
+// Three's setPixelRatio calls setSize internally. Avoid writing both canvas
+// dimensions twice, or at all when only the offscreen render targets resize.
+export function resizeDrawingBuffer(renderer, size, width, height, ratio) {
+  renderer.getSize(size);
+  if (size.x !== width || size.y !== height || renderer.getPixelRatio() !== ratio)
+    renderer.setDrawingBufferSize(width, height, ratio);
+}
+
+const windowMs = 10000, stallMs = 100;
+const rounded = value => Math.round(value * 100) / 100;
+
+// Keep up to 10 s of actual, unclamped frame intervals. Pauses and background
+// tabs break the chain. All storage and sampling are opt-in. Sort only at UI
+// refresh time, never on the per-frame path.
+export function frameWindow() {
+  const capacity = 4096;
+  const gaps = new Float64Array(capacity), updates = new Float64Array(capacity);
+  const renders = new Float64Array(capacity), bots = new Float64Array(capacity);
+  const scratch = new Float64Array(capacity);
+  let count = 0, cursor = 0, previous;
+  function sample(start, update, render, bot) {
+    const gap = start - previous;
+    previous = start;
+    if (!(gap > 0)) return;
+    gaps[cursor] = gap;
+    updates[cursor] = update;
+    renders[cursor] = render;
+    bots[cursor] = bot ?? NaN;
+    cursor = (cursor + 1) % capacity;
+    count = Math.min(count + 1, capacity);
+  }
+  function summary() {
+    if (!count) return null;
+    let n = 0, elapsed = 0, update = 0, render = 0, bot = 0, botFrames = 0, stalls = 0;
+    while (n < count && elapsed < windowMs) {
+      const i = (cursor + capacity - 1 - n) % capacity;
+      scratch[n++] = gaps[i];
+      elapsed += gaps[i];
+      if (gaps[i] >= stallMs) stalls++;
+      update += updates[i];
+      render += renders[i];
+      if (bots[i] >= 0) { bot += bots[i]; botFrames++; }
+    }
+    scratch.subarray(0, n).sort();
+    return {
+      frames: n, elapsedMs: rounded(elapsed), fps: rounded(1000 * n / elapsed),
+      frameP95Ms: rounded(scratch[Math.ceil(n * .95) - 1]),
+      frameP99Ms: rounded(scratch[Math.ceil(n * .99) - 1]), stalls,
+      meanUpdateMs: rounded(update / n), meanRenderMs: rounded(render / n),
+      meanBotMs: botFrames ? rounded(bot / botFrames) : null,
+    };
+  }
+  return { sample, summary, suspend() { previous = undefined; } };
+}
+
+// Settings-only, local to this game tab. No persistent preference, URL switch,
+// raw input, machine identifiers, user map data or external collection.
+export function installPerformanceMeter(game, menu) {
+  const toggle = menu.querySelector('#s-performance');
+  const save = menu.querySelector('#s-performance-save');
+  const note = menu.querySelector('#s-performance-note');
+  const text = (en, fr) => window.CZMapLanguage?.language === 'fr' ? fr : en;
+  let readings, meter, latest, refreshAt;
+  function costs(stats) {
+    const bot = stats.meanBotMs === null ? '' : ' · ' + text('Bots ', 'IA ') + stats.meanBotMs.toFixed(1);
+    return [
+      text('Update ', 'Màj ') + stats.meanUpdateMs.toFixed(1) + bot + ' ms',
+      text('Render ', 'Rendu ') + stats.meanRenderMs.toFixed(1) + ' ms · ' + text('Stalls ', 'Blocages ') + stats.stalls,
+    ];
+  }
+  function labels() {
+    menu.querySelector('#l-performance').textContent = text('Performance monitor', 'Suivi des performances');
+    toggle.setAttribute('aria-pressed', String(!!readings));
+    toggle.querySelector('span').textContent = readings ? text('On', 'Activé') : text('Off', 'Désactivé');
+    save.textContent = text('Save local report', 'Enregistrer le rapport');
+    save.hidden = !latest;
+    note.hidden = !readings;
+    note.textContent = (latest ? costs(latest).join(' · ') + '. ' : '') +
+      text('Last 10 s of play. Stalls last at least 100 ms. CPU update time includes bots. The report stays on this device.',
+        '10 dernières secondes de jeu. Un blocage dure au moins 100 ms. Le temps CPU de mise à jour inclut l’IA. Le rapport reste sur cet appareil.');
+  }
+  function capture() {
+    const stats = readings.summary();
+    if (!stats) return;
+    const { res, scale, effectiveScale } = game.render.stats();
+    const canvas = game.renderer.domElement;
+    return {
+      version: 1, windowMs, stallMs, ...stats, resolution: res, scalePct: Math.round(effectiveScale * 100),
+      drawingBuffer: [canvas.width, canvas.height], dynamicScale: scale,
+    };
+  }
+  function sample(start, update, render, bot) {
+    readings.sample(start, update, render, bot);
+    if (start < refreshAt) return;
+    const stats = capture();
+    if (!stats) return;
+    refreshAt = start + 500;
+    const compact = window.innerWidth < 840 || window.innerHeight < 500;
+    meter.textContent = [
+      Math.round(stats.fps) + text(' FPS · ', ' IPS · ') + stats.resolution.join('×') + ' ' + stats.scalePct + '%',
+      'p95 / p99  ' + stats.frameP95Ms.toFixed(1) + ' / ' + stats.frameP99Ms.toFixed(1) + ' ms',
+      ...(compact ? [] : costs(stats)),
+    ].join('\n');
+    meter.hidden = false;
+  }
+  function suspend() {
+    if (!readings) return;
+    // Include the last fraction of a second even when pausing between HUD updates.
+    latest = capture();
+    readings.suspend();
+    meter.hidden = true;
+    refreshAt = 0;
+    labels();
+  }
+  toggle.onclick = () => {
+    if (readings) {
+      game.frameMeter = readings = latest = null;
+      meter.remove();
+      meter = null;
+    } else {
+      readings = frameWindow();
+      meter = document.createElement('div');
+      meter.id = 'solo-performance';
+      const corner = document.querySelector('.cp-match-corner');
+      meter.style.cssText = `
+        pointer-events:none; white-space:pre-wrap; width:max-content; max-width:100%;
+        margin:.3rem 0 0 auto; padding:5px 8px; background:#0f1214df;
+        color:var(--bone); border-left:2px solid var(--signal);
+        font:500 clamp(10px,1vw,13px)/1.4 var(--f-mono); font-variant-numeric:tabular-nums;
+      `;
+      if (!corner) Object.assign(meter.style, {
+        position: 'absolute', top: 'calc(10px + var(--sat))', right: 'var(--gr)', zIndex: 25,
+      });
+      (corner || document.getElementById('ui')).append(meter);
+      suspend();
+      game.frameMeter = { sample };
+    }
+    if (!readings) labels();
+  };
+  save.onclick = () => {
+    if (!latest) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(latest, null, 2)], { type: 'application/json' }));
+    link.download = 'chokepoint-performance.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  game.events.on('game:state', suspend);
+  document.addEventListener('visibilitychange', suspend);
+  window.addEventListener('maplanguagechange', labels);
+  labels();
+}

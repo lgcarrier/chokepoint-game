@@ -2,13 +2,15 @@ import './simulation/hit-volumes.js';
 import { CPWeaponRules } from './combat/firearms.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
-import { itemLabel } from './audio/scene.js';
+
+const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
 
 (function (CZ) {
   'use strict';
   const itemName = id => CPCombatUI.itemName(id,true);
   function playerName(p) {
-    if (p.name || p.human) return p.name || 'You';
+    if (p.name || p.human) return p.name || t('You','Vous');
+    if (p.id === 'human') return t('You (original)','Vous (départ)');
     const suffix = p.id.match(/-(\d+)$/);
     return suffix ? p.team + ' ' + (Number(suffix[1]) + 1) : p.id;
   }
@@ -131,7 +133,7 @@ import { itemLabel } from './audio/scene.js';
     const slot = node('div', 'sp-slot');
     const active = id && id === p.weapon;
     slot.dataset.active = String(!!active);
-    slot.append(node('small', '', label + (active ? ' · ACTIVE' : '')));
+    slot.append(node('small', '', label + (active ? t(' · ACTIVE',' · EN MAIN') : '')));
     const line = node('div', 'sp-gun');
     if (id) line.append(icon(id,{suppressed:!!p.ammo[id]?.silenced}));
     line.append(node('strong','', itemName(id)));
@@ -149,7 +151,7 @@ import { itemLabel } from './audio/scene.js';
     box.append(line,meter);
     return box;
   }
-  function fillCard(card, m, p, portraitIndex) {
+  function fillCard(card, m, p, portraitIndex, compact) {
     const {objective} = m.state;
     const main = p.inventory.find(id => m.config.items[id]?.slot === 'primary');
     const pistol = p.inventory.find(id => m.config.items[id]?.slot === 'secondary');
@@ -162,35 +164,45 @@ import { itemLabel } from './audio/scene.js';
       person.append(portrait);
     }
     const identity = node('div');
-    identity.append(node('small','','FOLLOWING · ' + p.team),node('strong','sp-name',playerName(p)));
+    identity.append(node('small','',t('FOLLOWING · ','SUIVI · ') + p.team),node('strong','sp-name',playerName(p)));
+    person.append(identity);
+    card.dataset.team = p.team;
+    card.dataset.player = p.id;
+    if (compact) {
+      const held = node('div','sp-held');
+      const ammo = p.reload ? t('Reloading','Recharge') : rounds(p,p.weapon);
+      held.append(node('strong','',itemName(p.weapon)),node('span','sp-ammo',ammo));
+      const badge = p.isVip ? 'VIP' : objective.carrier === p.id ? 'C4' : p.hasDefusalKit ? 'KIT' : '';
+      if (badge) identity.firstChild.append(node('span','sp-team-gear',badge));
+      top.append(person,held,vital(t('HP','PV'),health(p),m.config.health),vital('AR',armor(p),m.config.armor));
+      card.replaceChildren(top);
+      return;
+    }
     if (p.skin) identity.append(node('span','sp-model',CPIdentity.unit(p.skin, true)));
     const balance = node('span','sp-cash',cash(p));
-    balance.title = 'Available cash';
+    balance.title = t('Available cash','Argent disponible');
     identity.append(balance);
-    person.append(identity);
-    top.append(person, vital('HP',health(p),m.config.health),vital('ARMOR',armor(p),m.config.armor));
+    top.append(person, vital(t('HP','PV'),health(p),m.config.health),vital(t('ARMOR','ARMURE'),armor(p),m.config.armor));
     const slots = node('div','sp-slots');
-    slots.append(loadoutSlot('PRIMARY',main,p),loadoutSlot('SECONDARY',pistol,p));
+    slots.append(loadoutSlot(t('PRIMARY','PRINCIPALE'),main,p),loadoutSlot(t('SECONDARY','SECONDAIRE'),pistol,p));
     const utility = node('div','sp-utility');
     const grenades = Object.entries(p.grenades).filter(([,count])=>count > 0);
-    if (!grenades.length) utility.append(gearChip(null,'No grenades',false));
+    if (!grenades.length) utility.append(gearChip(null,t('No grenades','Sans grenade'),false));
     for (const [id,count] of grenades) utility.append(gearChip(id,itemName(id) + ' ×' + count));
     const equipment = node('div','sp-utility');
     for (const id of p.inventory.filter(id=>id!==main && id!==pistol)) {
-      equipment.append(gearChip(id,itemName(id) + (p.weapon === id ? ' · active' : '')));
+      equipment.append(gearChip(id,itemName(id) + (p.weapon === id ? t(' · active',' · en main') : '')));
     }
-    equipment.append(gearChip('vest_helmet', p.helmet && p.armor > 0 ? 'Helmet' : 'No helmet', p.helmet && p.armor > 0));
+    equipment.append(gearChip('vest_helmet', p.helmet && p.armor > 0 ? t('Helmet','Casque') : t('No helmet','Sans casque'), p.helmet && p.armor > 0));
     if (objective.kind === 'defusal') {
       const carrier = objective.carrier === p.id;
-      equipment.append(gearChip('defusal_kit',p.hasDefusalKit ? itemName('defusal_kit') : 'No kit',p.hasDefusalKit),
-        gearChip('c4',carrier ? 'C4 carrier' : 'No C4',carrier));
+      equipment.append(gearChip('defusal_kit',p.hasDefusalKit ? itemName('defusal_kit') : t('No kit','Sans kit'),p.hasDefusalKit),
+        gearChip('c4',carrier ? t('C4 carrier','Porteur du C4') : t('No C4','Sans C4'),carrier));
     }
-    if (p.nvg) equipment.append(gearChip('nvg',itemName('nvg') + (p.nvActive ? ' on' : '')));
-    if (p.flashlight) equipment.append(gearChip(null,'Light on'));
-    if (objective.drive?.carrierId === p.id) equipment.append(gearChip(null,'Data drive'));
-    if (p.reload) equipment.append(gearChip(null,'Reloading'));
-    card.dataset.team = p.team;
-    card.dataset.player = p.id;
+    if (p.nvg) equipment.append(gearChip('nvg',itemName('nvg') + (p.nvActive ? t(' on',' activées') : '')));
+    if (p.flashlight) equipment.append(gearChip(null,t('Light on','Lampe allumée')));
+    if (objective.drive?.carrierId === p.id) equipment.append(gearChip(null,t('Data drive','Disque de données')));
+    if (p.reload) equipment.append(gearChip(null,t('Reloading','Recharge')));
     card.replaceChildren(top,slots,utility,equipment);
   }
   function cardKey(p,objective) {
@@ -199,12 +211,12 @@ import { itemLabel } from './audio/scene.js';
       objective.kind,objective.carrier===p.id,objective.drive?.carrierId===p.id]);
   }
 
-  CZ.createSpectatorHUD = function (onFollow) {
+  CZ.createSpectatorHUD = function (onFollow, compact = false) {
     const group = node('div','sp-readouts');
     const card = node('section','sp-card');
-    card.setAttribute('aria-label','Followed player inventory');
+    card.setAttribute('aria-label',t('Followed player inventory','Inventaire du joueur suivi'));
     const board = node('section','sp-board');
-    board.setAttribute('aria-label','Live team stats');
+    board.setAttribute('aria-label',t('Live team stats','Statistiques des équipes en direct'));
     board.id = 'spectator-team-stats';
     group.append(card,board);
     const tables = new Map(), rowKeys = new WeakMap();
@@ -222,10 +234,11 @@ import { itemLabel } from './audio/scene.js';
       const alive = node('span');
       heading.append(node('b','', team), alive);
       const table = node('table');
-      table.setAttribute('aria-label',team + ' players');
+      table.setAttribute('aria-label',t(team + ' players','Joueurs ' + team));
       const head = table.createTHead().insertRow();
-      for (const [name,hint] of [['Player','Player'],['HP','Health'],['AR','Armor'],['Weapon','Active weapon'],
-        ['Ammo','Magazine / reserve'],['Cash','Available cash'],['K/D','Kills / deaths'],['PTS','Points']]) {
+      for (const [name,hint] of [[t('Player','Joueur'),t('Player','Joueur')],[t('HP','PV'),t('Health','Santé')],['AR',t('Armor','Armure')],
+        [t('Weapon','Arme'),t('Active weapon','Arme en main')],[t('Ammo','Mun.'),t('Magazine / reserve','Chargeur / réserve')],
+        [t('Cash','Argent'),t('Available cash','Argent disponible')],[t('K/D','É/M'),t('Kills / deaths','Éliminations / morts')],['PTS','Points']]) {
         const th = node('th','',name);
         th.scope = 'col';
         th.title = hint;
@@ -247,7 +260,7 @@ import { itemLabel } from './audio/scene.js';
         const clock = row.insertCell();
         clock.colSpan = 2;
         clock.setAttribute('role','timer');
-        clock.setAttribute('aria-label','Time until explosion');
+        clock.setAttribute('aria-label',t('Time until explosion','Temps avant explosion'));
         bomb = {footer,site,clock};
       }
       return {wrap,alive,body,bomb,columns:head.cells.length};
@@ -261,13 +274,13 @@ import { itemLabel } from './audio/scene.js';
         if (!footer.hidden) {
           const seconds = Math.max(0, Math.ceil(Math.round(objective.fuse * 1000) / 1000));
           const countdown = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
-          const label = 'C4 planted' + (objective.site ? ' · Site ' + objective.site : '');
+          const label = t('C4 planted','C4 posé') + (objective.site ? ' · Site ' + objective.site : '');
           if (site.textContent !== label) site.textContent = label;
           if (clock.textContent !== countdown) clock.textContent = countdown;
         }
       }
       const players = m.state.players.filter(p=>p.team===team);
-      const summary = players.filter(p=>p.alive).length + '/' + players.length + ' alive';
+      const summary = players.filter(p=>p.alive).length + '/' + players.length + t(' alive',' en vie');
       if (table.alive.textContent !== summary) table.alive.textContent = summary;
       players.forEach((p,i) => {
         const row = table.body.rows[i] || table.body.insertRow();
@@ -287,7 +300,7 @@ import { itemLabel } from './audio/scene.js';
           button.onclick = () => onFollow(row.dataset.player);
           const badge = team === 'OPS' ? node('span','sp-team-gear sp-kit','KIT') : node('span','sp-team-gear sp-carrier','C4');
           badge.prepend(icon(team === 'OPS' ? 'defusal_kit' : 'c4',{variant:'mono'}));
-          badge.title = team === 'OPS' ? itemLabel('defusal_kit') : 'C4 carrier';
+          badge.title = team === 'OPS' ? itemName('defusal_kit') : t('C4 carrier','Porteur du C4');
           badge.setAttribute('aria-label',badge.title);
           row.insertCell().append(button,badge);
           while (row.cells.length < table.columns) row.insertCell();
@@ -295,7 +308,7 @@ import { itemLabel } from './audio/scene.js';
         row.querySelector('.sp-team-gear').hidden = !hasTeamGear;
         button.textContent = playerName(p);
         button.disabled = !p.alive;
-        button.title = p.alive ? 'Follow ' + playerName(p) : 'Eliminated';
+        button.title = p.alive ? t('Follow ','Suivre ') + playerName(p) : t('Eliminated','Éliminé');
         const gun = row.cells[3];
         const item = p.alive && p.weapon || '';
         if (gun.dataset.weapon !== item || gun.dataset.silenced !== String(!!p.ammo[item]?.silenced)) {
@@ -303,8 +316,8 @@ import { itemLabel } from './audio/scene.js';
           gun.dataset.weapon = item;
           gun.replaceChildren();
           if (item) gun.append(icon(item,{variant:'mono', suppressed:!!p.ammo[item]?.silenced}));
-          gun.append(node('span','',p.alive ? itemName(item) : 'Down'));
-        } else if (!item) gun.textContent = p.alive ? '—' : 'Down';
+          gun.append(node('span','',p.alive ? itemName(item) : t('Down','Éliminé')));
+        } else if (!item) gun.textContent = p.alive ? '—' : t('Down','Éliminé');
         for (const [cell,value] of [[1,health(p)],[2,armor(p)],[4,ammo],[5,cash(p)],[6,p.kills+'/'+p.deaths],[7,p.points]])
           row.cells[cell].textContent = value;
       });
@@ -316,7 +329,7 @@ import { itemLabel } from './audio/scene.js';
       board.hidden = !showBoard;
       if (!card.hidden) {
         const key = cardKey(p,m.state.objective);
-        if (key !== lastCard) { lastCard = key; fillCard(card,m,p,portraits.indexOf(p.skin)); }
+        if (key !== lastCard) { lastCard = key; fillCard(card,m,p,portraits.indexOf(p.skin),compact); }
       }
       if (showBoard) {
         for (const [team,table] of tables) {
@@ -332,28 +345,33 @@ import { itemLabel } from './audio/scene.js';
 (function (root) {
   'use strict';
   const modes = ['third', 'fpv', 'ghost'];
-  const modeNames = { third: 'Third person', fpv: 'First person', ghost: 'Ghost' };
   const sides = ['both', 'OPS', 'MRC'];
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'KeyE', 'KeyQ'];
   const blocked = new Set([...movement, 'Space', 'KeyV', 'KeyH', 'KeyI', 'Tab', 'KeyB', 'KeyG', 'KeyR', 'KeyT', 'KeyF', 'KeyZ', 'KeyX', 'KeyC',
-    'Comma', 'Period', ...Array.from({length: 10}, (_, i) => 'Digit' + i)]);
+    'KeyY', 'Comma', 'Period', ...Array.from({length: 10}, (_, i) => 'Digit' + i)]);
 
-  function makePanel() {
+  function control(key, label, title = label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.spec = key;
+    button.textContent = label;
+    button.title = title;
+    return button;
+  }
+
+  function makePanel(touch) {
     const dock = document.createElement('div');
-    dock.className = 'sp-dock';
+    dock.className = 'sp-dock sp-solo' + (touch ? ' sp-touch' : '');
     dock.hidden = true;
     const bar = document.createElement('section');
     bar.dataset.spectatorPanel = '';
-    bar.setAttribute('aria-label', 'Spectator controls');
+    bar.setAttribute('aria-label', t('Spectator controls','Commandes de spectateur'));
     bar.hidden = true;
     const status = document.createElement('output');
-    const stats = document.createElement('button');
-    stats.type = 'button';
-    stats.dataset.spec = 'stats';
-    stats.textContent = 'Team stats (I)';
+    const stats = control('stats',touch ? 'Scores' : t('Team stats (I)','Tableau des scores (I)'),
+      t('Toggle live team stats, or hold Tab for a quick look','Afficher les statistiques ou maintenir Tab pour un aperçu'));
     stats.setAttribute('aria-controls', 'spectator-team-stats');
-    stats.title = 'Toggle live team stats, or hold Tab for a quick look';
     bar.append(status);
     function select(key, label) {
       const el = document.createElement('select');
@@ -362,26 +380,90 @@ import { itemLabel } from './audio/scene.js';
       bar.append(el);
       return el;
     }
-    const side = select('side', 'Teams to observe');
-    const mode = select('mode', 'Camera');
-    const target = select('target', 'Follow player');
-    target.title = 'Space: next player · Shift + Space: previous player';
+    const side = select('side', t('Teams to observe','Équipes à suivre'));
+    const mode = select('mode', t('Camera','Caméra'));
+    const prev = control('prev','‹',t('Previous player · Shift + Space','Joueur précédent · Maj + Espace'));
+    const next = control('next','›',t('Next player · Space','Joueur suivant · Espace'));
+    for (const button of [prev,next]) button.setAttribute('aria-label',button.title);
+    bar.append(prev);
+    const target = select('target', t('Follow player','Suivre un joueur'));
+    target.title = t('Space for next player · Shift + Space for previous player',
+      'Espace pour le joueur suivant · Maj + Espace pour le précédent');
+    const takeover = control('takeover',t('Take control','Prendre le contrôle') + (touch ? '' : ' (Y)'));
+    takeover.hidden = true;
     function options(el, entries) {
       el.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
     }
-    options(side, [['both','Both teams'],['OPS','OPS'],['MRC','MRC']]);
-    const hide = document.createElement('button');
-    hide.type = 'button';
-    hide.dataset.spec = 'hud';
-    hide.textContent = 'Hide HUD (H)';
-    bar.append(stats, hide);
+    options(side, [['both',t('Both teams',touch ? '2 équipes' : 'Les deux équipes')],['OPS','OPS'],['MRC','MRC']]);
+    const hide = control('hud',touch ? t('Hide','Masquer') : t('Hide HUD (H)','Masquer l’interface (H)'),
+      touch ? t('Tap the view to restore controls','Touchez la vue pour rétablir les commandes') : t('Toggle HUD','Afficher ou masquer l’interface'));
+    bar.append(next,takeover,stats,hide);
     dock.append(bar);
     document.body.append(dock);
-    return {dock,bar,status,stats,side,mode,target,hide,options};
+    return {dock,bar,status,stats,side,mode,prev,target,next,takeover,hide,options};
+  }
+
+  // Keep each thumb independent. The stick and altitude buttons feed the
+  // same camera axes as the keyboard, never the native player controller.
+  function makeFlight(dock) {
+    const flight = document.createElement('section');
+    flight.className = 'sp-flight';
+    flight.hidden = true;
+    flight.setAttribute('aria-label',t('Ghost flight','Vol libre'));
+    const stick = control('move','',t('Drag to move','Glisser pour se déplacer'));
+    stick.setAttribute('aria-label',stick.title);
+    const nub = document.createElement('i');
+    stick.append(nub);
+    const up = control('up',t('▲ Up','▲ Monter')), down = control('down',t('▼ Down','▼ Descendre'));
+    const hint = document.createElement('span');
+    hint.textContent = t('Drag to look around','Glissez pour regarder autour de vous');
+    flight.append(stick,hint,up,down);
+    dock.prepend(flight);
+    const held = new Map();
+    const axes = {right:0,forward:0,up:0};
+    function point(e) {
+      if (held.get(stick) !== e.pointerId) return;
+      const rect = stick.getBoundingClientRect(), radius = rect.width/2;
+      const x = e.clientX - rect.left - radius, y = e.clientY - rect.top - radius;
+      const scale = Math.max(1, radius*.7, Math.hypot(x,y));
+      axes.right = x/scale;
+      axes.forward = -y/scale;
+      nub.style.transform = 'translate(' + (axes.right*radius*.6) + 'px,' + (-axes.forward*radius*.6) + 'px)';
+    }
+    function release(button) {
+      if (!held.delete(button)) return;
+      button.classList.remove('held');
+      axes.up = Number(held.has(up)) - Number(held.has(down));
+      if (button === stick) {
+        axes.forward = axes.right = 0;
+        nub.style.transform = '';
+      }
+    }
+    for (const button of [stick,up,down]) {
+      button.oncontextmenu = () => false;
+      button.onpointerdown = e => {
+        if (e.button !== 0 || held.has(button)) return;
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        held.set(button,e.pointerId);
+        button.classList.add('held');
+        axes.up = Number(held.has(up)) - Number(held.has(down));
+        point(e);
+      };
+      button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+        if (held.get(button) === e.pointerId) release(button);
+      };
+    }
+    stick.onpointermove = point;
+    function clear() { for (const button of held.keys()) release(button); }
+    return {axes,clear,show(on) {
+      if (flight.hidden === !on) return;
+      flight.hidden = !on;
+      if (!on) clear();
+    }};
   }
 
   function makeWatchOverlay(panel,params) {
-    const t = (en,fr) => root.CPCombatUI?.t(en,fr) ?? en;
     const button=document.createElement('button'), canvas=document.createElement('canvas');
     button.type='button';
     button.textContent=t('Watch angles','Angles de vue');
@@ -442,19 +524,28 @@ import { itemLabel } from './audio/scene.js';
   root.CZ.createSpectator = function (host) {
     const {THREE, camera} = host;
     const params = new URLSearchParams(location.search);
-    const panel = makePanel();
+    // The network renderer owns its spectator controls and keeps this dock hidden.
+    const touch = !params.has('localMatch') && (navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches);
+    const panel = makePanel(touch);
+    const flight = touch && makeFlight(panel.dock);
+    const modeNames = {
+      third: touch ? t('3rd person','3ᵉ personne') : t('Third person','Troisième personne'),
+      fpv: touch ? t('1st person','1ʳᵉ personne') : t('First person','Première personne'),
+      ghost: t('Ghost','Vol libre'),
+    };
     const feedback = CZ.createSpectatorFeedback(panel.dock,camera,host.post);
     const watchOverlay = params.get('dbg')==='1' && host.watchDebug && makeWatchOverlay(panel,params);
     const readouts = CZ.createSpectatorHUD(id => {
-      if (follow(id) && mode === 'ghost') setMode('third');
-    });
+      if (touch) statsOpen = false;
+      watchPlayer(id);
+    },touch);
     panel.dock.prepend(readouts.group);
     let statsOpen = false, statsHeld = false;
     const pressed = new Set();
     const focus = new THREE.Vector3(), direction = new THREE.Vector3();
     const position = new THREE.Vector3(), rotation = new THREE.Euler(0, 0, 0, 'YXZ');
     let mode, side, selected, hud, distance, orbitYaw, orbitPitch, speed, fov;
-    let hasPose, tick, time, previousActive = false, dragging = false, listKey = '', modeKey = '';
+    let hasPose, tick, time, look, previousActive = false, listKey = '', modeKey = '';
     const journal = [];
     const match = () => host.match();
     const neutral = () => !!match() && !host.human();
@@ -490,8 +581,7 @@ import { itemLabel } from './audio/scene.js';
       listKey = modeKey = '';
       journal.length = 0;
       feedback.reset();
-      pressed.clear();
-      dragging = false;
+      clearInput();
       document.documentElement.classList.remove('cz-capture-clean');
       statsOpen = statsHeld = false;
       panel.dock.hidden = panel.bar.hidden = true;
@@ -518,14 +608,14 @@ import { itemLabel } from './audio/scene.js';
     }
     function moveGhost(dt) {
       const axis = (positive, negative) => Number(positive.some(k=>pressed.has(k))) - Number(negative.some(k=>pressed.has(k)));
-      const forward = axis(['KeyW','ArrowUp'],['KeyS','ArrowDown']);
-      const right = axis(['KeyD','ArrowRight'],['KeyA','ArrowLeft']);
-      const up = axis(['KeyE'],['KeyQ']);
+      const forward = axis(['KeyW','ArrowUp'],['KeyS','ArrowDown']) + (flight ? flight.axes.forward : 0);
+      const right = axis(['KeyD','ArrowRight'],['KeyA','ArrowLeft']) + (flight ? flight.axes.right : 0);
+      const up = axis(['KeyE'],['KeyQ']) + (flight ? flight.axes.up : 0);
       if (!(forward || right || up)) return;
       const yaw = rotation.y, pitch = rotation.x;
       direction.set(right*Math.cos(yaw)-forward*Math.sin(yaw)*Math.cos(pitch),
         up+forward*Math.sin(pitch), -right*Math.sin(yaw)-forward*Math.cos(yaw)*Math.cos(pitch));
-      position.addScaledVector(direction.normalize(), dt * speed);
+      position.addScaledVector(direction.normalize(), dt * speed * Math.min(1, Math.hypot(forward,right,up)));
     }
     function updateCamera(dt = 0) {
       if (!active()) {
@@ -538,8 +628,7 @@ import { itemLabel } from './audio/scene.js';
             selected = null;
             hasPose = false;
           }
-          pressed.clear();
-          dragging = false;
+          clearInput();
           refresh();
         }
         previousActive = false;
@@ -565,19 +654,22 @@ import { itemLabel } from './audio/scene.js';
     function refresh() {
       const observing = active();
       document.documentElement.classList.toggle('cz-capture-clean', observing && !hud);
-      if (!observing) statsHeld = false;
+      if (!observing) { statsHeld = false; clearInput(); }
       panel.dock.hidden = panel.bar.hidden = !observing || !hud;
+      const showStats = statsOpen || statsHeld;
+      if (flight) flight.show(!panel.bar.hidden && !showStats && effectiveMode() === 'ghost');
       if (observing) feedback.update(match(),hud && effectiveMode() === 'fpv' ? target() : null);
       if (panel.bar.hidden) return;
       const p = target(), options = targets();
       watchOverlay?.update?.(p,tick,watchData);
-      const label = 'Round ' + match().state.round;
+      const label = t('Round ','Manche ') + match().state.round;
       if (panel.status.textContent !== label) panel.status.textContent = label;
       const signature = options.map(p=>p.id + p.team).join('|');
       if (signature !== listKey || !panel.target.options.length) {
         listKey = signature;
         const entries = options.map(p => [p.id, CZ.spectatorName(p)]);
-        panel.options(panel.target, entries.length ? entries : [['','Waiting for next spawn']]);
+        panel.options(panel.target, entries.length ? entries : [['',t('Waiting for next spawn','En attente de la prochaine manche')]]);
+        panel.prev.disabled = panel.next.disabled = options.length < 2;
       }
       const key = canFly() ? 'all' : 'team';
       if (key !== modeKey) {
@@ -587,12 +679,16 @@ import { itemLabel } from './audio/scene.js';
       panel.target.value = p?.id || '';
       panel.target.disabled = !options.length;
       panel.mode.value = effectiveMode();
-      const hint = mode === 'ghost' ? 'Fly with WASD, ascend with E, descend with Q. Drag to look and scroll to change speed.'
-        : mode === 'third' ? 'Drag to orbit and scroll to change distance.' : 'Look through the eyes of the selected player.';
+      const hint = mode === 'ghost'
+        ? t('Fly with WASD, ascend with E, descend with Q. Drag to look and scroll to change speed.',
+            'WASD pour voler, E pour monter, Q pour descendre. Faites glisser pour regarder et utilisez la molette pour régler la vitesse.')
+        : mode === 'third' ? t('Drag to orbit and scroll to change distance.','Glissez pour pivoter et utilisez la molette pour régler la distance.')
+        : t('Look through the eyes of the selected player.','Voir à travers les yeux du joueur sélectionné.');
       if (panel.mode.title !== hint) panel.mode.title = hint;
       panel.side.value = allowedSide();
       panel.side.disabled = !neutral();
-      const showStats = statsOpen || statsHeld;
+      panel.takeover.hidden = !canTakeOver(p);
+      panel.side.hidden = touch && !panel.takeover.hidden;
       panel.stats.setAttribute('aria-expanded', String(showStats));
       readouts.update(match(),p,mode,allowedSide(),showStats);
     }
@@ -621,6 +717,18 @@ import { itemLabel } from './audio/scene.js';
       selected = id;
       updateCamera();
       return true;
+    }
+    function watchPlayer(id) {
+      if (follow(id) && mode === 'ghost') setMode('third');
+    }
+    function canTakeOver(p) {
+      return active() && !neutral() && !!p && allowed(p) && host.canTakeOver?.(p.id);
+    }
+    function takeOver(id = panel.target.value) {
+      // The camera may have moved to another player during the gesture.
+      if (id !== panel.target.value) return;
+      const p = roster().find(actor => actor.id === id);
+      if (canTakeOver(p)) host.takeOver(p.id);
     }
     function next(delta = 1) {
       const players = targets();
@@ -652,7 +760,12 @@ import { itemLabel } from './audio/scene.js';
     }
     panel.side.onchange = () => setSide(panel.side.value);
     panel.mode.onchange = () => setMode(panel.mode.value);
-    panel.target.onchange = () => follow(panel.target.value);
+    panel.target.onchange = () => watchPlayer(panel.target.value);
+    panel.prev.onclick = () => { if (next(-1) && mode === 'ghost') setMode('third'); };
+    panel.next.onclick = () => { if (next(1) && mode === 'ghost') setMode('third'); };
+    let requestedOperator;
+    panel.takeover.onpointerdown = () => { requestedOperator = panel.target.value; };
+    panel.takeover.onclick = e => takeOver(e.detail ? requestedOperator : undefined);
     function toggleStats() {
       statsOpen = !statsOpen;
       refresh();
@@ -674,6 +787,7 @@ import { itemLabel } from './audio/scene.js';
       if (e.repeat) return;
       if (e.code === 'Tab') { statsHeld = true; refresh(); }
       if (e.code === 'KeyI') toggleStats();
+      if (e.code === 'KeyY' && hud) takeOver();
       if (e.code === 'Space') next(e.shiftKey ? -1 : 1);
       if (e.code === 'KeyH') setHUD(!hud);
       if (e.code === 'KeyV') {
@@ -685,26 +799,49 @@ import { itemLabel } from './audio/scene.js';
       pressed.delete(e.code);
       if (e.code === 'Tab' && statsHeld) { statsHeld = false; refresh(); }
     }, true);
-    window.addEventListener('blur', () => {
+    function clearInput() {
       pressed.clear();
-      dragging = false;
+      look = null;
+      if (flight) flight.clear();
+    }
+    window.addEventListener('blur', () => {
+      clearInput();
       if (statsHeld) { statsHeld = false; refresh(); }
     });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
+    if (touch) {
+      // Do not let a camera drag arm the player's native touch joystick.
+      for (const name of ['touchstart','touchmove']) window.addEventListener(name, e => {
+        if (active() && e.target.matches?.('[data-spectator-world]')) e.stopPropagation();
+      },{capture:true,passive:true});
+    }
     const insideControls = e => panel.dock.contains(e.target) || e.target.closest?.('button,select,input,a,[role="dialog"]');
     window.addEventListener('pointerdown', e => {
-      if (!active() || insideControls(e) || e.button !== 0) return;
-      dragging = true;
+      if (!active() || insideControls(e) || e.button !== 0 || look) return;
+      look = {id:e.pointerId, x:e.clientX, y:e.clientY, travel:0};
     }, true);
-    window.addEventListener('pointerup', () => { dragging = false; }, true);
-    window.addEventListener('pointercancel', () => { dragging = false; }, true);
+    window.addEventListener('pointerup', e => {
+      if (look?.id !== e.pointerId) return;
+      if (touch && !hud && look.travel < 9) setHUD(true);
+      look = null;
+    }, true);
+    window.addEventListener('pointercancel', e => { if (look?.id === e.pointerId) look = null; }, true);
     window.addEventListener('pointermove', e => {
-      if (!active() || !(dragging || document.pointerLockElement)) return;
+      if (!active() || !(look?.id === e.pointerId || document.pointerLockElement)) return;
+      let dx = e.movementX, dy = e.movementY;
+      if (look && e.pointerType === 'touch') {
+        dx = e.clientX - look.x;
+        dy = e.clientY - look.y;
+        look.x = e.clientX;
+        look.y = e.clientY;
+      }
+      if (look) look.travel += Math.hypot(dx,dy);
       if (mode === 'third') {
-        orbitYaw -= e.movementX * .004;
-        orbitPitch = clamp(orbitPitch + e.movementY * .004, -1.45, 1.45);
+        orbitYaw -= dx * .004;
+        orbitPitch = clamp(orbitPitch + dy * .004, -1.45, 1.45);
       } else if (mode === 'ghost') {
-        rotation.y -= e.movementX * .003;
-        rotation.x = clamp(rotation.x - e.movementY * .003, -1.55, 1.55);
+        rotation.y -= dx * .003;
+        rotation.x = clamp(rotation.x - dy * .003, -1.55, 1.55);
       }
     }, true);
     window.addEventListener('wheel', e => {

@@ -520,7 +520,7 @@ export function atItemLimit(c, p, item) {
       const weapon = firearm || ["combat_knife", "frag_grenade", "c4"].includes(source) ? source : null;
       const shot = options.shot;
       if (a && a.team !== p.team && weapon && weapon !== "c4") {
-        CZ.recordWeaponDamage(s.weaponStats[a.id] ||= {}, weapon, Math.min(p.health, n), n >= p.health,
+        CZ.recordWeaponDamage(s.weaponStats[hooks.statsOwner?.(a, options) ?? a.id] ||= {}, weapon, Math.min(p.health, n), n >= p.health,
           firearm && options.headshot, shot);
       }
       p.health -= n;
@@ -632,10 +632,14 @@ export function atItemLimit(c, p, item) {
     }
     const observing = opts.playerTeam === "spectator";
     if (!observing) addPlayer(humanTeam, true);
-    // A private Frimas host can specify the exact opening roster. Leave the
-    // native offline quota and the default spectator roster unchanged.
-    const sizes = observing && opts.teamSizes;
-    const botSlots = sizes ? sizes.OPS + sizes.MRC : observing ? 2 * c.teamSize : c.bot_quota;
+    // Sizes count operators, including the local player. Keep the original
+    // bot quota for callers that don't specify an opening roster.
+    const sizes = opts.teamSizes;
+    if (sizes !== undefined && (!sizes || typeof sizes !== 'object' ||
+        Object.keys(sizes).length !== 2 || !['OPS','MRC'].every(team =>
+          Object.hasOwn(sizes,team) && Number.isInteger(sizes[team]) &&
+          sizes[team] >= 1 && sizes[team] <= c.teamSize))) throw RangeError('Invalid team sizes');
+    const botSlots = sizes ? sizes.OPS + sizes.MRC - s.players.length : observing ? 2 * c.teamSize : c.bot_quota;
     for (let i = 0; i < botSlots; i++) {
       const counts = {OPS: s.players.filter((p) => p.team === "OPS").length,
         MRC: s.players.filter((p) => p.team === "MRC").length};
@@ -647,6 +651,7 @@ export function atItemLimit(c, p, item) {
     // Preserve deterministic CT-then-T actor ordering for mode interaction selection.
     s.players.sort((a, b) => (a.team === "OPS" ? 0 : 1) - (b.team === "OPS" ? 0 : 1));
     m.startRound = () => {
+      if (s.round) hooks.beforeRound?.(m);
       env?.reset?.();
       for (const [id, plan] of currentBuy) previousBuy.set(id, plan);
       currentBuy.clear();

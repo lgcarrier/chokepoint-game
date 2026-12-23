@@ -240,7 +240,7 @@
       const summary = document.createElement('p'); summary.textContent = text(...descriptions[group]);
       const count = members.length;
       const meta = document.createElement('small');
-      meta.textContent = text('5 contre 5 avec des bots · '+count+(count === 1 ? ' carte' : ' cartes'),'5v5 with bots · '+count+(count === 1 ? ' map' : ' maps'));
+      meta.textContent = text('1 à 5 par équipe · '+count+(count === 1 ? ' carte' : ' cartes'),'1–5 per team · '+count+(count === 1 ? ' map' : ' maps'));
       link.append(summary,meta); $('modes').append(link);
     }
   }
@@ -361,11 +361,22 @@
     }
     filterMaps();
   }
+  function withLineup(url,lineup,scrimmage) {
+    if (scrimmage && url.searchParams.get('map')==='proving-grounds') url.searchParams.set('scrimmage','1');
+    if (!lineup) return url;
+    for (const team of ['OPS','MRC']) {
+      const n = lineup[team];
+      if (Number.isInteger(n) && n>=1 && n<5) url.searchParams.set(team.toLowerCase(),n);
+    }
+    if (['auto','manual'].includes(lineup.takeover)) url.searchParams.set('takeover',lineup.takeover);
+    return url;
+  }
   function recordingRow(meta) {
     // Imported data can select a registered round, never supply a link or image.
     const candidate = registry.find(m => CPGameplayFormat.sameMap(m,meta));
+    const scrimmage = candidate?.id==='proving-grounds' && meta.variant==='practice' && meta.mode==='defusal';
     const variant = candidate?.variants.find(v => CZMatchRules.supported(meta.mode) &&
-      v.id === meta.variant && (v.objective || v.id) === meta.mode);
+      v.id === meta.variant && (scrimmage || (v.objective || v.id) === meta.mode));
     const map = variant && candidate;
     const row = document.createElement('li');
     const botData = meta.kind === 'bots';
@@ -381,7 +392,7 @@
     const info = document.createElement('div');
     const name = document.createElement('strong');
     name.textContent = map ? language.name(map.id) : text('Carte indisponible','Map unavailable');
-    const mode = variant?.group === 'solo' ? activityName(variant) : map ? text(...titles[meta.mode]) : meta.map;
+    const mode = variant?.group === 'solo' && !scrimmage ? activityName(variant) : map ? text(...titles[meta.mode]) : meta.map;
     const side = meta.vip ? 'VIP' : meta.team === 'OPS' ? 'Spec-Ops' : 'Mercs';
     const round = text('Manche','Round')+'\u00a0'+meta.round;
     const details = document.createElement('p');
@@ -389,7 +400,11 @@
       const count = meta.botCount + (meta.botCount === 1 ? ' bot' : ' bots');
       const controller = meta.bots === 'tactical' ? text('Tactique','Tactical') : text('Standard','Standard');
       details.textContent = [mode,count,controller,round].join(' · ');
-    } else details.textContent = [mode,side,round].join(' · ');
+    } else {
+      const lineup = meta.teamSizes ? meta.teamSizes.OPS+'v'+meta.teamSizes.MRC : null;
+      const seat = meta.takeover ? text('Relève','Takeover') : null;
+      details.textContent = [mode,side,lineup,round,seat].filter(Boolean).join(' · ');
+    }
     const when = document.createElement('small');
     const date = new Date(meta.createdAt).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'});
     const seconds = Math.round(meta.duration);
@@ -406,6 +421,7 @@
     if (map && !botData && meta.style === 'vintage') {
       const watch = document.createElement('a');
       const url = mapURL(map,variant,meta.rules,meta.layer || 'clear',meta.hour ?? null);
+      withLineup(url,meta.teamSizes,scrimmage);
       if (['classic','tactical'].includes(meta.bots)) url.searchParams.set('bots',meta.bots);
       watch.href = urlFor(url,{playback:meta.id,seed:meta.seed,team:meta.vip ? 'vip' : meta.team,mode:meta.mode});
       watch.dataset.action = 'watch';
@@ -520,7 +536,7 @@
     const replay = replayMap && replayVariant ? {map:replayMap,variant:replayVariant} : null;
     $('replay').hidden = !replay;
     if (replay) {
-      $('replay').href = mapURL(replay.map,replay.variant,last.rules,last.layer || 'clear',last.hour ?? null);
+      $('replay').href = withLineup(mapURL(replay.map,replay.variant,last.rules,last.layer || 'clear',last.hour ?? null),last.lineup,last.scrimmage);
       $('replay').textContent = text('Rejouer sur ','Replay on ')+language.name(last.map);
     }
     if (!home) {

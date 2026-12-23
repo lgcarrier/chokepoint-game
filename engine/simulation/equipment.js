@@ -32,11 +32,13 @@ export function blastAt(physics, position, point, damage, radius, type) {
 export function flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state }) {
   const forward = new Vector3(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch));
   if (aim) forward.copy(aim).normalize();
-  const duration = FlashbangExposure.impairedDuration(FlashbangExposure.sample(position, eye, forward, clear));
+  const exposure = FlashbangExposure.sample(position, eye, forward, clear);
+  const duration = FlashbangExposure.impairedDuration(exposure);
   if (duration > 0) {
     enemy.cpBlindRemaining = Math.max(enemy.cpBlindRemaining || 0, duration);
     if (actor && state) actor.blindedUntil = Math.max(actor.blindedUntil || 0, state.elapsed + duration);
   }
+  return exposure;
 }
 
 export function updateBlindness(enemies, dt) {
@@ -47,7 +49,7 @@ export function updateBlindness(enemies, dt) {
 
 // The simulation owns the canister from launch through the last smoke puff.
 // Each browser may attach props to these records without driving collisions.
-export function createGrenadeSimulation({ physics, canThrow, ownerBlind, event, blast, stun, surfaceAt, effects = {} }) {
+export function createGrenadeSimulation({ physics, canThrow, ownerBlind, humanThrow, event, blast, stun, surfaceAt, effects = {} }) {
   const projectiles = [], clouds = [];
   let serial = 0;
 
@@ -71,6 +73,8 @@ export function createGrenadeSimulation({ physics, canThrow, ownerBlind, event, 
       id: ++serial, type, ownerId, blind: ownerBlind(ownerId), remaining: R.fuse,
       ...grenadeLaunch(origin, direction, inheritedVelocity),
     };
+    // The controller at detonation can differ from the one at release.
+    if (humanThrow) p.humanThrow = humanThrow(ownerId);
     effects.spawn?.(p);
     projectiles.push(p);
     event('throw', { id: p.id, type, ownerId, position: p.position.clone(), velocity: p.velocity.clone() });
@@ -146,7 +150,7 @@ export function createGrenadeSimulation({ physics, canThrow, ownerBlind, event, 
     const position = p.position.clone();
     projectiles.splice(projectiles.indexOf(p), 1);
     effects.remove?.(p);
-    if (type === 'frag_grenade') blast(position, R.heDamage, R.heRadius, type, ownerId, p.blind);
+    if (type === 'frag_grenade') blast(position, R.heDamage, R.heRadius, type, ownerId, p.blind, p.humanThrow);
     else stun(position, ownerId);
   }
 

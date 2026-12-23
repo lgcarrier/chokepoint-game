@@ -8,6 +8,7 @@
 |---|---|
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
+| Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
 | Play a single round with a briefing | **Extras → Solo missions** → mission → **Enter match** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |
 
@@ -29,6 +30,22 @@ Choose **Match rules** on the mode’s map list before opening a map. The game r
 | VIP Escort | 3:00 | 5:00 | Mercs |
 
 Eliminating the other team also wins the round, with one crucial exception. **Once the C4 is planted, Spec-Ops must defuse it even if every Merc is dead.**
+
+### Custom matches
+
+Select a map and side, then open **Custom match** before deploying. The first number counts Spec-Ops and the second counts Mercs. Your operator counts toward your side. For example, **2v5** on Spec-Ops gives you one teammate against five opponents. As a spectator, all seven operators are bots. Both **Scripted** and **ML (V3-B)** work with custom teams.
+
+Choose what happens **After elimination**.
+
+| Setting | How to play |
+|---|---|
+| **Spectate** (default) | Follow surviving teammates until the round ends. |
+| **Choose teammate** | Follow an ally, then press **Y** or tap **Take control**. |
+| **Automatic** | After a short delay you take over a surviving ally. |
+
+A takeover keeps the ally’s position, health, armor, money, ammunition and equipment. You can take over again while another teammate lives and the round is still active. A reload, plant or defuse in progress needs to be restarted. Each operator keeps their own scoreboard row. If recording is enabled, each life gets its own clip. You return to your original operator next round.
+
+**Apply** saves the choices for this match. **Reset → Apply** restores 5v5 and Spectate. Replaying the last match restores its setup. A fresh map selection starts with the default lineup. Both squads change sides together at halftime. Briefed solo missions keep their assigned side and end after one round.
 
 ### Bomb defusal
 
@@ -91,7 +108,15 @@ With a **standard gamepad**, use the sticks to move and look, the left trigger t
 
 ### Spectating
 
-Press **Space** for the next player or **Shift + Space** for the previous one. **V** switches cameras, **I** toggles stats and **H** hides or shows the display. After dying you can follow surviving teammates in first or third person. If you entered as a spectator, select **Both teams** to unlock **Ghost**. Fly with **W A S D**, rise with **E** and descend with **Q**.
+Press **Space** for the next player or **Shift + Space** for the previous one. **V** switches cameras, **I** toggles stats and **H** hides or shows the display. Hold **Tab** for a quick look at team stats. After dying you can follow surviving teammates in first or third person. If you entered as a spectator, select **Both teams** to unlock **Ghost**. Fly with **W A S D**, rise with **E** and descend with **Q**.
+
+On a touchscreen, tap the arrows or pick a player by name. Use the stats button to open or close the team tables. In Ghost, drag the movement stick, swipe to look and use the up and down buttons to change altitude.
+
+### Performance monitor
+
+Pause with **P** or **Esc**, open **Options**, turn on **Performance monitor** and resume. The panel shows FPS, the resolution being rendered and the 95th and 99th percentile frame times. For example, a p95 of 20 ms means 95% of the sampled frames took at most 20 ms. A stall is a gap of at least 100 ms. Update time includes the bot work. Render time measures CPU work to submit a frame.
+
+Pause again and use **Options → Save local report** to download the last 10 seconds of play as JSON. The monitor starts off, stays local to the tab and excludes time spent paused or hidden.
 
 ## Radar and HUD
 
@@ -226,7 +251,9 @@ Objective duties take priority. A bot carrying the C4 or leading hostages may be
 
 ## Proving Grounds
 
-Choose **Learn to Play** on the main menu. In the Armory, press **1–9** or **0** to try any firearm. Press **B** for free gear, use the arrow keys to choose an item and press **Enter** to equip it. Press **E** at the rack to restock.
+Choose **Learn to Play** on the main menu. For a team round, choose **Custom match · Bomb defusal** on the range title screen. Fight for the marked circle on the Retake Pit floor. Both teams can have one to five operators. For the original drills, enter training as usual.
+
+In the Armory, press **1–9** or **0** to try any firearm. Press **B** for free gear, use the arrow keys to choose an item and press **Enter** to equip it. Press **E** at the rack to restock.
 
 | Gate | Drill |
 |---|---|

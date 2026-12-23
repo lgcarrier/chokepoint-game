@@ -5,7 +5,7 @@
   window.__CHOKEPOINT_BRIDGE = true;
   document.documentElement.classList.add('chokepoint-game');
   const map = window.__CHOKEPOINT_MAP;
-  const practice = map.variant === 'practice';
+  const practice = map.variant === 'practice' && !map.scrimmage;
   const query = new URLSearchParams(location.search);
   const fromHome = practice && query.get('from') === 'home';
   const mode = map.objective || map.variant;
@@ -18,7 +18,7 @@
     else {
       url.searchParams.set('map',map.id);
       url.searchParams.set('variant',map.variant);
-      if (practice) url.hash = 'extras';
+      if (practice || map.scrimmage) url.hash = 'extras';
     }
     return url.href;
   };
@@ -93,6 +93,143 @@
     };
     session.events.on('game:state', event => { if (event.state === 'paused') refresh(); });
     window.addEventListener('maplanguagechange', refresh);
+    refresh();
+  }
+  // Match settings belong to the selected map. Replaying a match restores
+  // its lineup without changing the defaults for the next map.
+  function installCustomMatch(session) {
+    const rounds = session?.matchRounds;
+    const title = menu.querySelector('.m-title-main');
+    if (practice && title && map.id === 'proving-grounds') {
+      const link = document.createElement('a');
+      link.className = 'cz-lineup';
+      const label = () => { link.textContent = t('Partie personnalisée · Désamorçage','Custom match · Bomb defusal'); };
+      window.addEventListener('maplanguagechange',label);
+      label();
+      const url = new URL(location.href);
+      url.searchParams.set('scrimmage','1');
+      url.searchParams.delete('weapon');
+      link.href = url.href;
+      title.querySelector('.m-actions').before(link);
+      return;
+    }
+    if (!rounds || !title || query.has('playback') || query.has('localMatch')) return;
+    const trigger = document.createElement('button');
+    trigger.className = 'cz-lineup';
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup','dialog');
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cz-custom';
+    dialog.addEventListener('keydown', event=>event.stopPropagation());
+    dialog.setAttribute('aria-labelledby','cz-custom-heading');
+    const form = document.createElement('form');
+    dialog.append(form);
+    // Let the browser submit the form with Enter without deploying too.
+    dialog.addEventListener('keydown',event=>event.stopPropagation());
+    document.body.append(dialog);
+    const sides = ['OPS','MRC'];
+    const options = () => [
+      ['off',t('Observer','Spectate')],
+      ['manual',t('Choisir un allié','Choose teammate')],
+      ['auto',t('Automatique','Automatic')]
+    ];
+    function refresh() {
+      const {OPS,MRC,takeover} = rounds.lineup;
+      trigger.replaceChildren();
+      const badge = document.createElement('b');
+      badge.textContent = OPS + t(' c. ','v') + MRC;
+      trigger.append(badge, t('Partie personnalisée','Custom match'));
+      if (takeover !== 'off' && rounds.human)
+        trigger.append(' · ' + options().find(([value])=>value===takeover)[1]);
+      trigger.setAttribute('aria-label',trigger.textContent.replace(badge.textContent,badge.textContent+' · '));
+    }
+    function open() {
+      const values = rounds.lineup;
+      const player = rounds.human;
+      form.replaceChildren();
+      const append = (tag,content,parent=form) => {
+        const el = document.createElement(tag);
+        el.textContent = content;
+        parent.append(el);
+        return el;
+      };
+      append('small',map.name);
+      append('h2',t('Partie personnalisée','Custom match')).id = 'cz-custom-heading';
+      const summary = append('output','');
+      summary.setAttribute('aria-live','polite');
+      const choice = (name,label,items) => {
+        const group = append('fieldset','');
+        group.dataset.group = name;
+        append('legend',label,group);
+        const row = append('div','',group);
+        for (const [value,caption] of items) {
+          const item = append('label','',row);
+          const input = append('input','',item);
+          input.type = 'radio';
+          input.name = name;
+          input.value = value;
+          input.checked = values[name] === value;
+          append('span',caption,item);
+        }
+        return group;
+      };
+      for (const team of sides) {
+        const side = CPIdentity.name(team) + (player?.team === team ? t(' · Vous',' · You') : '');
+        choice(team,side,[1,2,3,4,5].map(n=>[n,n]));
+      }
+      const after = choice('takeover', t('Après élimination','After elimination'), options());
+      after.hidden = !player;
+      const help = append('p','');
+      help.hidden = !player;
+      const actions = append('footer','');
+      const standard = append('button',t('Réinitialiser','Reset'),actions);
+      standard.type = 'button';
+      const cancel = append('button',t('Annuler','Cancel'),actions);
+      cancel.type = 'button';
+      cancel.onclick = () => dialog.close();
+      const save = append('button',t('Appliquer','Apply'),actions);
+      save.type = 'submit';
+      const read = name => form.elements.namedItem(name).value;
+      function preview() {
+        const bots = Number(read('OPS')) + Number(read('MRC')) - Number(!!player);
+        const label = player ? t('Vous et ','You and ') : '';
+        summary.textContent = read('OPS') + t(' contre ',' vs ') + read('MRC') + '  ·  ' +
+          label + bots + (bots===1?' bot':' bots');
+        if (!player) return;
+        const solo = read(player.team) === '1';
+        help.textContent = solo ? t('Vous jouez sans coéquipier.','You have no teammates with this lineup.') :
+          read('takeover') === 'manual' ? t('Après votre élimination, suivez un allié et appuyez sur Y pour prendre sa place.',
+            'After elimination, follow a teammate and press Y to take control.') :
+          read('takeover') === 'auto' ? t('Prenez automatiquement le contrôle d’un allié en vie pour le reste de la manche.',
+            'Automatically take control of a surviving teammate for the rest of the round.') :
+          t('Une vie par manche. Observez vos alliés après votre élimination.',
+            'One life per round. Watch surviving teammates after elimination.');
+      }
+      standard.onclick = () => {
+        for (const name of sides) form.elements.namedItem(name).value = '5';
+        form.elements.namedItem('takeover').value = 'off';
+        preview();
+      };
+      form.onchange = preview;
+      form.onsubmit = event => {
+        event.preventDefault();
+        const lineup = {OPS:Number(read('OPS')),MRC:Number(read('MRC')),takeover:read('takeover')};
+        if (!rounds.configure(lineup)) return;
+        const url = new URL(location.href);
+        for (const name of ['ops','mrc','takeover']) url.searchParams.delete(name);
+        for (const name of sides) if (lineup[name] !== 5) url.searchParams.set(name.toLowerCase(),lineup[name]);
+        if (lineup.takeover !== 'off') url.searchParams.set('takeover',lineup.takeover);
+        history.replaceState(history.state,'',url);
+        refresh();
+        dialog.close();
+      };
+      preview();
+      dialog.showModal();
+    }
+    trigger.onclick = open;
+    title.querySelector('.cp-title-teams').after(trigger);
+    title.addEventListener('click',event=>{if(event.target.closest('[data-team]'))refresh()});
+    window.addEventListener('maplanguagechange',refresh);
     refresh();
   }
   function mount() {
@@ -232,9 +369,13 @@
       brand.setAttribute('role','status');
       const objective = document.createElement('p');
       objective.className = 'cz-loading-objective';
-      objective.textContent = practice ? t('Terrain d’entraînement','Training grounds') : mode === 'hostage' ? t('Sauvetage d’otages · 5 contre 5','Hostage rescue · 5v5')
-        : mode === 'vip' ? t('Escorte de VIP · 5 contre 5','VIP Escort · 5v5')
-        : mode === 'defusal' ? t('Désamorçage · 5 contre 5','Bomb defusal · 5v5') : t('Mission solo','Solo mission');
+      objective.textContent = practice ? t('Terrain d’entraînement','Training grounds') : mode === 'hostage' ? t('Sauvetage d’otages','Hostage rescue')
+        : mode === 'vip' ? t('Escorte de VIP','VIP Escort')
+        : mode === 'defusal' ? t('Désamorçage','Bomb defusal') : t('Mission solo','Solo mission');
+      if (!practice && !query.has('localMatch') && ['defusal','hostage','vip'].includes(mode)) {
+        const count = key => /^[1-5]$/.test(query.get(key)) ? query.get(key) : '5';
+        objective.textContent += ' · ' + count('ops') + t(' contre ','v') + count('mrc');
+      }
       brand.after(objective);
       if (match && !map.mod) boot.style.setProperty('--cz-map-image','url("assets/launcher/vintage-maps/'+map.id+'.jpg")');
       const mark = boot.querySelector('.boot-mark');
@@ -267,6 +408,7 @@
       if (document.activeElement === document.body && window.__G?.game?.state === 'title') deploy?.focus({preventScroll:true});
       const session = window.__G;
       installPolicyButton(session);
+      installCustomMatch(session);
       if (!session?.matchRounds && session?.cpCombat && window.CPCombatUI) {
         const showSession = state => {
           if (!['dead','complete','paused'].includes(state)) return;
@@ -282,7 +424,8 @@
       if (!query.has('playback')) {
         const game = window.__G;
         const rememberMatch = () => {
-          const last = {map:map.id, variant:map.variant, mapHash:map.hash, rules:game?.matchRounds?.rules};
+          const last = {map:map.id, variant:map.variant, mapHash:map.hash, rules:game?.matchRounds?.rules,
+            lineup:game?.matchRounds?.lineup, scrimmage:map.scrimmage};
           const params = new URLSearchParams(location.search);
           const climate = window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
           const layer = climate?.weather ?? params.get('layer');

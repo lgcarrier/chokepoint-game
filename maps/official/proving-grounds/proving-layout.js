@@ -2,7 +2,7 @@ import { createQuebecSurvey } from '../../shared/basilique-layout.js';
 
 // Proving Grounds • world metres, +X east, +Z south, Y at the soles.
 // All decks, including the bridges, carry a ceiling on their underside.
-function createProvingLayout(){
+function createProvingLayout(scrimmage=false){
   const survey=createQuebecSurvey('Proving Grounds');
   const {floors,walls,face,faces,boxes,roofs,props,shelters,lift,rainFaces}=survey;
   const box=(id,min,max,surface)=>boxes.push({id,min,max,surface});
@@ -245,6 +245,9 @@ function createProvingLayout(){
   for(const x of [85,96,107])item('console',x,-9,107,1.48,1.34,.66);
   const retake=[{position:[81,-5.4,96]},{position:[113,-2,96]}];
   for(const x of [83,111])for(const z of [89,105])item('column',x,-9,z,1.8,3.37,1.8,'concrete');
+  // Widen the existing bunker supports into blast walls for the two buy
+  // zones. Opponents must leave spawn through the north or south lane first.
+  if(scrimmage)for(const x of [84,109])item('column',x,-9,96,1.8,3.37,6.6,'concrete');
   for(const [x,z,kind] of [[89,90,'crate_stack'],[106,100,'crate_stack'],[104,89,'crate_wood'],[88,102,'crate_wood']])
     item(kind,x,-9,z,2.2,1.65,1.7,'wood');
   for(const z of [94,98])item('barrel',78,-9,z,.84,1.15,.84);

@@ -280,6 +280,7 @@
       const start=ctx.currentTime+delay;
       src.start(start);
       // Report only spatial one-shots the audio graph accepted for this listener.
+      const hearing = event.hearing === undefined ? profile.hearing : event.hearing;
       if(spatialCue && spatial && !id && hearing && volume>0 && playbackGain>0)
         spatialCue(hearing,p,v.blocked,start);
       if(step){

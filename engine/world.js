@@ -1,4 +1,5 @@
 import { createBoxPhysics, createWorldBounds, STEP_HEIGHT as u1, asVector3 as f3 } from './simulation/collision.js';
+import { resizeDrawingBuffer } from './performance.js';
 import * as lt from '../vendor/three/three.module.min.js';
 import {
   Vector3 as W,
@@ -2253,6 +2254,8 @@ async function Hg(i) {
     )
       throw new Error('a post shader failed to compile');
   }
+  const canvasSize = new Ae();
+  let displayWidth;
   let N = {
       renderer: n,
       scene: r,
@@ -2340,8 +2343,9 @@ async function Hg(i) {
           F = Math.max(2, t.clientHeight || window.innerHeight),
           X = Math.min(window.devicePixelRatio || 1, 2),
           ne = i.quality.scale || 1;
+        displayWidth = ie * X;
+        resizeDrawingBuffer(n, canvasSize, ie, F, _ ? X : X * ne);
         if (_) {
-          (n.setPixelRatio(X), n.setSize(ie, F, !1));
           let re = ne * S.scale,
             $ = { low: 1e6, medium: 15e5, high: 23e5, ultra: 37e5 }[i.quality.name] || 23e5,
             ue = ie * X * F * X * re * re;
@@ -2353,10 +2357,7 @@ async function Hg(i) {
               ((b.image.width = me), (b.image.height = ee), (b.needsUpdate = !0)),
             A && A.resize(me, ee),
             N.resolution.set(me, ee));
-        } else
-          (n.setPixelRatio(X * ne),
-            n.setSize(ie, F, !1),
-            N.resolution.set(Math.round(ie * X * ne), Math.round(F * X * ne)));
+        } else N.resolution.set(t.width, t.height);
         ((a.aspect = l.aspect = ie / F), a.updateProjectionMatrix(), l.updateProjectionMatrix());
       },
       frame(ie) {
@@ -2404,6 +2405,8 @@ async function Hg(i) {
           programs: ie.programs ? ie.programs.length : 0,
           res: [N.resolution.x, N.resolution.y],
           scale: S.scale,
+          // Include preset, pixel budget and dynamic scaling in both render paths.
+          effectiveScale: N.resolution.x / displayWidth,
           advanced: _,
           softShadows: d,
           adapt: A && e.shot ? A.readAdapt() : void 0,

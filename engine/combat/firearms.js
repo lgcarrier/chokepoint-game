@@ -286,7 +286,7 @@ function installCPCombat(G){
     if (!globalThis.CZ?.beginWeaponShot) return null;
     const rounds = G.matchRounds;
     if (rounds && (!rounds.canFight || !rounds.human)) return null;
-    const records = rounds ? (rounds.state.weaponStats[rounds.human.id] ||= {}) : practiceStats;
+    const records = rounds ? (rounds.state.weaponStats[rounds.statsOwner ?? rounds.human.id] ||= {}) : practiceStats;
     return CZ.beginWeaponShot(records, profile, profile.scope ?? G.cpModes?.scoped, profile.silenced,
       G.cpEquipment?.playerBlinded || (rounds && rounds.human.blindedUntil > rounds.state.elapsed));
   };
@@ -299,8 +299,8 @@ function installCPCombat(G){
     try{player.damage(result.healthDamage,fromPos);}
     finally{currentHit=previous;}
   }
-  function damagePlayer(damage,fromPos,{armorRatio=.5,hitgroup='generic',type='bullet',ownerId,blind}={}){
-    if(G.matchRounds)return G.matchRounds.damageHuman(damage,fromPos,{armorRatio,hitgroup,type,ownerId,blind});
+  function damagePlayer(damage,fromPos,{armorRatio=.5,hitgroup='generic',type='bullet',ownerId,blind,humanThrow}={}){
+    if(G.matchRounds)return G.matchRounds.damageHuman(damage,fromPos,{armorRatio,hitgroup,type,ownerId,blind,humanThrow});
     const player=G.player;if(!player?.alive)return false;
     const helmet=!!player.helmet;
     const result=typedArmor(damage,player.armor||0,armorRatio,hitgroup,helmet,type);

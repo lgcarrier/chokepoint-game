@@ -2,7 +2,7 @@
 
 Chokepoint is a tactical first-person shooter with 3D environments and animated 2D characters, weapons and equipment. Both the launcher and the game are available in English and French.
 
-Play offline 5v5 matches with bots. **Spec-Ops** defend bomb sites, rescue hostages or escort a VIP. **Mercs** plant the C4, guard the hostages or intercept the VIP. You have one life per round. The first team to win 16 rounds takes the match.
+Play offline matches with bots. Choose one to five operators per team, or keep the standard 5v5 lineup. **Spec-Ops** defend bomb sites, rescue hostages or escort a VIP. **Mercs** plant the C4, guard the hostages or intercept the VIP. Each operator has one life per round. In a [custom match](docs/player-manual.md#custom-matches), you can take control of a surviving teammate after elimination. The first team to win 16 rounds takes the match.
 
 [Play locally](#play-locally) · **[Player manual](docs/player-manual.md)** · [Bots and machine learning](#bots-and-machine-learning) · [Community maps (mods)](#community-maps-mods) · [Test a change](#test-a-change)
 
@@ -42,7 +42,7 @@ As a teenager, I played Valve’s [Counter-Strike 1.6](https://store.steampowere
 
 In a standard 5v5 match, four bots fight alongside you and five play against you. They use sight, sounds and reports from teammates to decide where to look for opponents. A bot can remember a dangerous doorway across rounds, peek from cover or flank while a teammate covers the approach. This memory stays within the match. Playing never retrains the model.
 
-Choose **[Options](http://127.0.0.1:8768/#options) → Next 5v5 match → Bot control** to set the default for both teams. During a match, press **Esc** and select **Bots** to switch for that match only.
+Choose **[Options](http://127.0.0.1:8768/#options) → Next team match → Bot control** to set the default for both teams. During a match, press **Esc** and select **Bots** to switch for that match only.
 
 | Bot control | What happens in a firefight |
 |---|---|
@@ -161,6 +161,8 @@ CHOKEPOINT_URL=http://127.0.0.1:9441/ npm run test:mods
 ```
 
 The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace, Frimas and Rig 09. It checks movement, scoring and the return to play in round two. The tests use temporary browser profiles. A successful launch confirms that the scene loads and the first frames are playable. Play a full round to assess movement, objectives and team behavior.
+
+Use the [solo validation guide](docs/solo-validation.md) to check custom teams and takeovers, compare Scripted and V3-B on every official map, and inspect movement stalls, round results and timing.
 
 Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node. Run `npm run test:frimas:humans` to exercise co-op and opposing human seats with generated test inputs and eight scripted bots. The [Frimas simulation guide](docs/frimas-headless.md) covers the controller API, fixed clock, browser references and multiplayer readiness checks.
 

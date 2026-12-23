@@ -11,7 +11,8 @@ function installMatchRoundUI(G, rounds, radar) {
     return element;
   };
   const names = {
-    get OPS() { return CPIdentity.name('OPS'); }, get MRC() { return CPIdentity.name('MRC'); }, vip: 'VIP', spectator: 'Spectator',
+    get OPS() { return CPIdentity.name('OPS'); }, get MRC() { return CPIdentity.name('MRC'); }, vip: 'VIP',
+    get spectator() { return t('Spectator','Spectateur'); },
   };
   const defusal = rounds.mode === 'defusal';
   const vip = rounds.mode === 'vip';
@@ -164,8 +165,8 @@ function installMatchRoundUI(G, rounds, radar) {
   writeTitle('.m-premise', rounds.titlePremise ?? (defusal
     ? 'Mercs plant the C4 at A or B. Spec-Ops defend both sites and defuse the bomb if it is planted.'
     : 'Rescue the hostages as Spec-Ops or defend the freight depot as Mercs.'));
-  writeTitle('.m-note', vip ? t('Offline VIP Escort · 5 versus 5','Escorte de VIP hors ligne · 5 contre 5') :
-    defusal ? 'Offline Bomb Defusal · 5 versus 5' : 'Offline Hostage Rescue · 5 versus 5');
+  writeTitle('.m-note', vip ? t('Offline VIP Escort','Escorte de VIP hors ligne') :
+    defusal ? t('Offline Bomb Defusal','Désamorçage hors ligne') : t('Offline Hostage Rescue','Sauvetage d’otages hors ligne'));
   writeTitle('.m-legend > div:nth-child(2) > span:first-child', vip ? t('E · Pick up','E · Ramasser') :
     defusal ? 'E · Plant / defuse / pick up' : 'E · Escort hostage / pick up');
   writeTitle('.m-legend > div:nth-child(2) > span:nth-child(4)', 'Ctrl · Crouch');
@@ -194,6 +195,7 @@ function installMatchRoundUI(G, rounds, radar) {
   }
   function rallyName(player) {
     if (player.human || player.id === rounds.human?.id) return t('You','Vous');
+    if (player.id === 'human') return t('You (original)','Vous (départ)');
     const suffix = String(player.id || '').match(/(\d+)$/);
     const team = player.team || 'Player';
     return player.name || (suffix ? team + ' ' + (Number(suffix[1]) + 1) : player.id || 'Unknown');
@@ -542,7 +544,7 @@ function installMatchRoundUI(G, rounds, radar) {
         replay.querySelector('.cp-breakdown')?.remove();
         replay.dataset.match = rounds.matchId;
         if (human) {
-          const recap = CPCombatUI.breakdown(s.weaponStats[human.id],t('Your match','Votre partie'));
+          const recap = CPCombatUI.breakdown(s.weaponStats[rounds.statsOwner ?? human.id],t('Your match','Votre partie'));
           if (rounds.careerSaved === false) recap.append(make('p','',t('Career storage unavailable','Stockage de la carrière inaccessible')));
           replay.append(recap);
         }

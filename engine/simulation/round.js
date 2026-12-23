@@ -15,7 +15,7 @@ export function roundConfig(config, {mode, settings, tactical, firearms, roundTi
   return matchConfig;
 }
 
-export function resolveRoundDamage(match, target, amount, attacker, { armorRatio = .5, hitgroup = 'chest', type, weapon, shot, wallbang, blind, backstab } = {}) {
+export function resolveRoundDamage(match, target, amount, attacker, { armorRatio = .5, hitgroup = 'chest', type, weapon, shot, wallbang, blind, backstab, humanThrow } = {}) {
   if (!target?.alive || !(amount > 0)) return false;
   const group = hitgroup === 'leg' ? 'legs' : hitgroup;
   const result = type === 'fall' || type === 'world'
@@ -25,7 +25,7 @@ export function resolveRoundDamage(match, target, amount, attacker, { armorRatio
   return match.damage(target.id, result.healthDamage, attacker, {
     armorResolved: true,
     armorLeft: result.armorLeft,
-    weapon: source, shot, wallbang, blind, backstab,
+    weapon: source, shot, wallbang, blind, backstab, humanThrow,
     hitgroup: group,
     headshot: type === 'bullet' && group === 'head',
     cause: type === 'fall' || type === 'world' ? type : undefined,

@@ -30,6 +30,14 @@ async function installMatchRounds(G, config, {
     throw new Error(mapName + ' needs 4 to 6 hostages for Hostage Rescue.');
   }
   const query = new URLSearchParams(location.search);
+  // An explicit roster describes the opening sides. Halftime swaps the squads
+  // intact, including the seat chosen by the local player.
+  const localMatch = query.has('localMatch');
+  const size = key => !localMatch && /^[1-5]$/.test(query.get(key)) ? Number(query.get(key)) : 5;
+  let sizes = {OPS:size('ops'), MRC:size('mrc')};
+  let takeover = !localMatch && !query.has('playback') && ['manual','auto'].includes(query.get('takeover'))
+    ? query.get('takeover') : 'off';
+  let autoAt = Infinity;
   const activeClock = CZ.createActiveClock();
   const syncClock = () => activeClock.setRunning(G.game.state === 'playing' && !document.hidden && !G.matchQA?.manual);
   mapName = window.__CHOKEPOINT_MAP?.name || mapName;
@@ -62,7 +70,7 @@ async function installMatchRounds(G, config, {
   // An inspection camera observes the complete roster, including the fifth start.
   const inspectSpawns = query.get('inspect') === '1' && !!G.level.layout?.spawnCameraYaw;
   const teamChoices = (mode === 'vip' ? ['OPS','vip','MRC','spectator'] : ['OPS','MRC','spectator'])
-    .filter(choice => !map.missionTeam || (choice === 'vip' ? 'OPS' : choice) === map.missionTeam);
+    .filter(choice => !map.missionTeam || choice === 'spectator' || (choice === 'vip' ? 'OPS' : choice) === map.missionTeam);
   const requestedTeam = inspectSpawns || query.get('spectator') === '1' ? 'spectator' :
     query.get('team') === 'vip' ? 'vip' : CPIdentity.side(query.get('team'));
   let selection = teamChoices.includes(requestedTeam) ? requestedTeam : teamChoices[0];
@@ -146,10 +154,12 @@ async function installMatchRounds(G, config, {
     switch (event.type) {
       case 'matchEnd':
         if (human && window.CPCombatUI && !G.gameplay?.playback)
-          match.careerSaved = CPCombatUI.saveMatch(match.matchId, match.state.weaponStats[human.id] || {});
+          match.careerSaved = CPCombatUI.saveMatch(match.matchId, match.state.weaponStats.human || {});
         break;
       case 'live':
-        map.onLive?.(match);
+        // In attack missions the authored opening assigns C4 to the local
+        // attacker. A neutral camera or a defender keeps the rules' MRC draw.
+        if (map.missionTeam !== 'MRC' || human?.team === 'MRC') map.onLive?.(match);
         break;
       case 'roundEnd':
         player.vel.x = player.vel.z = 0;
@@ -182,7 +192,9 @@ async function installMatchRounds(G, config, {
       }
       case 'death':
         if (who?.human) {
-          if (G.input.locked) G.input.exitLock?.();
+          const auto = takeover === 'auto' && match.alive(human.team).some(p => p !== human);
+          autoAt = auto ? match.state.elapsed + .5 : Infinity;
+          if (!auto && G.input.locked) G.input.exitLock?.();
           G.cp.holsterWeapon();
           G.cpEquipment.deactivate();
         }
@@ -209,11 +221,22 @@ async function installMatchRounds(G, config, {
     G.events.emit('match:roundEvent', event);
   }
 
-  const hooks = { ...bots.hooks, onEvent };
+  const hooks = { ...bots.hooks, onEvent,
+    // A borrowed body keeps its score and gear. Only shots made while
+    // controlled by the player should contribute to the local career.
+    statsOwner: (actor, {humanThrow}) => (humanThrow ?? actor.human) ? 'human' : actor.id,
+    beforeRound(session) {
+      if (!human || human.id === 'human') return;
+      human.human = false;
+      human = session.getPlayer('human');
+      human.human = true;
+    },
+  };
 
   function createMatch() {
     seed = CZ.matchSeed(requestedSeed);
     return CZ.createMatch({ config: matchConfig, map, mode, playerTeam: selection === 'vip' ? 'OPS' : selection,
+      teamSizes: sizes.OPS === 5 && sizes.MRC === 5 ? undefined : sizes,
       playerRole: selection === 'vip' ? 'vip' : undefined, seed, hooks });
   }
 
@@ -227,21 +250,20 @@ async function installMatchRounds(G, config, {
     if (selected && human.inventory.includes(selected)) human.weapon = selected;
   }
 
-  async function equipRoundLoadout(isReset = false) {
+  async function equipRoundLoadout(isReset = false, adopt = false) {
     loadoutError = null;
-    const ballistic_shield = human.weapon === 'ballistic_shield';
+    const owner = human;
+    const equipment = human.weapon === 'ballistic_shield' || (adopt && api.canEquip(human.weapon)) ? human.weapon : null;
     const activeMatch = match;
     const activeRound = round;
     const selected = human.inventory.includes(human.weapon) && CZ.weaponProfile(human.weapon)
       ? human.weapon
       : human.inventory.find(id => CZ.weaponProfile(id));
-    if (!selected) {
-      await G.inventory.setRoundLoadout(human.inventory, null, human.ammo, isReset);
-      return ballistic_shield ? G.cpEquipment.select('ballistic_shield') : human.inventory.includes('combat_knife') ? G.cpEquipment.select('combat_knife') : true;
-    }
-    const equipped = await G.inventory.setRoundLoadout(human.inventory, selected, human.ammo, isReset);
-    if (!equipped && match === activeMatch && round === activeRound) loadoutError = 'Could not equip ' + selected;
-    if (ballistic_shield && match === activeMatch && round === activeRound) return G.cpEquipment.select('ballistic_shield');
+    const equipped = await G.inventory.setRoundLoadout(owner.inventory, selected ?? null, owner.ammo, isReset);
+    if (match !== activeMatch || round !== activeRound || human !== owner || !owner.alive) return false;
+    if (selected && !equipped) loadoutError = 'Could not equip ' + selected;
+    if (equipment) return G.cpEquipment.select(equipment);
+    if (!selected) return owner.inventory.includes('combat_knife') ? G.cpEquipment.select('combat_knife') : true;
     return equipped;
   }
 
@@ -288,6 +310,7 @@ async function installMatchRounds(G, config, {
   }
 
   function resetRound() {
+    autoAt = Infinity;
     G.botPolicy?.reset();
     radar.reset();
     radio?.reset();
@@ -350,6 +373,51 @@ async function installMatchRounds(G, config, {
     resetRound();
   }
 
+  function canTakeOver(id) {
+    if (takeover === 'off' || G.gameplay?.playback || G.game.state !== 'playing' ||
+        !human || human.alive || !activePhase()) return false;
+    const target = match.getPlayer(id);
+    return !!target?.alive && !target.human && target.team === human.team;
+  }
+
+  function takeOver(id) {
+    if (!canTakeOver(id)) return false;
+    const target = match.getPlayer(id);
+    const motion = nav.velocity(target);
+    G.gameplay?.finish?.('death');
+    autoAt = Infinity;
+    dropSwitch = null;
+    if (match.state.objective.actor === id) match.mode.cancelInteraction?.(target);
+    human.human = false;
+    human = target;
+    human.human = true;
+    human.botMoving = human.botTriggerHeld = false;
+    human.reload = human.action = null;
+    nav.handoff(human);
+    ai.refreshRoster();
+    spectator.updateCamera(0);
+    spectator.reset();
+    // Adopt this operator in place. Never reset the round, projectiles,
+    // bomb, escorts, other bot brains or the match's inventory.
+    player.reset({pos:vec(human.position), yaw:(human.yaw || 0) - Math.PI,
+      pitch:human.pitch, crouching:human.crouching, ducking:human.ducking, duckTime:human.duckTime});
+    if (motion) player.vel.copy(motion);
+    player.onGround = human.onGround ?? true;
+    G.vintageAssets?.operator?.setMatchSide(human.team, human.isVip);
+    G.cpEquipment.adoptOperator(human);
+    G.cpEquipment.setRoundCounts(human.grenades);
+    G.weapon.setVisible?.(true);
+    syncVitals();
+    syncHumanPose();
+    void equipRoundLoadout(true, true);
+    markerKey = '';
+    radar.reset();
+    radio.reset();
+    ui.update();
+    if (!G.input.touch && !G.input.locked && G.input.mode === 'lock') G.input.requestLock?.();
+    return true;
+  }
+
   function canUseHostage() {
     if (mode === 'vip' || !human?.alive || human.team !== 'OPS' || match.state.phase !== 'live' || ui?.open) return null;
     const eye = player.eye;
@@ -400,6 +468,7 @@ async function installMatchRounds(G, config, {
   const firstPersonTracers = [];
   const spectator = G.spectator = CZ.createSpectator({
     THREE: G.THREE, camera: G.camera, post: G.render.post, match: () => match, human: () => human,
+    canTakeOver:id => takeover === 'manual' && canTakeOver(id), takeOver,
     playing: () => G.game.state === 'playing',
     collide: (origin, dir, max) => G.physics.raycast(origin, dir, max)?.dist,
     watchDebug:(actor,dir)=>({post:ai.watchPost(actor),ray:botCombat.inspectRay(actor,dir)}),
@@ -459,8 +528,14 @@ async function installMatchRounds(G, config, {
       : { interact: !!hostage && !!G.input.down('interact'), hostageId: hostage?.id };
     if (match.state.drops.length && api.canMove && !dropSwitch && !G.inventory.state().busy && !G.cpEquipment.busy && match.touchPickup(human)) void equipRoundLoadout();
     spectator.tick(dt);
-    match.tick(dt, human ? { human: input } : {}, seconds);
+    match.tick(dt, human ? { [human.id]: input } : {}, seconds);
     if (round !== match.state.round) resetRound();
+    if (autoAt !== Infinity && (match.state.elapsed >= autoAt || !activePhase())) {
+      autoAt = Infinity;
+      const next = match.alive(human.team).find(p => canTakeOver(p.id));
+      if (next) takeOver(next.id);
+      else if (G.input.locked) G.input.exitLock?.();
+    }
     bots.afterTick(dt);
     syncVitals();
     syncDrops();
@@ -502,7 +577,7 @@ async function installMatchRounds(G, config, {
   function buyInOrder(id, options) {
     const buyer = human, session = match, number = round, side = buyer?.team;
     const valid = () => session === match && round === number && match.state.round === number &&
-      buyer === human && buyer?.team === side && G.game.state === 'playing' && match.canBuy('human');
+      buyer === human && buyer?.team === side && G.game.state === 'playing' && match.canBuy(human?.id);
     if (!valid()) return Promise.resolve(false);
     const purchase = purchaseQueue.then(async () => {
       while (valid() && (G.inventory.state().busy || G.cpEquipment.busy)) {
@@ -512,7 +587,7 @@ async function installMatchRounds(G, config, {
       readNativeLoadout();
       const weapons = human.inventory.slice();
       const quick = id === 'autobuy' || id === 'rebuy';
-      const ok = quick ? match.quickBuy('human',id) : match.buy('human',id,options);
+      const ok = quick ? match.quickBuy(human?.id,id) : match.buy(human?.id,id,options);
       if (!ok) return false;
       syncVitals();
       G.cpEquipment.setRoundCounts(human.grenades);
@@ -528,6 +603,19 @@ async function installMatchRounds(G, config, {
 
   const api = G.matchRounds = {
     mode, rules, mapName, titlePremise, update, reset, damageActor, damageHuman,
+    statsOwner:'human', canTakeOver, takeOver,
+    get botCpuMs() { return cpu.cognitionMs + cpu.movementMs + cpu.combatMs; },
+    get lineup() { return {...sizes, takeover}; },
+    configure({OPS,MRC,takeover:next}) {
+      if (G.game.state !== 'title' || localMatch || query.has('playback') ||
+          ![OPS,MRC].every(n=>Number.isInteger(n) && n>=1 && n<=5) ||
+          !['off','manual','auto'].includes(next)) return false;
+      const changed = sizes.OPS !== OPS || sizes.MRC !== MRC;
+      sizes = {OPS,MRC};
+      takeover = next;
+      if (changed) reset();
+      return true;
+    },
     damageEnvironment(id, amount) {
       if (id === human?.id && player.invulnerable) return false;
       const accepted = match.damage(id, amount, null);
@@ -541,7 +629,7 @@ async function installMatchRounds(G, config, {
     get canMove() { return activePhase() && !!human?.alive && !ui?.open; },
     get canFight() { return this.canMove && !objective?.blocksCombat(); },
     get canReload() { return this.canFight || (match.state.phase === 'roundEnd' && !!human?.alive && !ui?.open); },
-    get canBuy() { return !!human && match.canBuy('human'); },
+    get canBuy() { return !!human && match.canBuy(human?.id); },
     get modalOpen() { return !!ui?.open || match?.state.phase === 'matchEnd'; },
     get handlesUnlock() { return spectator.active || this.modalOpen || !!ui?.handlesRadioUnlock; },
     get state() { return match.state; },
@@ -570,14 +658,14 @@ async function installMatchRounds(G, config, {
       reset(next);
       return true;
     },
-    ammoOffer(id, options) { return match.ammoOffer('human',id,options); },
-    items() { return match.buyItems('human',{fillReserve:true}); },
+    ammoOffer(id, options) { return match.ammoOffer(human?.id,id,options); },
+    items() { return match.buyItems(human?.id,{fillReserve:true}); },
     buy:buyInOrder,
     drop() {
       if (!this.canFight || G.inventory.state().busy || G.cpEquipment.busy) return false;
       if (G.cpEquipment.active && G.cpEquipment.active !== 'ballistic_shield') return G.cpEquipment.active === 'c4' && !!objective?.drop();
       readNativeLoadout();
-      const dropped = match.drop('human');
+      const dropped = match.drop(human?.id);
       if (dropped) {
         const change = dropSwitch = { pickup: null };
         void equipRoundLoadout().finally(() => {
@@ -598,7 +686,7 @@ async function installMatchRounds(G, config, {
       if (dropSwitch) { dropSwitch.pickup = target; return true; }
       if (!human?.alive || G.inventory.state().busy || G.cpEquipment.busy) return false;
       readNativeLoadout();
-      if (!match.pickup('human', target)) return false;
+      if (!match.pickup(human?.id, target)) return false;
       void equipRoundLoadout();
       syncDrops();
       return true;

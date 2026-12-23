@@ -73,7 +73,8 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
   const bomb = charge.root;
   await charge.prepareBrick();
   const kits = [];
-  for (const player of getMatch().state.players.filter(p => p.team === 'OPS')) {
+  // A lineup change or halftime can enlarge the defending team.
+  for (let i = 0; i < getMatch().config.teamSize; i++) {
     kits.push((await groundedSprite('defusal_kit')).root);
   }
   bomb.name = 'C4 objective';

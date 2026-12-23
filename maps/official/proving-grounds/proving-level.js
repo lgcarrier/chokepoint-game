@@ -4,11 +4,11 @@ import { addBasiliqueCollision } from '../../shared/basilique-layout.js';
 import { buildProvingArt } from './proving-art.js';
 import { createProvingWeather } from './proving-environment.js';
 
-// Practice owns its targets and timers. No match or extraction is active here.
-async function C1(G){
+// The scrimmage uses the same architecture without the practice C4 or drills.
+async function C1(G,scrimmage=false){
   matchPerformance(G);
   const i=G,T=G.THREE,V=p=>new T.Vector3(...p);
-  const map=createProvingLayout(),root=new T.Group();
+  const map=createProvingLayout(scrimmage),root=new T.Group();
   root.name='proving-grounds';G.scene.add(root);
   for(const {bounds} of map.ladders){
     const min=bounds.min.slice(),max=bounds.max.slice();
@@ -132,7 +132,8 @@ async function C1(G){
   window.__proving={shots,layout:map,diagnostics,cutaway,overviewLens:{fov:35,exposure:1}};
   const down=V([0,-1,0]),origin=V([0,0,0]);
   return {root,layout:map,stats,weather,diagnostics,playerStart:{pos:V(map.start),yaw:0},
-    practiceSite:{pos:V(map.site),radius:6},objectives:[],enemySpawns:[],extraction:null,coverPoints:[],placed:[],zones:map.zones,
+    ...(!scrimmage && {practiceSite:{pos:V(map.site),radius:6}}),
+    objectives:[],enemySpawns:[],extraction:null,coverPoints:[],placed:[],zones:map.zones,
     cinematicPath:['gallery','armory','sniper','catwalk','bridge','canyon','ring'].map(id=>({pos:shots[id].slice(0,3),look:shots[id].slice(3)})),
     interiorBoxes:map.shelters.map(s=>({min:V(s.min),max:V(s.max)})),
     skylights:[],shedLights:weather.lights,ambientSources:weather.ambientSources,ambientGain:weather.ambientGain,
