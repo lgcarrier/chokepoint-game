@@ -632,11 +632,14 @@ export function atItemLimit(c, p, item) {
     }
     const observing = opts.playerTeam === "spectator";
     if (!observing) addPlayer(humanTeam, true);
-    const botSlots = observing ? 2 * c.teamSize : c.bot_quota;
+    // A private Frimas host can specify the exact opening roster. Leave the
+    // native offline quota and the default spectator roster unchanged.
+    const sizes = observing && opts.teamSizes;
+    const botSlots = sizes ? sizes.OPS + sizes.MRC : observing ? 2 * c.teamSize : c.bot_quota;
     for (let i = 0; i < botSlots; i++) {
       const counts = {OPS: s.players.filter((p) => p.team === "OPS").length,
         MRC: s.players.filter((p) => p.team === "MRC").length};
-      const available = ["OPS", "MRC"].filter((team) => counts[team] < c.teamSize);
+      const available = ["OPS", "MRC"].filter((team) => counts[team] < (sizes ? sizes[team] : c.teamSize));
       if (!available.length) break;
       available.sort((a, b) => counts[a] - counts[b]);
       addPlayer(available[0], false);

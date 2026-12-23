@@ -24,13 +24,22 @@ const dt = 1 / TICK_RATE;
 
 // One isolated frontenac/defusal match. The host assigns controllers and
 // advances time. The returned state is privileged and for local use only.
-export function createFrimasSimulation({ seed = 18, model = null, humans = [], onEquipment, maxRewindTicks = 0 } = {}) {
+export function createFrimasSimulation({ seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
   if (!Number.isInteger(maxRewindTicks) || maxRewindTicks < 0 || maxRewindTicks > MAX_REWIND_TICKS)
     throw RangeError('Invalid hit history window');
   const seats = humanSeats(humans,MATCH_ROUND_CONFIG.teamSize);
+  if (teamSizes !== undefined) {
+    if (!teamSizes || typeof teamSizes !== 'object' || Array.isArray(teamSizes) ||
+        Object.keys(teamSizes).length !== 2 || !['OPS','MRC'].every(team =>
+          Object.hasOwn(teamSizes,team) && Number.isInteger(teamSizes[team]) &&
+          teamSizes[team] >= 1 && teamSizes[team] <= MATCH_ROUND_CONFIG.teamSize))
+      throw RangeError('Expected one to five operators on each team');
+    for (const id of seats) if (Number(id.slice(4)) >= teamSizes[id.slice(0,3)])
+      throw RangeError('Human seat outside the match roster');
+  }
   if (seats.size && model) throw Error('Human seats require scripted bots');
   let controllers;
   const eyeHeight = actor => actor.human ? controllers.eyeHeight(actor) : actorEyeHeight(actor);
@@ -63,7 +72,7 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], o
     canMaintainPlant:surfaces.canMaintainPlant,
     canUsePlantedBomb:surfaces.canUsePlantedBomb,
   };
-  const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', humanSeats:seats, seed, hooks });
+  const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', humanSeats:seats, teamSizes, seed, hooks });
   const { state } = match;
   const getAI = () => bots.ai;
   hearing = createRoundHearing({ match, map, physics, getAI, aimHeight:bots.botCombat.aimHeight });

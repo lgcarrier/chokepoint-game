@@ -184,6 +184,16 @@ The multiplayer host can select **Keep screen awake while hosting** in the priva
 
 For a field test, play on separate networks, first in automatic mode and then with **Sites relay only**. Note the guest's F2 readings during movement and shooting. Interrupt the guest connection for 15 seconds. Check for a bot in the original seat and the same player's return. Use a separate spectator invitation on a phone to check free flight and switching teams. Keep invite URLs and QR codes out of screenshots and bug reports.
 
+## Phase 11 private team sizes
+
+Choose **Custom teams** on the multiplayer Site. Set the number of defenders (OPS) and attackers (MRC) independently from one to five. These are starting rosters. With 1v5 the sides change at halftime, and the same six operators continue playing. The host takes the first seat on the chosen side. Share a different one-use link with each other player, who also needs access to the multiplayer Site.
+
+Leave **Fill open seats with bots** off for an all-human start. With it enabled, everyone present must confirm readiness and scripted bots take the other seats. A guest can join during play. In either mode, a disconnected guest gets a bot substitute and 90 seconds to reclaim the original seat. The host's browser still runs the match. Keep it open and awake.
+
+The headless API accepts `createFrimasSimulation({teamSizes:{OPS:2,MRC:5},humans:['OPS-0','MRC-4']})`. Only seven actors spawn in this example. Seats are zero-based within the starting team. The original actor ID follows the player across halftime. The two-player presets retain their ten-actor roster. Omitting `teamSizes` keeps the offline reference behaviour.
+
+Run `node --test tests/frimas-team-sizes.mjs` for all 25 combinations, simultaneous movement and fire, halftime, invalid seats and controller handoffs. The server repository contains the browser checks in `sites-browser/phase11.mjs` and `sites-browser/phase11-ui.mjs`.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
