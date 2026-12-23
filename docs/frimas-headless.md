@@ -174,6 +174,16 @@ Press **F2** to check the connection, round-trip time, jitter and simulation rat
 
 The companion checkout's `sites-browser/README.md` covers the browser Worker, relay and integration tests. The game checkout supplies the shared simulation and Vintage presentation. Its solo launcher remains independent.
 
+## Phase 10 connection checks
+
+The multiplayer host can select **Keep screen awake while hosting** in the private room or the **I** menu on supported devices. This request pauses when the tab is hidden. Keep the device awake and leave the original host tab open. Closing or reloading it still ends the match.
+
+* Press **F2** during play. The guest's **Input ACK** shows the median and 95th percentile time from sampling a command to seeing a host snapshot that covers it. This includes simulation and snapshot time. It can exceed the transport round trip. The host's own commands take a local path.
+* On **Direct**, missed probes count unanswered test messages. On **Sites**, relay errors count failed exchanges. Both counters cover the last 30 seconds. They do not measure physical packet loss. The connection indicator also reacts to jitter and stale snapshots.
+* A high-latency player can predict up to 48 movement commands. The host still resolves shots, damage, equipment and objectives. The 15-tick maximum rewind and the offline game rules are unchanged.
+
+For a field test, play on separate networks, first in automatic mode and then with **Sites relay only**. Note the guest's F2 readings during movement and shooting. Interrupt the guest connection for 15 seconds. Check for a bot in the original seat and the same player's return. Use a separate spectator invitation on a phone to check free flight and switching teams. Keep invite URLs and QR codes out of screenshots and bug reports.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
