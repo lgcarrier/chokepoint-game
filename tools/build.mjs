@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { constants } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { buildNotices } from './credits.mjs';
 import { worlds } from '../maps/official/worlds.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -16,7 +17,7 @@ const registry=JSON.parse(await readFile(join(root,'registry.json'),'utf8'));
 const catalog=new Set(registry.map(map=>map.id));
 if(catalog.size!==registry.length || catalog.size!==Object.keys(worlds).length)
   throw Error('World definitions and official map catalog must match');
-const files=['index.html','chokepoint.html','registry.json','launcher.js','launcher.css',
+const files=['index.html','chokepoint.html','registry.json','launcher.js','launcher.css','credits.js','credits.css',
   'map-language.js','match-rules.js','mods.js','map-library.js','gameplay-format.js',
   'gameplay-store.js','game-bridge.js','game-bridge.css','crossing.js','crossing.css',
   'maps/official/worlds.js','THIRD_PARTY_NOTICES.md'];
@@ -67,12 +68,15 @@ try {
     await copyFile(join(root,file),target,constants.COPYFILE_FICLONE);
     if(/\.(?:js|css|json|html|cpmap)$/.test(file))digest.update(file).update(await readFile(target));
   }
+  const notices=await buildNotices();
+  await writeFile(join(stage,'credits-data.js'),notices);
+  digest.update('credits-data.js').update(notices);
   const version=digest.digest('hex').slice(0,20);
   const start=join(stage,'engine/start.js');
   await writeFile(start,(await readFile(start,'utf8')).replace("'chokepoint-1.0.0'","'"+version+"'"));
   await rm(dist,{recursive:true,force:true});
   await rename(stage,dist);
-  console.log('Chokepoint',version,'·',files.length,'files ·',catalog.size,'maps ·',
+  console.log('Chokepoint',version,'·',files.length+1,'files ·',catalog.size,'maps ·',
     registry.reduce((n,m)=>n+m.variants.length,0),'missions');
 } finally {
   await rm(stage,{recursive:true,force:true});

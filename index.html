@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#141917"><title>Chokepoint</title><link rel="icon" href="data:,">
   <link rel="stylesheet" href="launcher.css"><script defer src="engine/audio.js"></script>
+  <link rel="stylesheet" href="credits.css"><script type="module" src="credits.js"></script>
   <link rel="stylesheet" href="crossing.css"><script defer src="crossing.js"></script>
   <link rel="stylesheet" href="assets/hud/items/interface.css"><script defer src="assets/hud/items/index.js"></script><script defer src="assets/hud/items/interface.js"></script>
   <script type="module" src="mods.js"></script><script defer src="map-library.js"></script>
@@ -28,6 +29,16 @@
         <a href="#options">Options</a>
         <a href="#extras">Extras</a>
       </nav>
+      <footer class="credits">
+        <nav aria-label="GitHub">
+          <strong aria-hidden="true">GitHub</strong>
+          <a href="https://github.com/lgcarrier/chokepoint-game" target="_blank" rel="noopener noreferrer" data-fr="Jeu">Game</a>
+          <a href="https://github.com/lgcarrier/chokepoint-game-server" target="_blank" rel="noopener noreferrer" data-fr="Serveur">Server</a>
+          <a href="https://github.com/lgcarrier/chokepoint-game-ml" target="_blank" rel="noopener noreferrer" data-fr="Entraînement des bots">Bot training</a>
+        </nav>
+        <button id="open-credits" type="button" aria-haspopup="dialog" aria-controls="credits-dialog" data-fr="Crédits et licences">Credits &amp; Licences</button>
+        <small>© 2026 Louis-Guillaume Carrier-Bédard. <span data-fr="Tous droits réservés.">All rights reserved.</span></small>
+      </footer>
     </section>
     <section id="interior" hidden>
       <header><a href="#home" class="wordmark">Choke<em>point</em></a><a id="back" href="#home" data-fr="← Retour">← Back</a></header>

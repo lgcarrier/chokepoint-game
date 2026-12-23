@@ -6,6 +6,33 @@ const official = require('../registry.json');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
 const example = path.join(__dirname, '../examples/kiln-gardens.cpmap');
 
+async function credits(page, french) {
+  const footer = page.locator('#home .credits');
+  await footer.waitFor({state:'visible'});
+  assert.equal(await footer.locator('small').textContent(),
+    '© 2026 Louis-Guillaume Carrier-Bédard. '+(french ? 'Tous droits réservés.' : 'All rights reserved.'));
+  const links = footer.getByRole('link');
+  assert.deepEqual(await links.allTextContents(), french ?
+    ['Jeu','Serveur','Entraînement des bots'] : ['Game','Server','Bot training']);
+  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(link => link.href)),
+    ['','-server','-ml'].map(suffix => 'https://github.com/lgcarrier/chokepoint-game'+suffix));
+  assert(await links.evaluateAll(nodes => nodes.every(link =>
+    link.target==='_blank' && link.relList.contains('noopener') && link.relList.contains('noreferrer'))));
+  const title = french ? 'Crédits et licences' : 'Credits & Licences';
+  const open = footer.getByRole('button',{name:title});
+  await open.click();
+  const dialog = page.getByRole('dialog',{name:title});
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('a[href*="freesound.org/people/"]').count(),40);
+  assert.equal(await dialog.getByText('uqr',{exact:true}).count(),0);
+  await dialog.getByText('SMAA v2.8',{exact:true}).click();
+  assert.ok(await dialog.getByText(/Uses SMAA\. Copyright/).isVisible());
+  if (french) await page.keyboard.press('Escape');
+  else await dialog.getByRole('button',{name:'Close'}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert(await open.evaluate(button=>document.activeElement===button));
+}
+
 async function gallery(page) {
   const counts = {defusal:18,hostage:11,vip:3,solo:32,all:20};
   for (const [group,count] of Object.entries(counts)) {
@@ -160,6 +187,7 @@ async function run() {
     page.on('pageerror',err => errors.push(String(err)));
     page.on('response',response => {if (response.status() >= 400) errors.push(response.url());});
     await page.goto(base+'?style=invalid');
+    await credits(page,true);
     await page.click('#play');
     await page.waitForSelector('#modes .card');
     assert.equal(await page.locator('#modes .card').count(),3);
@@ -169,6 +197,8 @@ async function run() {
     assert.equal(await page.locator('#style').count(),0);
     await page.selectOption('#map-language','en');
     await page.setViewportSize({width:390,height:844});
+    await page.goto(base+'#home');
+    await credits(page,false);
     await gallery(page);
     await packages(page);
     await page.goto(base+'chokepoint.html?map=mod-missing&variant=defusal');
