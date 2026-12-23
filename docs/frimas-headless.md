@@ -203,6 +203,14 @@ Run `node --test tests/frimas-team-sizes.mjs` for all 25 combinations, simultane
 
 The server checkout's `sites-browser/phase12.mjs` exercises ten automated players and a spectator on loopback. The rendered host and lobby checks are in `sites-browser/phase12-lobby.mjs` and `sites-browser/phase12-ui.mjs`. These tests cannot determine which home networks will support Direct. This phase changes multiplayer transport and the private lobby only. The solo simulation, renderer and assets are unchanged.
 
+## Phase 13 playing across networks
+
+On different home networks, the host can open **Connection options → Internet Direct** before creating a match. Each guest can independently open **Internet Direct** in the waiting room and enable address discovery on their device. It starts off. A link cannot enable it. Allowing discovery shares that device's public IP and port with [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/). The game, invitations and fallback relay stay on ChatGPT Sites. Keep the host tab open and awake.
+
+Wait for the lobby to show each guest's route. Some routers still require **Sites relay**. If the host selects **Sites relay only** at setup, the room skips Direct and discovery for everyone. Switching discovery off in the lobby affects future attempts and preserves any established Direct connection.
+
+During play a guest can press **F2**, then **Shift + F2** to save `frimas-input.json`. The file separates Direct and Sites timings, stalls and late inputs. It resets on a new connection or rematch. The host can save the complementary report from **I → Match health**. Both downloads stay local. For a field trial, compare a full private 5v5 match with another on the same networks using relay only. Check actual input delays as well as the simulation rate.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
