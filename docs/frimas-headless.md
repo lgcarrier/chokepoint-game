@@ -221,6 +221,16 @@ If a guest is using Sites, **Internet Direct → Retry Direct** can try again wi
 
 These changes apply to the private browser transport. Solo and the Frimas renderer use the existing game build.
 
+## Phase 15 checking a 5v5 before and during play
+
+In **Custom teams**, let everyone join, then open **Compare hosts**. Run the test on the host and at least one volunteer. Give the lobby a few seconds to observe the connections. The host sees how many guests have stable Direct links and how many consistently need Sites. A suggestion to try another host uses their upload test and the available connections to the current host. It cannot establish how that volunteer would connect to the other guests. Start a new room to test that choice.
+
+During setup the game continues using Sites until the Direct gameplay channel works in both directions. Relay guests who hold an angle still receive frequent updates. The connection adapts to HTTP delay and variation. A guest on a slower route may still see a substantial input delay.
+
+Guests can choose to share input delay and connection counts in the lobby. During play, press **F2**, then **F8** with the meter visible to toggle sharing. It starts off and resets on reconnect or rematch. On the host, **I → Match health** shows each guest's route, round trip and jitter alongside any shared input p95, recent report age and counters. A missing reading means the host has no current sample. A guest can stop sharing at any time. Readings expire after 6.5 seconds without an update. The host can save a local copy while they are visible.
+
+For a field test, use ten players across at least three networks. Try a full 30-minute session, include a reconnect, and compare a repeat on Sites relay only. Record the worst guest's input p95 by route, one-second stalls, expired inputs, host tick rate and upload. Keep the host tab open. Each player needs access to the private multiplayer Site and their own invitation. Solo remains on its separate Site.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
