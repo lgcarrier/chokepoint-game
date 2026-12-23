@@ -194,6 +194,15 @@ The headless API accepts `createFrimasSimulation({teamSizes:{OPS:2,MRC:5},humans
 
 Run `node --test tests/frimas-team-sizes.mjs` for all 25 combinations, simultaneous movement and fire, halftime, invalid seats and controller handoffs. The server repository contains the browser checks in `sites-browser/phase11.mjs` and `sites-browser/phase11-ui.mjs`.
 
+## Phase 12 hosting a ten-player match
+
+1. Choose **Custom teams**, set both sides to five and leave bot fill off. Give each guest Site access before sharing their own single-use link. **Next seat** helps you work through the nine invitations. Copying a link does not reserve the seat.
+2. Check the two team lists and connection readings. Players can choose any open, unreserved seat. The host can also swap two players. A move clears readiness and cancels the countdown. The connection check is advisory, so players using the Sites relay can still join.
+3. Keep the host tab open. Use **F2** for local input latency and **I** as host to see the simulation rate, upload and each guest's route. **Reopen seat** lets the host end a disconnected guest's 90-second reservation early. Confirm only when you intend to invite a replacement.
+4. For an internet trial, play a complete match across several networks. Check a guest returning in the same tab, the other eight guests continuing through the interruption, halftime and a rematch. Compare the guests' F2 input readings with the host's **Save report** download before starting again. The download measures connection round trips and omits names and links.
+
+The server checkout's `sites-browser/phase12.mjs` exercises ten automated players and a spectator on loopback. The rendered host and lobby checks are in `sites-browser/phase12-lobby.mjs` and `sites-browser/phase12-ui.mjs`. These tests cannot determine which home networks will support Direct. This phase changes multiplayer transport and the private lobby only. The solo simulation, renderer and assets are unchanged.
+
 ## Reproduce the offline reference
 
 Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
