@@ -1,28 +1,35 @@
 # Chokepoint
 
-Chokepoint is a tactical first-person shooter with 3D environments and animated 2D characters, weapons and equipment. Both the launcher and the game are available in English and French.
+**[Play solo](https://chokepoint.aidaredevils.chatgpt.site/)** · **[Play multiplayer](https://chokepoint-multiplayer.aidaredevils.chatgpt.site/)** · [Player manual](docs/player-manual.md)
 
-Play offline matches with bots. Choose one to five operators per team, or keep the standard 5v5 lineup. **Spec-Ops** defend bomb sites, rescue hostages or escort a VIP. **Mercs** plant the C4, guard the hostages or intercept the VIP. Each operator has one life per round. In a [custom match](docs/player-manual.md#custom-matches), you can take control of a surviving teammate after elimination. The first team to win 16 rounds takes the match.
+Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
-[Play locally](#play-locally) · **[Player manual](docs/player-manual.md)** · [Bots and machine learning](#bots-and-machine-learning) · [Community maps (mods)](#community-maps-mods) · [Test a change](#test-a-change)
+- **Solo** offers 20 maps, 32 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
+- **Multiplayer** brings friends together for Bomb Defusal on Frimas. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
+
+[Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
 
 ## Play locally
 
-Use Node.js 22 or later. From the repository root, run the following command.
+Use Node.js 22 or later and a browser with WebGL 2. If you've already cloned the game, run `npm start` from its root.
 
 ```sh
+git clone https://github.com/lgcarrier/chokepoint-game.git
+cd chokepoint-game
 npm start
 ```
 
-Open the [main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frimas](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal) in a browser with WebGL 2 enabled. To change the port, set `PORT` when you start the server, as in `PORT=9441 npm start`. The browser stores installed maps and replays for the address you use, including the port.
+Open the [local main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frimas](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal). To change the port, set `PORT` when you start the server, as in `PORT=9441 npm start`. The browser stores installed maps and replays for the address you use, including the port.
 
 You can build and play the game without downloading dependencies. Run `npm run build` after changing source files. It replaces the contents of `dist/` with a new static site. To serve the latest build, run `npm run serve`.
 
-To play Frimas with a friend and eight scripted bots, open the [private multiplayer Site](https://chokepoint-multiplayer.aidaredevils.chatgpt.site/). Both players need Site access. The host's browser runs the match, so keep that tab open. See [private rooms and reconnects](docs/frimas-headless.md#phase-9-private-rooms-on-sites). For [local multiplayer](docs/frimas-headless.md#phase-5-private-frimas-matches), use the separate `chokepoint-game-server` checkout. Solo play requires no match server.
+For two players and eight scripted bots on a local server, follow the [multiplayer setup guide](https://github.com/lgcarrier/chokepoint-game-server#run-a-match). Solo play requires no match server.
 
 ## Your first round
 
 Choose **Learn to Play** to try every weapon for free at Proving Grounds. To jump into a match, choose **Play Solo → Bomb defusal → Frimas**.
+
+**Spec-Ops** defend bomb sites, rescue hostages or escort a VIP. **Mercs** plant the C4, guard the hostages or intercept the VIP. Each operator has one life per round. In a full match, the first team to win 16 rounds wins. A 15–15 finish is a draw.
 
 1. Choose **Spec-Ops**, click one of the four operators below the team buttons and select **Enter match**.
 2. At spawn, press **O** then **7** to buy a Defusal Kit. Press **O** then **5** for a Smoke Grenade. You have $300 left and a loaded pistol.
@@ -40,16 +47,16 @@ I adapted parts of [Saltline’s engine, procedural scenery and sound synthesis]
 
 ## Bots and machine learning
 
-In a standard 5v5 match, four bots fight alongside you and five play against you. They use sight, sounds and reports from teammates to decide where to look for opponents. A bot can remember a dangerous doorway across rounds, peek from cover or flank while a teammate covers the approach. This memory stays within the match. Playing never retrains the model.
+In a standard solo 5v5 match, four bots fight alongside you and five play against you. They use sight, sounds and reports from teammates to decide where to look for opponents. A bot can remember a dangerous doorway across rounds, peek from cover or flank while a teammate covers the approach. This memory stays within the match. Playing never retrains the model.
 
-Choose **[Options](http://127.0.0.1:8768/#options) → Next team match → Bot control** to set the default for both teams. During a match, press **Esc** and select **Bots** to switch for that match only.
+Choose **Options → Next team match → Bot control** in the solo launcher to set the default for both teams. During a match, press **Esc** and select **Bots** to switch for that match only. Multiplayer rooms use scripted bots regardless of this preference.
 
 | Bot control | What happens in a firefight |
 |---|---|
 | **ML (V3-B)** · default | A small neural network helps the bot move, aim and time its shots when it sees an opponent. The game still decides whether the bot can fire. |
 | **Scripted** | The tactical scripts control every movement, aim adjustment and shot. |
 
-Both settings use the same scripts to choose targets, plan routes and carry out objectives such as defusing a bomb or escorting a VIP. To compare them, start Bomb Defusal on Frimas with [ML (V3-B)](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=ml) or [Scripted](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=scripted). Both links use the same starting seed and leave your preference unchanged.
+Both settings use the same scripts to choose targets, plan routes and carry out objectives such as defusing a bomb or escorting a VIP. With the [local game running](#play-locally), compare Bomb Defusal on Frimas with [ML (V3-B)](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=ml) or [Scripted](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=defusal&seed=18&bots=tactical&policy=scripted). Both links use the same starting seed and leave your preference unchanged.
 
 ### How V3-B works
 
@@ -64,16 +71,16 @@ Under **Options → Recordings**, two independent settings are off by default. B
 - **Record my rounds for bot training** saves your controls and game state for playback or export.
 - **Record bot decisions** saves each bot’s observations and actions for export only.
 
-The game stores recordings in your browser and never uploads them. Use [View recordings](http://127.0.0.1:8768/#recordings) → **Export** to keep a copy before clearing site data.
+Recordings stay in the browser profile and site where you played. Choose **View recordings → Export** there to save a copy before clearing site data. The official solo Site has a separate [gameplay statistics setting](docs/solo-analytics.md#player-controls) under **Options → Privacy**. Local builds do not submit statistics.
 
-The separate `chokepoint-game-ml` repository trains models offline with PyTorch from exported rounds or automated matches on official and [community maps](#community-maps-mods). Its Frimas pilot trains a candidate, evaluates it on an unseen match, exports it and checks that the browser reproduces the PyTorch predictions.
+The [bot training repository](https://github.com/lgcarrier/chokepoint-game-ml) trains models offline with PyTorch from exported rounds or automated matches on official and [community maps](#community-maps-mods). Its Frimas pilot trains a candidate, evaluates it on an unseen match, exports it and checks that the browser reproduces the PyTorch predictions.
 
 The pilot leaves V3-B in place. To judge playing strength, compare the candidate against V3-B across multiple maps, sides and seeds.
 
 <details>
 <summary>Run the Frimas pilot from the ML repository</summary>
 
-Build the game with `npm run build`. With the two repositories side by side, follow the setup instructions in `chokepoint-game-ml`, then run this command from its root with a fresh output directory.
+Build the game with `npm run build`. With the two repositories side by side, follow the [ML setup instructions](https://github.com/lgcarrier/chokepoint-game-ml#set-up), then run this command from the ML repository with a fresh output directory.
 
 ```sh
 npm run ml:pilot -- --map Frimas --variant defusal --out ml/runs/frimas-example
