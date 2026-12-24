@@ -1,0 +1,29 @@
+{
+  "tick": 0,
+  "phase": "freeze",
+  "count": 10,
+  "mode": "defusal",
+  "seed": 1,
+  "build": "6aa098da1825bc42f101",
+  "policy": "scripted",
+  "model": null,
+  "params": "?map=frontenac&variant=defusal&seed=1&dbg=1&spectator=1&manual=1&cam=fpv&q=high&dynres=0&rules=chokepoint&bots=tactical&policy=scripted&layer=coastal-wind&hour=12",
+  "browser": "159.0.8154.113",
+  "warmupMs": 5000,
+  "durationMs": 30000,
+  "totalMs": 29998.800000000003,
+  "frames": 1767,
+  "fps": 58.902356094243764,
+  "p50Ms": 16.69999999999709,
+  "p95Ms": 16.700000000004366,
+  "p99Ms": 16.80000000000291,
+  "settings": [
+    [
+      "high",
+      1920,
+      1080
+    ]
+  ],
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+  "errors": []
+}

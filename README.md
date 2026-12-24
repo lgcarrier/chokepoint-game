@@ -168,6 +168,8 @@ Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node.
 
 For multiplayer checks, see [private rooms on Sites](docs/frimas-headless.md#phase-9-private-rooms-on-sites), [local multiplayer setup](docs/frimas-headless.md#phase-3-local-multiplayer), [prediction and latency tests](docs/frimas-headless.md#phase-4-prediction-and-lag-compensation), [the optional Node tunnel](docs/frimas-headless.md#phase-6-internet-matches) and [spectating](docs/frimas-headless.md#spectating-a-private-match).
 
+For work on the Saltline rewrite, start with the [private baseline and rollback instructions](docs/pre-saltline-rewrite-v1.md) and the [dependency inventory](docs/saltline-inventory.md).
+
 ## Distribution
 
 The local server serves only `dist/`. The build excludes development dependencies, screenshots, examples and personal map packages. Review the [credits and provenance notes](THIRD_PARTY_NOTICES.md) before distributing any files.

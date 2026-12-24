@@ -1,0 +1,31 @@
+project,path,evidence,exact,renamed,outermost,token_runs,matching_lines,bundled_library_lines,marker_lines,importers,headless_import,frimas_fragment,first_surface_line,original_surface_line
+game,chokepoint.html,markup,0,0,0,0,4,0,0,0,0,1,15,337
+game,engine/effects.js,function,61,0,51,105,109,0,0,1,0,1,659,5813
+game,engine/game.css,style,0,0,0,0,326,0,0,1,0,1,2,7
+game,engine/harbor.js,function,38,0,33,123,0,0,0,4,0,0,,
+game,engine/player.js,function,25,0,22,23,0,0,0,1,0,1,,
+game,engine/robots.js,function,7,33,38,17,20,0,0,1,0,0,1668,6053
+game,engine/runtime.js,function,37,0,36,29,63,0,0,1,0,1,515,6075
+game,engine/simulation/collision.js,function,4,8,12,15,0,0,0,5,1,1,,
+game,engine/solo.js,function,5,13,17,3,0,0,0,1,0,0,,
+game,engine/synthesis.js,function,78,0,69,85,0,0,0,1,0,1,,
+game,engine/world.js,function,332,0,169,550,1163,0,136,57,0,1,643,4179
+game,maps/community/v2/alloy.js,game text,0,0,0,0,143,11,102,3,0,1,26,5287
+game,maps/community/v2/ceramic.js,library only,0,0,0,0,0,109,0,3,0,1,100,1589
+game,maps/community/v2/district-format.js,interface,0,0,0,0,0,0,2,1,0,1,86,
+game,maps/community/v2/district-scene.js,interface,0,0,0,0,0,0,7,1,0,0,60,
+game,maps/community/v2/dune.js,library only,0,0,0,0,0,110,0,3,0,1,159,1589
+game,maps/community/v2/freight.js,library only,0,0,0,0,0,120,0,3,0,1,49,438
+game,maps/community/v2/harbor-backdrop.js,function,1,10,10,10,10,0,0,1,0,0,800,5451
+game,maps/community/v2/harbor-ground.js,function,0,2,2,1,285,0,0,2,0,0,367,5462
+game,maps/community/v2/mill.js,game text,0,0,0,0,125,15,102,3,0,1,28,5287
+game,maps/community/v2/mineral.js,game text,0,0,0,0,143,121,102,4,0,1,383,5287
+game,maps/community/v2/ochre.js,game text,0,0,0,0,98,120,102,3,0,1,314,5287
+game,maps/community/v2/sand.js,game text,0,0,0,0,143,121,102,3,0,1,362,5287
+game,maps/community/v2/sheltered.js,game text,0,0,0,0,173,268,203,3,0,1,719,5287
+game,maps/community/v2/studio.js,library only,0,0,0,0,0,11,0,3,0,1,114,438
+game,maps/community/v2/terminal.js,game text,0,0,0,0,2117,131,1958,2,0,1,52,5287
+game,maps/official/isotope/isotope-finishes.js,interface,0,0,0,0,0,0,2,2,0,0,81,
+game,maps/official/isotope/isotope-materials.js,interface,0,0,0,0,0,0,7,1,0,0,29,
+game,maps/official/nightshift/nightshift-port.js,interface,0,0,0,0,0,0,1,1,0,0,215,
+game,maps/shared/industrial-materials.js,interface,0,0,0,0,0,0,78,12,0,1,127,

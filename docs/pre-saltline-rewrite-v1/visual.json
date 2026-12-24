@@ -1,0 +1,164 @@
+{
+  "tick": 0,
+  "phase": "freeze",
+  "count": 10,
+  "mode": "defusal",
+  "seed": 1,
+  "build": "6aa098da1825bc42f101",
+  "policy": "scripted",
+  "model": null,
+  "params": "?map=frontenac&variant=defusal&seed=1&dbg=1&spectator=1&manual=1&cam=fpv&q=high&dynres=0&rules=chokepoint&bots=tactical&policy=scripted&layer=coastal-wind&hour=12&dt=0.016666666666666666",
+  "browser": "159.0.8154.113",
+  "frames": [
+    {
+      "name": "spawn",
+      "tick": 180,
+      "actor": "OPS-0",
+      "pose": {
+        "x": 43,
+        "y": 7.62,
+        "z": 11,
+        "yaw": 3.141592653589793,
+        "pitch": 0,
+        "fov": 74
+      },
+      "weapon": "rh_45_covert",
+      "frame": "idle/0",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 164530,
+      "hidden": false,
+      "world": "d260238a20f6d114563f37711f296469a9bd05062322eae1fb716c7fa68502b3",
+      "arms": "57d00c04ab195c3c1dc58d9b7d692b5deb96e6c42af718df5d939725e8ff9273",
+      "errors": []
+    },
+    {
+      "name": "approach",
+      "tick": 600,
+      "actor": "MRC-2",
+      "pose": {
+        "x": 47.273916634481914,
+        "y": 0.1200000000000001,
+        "z": 79.32983936815411,
+        "yaw": 5.018440610415776,
+        "pitch": 0.00033274623378217984,
+        "fov": 74
+      },
+      "weapon": "volk_9x19",
+      "frame": "idle/0",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 182155,
+      "hidden": false,
+      "world": "9587d02f0a528b3016258a290242d62f916c8d8885e411ecda57214ff6542357",
+      "arms": "7b689e156a07452fe00f7112a908cc4603bd9d9eb52f253524a1f6b2b538d4f2",
+      "errors": []
+    },
+    {
+      "name": "boardwalk",
+      "tick": 840,
+      "actor": "OPS-1",
+      "pose": {
+        "x": 46.37500005367005,
+        "y": 7.12,
+        "z": 49.26367285503694,
+        "yaw": 3.6062198123897415,
+        "pitch": -0.7947349487641389,
+        "fov": 74
+      },
+      "weapon": "rh_45_covert",
+      "frame": "idle/0",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 164530,
+      "hidden": false,
+      "world": "3998b17da5915d8d27c1f4500d22aa1705def4dd6ec4b0f25c6731c6049666b5",
+      "arms": "49fd82d91acf0a41b6d9ab5a57fedfd7a28ccf6b0b1f5d673b6fc5c640df661b",
+      "errors": []
+    },
+    {
+      "name": "shot",
+      "tick": 1079,
+      "actor": "OPS-1",
+      "pose": {
+        "x": 44.87499999929729,
+        "y": 1.306550405077905,
+        "z": 68.77739198911877,
+        "yaw": 3.1433722502797248,
+        "pitch": -0.3988367592508622,
+        "fov": 74
+      },
+      "weapon": "rh_45_covert",
+      "frame": "fire/0",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 172061,
+      "hidden": false,
+      "world": "57a350b989e1139728a4608124e068847bcf0234dc49bff2309c2028fa70d635",
+      "arms": "604c47b3375d80cfbda41cff0ba9b0b05dc6c826e959031431dd90550e0cd634",
+      "errors": []
+    },
+    {
+      "name": "ballroom",
+      "tick": 1840,
+      "actor": "MRC-1",
+      "pose": {
+        "x": 78.67431485315149,
+        "y": 7.62,
+        "z": 35.9176895208627,
+        "yaw": 0.4301811993115079,
+        "pitch": 0.03827484780375432,
+        "fov": 74
+      },
+      "weapon": "volk_9x19",
+      "frame": "fire/5",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 182155,
+      "hidden": false,
+      "world": "4d09a11cc74da66f101eaa6c31e15447639800726444fcadec1675edbc911bfe",
+      "arms": "967c89bd813b4350b57261cf4fb3b20d39bdf88b720ae6fe3f38bec7a6319c7b",
+      "errors": []
+    },
+    {
+      "name": "plant",
+      "tick": 2820,
+      "actor": "MRC-3",
+      "pose": {
+        "x": 85.32985053464377,
+        "y": 7.62,
+        "z": 29.099098904123466,
+        "yaw": 2.7433402725846454,
+        "pitch": -2.6645352591003733e-15,
+        "fov": 74
+      },
+      "weapon": "volk_9x19",
+      "frame": "plant/13",
+      "quality": "high",
+      "size": [
+        1920,
+        1080
+      ],
+      "ink": 474217,
+      "hidden": false,
+      "world": "58538905f5966f3d004659e9be92e558b9052c29ca1b712d7c05f4c39f7b5a10",
+      "arms": "b4385278915a348caa165b67680970ba3680fa85008134e603c5f55d3aa8d9c7",
+      "errors": []
+    }
+  ]
+}
