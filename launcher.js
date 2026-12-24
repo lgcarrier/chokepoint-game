@@ -205,6 +205,7 @@
     document.documentElement.lang = language.language === 'fr' ? 'fr-CA' : 'en';
     for (const [node,en] of translated) node.textContent = text(node.dataset.fr,en);
     $('map-language').value = language.language;
+    $('multiplayer').search = '?lang=' + language.language;
     $('map-search').placeholder = text('Rechercher','Search maps');
     $('map-search').setAttribute('aria-label',text('Rechercher une carte','Search maps'));
     $('close-map').setAttribute('aria-label',text('Fermer','Close'));

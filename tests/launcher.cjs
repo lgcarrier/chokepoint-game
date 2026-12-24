@@ -6,6 +6,13 @@ const official = require('../registry.json');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
 const example = path.join(__dirname, '../examples/kiln-gardens.cpmap');
 
+async function multiplayerLink(page, lang) {
+  const link = page.locator('#play + #multiplayer');
+  await link.waitFor();
+  assert.equal(await link.textContent(),lang === 'fr' ? 'Jouer en multijoueur' : 'Play Multiplayer');
+  assert.equal(await link.getAttribute('href'),'https://chokepoint-multiplayer.aidaredevils.chatgpt.site/?lang='+lang);
+}
+
 async function credits(page, french) {
   const footer = page.locator('#home .credits');
   await footer.waitFor({state:'visible'});
@@ -187,6 +194,7 @@ async function run() {
     page.on('pageerror',err => errors.push(String(err)));
     page.on('response',response => {if (response.status() >= 400) errors.push(response.url());});
     await page.goto(base+'?style=invalid');
+    await multiplayerLink(page,'fr');
     await credits(page,true);
     await page.click('#play');
     await page.waitForSelector('#modes .card');
@@ -198,6 +206,7 @@ async function run() {
     await page.selectOption('#map-language','en');
     await page.setViewportSize({width:390,height:844});
     await page.goto(base+'#home');
+    await multiplayerLink(page,'en');
     await credits(page,false);
     await gallery(page);
     await packages(page);

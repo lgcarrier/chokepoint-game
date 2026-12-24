@@ -122,8 +122,13 @@ details p{line-height:1.65}
   .home-actions a,.home-actions .primary{min-height:40px;padding-block:4px}
   #learn{margin-bottom:4px}
 }
+@media(orientation:landscape) and (max-height:405px){
+  #home h1{width:min(100%,55svh);margin:3px 0 5px}
+  .home-actions{gap:1px}
+}
 @media(orientation:portrait) and (max-height:650px){
   #home{justify-content:flex-end;padding-bottom:4svh}
+  #home h1{margin:10px 0 12px}
   .home-actions{width:min(100%,360px)}
   .home-actions a,.home-actions .primary{min-height:44px;padding-block:8px}
 }
