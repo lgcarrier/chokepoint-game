@@ -110,7 +110,7 @@
       url.searchParams.set('scrimmage','1');
       url.searchParams.delete('weapon');
       link.href = url.href;
-      title.querySelector('.m-actions').before(link);
+      title.querySelector('.cz-brand').append(link);
       return;
     }
     if (!rounds || !title || query.has('playback') || query.has('localMatch')) return;
@@ -227,7 +227,7 @@
       dialog.showModal();
     }
     trigger.onclick = open;
-    title.querySelector('.cp-title-teams').after(trigger);
+    title.querySelector('.cz-brand').append(trigger);
     title.addEventListener('click',event=>{if(event.target.closest('[data-team]'))refresh()});
     window.addEventListener('maplanguagechange',refresh);
     refresh();
@@ -241,6 +241,10 @@
     if (title) {
       const heading = title.querySelector('.m-word');
       heading.classList.add('cz-map-name');
+      const intro = document.createElement('div');
+      intro.className = 'cz-intro';
+      heading.before(intro);
+      intro.append(title.querySelector('.m-eyebrow'),heading,title.querySelector('.m-premise'));
       const brand = document.createElement('div');
       brand.className = 'cz-brand'; brand.textContent = 'CHOKEPOINT';
       title.querySelector('.m-title-main').prepend(brand);
@@ -315,20 +319,6 @@
     const group = title.querySelector('button[data-team]')?.parentElement;
     if (group && map.briefing && map.side) group.hidden = group.childElementCount < 2;
     group?.setAttribute('aria-label',t('Choisir son camp','Choose your side'));
-    const picker = title.querySelector('.operator-picker');
-    if (picker && !picker.closest('details')) {
-      const details = document.createElement('details');
-      details.className = 'cz-operator';
-      const summary = document.createElement('summary');
-      picker.before(details); details.append(summary,picker);
-    }
-    const details = title.querySelector('.cz-operator');
-    if (details) {
-      put(details.querySelector('summary'),t('Changer d’opérateur','Change operator'));
-      details.hidden = !!observing || !!human?.isVip;
-      put(picker.querySelector('span:nth-child(2)'),t('Opérateur','Operator'));
-      picker.querySelector('select').setAttribute('aria-label',t('Opérateur','Operator'));
-    }
     put(title.querySelector('[data-act="deploy"]'), practice ? t('Entrer au centre','Enter training grounds') : observing ? t('Observer la partie','Watch match') : match ? t('Entrer en partie','Enter match') : t('Entrer en mission','Enter mission'));
     for (const button of menu.querySelectorAll('.cz-return')) put(button,fromHome ? backLabel() : t('Changer de carte','Change map'));
     for (const [action,fr,en] of [['resume','Reprendre','Resume'],['retry','Rejouer','Play again'],['redeploy','Rejouer','Play again'],['restart','Recommencer','Restart'],['settings','Options','Options'],['controls','Commandes','Controls']]) {

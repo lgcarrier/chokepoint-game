@@ -35,7 +35,7 @@ function createCPHostAudio(G) {
     const off=[];
     const on=(name,cb)=>{const unsub=game.events.on(name,cb);if(unsub)off.push(unsub);};
     function native(type,options={}){return audio.emitGameplaySound({type,native:true,hearing:null,...options});}
-    for(const type of ['click','hover'])on('ui:'+type,()=>native('ui_'+type,{gain:type==='click'?.45:.18,local:true}));
+    for(const type of ['click','hover'])on('ui:'+type,()=>native('ui_'+type,{gain:type==='click'?.45:.18,local:true,bus:'ui'}));
     on('enemy:fire', e => {
       if (e.weapon && audio.weaponBank?.mode === 3)
         audio.emitGameplaySound({type:'shot',source:e.enemy,position:e.pos,weapon:e.weapon,local:false,hearing:null});

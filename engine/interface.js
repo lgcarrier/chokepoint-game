@@ -150,6 +150,7 @@ function installMatchRoundUI(G, rounds, radar) {
     replay.append(replayButton);
   }
   const actions = title?.querySelector('.m-actions');
+  const operatorPickers = document.querySelectorAll('.menu .operator-picker');
   if (actions) (title.querySelector('.operator-picker') || actions).before(titleTeam);
   if (actions) {
     const practice = make('a', 'btn arsenal-practice', 'Arsenal practice');
@@ -515,7 +516,7 @@ function installMatchRoundUI(G, rounds, radar) {
       const pressed = String((rounds.human?.isVip ? 'vip' : rounds.human?.team || 'spectator') === side);
       if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
     }
-    title?.querySelector('.operator-picker')?.toggleAttribute('hidden', !rounds.human);
+    for (const picker of operatorPickers) picker.toggleAttribute('hidden', !rounds.human);
     root.hidden = !playing;
     document.body.classList.toggle('cp-observing', !!G.spectator?.active);
     if (!playing || !rounds.canBuy) closeShop();

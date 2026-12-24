@@ -47,7 +47,7 @@
     const counts={played:0, heard:0, culled:0, grouped:0}, perType={}, listener={x:0,y:0,z:0};
     const pelletContacts=new WeakMap();
     const filters={}, attenuation={}, directions={forward:[0,0,-1],up:[0,1,0]};
-    let focusGain, master, compressor, spatialCue;
+    let focusGain, gameGain, master, compressor, spatialCue;
     function own(node){nodes.push(node);return node;}
     function gain(to, v=1){const g=own(ctx.createGain());g.gain.value=v;g.connect(to);return g;}
     if(ctx){
@@ -55,8 +55,11 @@
       compressor=own(ctx.createDynamicsCompressor());compressor.threshold.value=-12;
       compressor.ratio.value=6;compressor.attack.value=.003;compressor.release.value=.14;compressor.connect(master);
       focusGain=gain(compressor);
+      // Menu feedback follows focus and master volume even when play is paused.
+      buses.uiGain=gain(focusGain);
+      gameGain=gain(focusGain);
       for(const key of ['sfx','world','voice','menu']){
-        let out=focusGain;
+        let out=gameGain;
         if(key==='sfx'||key==='world'){
           attenuation[key]=gain(out);
           const f=own(ctx.createBiquadFilter());f.type='lowpass';f.frequency.value=20000;f.Q.value=.6;
@@ -98,18 +101,18 @@
     function resume(){
       if(!ctx||disposed||root.document?.hidden)return;
       unlocked=true;blockedFocus=false;
-      focusGain.gain.setTargetAtTime(paused?0:1,ctx.currentTime,.012);
+      focusGain.gain.setTargetAtTime(1,ctx.currentTime,.012);
       if(ctx.state!=='running')ctx.resume().then(startMenu).catch(()=>{});else startMenu();
     }
     function setPaused(value){
       paused=!!value;if(!ctx)return;
-      focusGain.gain.setTargetAtTime(!paused&&!blockedFocus?1:0,ctx.currentTime,.014);
+      gameGain.gain.setTargetAtTime(paused?0:1,ctx.currentTime,.014);
       if(paused){stopMenu();api.weaponBank?.cancelActions();clearVoices();}
     }
     function focus(lost){
       blockedFocus=lost;
       if(!ctx)return;
-      focusGain.gain.setTargetAtTime(lost||paused?0:1,ctx.currentTime,.012);
+      focusGain.gain.setTargetAtTime(lost?0:1,ctx.currentTime,.012);
       if(lost){api.weaponBank?.cancelActions();stopMenu();if(departure)finishDeparture();}
       else if(unlocked)resume();
     }
@@ -208,7 +211,8 @@
       return false;
     }
     function emit(event,realizing=false){
-      if(disposed||!event?.type || phaseEnded && !roundEndCues.has(event.type))return null;
+      const ui=event?.bus==='ui';
+      if(disposed||!event?.type || phaseEnded && !ui && !roundEndCues.has(event.type))return null;
       const profile=root.CPAudioSFX?.profile(event)||{};
       const source=event.source, p=xyz(event.position||source?.position||source?.pos);
       const local=event.local??(source?.human===true||source===G.player&&!!source);
@@ -218,7 +222,10 @@
       if(rounds?.ai && root.CPAudioSFX.observeGameplaySound(rounds.ai,rounds.state.phase,event,p,profile))
         counts.heard++;
       if(event.loopId&&!realizing&&!event.loopId.startsWith('world:'))return rememberLoop(event);
-      if(ctx?.state!=='running'||paused||blockedFocus||!unlocked||event.gain===0)return null;
+      // A running context can play a hover before the first click. Never queue
+      // those hovers behind browser autoplay restrictions.
+      if(blockedFocus || event.gain===0 || !ui && (paused || !unlocked))return null;
+      if(ctx?.state!=='running' && !(ui && event.type==='ui_click' && unlocked && ctx?.state==='suspended'))return null;
       const id=event.loopId;
       if(id&&loops.has(id))return loops.get(id).handle;
       const spatial=!local&&valid(p);
@@ -317,7 +324,7 @@
       }
       const osc=ctx.createOscillator(),g=ctx.createGain();osc.frequency.value=4000;g.gain.setValueAtTime(.0001,now);
       g.gain.exponentialRampToValueAtTime(Math.max(.0002,.045*alpha),now+.018);g.gain.exponentialRampToValueAtTime(.0001,end);
-      osc.connect(g);g.connect(focusGain);ring={osc,g};
+      osc.connect(g);g.connect(gameGain);ring={osc,g};
       osc.onended=()=>{
         osc.disconnect();g.disconnect();
         // A silent category may stop processing before a scheduled ramp ends.

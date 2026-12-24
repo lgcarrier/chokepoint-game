@@ -24,7 +24,7 @@ To play Frimas with a friend and eight scripted bots, open the [private multipla
 
 Choose **Learn to Play** to try every weapon for free at Proving Grounds. To jump into a match, choose **Play Solo → Bomb defusal → Frimas**.
 
-1. Choose **Spec-Ops**, pick a uniform under **Change operator** and select **Enter match**.
+1. Choose **Spec-Ops**, click one of the four operators below the team buttons and select **Enter match**.
 2. At spawn, press **O** then **7** to buy a Defusal Kit. Press **O** then **5** for a Smoke Grenade. You have $300 left and a loaded pistol.
 3. Press **Z** then **5** to ask a teammate to follow you. Move with **W A S D**, aim with the mouse and left-click to fire. Follow the **A** or **B** marker to defend a site.
 4. To block a sightline, press **Q** until you see **Smoke**, hold the left mouse button to prepare the throw and release it. Press **2** to draw your pistol again.

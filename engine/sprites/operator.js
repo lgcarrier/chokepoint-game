@@ -1,4 +1,5 @@
 import { VintageAssets } from './atlas.js';
+import { createOperatorPicker } from './operator-picker.js';
 
 // The training charge uses the active operator's sleeve, glove and skin
 // swatches. Neither the atlas pixels nor the arm matte are modified.
@@ -112,7 +113,8 @@ function createArmPainter() {
 // pickup renderers always use the original item sheet.
 async function createOperator(G) {
   const roster = await VintageAssets.getRoster();
-  const teams = {OPS:roster.OPS, MRC:roster.MRC, special:roster.special};
+  const teams = {OPS:roster.OPS, MRC:roster.MRC, vip:roster.special};
+  const groupFor = id => Object.keys(teams).find(team => teams[team].includes(id));
   const ids = Object.values(teams).flat();
   const query = new URLSearchParams(location.search);
   const match = window.__CHOKEPOINT_MAP.mode !== 'practice';
@@ -122,17 +124,19 @@ async function createOperator(G) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   const choices = {};
-  for (const team of ['OPS','MRC']) choices[team] = teams[team].includes(saved?.[team]) ? saved[team] : teams[team][0];
+  for (const [team, group] of Object.entries(teams)) choices[team] = group.includes(saved?.[team]) ? saved[team] : group[0];
   choices.practice = ids.includes(saved?.practice) ? saved.practice : choices.OPS;
-  const allowed = () => side ? teams[side] : ids;
+  // The VIP plays on OPS but has an independent uniform preference.
+  const role = () => vipRole ? 'vip' : side || 'practice';
+  const allowed = () => teams[role()] || ids;
   const requested = query.get('operator');
   function save(id) {
-    choices[side || 'practice']=id;
-    if (!side) for (const team of ['OPS','MRC']) if (teams[team].includes(id)) choices[team]=id;
+    choices[role()]=id;
+    if (!side) choices[groupFor(id)]=id;
     try { localStorage.setItem(key, JSON.stringify(choices)); } catch {}
   }
-  if (!vipRole && allowed().includes(requested)) save(requested);
-  let skin = choices[side || 'practice'];
+  if (allowed().includes(requested)) save(requested);
+  let skin = choices[role()];
   const cloth = new Map(await Promise.all(ids.map(async id =>
     [id, readOperatorCloth(id, await VintageAssets.operatorImage(id))])));
   const rows = [], painter = createArmPainter();
@@ -142,28 +146,22 @@ async function createOperator(G) {
   }
 
   function sync() {
-    const next=vipRole ? 'vip' : choices[side || 'practice'];
+    const next=choices[role()];
     if (skin!==next) { skin=next; clearFrames(); G.events.emit('operator:changed', {skin}); }
     if (G.player) G.player.skin=skin;
     const human=G.matchRounds?.human;
     if (human) human.skin=skin;
-    for (const row of rows) {
-      const groupId=vipRole ? 'special' : side;
-      const options=(groupId || 'practice') + (globalThis.CZMapLanguage?.language || 'en');
-      if (row.select.dataset.team!==options) {
-        row.select.replaceChildren();
-        for (const [team,people] of Object.entries(teams)) {
-          if (groupId && team!==groupId) continue;
-          const group=document.createElement('optgroup');
-          group.label=team === 'special' ? 'VIP' : CPIdentity.name(team);
-          for (const id of people) group.append(new Option(CPIdentity.unit(id),id));
-          row.select.append(group);
+    const team = groupFor(skin);
+    for (const {picker, sides} of rows) {
+      picker.show(G.matchRounds && !human ? null : team,skin);
+      if (sides) {
+        sides.setAttribute('aria-label', globalThis.CZMapLanguage?.language === 'fr' ? 'Choisir son camp' : 'Choose your side');
+        for (const button of sides.children) {
+          const key = button.value;
+          button.textContent = key === 'vip' ? 'VIP' : CPIdentity.name(key);
+          button.setAttribute('aria-pressed', String(key === team));
         }
-        row.select.dataset.team=options;
       }
-      row.select.value=skin;
-      row.select.disabled=vipRole;
-      row.portrait.style.backgroundPositionX=(-40*ids.indexOf(skin))+'px';
     }
     const practice=document.querySelector('.arsenal-practice');
     if (practice) {
@@ -172,31 +170,42 @@ async function createOperator(G) {
     }
   }
   function select(id) {
-    if (vipRole) return id==='vip';
     if (!allowed().includes(id)) return false;
     save(id);
     sync();
     return true;
   }
+  function choose(id) {
+    if (select(id) && requested) {
+      const url = new URL(location.href);
+      url.searchParams.set('operator',skin);
+      if (side) url.searchParams.set('team',role());
+      history.replaceState(history.state,'',url);
+    }
+  }
   function mount() {
     const anchors = document.querySelectorAll('.m-title .m-actions, [data-s="paused"] .m-actions, #range-operator');
     for (const actions of anchors) {
       if (!actions || rows.some(record=>record.actions===actions)) continue;
-      const row=document.createElement('label'), portrait=document.createElement('span');
-      row.className='operator-picker'; portrait.className='operator-portrait';
-      portrait.setAttribute('aria-hidden','true');
-      const label=document.createElement('span'), selectControl=document.createElement('select');
-      label.textContent='Operator'; selectControl.setAttribute('aria-label','Operator model');
-      selectControl.addEventListener('change',()=>{
-        if (select(selectControl.value) && requested) {
-          const url=new URL(location.href);
-          url.searchParams.set('operator',skin);
-          if (side) url.searchParams.set('team',side);
-          history.replaceState(history.state,'',url);
+      // Training has no team menu of its own. Keep every uniform available.
+      let sides;
+      if (!match) {
+        sides = document.createElement('div');
+        sides.className = 'cp-title-teams';
+        sides.setAttribute('role','group');
+        for (const key of Object.keys(teams)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.value = key;
+          button.className = 'btn';
+          button.onclick = () => choose(choices[key]);
+          sides.append(button);
         }
-      });
-      row.append(portrait,label,selectControl); actions.before(row);
-      rows.push({row,actions,portrait,select:selectControl});
+        actions.before(sides);
+      }
+      const picker = createOperatorPicker(roster, choose, G.events);
+      actions.before(picker.element);
+      rows.push({actions,picker,sides});
     }
     sync();
     if (rows.length===2 || document.getElementById('range-operator')) observer.disconnect();
@@ -205,8 +214,8 @@ async function createOperator(G) {
   observer.observe(document.body,{childList:true,subtree:true}); mount();
   window.addEventListener('maplanguagechange',sync);
   return {get skin(){return skin;}, get team(){return side || (teams.MRC.includes(skin) ? 'MRC' : teams.OPS.includes(skin) ? 'OPS' : null);}, select, paintArms,
-    setMatchSide(next,isVip=false) { if (match && teams[next] && next!=='special') {side=next; vipRole=!!isVip; sync();} },
-    dispose(){window.removeEventListener('maplanguagechange',sync);observer.disconnect();for(const entry of rows)entry.row.remove();clearFrames();cloth.clear();}
+    setMatchSide(next,isVip=false) { if (match && (next==='OPS' || next==='MRC')) {side=next; vipRole=!!isVip; sync();} },
+    dispose(){window.removeEventListener('maplanguagechange',sync);observer.disconnect();for(const {picker,sides} of rows){picker.element.remove();sides?.remove();}clearFrames();cloth.clear();}
   };
 }
 

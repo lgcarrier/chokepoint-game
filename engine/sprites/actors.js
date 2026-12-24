@@ -82,8 +82,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
   }
   const initial = rotate ? lineup(match.state.round).filter(skin => roster.vintageNPCs[skin]) : [];
   const {atlases} = await VintageAssets.loadRoster(T, isRescue, true, [...placed, ...initial]);
-  if (match.state.objective.kind === 'vip' && !atlases.vip)
-    atlases.vip = await VintageAssets.loadHeldActor(T,'vip');
+  if (match.state.objective.kind === 'vip') {
+    await Promise.all(roster.special.map(async id => {
+      atlases[id] ??= await VintageAssets.loadHeldActor(T,id);
+    }));
+  }
+  const vipSkin = actor => roster.special.includes(actor.skin) ? actor.skin : roster.special[0];
   const satchel = isDefusal ? createCarrierSatchel(T) : null;
   const heldItems = roster.heldItems || {};
   const requestedAtlases = new Set();
@@ -350,8 +354,9 @@ async function createVintageActors(G, {match, localOnly = false}) {
         rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
         rec.pendingSkin = null;
       }
-      // The operator can be changed after the roster was created.
-      if (player.human && !player.isVip && player.skin !== rec.skin && roster[player.team].includes(player.skin))
+      // Network actors reuse the spectator's meshes, even across seat and side swaps.
+      if ((player.human || player.networkHuman !== undefined) && player.skin !== rec.skin &&
+          (player.isVip ? roster.special : roster[player.team]).includes(player.skin))
         rec.skin = rec.mesh.userData.skin = player.skin;
       const objectiveAction = objective?.actor === player.id ? objective.action : null;
       const item = objectiveAction === 'plant' ? 'c4' :
@@ -487,7 +492,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (localOnly && !player.human) continue;
       const skins = roster[player.team];
       const slotSkin = skins[count[player.team]++ % skins.length];
-      const skin = player.isVip ? 'vip' : player.human && skins.includes(player.skin) ? player.skin : slotSkin;
+      const skin = player.isVip ? vipSkin(player) : player.human && skins.includes(player.skin) ? player.skin : slotSkin;
       if (!player.human) player.skin = skin;
       const rec = spawn(player, skin, false);
       records.set(player.id,rec);
@@ -510,7 +515,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       }
     }
     civilians.forEach((civilian, index) => {
-      const skin = civilian.isVip ? 'vip' : cast[index] || roster.hostages[(first + index) % roster.hostages.length];
+      const skin = civilian.isVip ? vipSkin(civilian) : cast[index] || roster.hostages[(first + index) % roster.hostages.length];
       const rec = spawn(civilian, rotate && !atlases[skin] ? reserves.shift() : skin, true);
       if (rec.skin !== skin) {
         rec.pendingSkin = skin;

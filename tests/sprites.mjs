@@ -176,6 +176,22 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
   for (const name of ['34','top34','front']) assert.ok(brick.frames[name][0].anchor);
   await art.loadC4Overlay();
   for (const ui of ['apex_338-scope','rifle-scope','portraits']) size(join(root,'ui',ui+'.png'));
+  assert.deepEqual(size(join(root,'ui','operator-lineup.png')), {width:4*144, height:(4+Math.ceil(roster.special.length/4))*216});
+});
+
+test('VIP uniforms share their standing pose and wrap into additional lineup rows', async () => {
+  const {operatorLineup} = await import('../engine/sprites/operator-picker.js');
+  const roster = json(join(root,'roster.json'));
+  const special = ['vip','vip2','vip3','vip4','vip5'];
+  const {rows, cards} = operatorLineup({...roster, special});
+  assert.deepEqual(cards.vip.map(card=>card.id),special);
+  for (const {id, column, idle, selected} of cards.vip) {
+    assert.equal(id, rows[idle][0][column]);
+    assert.equal(idle, selected);
+    assert.equal(rows[idle][1], null);
+  }
+  assert.equal(cards.vip[4].idle,5);
+  assert.equal(cards.vip[4].column,0);
 });
 
 test('The complete arsenal drives muzzle, recoil, reload and shell events without a view model', async () => {

@@ -73,7 +73,9 @@ The 32 official solo missions each last one round. The briefing assigns your sid
 
 ## Operators
 
-Choose a side, then open **Change operator** before entering the match. You can also pause with **Esc** and use the **Operator** list. The game remembers a choice for each side. Your uniform changes your appearance, including the hands and sleeves you see. All four operators on a side share its weapons, movement and health.
+Choose a side, then click one of the four operators below the team buttons. The selected operator holds a Kestrel M4 for Spec-Ops or a KZ-47 for Mercs. The rifle is a preview only. You still start with your team's usual equipment.
+
+In solo play, press **Esc** to change operators in the pause menu. The game remembers a choice for each side. Your uniform changes your appearance, including the hands and sleeves you see. All four operators on a side share its weapons, movement and health.
 
 ![Spec-Ops, Mercs and the VIP in roster order](../assets/vintage/ui/portraits.png)
 
@@ -83,7 +85,7 @@ Choose a side, then open **Change operator** before entering the match. You can 
 | Mercs (MRC) · 5–8 | Jackal Crew, Red Cell, Free Rifles, Cold Front | Volk 9x19 |
 | VIP · 9 | The person being escorted | R&H .45 Covert when you play as VIP |
 
-The VIP has a fixed appearance during VIP Escort. You can try all nine appearances at Proving Grounds.
+Choose **Play as VIP** to see the VIP lineup. There’s currently one VIP, selected automatically. Your Spec-Ops and Mercs choices stay saved separately. You can try all nine appearances at Proving Grounds.
 
 ## Controls
 

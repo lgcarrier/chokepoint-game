@@ -20,6 +20,7 @@
     "test:missions": "node tests/missions.cjs",
     "test:solo:all": "node tools/solo-validation.mjs",
     "test:solo:lineups": "node tests/solo-lineups.cjs",
+    "test:solo:operators": "node tests/operator-picker.cjs",
     "test:solo:spectator": "node tests/solo-spectator.cjs",
     "test:solo:performance": "node tests/solo-performance-browser.cjs",
     "test:solo:proving": "node tests/solo-proving-browser.cjs",
