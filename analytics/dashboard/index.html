@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Chokepoint · Solo analytics</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script defer src="/assets/hud/items/index.js"></script>
+  <script defer src="/admin/admin.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell mast">
+      <svg class="brand" viewBox="0 0 750 142" role="img" aria-label="Chokepoint">
+        <text y="131" textLength="750" lengthAdjust="spacingAndGlyphs">CHOKE<tspan>POINT</tspan></text>
+      </svg>
+      <span class="owner">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <span data-fr="Propriétaire">Owner only</span>
+      </span>
+      <button id="language" type="button" lang="fr">Français</button>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <div>
+        <h1 data-fr="Statistiques solo">Solo analytics</h1>
+        <p id="period"></p>
+      </div>
+      <div class="tools">
+        <div class="periods" role="group" aria-label="Period" data-label-fr="Période">
+          <button type="button" data-days="1" aria-pressed="false" data-fr="Aujourd’hui">Today</button>
+          <button type="button" data-days="7" aria-pressed="true" data-fr="7 jours">7 days</button>
+          <button type="button" data-days="30" aria-pressed="false" data-fr="30 jours">30 days</button>
+        </div>
+        <button id="refresh" type="button" aria-label="Refresh" data-label-fr="Actualiser">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+        </button>
+        <button id="export" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+          <span data-fr="Exporter">Export</span> JSON
+        </button>
+      </div>
+    </div>
+    <fieldset id="filters" hidden>
+      <legend class="sr" data-fr="Filtres du rapport">Report filters</legend>
+      <label><span data-fr="Carte">Map</span><select id="map"></select></label>
+      <label><span>Mode</span><select id="mode"></select></label>
+      <label><span data-fr="Camp">Side</span><select id="team"></select></label>
+      <label><span>Bots</span><select id="policy"></select></label>
+      <button id="clear" type="button" data-fr="Réinitialiser">Reset filters</button>
+    </fieldset>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="report" hidden>
+      <section class="overview" aria-label="Activity" data-label-fr="Activité">
+        <div class="trend">
+          <div class="line">
+            <h2 id="trend-title"></h2>
+            <select id="metric" aria-label="Activity metric" data-label-fr="Mesure d’activité">
+              <option value="first" data-fr="Parties lancées">Starts</option>
+              <option value="seconds" data-fr="Temps de jeu">Play time</option>
+              <option value="rounds" data-fr="Manches terminées">Rounds finished</option>
+            </select>
+          </div>
+          <div id="plot"></div>
+          <p id="readout"></p>
+        </div>
+        <dl id="summary"></dl>
+      </section>
+      <nav id="views" aria-label="Comparison" data-label-fr="Comparaison"></nav>
+      <section class="detail">
+        <div class="line">
+          <h2 id="table-title"></h2>
+          <select id="group" aria-label="Group by" data-label-fr="Regrouper par" hidden></select>
+        </div>
+        <p id="explain"></p>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="table-title">
+          <table aria-labelledby="table-title" aria-describedby="explain">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="none" role="status" hidden></p>
+      </section>
+      <footer>
+        <p data-fr="Seules les parties jouées avec le partage activé peuvent figurer ici. Chaque lancement correspond à la première manche signalée d’une partie ou à une séance d’entraînement. Une personne peut lancer plusieurs parties.">Only games played with sharing enabled can appear here. Starts count first rounds and practice sessions. One player can start several games.</p>
+        <p id="limits"></p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

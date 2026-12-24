@@ -136,8 +136,10 @@ details p{line-height:1.65}
   #bot-options label{flex-wrap:wrap;gap:8px}
   #bot-policy{width:100%;max-width:none;min-height:44px}
 }
-#recording-options label{cursor:pointer}
-#crossing-percent-help,#bot-policy-help,#recording-options p,.recording-bar p,#recording-list small{font-size:.9rem;line-height:1.5;color:#cdd2c9}
+#recording-options label,#analytics-options label{cursor:pointer}
+#crossing-percent-help,#bot-policy-help,#recording-options p,#analytics-options p,.recording-bar p,#recording-list small{font-size:.9rem;line-height:1.5;color:#cdd2c9}
+#analytics-options p+p:not(:empty){margin-top:6px}
+#analytics-options #analytics-status{color:var(--gold)}
 #recording-options p+label{margin-top:10px}
 #open-recordings{display:inline-block;padding:12px 0 6px;font-weight:700;color:var(--gold)}
 #open-recordings:after{content:' →'}

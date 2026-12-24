@@ -32,6 +32,7 @@
     stopped = true;
     const g = window.__G;
     safe(g?.game, 'pause');
+    safe(g?.soloAnalytics, 'finish');
     safe(g?.input, 'setGameplay', false);
     safe(g?.input, 'exitLock');
     safe(document, 'exitPointerLock');

@@ -42,6 +42,7 @@ import { installCPEquipment } from './combat/equipment.js';
 import { installMatchRoundShadows } from './shadows.js';
 import { installVintageWhiskers } from './sprites/visitor.js';
 import { installPerformanceMeter, matchPerformance, matchPrewarm } from './performance.js';
+import { installSoloAnalytics } from './analytics.js';
 import { createDefusalLocations, installDefusalRounds } from './defusal.js';
 import { installMatchRounds } from './match.js';
 import { createRescueBotObjectives } from './bots/rescue.js';
@@ -959,6 +960,7 @@ function mM(i) {
     i.audio.leaveMenu(() => beginAudioDeploy({ ...options, skipIntro: true }));
   }
   function beginAudioDeploy({ skipIntro: P = !1, quick: V = !1, keepRetries: Y = !1 } = {}) {
+    i.soloAnalytics?.beforeDeploy();
     if (i.matchRounds) {
       l.show('none');
       l.locationCard(false);
@@ -1254,6 +1256,7 @@ async function QC() {
       t.render.addPrePass(() => t.matchRoundShadows.update());
     }
   }
+  t.soloAnalytics = installSoloAnalytics(t);
   await Nr('Waiting for first light', 0.92);
 
   if (!i.show && true && 'vintage' === 'vintage' && !t.level.vintageNPCs?.some((n) => n.skin === 'mr_whiskers'))
@@ -1480,6 +1483,7 @@ async function QC() {
       u.err.render || ((u.err.render = 1), console.error('[loop] render.frame threw: ' + ((v && v.stack) || v)));
     }
     if (meter && t.game.state === 'playing') meter.sample(h, renderStart - h, performance.now() - renderStart, botMs);
+    t.soloAnalytics?.frame(h);
     t.input.endFrame?.();
     if (++window.__frames === 2) {
       activeScene.finish?.(t);

@@ -493,10 +493,22 @@
       catch { $(id).checked = false; }
     }
   }
+  function readAnalyticsPreference() {
+    const analytics = window.CPSoloAnalytics;
+    if (!analytics) return;
+    $('analytics-options').hidden = false;
+    $('analytics-unavailable').hidden = analytics.available;
+    $('analytics-help').hidden = $('analytics-privacy').hidden = !analytics.available;
+    $('share-analytics').setAttribute('aria-describedby',analytics.available
+      ? 'analytics-help analytics-privacy' : 'analytics-unavailable');
+    $('share-analytics').disabled = !analytics.available;
+    $('share-analytics').checked = analytics.consent;
+  }
   function readSettings() {
     const saved = read(settingsKey);
     readBotPolicy();
     readRecordingPreferences();
+    readAnalyticsPreference();
     for (const [key, fallback] of Object.entries(defaults)) {
       const node = $(key);
       if (key === 'invertY') node.checked = saved[key] === true;
@@ -625,6 +637,15 @@
       $('status').textContent = text('Impossible de sauvegarder votre choix dans ce navigateur.','Could not save your recording preference in this browser.');
     }
   };
+  $('share-analytics').onchange = event => {
+    const saved = window.CPSoloAnalytics.setConsent(event.target.checked);
+    readAnalyticsPreference();
+    $('analytics-status').textContent = saved ? '' : text(
+      'Impossible de sauvegarder votre choix. Vérifiez les paramètres de stockage de ce site.',
+      'Could not save this preference. Check your browser’s storage settings for this site.');
+  };
+  addEventListener('cp:analytics-consent', readAnalyticsPreference);
+  addEventListener('pageshow', readAnalyticsPreference);
   $('import-recording').onclick = () => $('recording-import').click();
   $('recording-import').onchange = async event => {
     const file = event.target.files[0];

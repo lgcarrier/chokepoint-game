@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="assets/hud/items/interface.css"><script defer src="assets/hud/items/index.js"></script><script defer src="assets/hud/items/interface.js"></script>
   <script type="module" src="mods.js"></script><script defer src="map-library.js"></script>
   <script defer src="match-rules.js"></script>
+  <script defer src="analytics.js"></script>
   <script defer src="gameplay-format.js"></script><script defer src="gameplay-store.js"></script><script defer src="launcher.js"></script>
 </head>
 <body>
@@ -136,10 +137,18 @@
         <fieldset id="recording-options">
           <legend data-fr="Enregistrements">Recordings</legend>
           <label><span data-fr="Enregistrer mes manches pour entraîner les bots">Record my rounds for bot training</span><input id="record-gameplay" type="checkbox" aria-describedby="recording-help"></label>
-          <p id="recording-help" data-fr="Ce navigateur conserve vos commandes et l’état du jeu pendant les manches de désamorçage, de sauvetage d’otages et d’escorte de VIP. Aucune donnée n’est transmise.">This browser saves your controls and game state during live rounds of Bomb defusal, Hostage rescue and VIP Escort. Nothing is uploaded.</p>
+          <p id="recording-help" data-fr="Ce navigateur conserve vos commandes et l’état du jeu pendant les manches de désamorçage, de sauvetage d’otages et d’escorte de VIP. Ces enregistrements restent dans ce navigateur.">This browser saves your controls and game state during live rounds of Bomb defusal, Hostage rescue and VIP Escort. These recordings stay in this browser.</p>
           <label><span data-fr="Enregistrer les décisions des bots">Record bot decisions</span><input id="record-bots" type="checkbox" aria-describedby="bot-recording-help"></label>
           <p id="bot-recording-help" data-fr="Ce navigateur conserve les observations et les commandes des bots séparément pour chaque manche. Ces données sont réservées à l’exportation.">This browser saves bot observations and controls separately for each round. Bot data is available for export only.</p>
           <a id="open-recordings" href="#recordings" data-fr="Voir mes enregistrements">View recordings</a>
+        </fieldset>
+        <fieldset id="analytics-options" hidden>
+          <legend data-fr="Confidentialité">Privacy</legend>
+          <label><span data-fr="Partager mes statistiques de jeu en solo">Share my solo gameplay statistics</span><input id="share-analytics" type="checkbox" autocomplete="off" aria-describedby="analytics-help analytics-privacy"></label>
+          <p id="analytics-help" data-fr="Le partage est activé par défaut. Pour aider à équilibrer le jeu, Chokepoint envoie au site officiel les statistiques de vos parties solo sur les cartes officielles. Le tableau de bord couvre les 30 derniers jours (manches, résultats, durée, armes, équipes, bots, exercices et performances). Les totaux plus anciens sont supprimés à la prochaine session de collecte ou consultation.">Sharing is on by default. Chokepoint sends solo statistics from official maps to the game site to help balance gameplay. The dashboard covers 30 days of rounds, outcomes, play time, weapons, squads, bots, drills and performance. Older totals are deleted when the next reporting session starts or the dashboard loads.</p>
+          <p id="analytics-privacy" data-fr="Les rapports ne contiennent aucun enregistrement ni identifiant de joueur ou d’installation. Décochez cette case à tout moment pour arrêter le partage et effacer de la mémoire de ce navigateur les rapports en attente.">Reports exclude recordings and player or installation IDs. Uncheck this box at any time to stop sharing and clear unsent reports from this browser’s memory.</p>
+          <p id="analytics-unavailable" hidden data-fr="Cette option est réservée au jeu en solo sur le site officiel de Chokepoint.">Only available when playing solo on the official Chokepoint site.</p>
+          <p id="analytics-status" role="status"></p>
         </fieldset>
         <details><summary data-fr="Commandes">Controls</summary>
           <p data-fr="W A S D · Se déplacer　 Souris · Regarder　 Clic gauche · Tirer　 Clic droit · Viser">W A S D · Move　 Mouse · Look　 Left click · Fire　 Right click · Aim</p>

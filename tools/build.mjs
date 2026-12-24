@@ -17,7 +17,7 @@ const registry=JSON.parse(await readFile(join(root,'registry.json'),'utf8'));
 const catalog=new Set(registry.map(map=>map.id));
 if(catalog.size!==registry.length || catalog.size!==Object.keys(worlds).length)
   throw Error('World definitions and official map catalog must match');
-const files=['index.html','chokepoint.html','registry.json','launcher.js','launcher.css','credits.js','credits.css',
+const files=['index.html','chokepoint.html','analytics.js','registry.json','launcher.js','launcher.css','credits.js','credits.css',
   'map-language.js','match-rules.js','mods.js','map-library.js','gameplay-format.js',
   'gameplay-store.js','game-bridge.js','game-bridge.css','crossing.js','crossing.css',
   'maps/official/worlds.js','THIRD_PARTY_NOTICES.md'];

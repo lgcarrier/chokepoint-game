@@ -391,6 +391,7 @@ async function installMatchRounds(G, config, {
     human.human = false;
     human = target;
     human.human = true;
+    G.events.emit('match:takeover');
     human.botMoving = human.botTriggerHeld = false;
     human.reload = human.action = null;
     nav.handoff(human);

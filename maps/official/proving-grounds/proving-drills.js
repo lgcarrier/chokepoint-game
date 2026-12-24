@@ -203,6 +203,7 @@ function installProvingDrills(G){
     course.seconds+=dt;
     if(course.ascent&&onCourseExit()){
       course.running=false;course.completed=true;
+      G.events.emit('practice:drillComplete');
       announce('Course complete','Parcours terminé',3);
     }else if(area()!=='west'&&!onCourseStart())resetCourse();
   }
@@ -269,7 +270,9 @@ function installProvingDrills(G){
     if(e.type!=='smoke_grenade')return;
     for(const {id,position} of layout.smokePads||[]){
       if(e.position.distanceTo(vec(position))>2)continue;
+      const before=seals.size;
       seals.add(id);
+      if(seals.size>before&&seals.size===layout.smokePads.length)G.events.emit('practice:drillComplete');
       announce(id==='alley'?'Alley sealed':'Bridge sealed',id==='alley'?'Ruelle bloquée':'Passerelle bloquée');
     }
   }
