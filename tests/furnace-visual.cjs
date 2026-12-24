@@ -217,6 +217,11 @@ async function capture(browser,label,base,baseline) {
     const {calls,tris,res,state,advanced,softShadows} = frame.stats;
     assert.ok(calls>0 && tris>1000);
     assert.deepEqual([frame.width,frame.height], [viewport.width,viewport.height]);
+    // The V1 reference predates effectiveScale. At deviceScaleFactor 1 the
+    // display width is the viewport width. Require V2 to report the same ratio.
+    const expectedScale = res[0] / viewport.width;
+    if (!migrated && !Object.hasOwn(frame.stats,'effectiveScale')) frame.stats.effectiveScale = expectedScale;
+    assert.equal(frame.stats.effectiveScale,expectedScale,name+' effective scale');
     if (quality==='high' || quality==='ultra') assert.deepEqual(res,[viewport.width,viewport.height]);
     assert.equal(state,'paused');
     if (quality==='high') assert.ok(advanced && softShadows);
