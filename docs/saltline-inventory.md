@@ -1,6 +1,6 @@
 # Saltline dependency inventory
 
-**Phase 1 · Private engineering record · 24 December 2026 UTC**
+**Phase 1 · Engineering record · 24 December 2026 UTC**
 
 [Baseline and reproduction](pre-saltline-rewrite-v1.md) · [File register](saltline-inventory.csv) · [Function locations](saltline-functions.csv) · [Origin and acknowledgements](../THIRD_PARTY_NOTICES.md)
 
@@ -10,7 +10,7 @@ Start with the smoke canister's visible puffs in Frimas. Preserve the event inte
 
 The reference is the local `saltline-remix/original.html`, SHA-256 `f7081ef7b2fde5880e3c58184c720b2aa3b9115efe58ff71b48f6820d4f16f90`. The later remix repository contains substantial Chokepoint work of its own. Matching that later repository alone does not establish original Saltline provenance.
 
-| Private tag `pre-saltline-rewrite-v1` | Commit | Tracked files | JS, TS and HTML paths | JS files meeting the thresholds |
+| Baseline tag `pre-saltline-rewrite-v1` | Commit | Tracked files | JS, TS and HTML paths | JS files meeting the thresholds |
 |---|---|---:|---:|---:|
 | Game | `c56d090` | 2,962 | 522 | 11 |
 | Server | `89c163c` | 110 | 98 | 0 |
@@ -71,7 +71,7 @@ The 36 launcher map photographs are runtime captures. Re-capture affected views 
 
 ## Reproducing the inventory
 
-Use adjacent game, server and ML checkouts with the private tag. Run the scripts from a checkout containing the review tools. They read each repository's tagged objects even if the current working trees differ. Provide a private copy of the original with the recorded digest. Node 25.6 and Python 3 were used. Acorn is an isolated review dependency.
+Use adjacent game, server and ML checkouts with the baseline tag. Run the scripts from a checkout containing the review tools. They read each repository's tagged objects even if the current working trees differ. Provide a local copy of the original with the recorded digest. Node 25.6 and Python 3 were used. Acorn is an isolated review dependency.
 
 ```sh
 npm install --prefix .cache/saltline-js/parser --ignore-scripts --no-audit --no-fund --no-package-lock --no-save acorn@8.16.0
@@ -98,4 +98,4 @@ Omit `--frimas` to leave the package column blank. For a future comparison, pass
 - `files.csv` accounts for every tagged file by blob ID. `regions.csv` has inclusive line coordinates in the target and original for surface matches. `surfaces.json` adds marker locations and the literal import graph. `register.csv` combines the signals. Blank surface locations can still have JavaScript findings.
 - The JS scan strips type annotations and compares parsed function bodies. Exact syntax ignores formatting, comments and literal spelling. The minimum is 30 syntax nodes. A second comparison normalizes identifiers at 50 nodes while retaining static property names. It cannot resolve every binding. Token matches require at least 64 tokens. The pinned game code begins at line 4178, column 51307, after bundled helpers and Three.js. The two vendored Three.js files are excluded from the JS comparison.
 - The complementary scan compares whitespace-stripped contiguous lines, with an anchor of 16 characters, at least three lines of eight characters or more and 100 characters total, lowered to 45 for markup. It groups the original stylesheet, boot markup, library and game separately. It also looks for material symbols. The graph includes explicit relative imports and the registry-driven scene selector. Runtime injection, string dispatch, generated outputs and browser globals require manual tracing.
-- Counts are screening evidence. Generic helpers can match by chance. Large adaptations can evade both scans. Non-code assets are listed by Git identity and reviewed selectively. This comparison does not establish independent authorship or redistribution permission. Keep the historical tag private even after replacing code.
+- Counts are screening evidence. Generic helpers can match by chance. Large adaptations can evade both scans. Non-code assets are listed by Git identity and reviewed selectively. This comparison does not establish independent authorship or redistribution permission. See the [third-party notices](../THIRD_PARTY_NOTICES.md#saltline) for attribution and licensing information.

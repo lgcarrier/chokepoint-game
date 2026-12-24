@@ -1,4 +1,4 @@
-# Private baseline before the Saltline rewrite
+# Chokepoint regression baseline
 
 24 December 2026 UTC · [Dependency inventory](saltline-inventory.md) · [Frimas simulation](frimas-headless.md) · [Solo checks](solo-validation.md)
 
@@ -33,7 +33,7 @@ All 23 selected server checks passed on their final attempts. Seven needed rerun
 
 ## Reproduce the comparison
 
-Start with adjacent game, server and ML checkouts. Use a clean directory to avoid overwriting ongoing work. From the game checkout, the following creates three isolated working trees. The tags deliberately retain historical code and should remain private.
+Start with adjacent game, server and ML checkouts. Use a clean directory to avoid overwriting ongoing work. From the game checkout, the following creates three isolated working trees. The tags retain the historical source. The recordings, screenshots and Sites backups remain in a separate local archive.
 
 ```sh
 base=$(mktemp -d)

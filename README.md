@@ -36,7 +36,7 @@ The **[player manual](docs/player-manual.md)** covers [gameplay](docs/player-man
 
 As a teenager, I played Valve’s [Counter-Strike 1.6](https://store.steampowered.com/app/10/CounterStrike/). Years later, [Felix Rieseberg](https://claude.ai/u/felix) shared [Saltline](https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp), a first-person shooter that runs in a browser. His demo inspired me to build a game that captured what I loved about those Counter-Strike matches.
 
-[Saltline’s code](THIRD_PARTY_NOTICES.md#saltline) gave me a starting point. Since then, Chokepoint has grown well beyond the original demo. As new frontier large language models (LLMs) become available, I plan to integrate more tech demos into Chokepoint to see how far these models can go when their work has to fit into an existing game.
+I adapted parts of [Saltline’s engine, procedural scenery and sound synthesis](THIRD_PARTY_NOTICES.md#saltline) for Chokepoint. The project has since grown to include a [multiplayer server](https://github.com/lgcarrier/chokepoint-game-server) and [bot training tools](https://github.com/lgcarrier/chokepoint-game-ml). As new frontier large language models (LLMs) become available, I plan to integrate more tech demos into Chokepoint to see how far these models can go when their work has to fit into an existing game.
 
 ## Bots and machine learning
 
@@ -168,7 +168,7 @@ Run `npm run simulate:frimas` for a complete ten-bot Bomb Defusal match in Node.
 
 For multiplayer checks, see [private rooms on Sites](docs/frimas-headless.md#phase-9-private-rooms-on-sites), [local multiplayer setup](docs/frimas-headless.md#phase-3-local-multiplayer), [prediction and latency tests](docs/frimas-headless.md#phase-4-prediction-and-lag-compensation), [the optional Node tunnel](docs/frimas-headless.md#phase-6-internet-matches) and [spectating](docs/frimas-headless.md#spectating-a-private-match).
 
-For work on the Saltline rewrite, start with the [private baseline and rollback instructions](docs/pre-saltline-rewrite-v1.md) and the [dependency inventory](docs/saltline-inventory.md).
+The [regression baseline](docs/pre-saltline-rewrite-v1.md) records the tested game, server and ML versions. The [Saltline dependency inventory](docs/saltline-inventory.md) traces code shared with the original demo.
 
 ## Distribution
 
