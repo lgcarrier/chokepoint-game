@@ -54,10 +54,10 @@ export function createBuyMenu({rounds, nameOf, onOpen, onClose, notify, denied, 
     paintShop();
     if (!wasOpen) onOpen();
   }
-  function closeShop(escape = false) {
+  function closeShop() {
     if (!open()) return;
     shop.hidden = true;
-    onClose(escape);
+    onClose();
   }
   function update() {
     if (!open()) return;
@@ -250,7 +250,7 @@ export function createBuyMenu({rounds, nameOf, onOpen, onClose, notify, denied, 
     } else if (code === 'ArrowLeft' || code === 'Backspace' || (code === 'Escape' && category)) {
       if (!repeat) backToCategories();
     } else if (code === 'Escape') {
-      if (!repeat) closeShop(true);
+      if (!repeat) closeShop();
     } else if (code === 'ArrowRight') {
       if (!repeat && buttons[cursor]?.item.category) choose(buttons[cursor].item);
     } else if (['Enter','NumpadEnter','Space'].includes(code)) {

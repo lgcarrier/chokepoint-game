@@ -588,6 +588,7 @@
         const animation = node.animate(frames, {duration, fill:'backwards', ...options});
         animation.startTime = startTime;
         motion.push(animation);
+        return animation;
       }
       function move(node, start, end) {
         node.style.transform = end;
@@ -614,17 +615,25 @@
           play(light, [{opacity:1},{opacity:0}], {delay,duration:70});
         }
       }
-      if (duration) for (const {strip, cat, phase} of cast) {
+      for (const {strip, cat, phase} of cast) {
+        strip.classList.toggle('cp-walking', duration > 0);
+        if (!duration) continue;
         // Eight walking poses then two idle poses. The cat has idle first.
         const start = cat ? -20 : 0, frames = cat ? 4 : 8;
         const cycles = cat ? 14 : 8;
-        play(strip, [
+        const walk = play(strip, [
           {transform:'translateX(' + start + '%)'},
           {transform:'translateX(' + (start - 80) + '%)'}
         ], {
           duration:duration * 100 / (cycles * distance), iterations:cycles * distance / 100,
           iterationStart:cycles * from / 100 + phase, easing:'steps(' + frames + ')'
         });
+        walk.onfinish = () => {
+          // Retargeting replaces the walk. Only its current owner can resume idle.
+          if (!motion.includes(walk)) return;
+          walk.cancel();
+          strip.classList.remove('cp-walking');
+        };
       }
       const label = message(value);
       if (status.textContent !== label) status.textContent = label;

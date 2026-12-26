@@ -187,11 +187,41 @@ async function exercise(browser) {
     assert(!await page.evaluate(()=>__G.inventory.state().owned.includes('bauer_s9')));
     await press('0');
     await page.waitForFunction(()=>document.pointerLockElement===__G.renderer.domElement);
+    // Mouse aim must work even before Escape is released.
+    await press('b');
+    await page.waitForFunction(()=>!document.pointerLockElement);
+    await page.mouse.move(600,350);
+    await page.keyboard.down('Escape');
+    const shopYaw=await page.evaluate(()=>__G.player.yaw);
+    await page.mouse.move(625,350);
+    await step();
+    assert.notEqual(await page.evaluate(()=>__G.player.yaw),shopYaw,'Aim on Escape keydown');
+    await page.keyboard.up('Escape');
+    await page.waitForFunction(()=>document.pointerLockElement===__G.renderer.domElement && __G.input.locked);
+    await step();
+    assert.equal(await page.evaluate(()=>__G.game.state),'playing');
+    assert(await shop.isHidden());
     await press('o');
     await page.waitForFunction(()=>document.pointerLockElement===null);
     await press('Escape','Escape');
     await shop.waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.pointerLockElement===__G.renderer.domElement);
+    // Close again before the previous lock has actually been released.
+    await page.evaluate(()=>{
+      const exit=document.exitPointerLock.bind(document);
+      document.exitPointerLock=()=>{window.finishShopUnlock=exit;};
+    });
+    await press('b','b');
+    await shop.waitFor({state:'hidden'});
+    await page.evaluate(async()=>{
+      const unlocked=new Promise(resolve=>document.addEventListener('pointerlockchange',()=>resolve(),{once:true}));
+      delete document.exitPointerLock;
+      window.finishShopUnlock();
+      delete window.finishShopUnlock;
+      await unlocked;
+    });
+    await page.waitForFunction(()=>document.pointerLockElement===__G.renderer.domElement && __G.input.locked);
+    assert.equal(await page.evaluate(()=>__G.game.state),'playing');
     await page.keyboard.down('Tab');
     const mute = page.locator('.cp-match-scoreboard .cp-radio-mute');
     await press('r');
@@ -200,6 +230,40 @@ async function exercise(browser) {
     await press('r');
     assert.equal(await mute.getAttribute('aria-pressed'),'false');
     await page.keyboard.up('Tab');
+    // A browser denial must leave the first mouse movement usable, even
+    // while standing still. A later gameplay input upgrades to native lock.
+    const aim = ()=>page.evaluate(()=>[__G.player.yaw,__G.player.pitch]);
+    await page.evaluate(()=>{
+      const canvas=__G.renderer.domElement;
+      canvas.requestPointerLock=()=>{
+        delete canvas.requestPointerLock;
+        return Promise.reject(new DOMException('Blocked','NotAllowedError'));
+      };
+    });
+    await press('b');
+    await page.waitForFunction(()=>!document.pointerLockElement);
+    await page.mouse.move(1230,680);
+    const before=await aim();
+    const ammo=await page.evaluate(()=>__G.weapon.ammo);
+    await press('Escape');
+    await page.waitForFunction(()=>!Object.hasOwn(__G.renderer.domElement,'requestPointerLock'));
+    assert.equal(await page.evaluate(()=>getComputedStyle(__G.renderer.domElement).cursor),'none');
+    await step();
+    assert.deepEqual(await aim(),before,'Closing shop alone must not turn');
+    await page.mouse.move(1279,690);
+    await step();
+    const settled=await aim();
+    assert.notEqual(settled[0],before[0],'Mouse alone aims after rejected capture');
+    await step(36);
+    assert.deepEqual(await aim(),settled,'No turning at rest after denied recapture');
+    assert.equal(await page.evaluate(()=>__G.weapon.ammo),ammo);
+    await page.keyboard.down('w');
+    await page.waitForFunction(()=>document.pointerLockElement===__G.renderer.domElement && __G.input.locked);
+    assert(await page.evaluate(()=>__G.input.down('forward')));
+    await page.keyboard.up('w');
+    await step();
+    assert.deepEqual(await aim(),settled,'Recapture must preserve aim');
+    console.log('Shop Escape immediately restores aim and upgrades capture on movement');
     await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestPointerLock',{value:undefined}));
     await press('b');
     await page.waitForFunction(()=>document.pointerLockElement===null);
@@ -209,6 +273,11 @@ async function exercise(browser) {
     await page.mouse.move(620,340);
     await page.mouse.move(640,340);
     assert(await page.evaluate(()=>__G.input.look.dx!==0));
+    await page.mouse.move(1270,700);
+    await step();
+    const atEdge=await aim();
+    await step(36);
+    assert.deepEqual(await aim(),atEdge,'No edge drift without pointer lock');
     console.log('Primary bucket, weapon removal, shop button and pointer lock fallback OK');
 
     await press('p');

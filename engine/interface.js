@@ -112,19 +112,11 @@ function installMatchRoundUI(G, rounds, radar) {
       closeRadio();
       G.inventory.hidePicker();
       relockShop = !G.input.touch;
-      relockAfterEscape = false;
       G.input.setGameplay?.(false);
       releaseShopLock();
     },
-    onClose(escape) {
-      if (escape) {
-        shopEscapeHeld = true;
-        menuEscapeAt = performance.now();
-      }
-      const playing = G.game.state === 'playing';
-      if (playing) G.input.setGameplay?.(true);
-      relockAfterEscape = relockShop && playing && rounds.state.phase !== 'matchEnd';
-      relockShop = false;
+    onClose() {
+      if (G.game.state === 'playing') G.input.setGameplay?.(true);
       restoreShopLock();
     },
   });
@@ -189,7 +181,7 @@ function installMatchRoundUI(G, rounds, radar) {
 
   let showScore = false;
   let relockShop = false, replayOpened = false;
-  let shopUnlockPending = false, shopEscapeHeld = false, relockAfterEscape = false;
+  let shopUnlockPending = false;
   function write(node, value) { if (node.textContent !== value) node.textContent = value; }
   function clock(seconds) {
     const t = Math.ceil(Math.max(0, seconds || 0));
@@ -240,9 +232,11 @@ function installMatchRoundUI(G, rounds, radar) {
     G.input.exitLock?.();
   }
   function restoreShopLock() {
-    if (!relockAfterEscape || shopEscapeHeld || shopUnlockPending) return;
-    relockAfterEscape = false;
-    if (!buyMenu.open && G.game.state === 'playing' && rounds.human?.alive && !document.hidden) G.input.requestLock?.();
+    // Do not let the shop's outstanding unlock cancel the next capture.
+    if (!relockShop || buyMenu.open || shopUnlockPending) return;
+    relockShop = false;
+    if (G.game.state === 'playing' && rounds.human?.alive && rounds.state.phase !== 'matchEnd' && !document.hidden)
+      G.input.requestLock?.({fromMenu:true});
   }
   function drawScoreboard() {
     scoreboard.replaceChildren();
@@ -428,11 +422,6 @@ function installMatchRoundUI(G, rounds, radar) {
     const { code } = event;
     if (G.spectator.active && event.target?.closest?.('select,input,button')) return;
     if (G.spectator.active && ['KeyB','Comma','Period'].includes(code)) return;
-    if (code === 'Escape' && event.repeat && shopEscapeHeld) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
     // Browsers can report Escape and the resulting pointer unlock in either order.
     if (code === 'Escape' && !radioMenu.open && performance.now() - radioUnlockAt < 250) {
       radioUnlockAt = -Infinity;
@@ -470,10 +459,6 @@ function installMatchRoundUI(G, rounds, radar) {
     update();
   }
   function keyup(event) {
-    if (event.code === 'Escape' && shopEscapeHeld) {
-      shopEscapeHeld = false;
-      restoreShopLock();
-    }
     if (event.code === 'Tab') { radar.overview('Tab', false); showScore = false; update(); }
   }
   window.addEventListener('mousedown', event => {
@@ -495,11 +480,11 @@ function installMatchRoundUI(G, rounds, radar) {
       closeRadio();
     }
   });
-  window.addEventListener('blur', () => { showScore = relockShop = false; buyMenu.close(); shopEscapeHeld = relockAfterEscape = false; closeRadio(); });
+  window.addEventListener('blur', () => { showScore = relockShop = false; buyMenu.close(); closeRadio(); });
   document.body.setAttribute('data-cp-rounds', rounds.mode);
   update();
   return { get open() { return buyMenu.open; }, get radioMenuOpen() { return radioMenu.open; },
-    get handlesRadioUnlock() { return shopUnlockPending || shopEscapeHeld || radioMenu.open || performance.now() - menuEscapeAt < 250; }, update };
+    get handlesRadioUnlock() { return shopUnlockPending || radioMenu.open || performance.now() - menuEscapeAt < 250; }, update };
 }
 
 export { installMatchRoundUI };

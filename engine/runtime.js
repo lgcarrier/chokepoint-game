@@ -881,7 +881,7 @@ function mM(i) {
       },
     });
   l.applySettings();
-  let c = {time:0, retries:0}, u=0, d=0, g=false, x='', b=new W(), m=new W(),
+  let c = {time:0, retries:0}, u=0, b=new W(), m=new W(),
     _ = {
       state: 'title',
       flow: Yi,
@@ -893,8 +893,8 @@ function mM(i) {
       pause() {
         G();
       },
-      resume() {
-        j(!1);
+      resume(fromMenu = false) {
+        j(fromMenu);
       },
       update: B,
     };
@@ -992,7 +992,7 @@ function mM(i) {
       a(i.weapon, 'setVisible', !!i.matchRounds.human);
       M('playing');
       i.matchRounds.onDeploy();
-      C(true);
+      r.showLookHint();
       return;
     }
     i.audio.resetRound();
@@ -1002,34 +1002,15 @@ function mM(i) {
     a(i.audio,'setPaused',false);
     H();
     a(i.weapon,'setVisible',true);
-    g=false;
     e.fade=0;
     n.enabled=true;
     o.show(true);
     r.setGameplay?.(true);
     o.setObjective('');
     M('playing');
-    C(true);
+    r.showLookHint();
   }
-  function C(P) {
-    let V = r.describeMode ? r.describeMode() : '';
-    (l.setLookMode(V),
-      !(!P && V === x) &&
-        ((x = V),
-        _.state === 'playing' &&
-        (r.mode === 'drag' || (r.mode === 'lock' && !r.locked && !i.params.shot && !i.params.autostart))
-          ? o.message(V, r.mode === 'drag' ? 7 : 4)
-          : _.state === 'playing' && r.locked && o.message('', 0)));
-  }
-  (r.onModeChange && r.onModeChange(() => C(!1)),
-    i.events.on('input:lock', (P) => {
-      if (P.locked) {
-        ((g = !0), C(!1));
-        return;
-      }
-      (_.state === 'playing' && g && !i.matchRounds?.handlesUnlock && G(), (g = !1));
-    }),
-    document.addEventListener('visibilitychange', () => {
+  (document.addEventListener('visibilitychange', () => {
       document.hidden && _.state === 'playing' && G();
     }),
     addEventListener('keydown', (P) => {
@@ -1044,22 +1025,20 @@ function mM(i) {
       (r.setGameplay && r.setGameplay(!1),
       r.exitLock(),
       a(i.audio, 'setPaused', !0),
-      l.setLookMode(r.mode === 'drag' ? r.describeMode() : r.touch ? '' : 'Resume recaptures the mouse.'),
+      l.setLookMode(r.touch ? '' : r.pauseHint()),
       o.show(!1),
       l.show('paused'),
-      (d = 0.35),
       M('paused'));
   }
-  function j(P) {
-    _.state === 'paused' &&
-      (l.show('none'),
-      a(i.audio, 'setPaused', !1),
-      o.show(!0),
-      r.setGameplay && r.setGameplay(!0),
-      (g = !1),
-      r.requestLock(),
-      M('playing'),
-      setTimeout(() => C(!0), 700));
+  function j(fromMenu) {
+    if (_.state !== 'paused') return;
+    l.show('none');
+    a(i.audio, 'setPaused', false);
+    o.show(true);
+    r.setGameplay(true);
+    M('playing');
+    if (fromMenu) r.requestLock({fromMenu:true});
+    else r.showLookHint();
   }
   i.events.on('player:rescued', () => {
     if (_.state === 'playing') o.message(i.level.harbor ? 'Hauled out of the water' : 'Returned to safe ground', 2.5);
@@ -1079,12 +1058,12 @@ function mM(i) {
       case 'title':
         return (z(P), !1);
       case 'playing': {
-        if (((c.time += P), (e.fade = kn(e.fade || 0, 0, 6, P)), d > 0 && (d -= P), r.pressed('pause')))
+        if (((c.time += P), (e.fade = kn(e.fade || 0, 0, 6, P)), r.pressed('pause')))
           return (G(), !1);
         return !0;
       }
       case 'paused':
-        return (d > 0 ? (d -= P) : r.pressed('pause') && (l.closePanel() || j(!1)), !1);
+        return (r.pressed('pause') && (l.closePanel() || j(!1)), !1);
       case 'dead':
         return (
           (e.saturation = kn(e.saturation ?? 1, 0.12, 2.2, P)),

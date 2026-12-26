@@ -128,6 +128,45 @@ async function crossings(page) {
   },paths);
 }
 
+// Drive the real loading screen without waiting on map construction. Frimas
+// escort exercises both the operator and the VIP during a mid-stride retarget.
+async function crossingMotion(browser) {
+  const page = await browser.newPage({reducedMotion:'no-preference'});
+  await page.route(base.href, route => route.fulfill({contentType:'text/html',body:`
+    <!doctype html><link rel="stylesheet" href="crossing.css">
+    <script src="map-language.js"></script>
+    <div id="boot"><i id="boot-fill"></i></div>
+    <script>
+      window.__CHOKEPOINT_MAP = {id:'frontenac',variant:'vip',mapNames:{en:'Frimas',fr:'Frimas'}};
+      CZMapLanguage.openMap(window.__CHOKEPOINT_MAP);
+    </script>
+    <script src="crossing.js"></script>`}));
+  await page.goto(base.href);
+  const states = await page.evaluate(async () => {
+    const strips = [...document.querySelectorAll('.cp-strip')];
+    const poses = () => strips.map(strip => strip.getAnimations()
+      .filter(a => a.effect.getKeyframes().some(frame => frame.transform))
+      .map(a => a.animationName || 'walk'));
+    const samples = [poses()];
+    for (const stage of [4,12]) {
+      document.getElementById('boot-fill').style.width = stage + '%';
+      await Promise.resolve(); // Deliver the progress mutation before the next stage.
+      samples.push(poses());
+    }
+    return samples;
+  });
+  const idle = [['cp-guard'],['cp-guard']], walking = [['walk'],['walk']];
+  assert.deepEqual(states,[idle,walking,walking],'Only one animation may control each sprite transform');
+  await page.waitForFunction(() => {
+    const strips = [...document.querySelectorAll('.cp-strip')];
+    return strips.length === 2 && strips.every(strip => {
+      const animations = strip.getAnimations();
+      return animations.length === 1 && animations[0].animationName === 'cp-guard';
+    });
+  },null,{timeout:3000});
+  await page.close();
+}
+
 async function packages(page) {
   await page.goto(base+'#mods');
   await page.waitForSelector('#mod-list .empty');
@@ -201,6 +240,7 @@ async function run() {
     assert.equal(await page.locator('#modes .card').count(),3);
     await gallery(page);
     await crossings(page);
+    await crossingMotion(browser);
     await page.goto(base+'#options');
     assert.equal(await page.locator('#style').count(),0);
     await page.selectOption('#map-language','en');

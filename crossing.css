@@ -157,6 +157,8 @@ body > .cp-crossing {position:fixed; z-index:2000}
   width:1000%; height:100%; background-size:100% 100%; transform:translateX(-80%);
   animation:cp-guard .8s steps(1) infinite;
 }
+/* Competing transforms force sprite updates onto the busy map-loading thread. */
+.cp-strip.cp-walking {animation:none}
 @keyframes cp-guard {50% {transform:translateX(-90%)}}
 .cp-follower {left:calc(-.86 * var(--figure)); transform:translateX(-41%) scale(.96); transform-origin:bottom}
 .cp-cover {left:calc(-.97 * var(--figure))}

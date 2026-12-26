@@ -92,10 +92,6 @@ export function createSoloGame(game, createMenus) {
     introTime = mission.introSeconds,
     introCard = !1,
     introVoice = !1,
-    pauseDebounce = 0,
-    captured = !1,
-    lookMode = '',
-    reminder = 0.8,
     position = new W(),
     lookAt = new W(),
     objectives = () => (level && level.objectives) || [],
@@ -110,8 +106,8 @@ export function createSoloGame(game, createMenus) {
       pause() {
         pause();
       },
-      resume() {
-        resume(!1);
+      resume(fromMenu = false) {
+        resume(fromMenu);
       },
       update,
       debugCut() {
@@ -236,7 +232,6 @@ export function createSoloGame(game, createMenus) {
       invoke(game.audio, 'setPaused', !1),
       reset(),
       invoke(game.weapon, 'setVisible', !0),
-      (captured = !1),
       P)
     ) {
       ((post.fade = 0), play());
@@ -257,7 +252,7 @@ export function createSoloGame(game, createMenus) {
       input.setGameplay && input.setGameplay(!0),
       hud.setObjective(objectiveText()),
       setState('playing'),
-      updateLookMode(!0));
+      input.showLookHint());
   }
   function objectiveText() {
     if (run.allCut) return level.harbor ? 'Get to the boat' : 'Return to the rescue perimeter';
@@ -268,26 +263,7 @@ export function createSoloGame(game, createMenus) {
         ? 'Cut the last relay'
         : `Cut the remaining ${P} relays`;
   }
-  function updateLookMode(P) {
-    let V = input.describeMode ? input.describeMode() : '';
-    (menus.setLookMode(V),
-      !(!P && V === lookMode) &&
-        ((lookMode = V),
-        flow.state === 'playing' &&
-        (input.mode === 'drag' ||
-          (input.mode === 'lock' && !input.locked && !game.params.shot && !game.params.autostart))
-          ? hud.message(V, input.mode === 'drag' ? 7 : 4)
-          : flow.state === 'playing' && input.locked && hud.message('', 0)));
-  }
-  (input.onModeChange && input.onModeChange(() => updateLookMode(!1)),
-    game.events.on('input:lock', (P) => {
-      if (P.locked) {
-        ((captured = !0), updateLookMode(!1));
-        return;
-      }
-      (flow.state === 'playing' && captured && pause(), (captured = !1));
-    }),
-    document.addEventListener('visibilitychange', () => {
+  (document.addEventListener('visibilitychange', () => {
       document.hidden && flow.state === 'playing' && pause();
     }),
     addEventListener('keydown', (P) => {
@@ -302,24 +278,20 @@ export function createSoloGame(game, createMenus) {
       (input.setGameplay && input.setGameplay(!1),
       input.exitLock(),
       invoke(game.audio, 'setPaused', !0),
-      menus.setLookMode(
-        input.mode === 'drag' ? input.describeMode() : input.touch ? '' : 'Resume recaptures the mouse.',
-      ),
+      menus.setLookMode(input.touch ? '' : input.pauseHint()),
       hud.show(!1),
       menus.show('paused'),
-      (pauseDebounce = 0.35),
       setState('paused'));
   }
-  function resume(P) {
-    flow.state === 'paused' &&
-      (menus.show('none'),
-      invoke(game.audio, 'setPaused', !1),
-      hud.show(!0),
-      input.setGameplay && input.setGameplay(!0),
-      (captured = !1),
-      input.requestLock(),
-      setState('playing'),
-      setTimeout(() => updateLookMode(!0), 700));
+  function resume(fromMenu) {
+    if (flow.state !== 'paused') return;
+    menus.show('none');
+    invoke(game.audio, 'setPaused', false);
+    hud.show(true);
+    input.setGameplay(true);
+    setState('playing');
+    if (fromMenu) input.requestLock({fromMenu:true});
+    else input.showLookHint();
   }
   function spawnLocations(P) {
     let V = P === 'gull' ? 'air' : 'ground',
@@ -561,16 +533,12 @@ export function createSoloGame(game, createMenus) {
         if (
           ((run.time += P),
           (post.fade = kn(post.fade || 0, 0, 6, P)),
-          pauseDebounce > 0 && (pauseDebounce -= P),
           input.pressed('pause'))
         )
           return (pause(), !1);
         if ((updateObjectives(P), flow.state !== 'playing')) return !0;
         updateWaves(P);
         return (
-          input.mode === 'lock' && !input.locked && !input.touch && !game.params.shot && !game.params.autostart
-            ? ((reminder -= P), reminder <= 0 && ((reminder = 2), hud.message(input.describeMode(), 2.6)))
-            : (reminder = 0.8),
           !run.lowSaid &&
             player.alive &&
             player.health < 30 &&
@@ -580,7 +548,7 @@ export function createSoloGame(game, createMenus) {
       }
       case 'paused':
         return (
-          pauseDebounce > 0 ? (pauseDebounce -= P) : input.pressed('pause') && (menus.closePanel() || resume(!1)),
+          input.pressed('pause') && (menus.closePanel() || resume(!1)),
           !1
         );
       case 'dead':

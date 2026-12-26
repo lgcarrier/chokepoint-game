@@ -105,7 +105,7 @@ Choose **Play as VIP** to see the VIP lineup. There’s currently one VIP, selec
 | Use team radio | **Z**, **X** or **C**, then a [command number](#radio-commands). Middle-click for a contextual ping. |
 | Mute or restore team radio | Hold **Tab** and press **R** |
 | Check the match | Hold **Tab** for scores or **Alt** for a wider radar view |
-| Pause in solo play | **Esc** or **P**. Choose **Resume** to recapture the mouse. |
+| Pause in solo play | **Esc** or **P** pauses. Press either key again or choose **Resume** to return straight to mouse aim. |
 | Check multiplayer controls and stats | Hold **F4** for controls, press **F6** for network stats or **F3** for settings. The round keeps running. |
 
 With the shop and radio menus closed, **1–5** select items you carry. Empty slots leave your current item in hand. The wheel skips empty slots. With a defusal kit, **5** shows the kit and its **E** prompt. You can keep your gun drawn until you start defusing.
@@ -172,6 +172,8 @@ Press **B** in solo or multiplayer. Check **Team economy** to see each teammate�
 | Close from any category and return to mouse look | **0** or **B** |
 | Auto-buy within budget | **F1** with the shop open or closed |
 | Re-buy the previous loadout | **F2** with the shop open or closed |
+
+Closing the buy menu with **B** or **Esc** restores mouse aim immediately. If the browser blocks capture, you can still aim within the window. Moving with **W**, **A**, **S** or **D** or pressing a mouse button retries capture while performing that action. You can also turn with the arrow keys.
 
 At the category list, **Esc** closes the menu. The weapon categories are **1** Pistols, **2** Shotguns, **3** SMGs, **4** Rifles and **5** Machine guns. Choose **6** for primary ammo or **7** for pistol ammo to fill the reserve as far as your budget allows. To buy just one pack, press comma **,** for primary ammo or period **.** for pistol ammo.
 

@@ -1127,6 +1127,8 @@ html.cz-capture-clean body [data-spectator-world] * { visibility: visible !impor
 }
 
 #view.cp-mouse-look { cursor:none; }
+body:has(#view.cp-mouse-look) .cp-round-ui:not(#cp-local) .cp-match-money,
+#cp-local.free-aim .cp-match-money { pointer-events:none; }
 .cp-slot-picker {
   position:fixed; z-index:26; top:clamp(92px,14vh,142px); left:50%; transform:translateX(-50%);
   width:min(550px,53vw); pointer-events:none; text-align:center; color:#f4ead7;

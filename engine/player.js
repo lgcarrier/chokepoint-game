@@ -1,5 +1,6 @@
 import { Vector3 as W, Euler as In } from '../vendor/three/three.module.min.js';
 import { hasRoundRadio } from './rules/config.js';
+import { createMouseLook } from './mouse-look.js';
 import { Fo, Pi, Zn, bi, kn, oi, sl } from './world.js';
 import { aimFov, aimSensitivity, cpPlayerSpeed, cpPlayerStance } from './combat/firearms.js';
 
@@ -23,8 +24,6 @@ var h_ = {
     KeyE: 'interact',
     KeyF: 'melee',
     KeyV: 'melee',
-    Escape: 'pause',
-    KeyP: 'pause',
     Enter: 'fire',
     NumpadEnter: 'fire',
     ArrowLeft: 'turnL',
@@ -51,7 +50,6 @@ function v_(i) {
     s = new Set(),
     o = { key: new Set(), mouse: new Set(), touch: new Set(), pad: new Set() },
     r = !1,
-    l = 0,
     u = 0,
     h = [],
     f = {
@@ -78,9 +76,14 @@ function v_(i) {
       requestLock: A,
       exitLock: _,
       setGameplay(P) {
-        e.classList.toggle('cp-mouse-look',!!P && !f.touch);
-        if(!P)b=false;
-        ((P = !!P), P !== r && ((r = P), P || v(), M && M.root.classList.toggle('on', P && f.touch)));
+        r = !!P;
+        if (!r) {
+          resetMouse();
+          if (!f.touch) f.mode = 'lock';
+          v();
+        }
+        updateCursor();
+        M?.root.classList.toggle('on', r && f.touch);
       },
       setPrompt(P) {
         M && M.btn.interact.classList.toggle('on', !!P);
@@ -88,19 +91,41 @@ function v_(i) {
       onModeChange(P) {
         h.push(P);
       },
+      pauseHint() {
+        return window.CZMapLanguage?.language === 'fr'
+          ? 'Échap ou P pour reprendre'
+          : 'Esc or P to resume';
+      },
       describeMode() {
-        return f.mode === 'touch'
-          ? 'Touch controls active'
-          : f.mode === 'drag'
-            ? 'Mouse capture unavailable \u2014 move the mouse to look, rest it at a screen edge to keep turning \xB7 click fires \xB7 arrows or IJKL also turn'
-            : f.locked
-              ? 'Mouse captured \u2014 Esc releases it'
-              : 'Click the view to capture the mouse';
+        if (f.mode !== 'lock' || document.pointerLockElement === e) return '';
+        return window.CZMapLanguage?.language === 'fr' ? 'Cliquer pour viser' : 'Click to aim';
+      },
+      showLookHint() {
+        if (!r || f.touch || mouse.pending || i.params.shot || i.params.autostart ||
+            i.gameplay?.playback || i.spectator?.active || i.spectator?.neutral) return;
+        const message = f.describeMode();
+        i.hud?.message?.(message, message ? 4 : 0);
       },
     };
+  let exiting = false, resumeAfterUnlock = false;
+  const mouse = createMouseLook(e, aim => {
+    if (!r || f.locked || f.touch) return;
+    if (aim) p('drag');
+    else f.showLookHint();
+  });
+  function updateCursor() {
+    e.classList.toggle('cp-mouse-look', r && !f.touch && (document.pointerLockElement === e || f.mode === 'drag'));
+  }
+  function resetMouse() {
+    resumeAfterUnlock = false;
+    mouse.reset();
+    f.look.dx = f.look.dy = 0;
+  }
   function p(P) {
     if (f.mode !== P) {
       f.mode = P;
+      updateCursor();
+      f.showLookHint();
       for (let V of h)
         try {
           V(P);
@@ -121,10 +146,28 @@ function v_(i) {
     }
   }
   function v() {
+    const heldPause = o.pad.has('pause');
     for (let P in o) o[P].clear();
+    // The pad is polled every frame. Require release before the next pause.
+    if (heldPause) o.pad.add('pause');
+    s.clear();
     (n.clear(), (u = 0), (j = !1), M && (M.btn.ads.classList.remove('active'), ie(), (q = -1), (D = -1)));
   }
   (addEventListener('keydown', (P) => {
+    // Bubble after the shop, radio, settings and native dialogs have handled
+    // Escape. A new key press is a transition, independent of the frame rate.
+    if (P.code === 'Escape' || P.code === 'KeyP') {
+      if (P.repeat || P.defaultPrevented || P.ctrlKey || P.metaKey || P.altKey ||
+          P.target?.closest?.('input,select,textarea,[contenteditable="true"]')) return;
+      const game = i.game;
+      if (game?.state === 'playing') game.pause();
+      else if (game?.state === 'paused') game.menus.closePanel() || game.resume(true);
+      else return;
+      P.preventDefault();
+      return;
+    }
+    if (!r) return;
+    if ((!i.matchRounds || i.matchRounds.human?.alive) && !i.spectator?.active) mouse.retryCapture(P);
     let V = h_[P.code];
     if (!V) return;
     let Y = P.target;
@@ -137,15 +180,26 @@ function v_(i) {
       d('key', h_[P.code], !1);
     }),
     addEventListener('blur', () => {
+      resetMouse();
+      if (f.mode === 'drag') p('lock');
       v();
     }));
   let g = (P) => (P === 0 ? 'fire' : P === 2 ? 'ads' : P === 1 ? 'melee' : null);
+  function releaseMouseButtons() {
+    for (const action of o.mouse) d('mouse', action, false);
+    u = 0;
+  }
+  document.addEventListener('mouseleave', () => {
+    if (document.pointerLockElement !== e) releaseMouseButtons();
+  });
   (e.addEventListener('mousedown', (P) => {
     if (!(f.touch && performance.now() - E < 800) && r) {
-      if (!f.locked && f.mode === 'lock') {
-        (A(), P.preventDefault());
+      if (f.mode === 'lock' && (!f.locked || document.pointerLockElement !== e || exiting)) {
+        if (P.button === 0) A({fromViewClick:true});
+        P.preventDefault();
         return;
       }
+      if (f.mode === 'drag') mouse.retryCapture(P);
       ((u |= 1 << P.button), d('mouse', g(P.button), !0), P.preventDefault());
     }
   }),
@@ -156,55 +210,44 @@ function v_(i) {
       (P.target === e || r) && P.preventDefault();
     }),
     addEventListener('mousemove', (P) => {
-      if (
-        r &&
-        (f.mode === 'drag' &&
-          ((x = P.clientX / Math.max(1, innerWidth)), (y = P.clientY / Math.max(1, innerHeight)), (b = !0)),
-        f.locked || f.mode === 'drag')
-      ) {
-        let V = P.movementX || 0,
-          Y = P.movementY || 0;
-        if (Math.abs(V) > 400 || Math.abs(Y) > 400) return;
-        ((f.look.dx += V * f_ * f.sensitivity), (f.look.dy += Y * f_ * f.sensitivity * (f.invertY ? -1 : 1)));
-      }
+      if (!r || (f.mode !== 'drag' && (!f.locked || document.pointerLockElement !== e || exiting))) return;
+      const delta = mouse.move(P);
+      if (!delta) return;
+      f.look.dx += delta.dx * f_ * f.sensitivity;
+      f.look.dy += delta.dy * f_ * f.sensitivity * (f.invertY ? -1 : 1);
     }),
     document.addEventListener('pointerlockchange', () => {
-      if (((f.locked = document.pointerLockElement === e), f.locked))
-        ((l = 0), f.touch || p('lock'));
-      else {
-        (o.mouse.clear(), n.delete('fire'), n.delete('ads'));
-        for (let P of o.key) n.add(P);
-        u = 0;
+      const owned = f.locked;
+      const expected = exiting;
+      f.locked = document.pointerLockElement === e;
+      if (!f.locked) exiting = false;
+      if (f.locked === owned) return;
+      const requested = mouse.pending;
+      const resume = resumeAfterUnlock;
+      // Keep real movement accumulated between menu close and lock grant.
+      if (f.locked && requested && f.mode === 'drag') mouse.reset();
+      else resetMouse();
+      updateCursor();
+      if (f.locked) {
+        // A request from before pause/blur may resolve after keyboard resume.
+        if (!requested || i.game?.state === 'paused' || document.hidden) return _();
+        if (!f.touch) p('lock');
+        f.showLookHint();
+      } else {
+        releaseMouseButtons();
+        if (resume && r) A({fromMenu:true});
+        else if (!expected && r && !i.matchRounds?.handlesUnlock) i.game?.pause();
       }
       i.events.emit('input:lock', { locked: f.locked });
-    }),
-    document.addEventListener('pointerlockerror', () => m()));
-  let x = 0.5,
-    y = 0.5,
-    b = !1;
-  document.addEventListener('mouseleave', () => {
-    b = !1;
-  });
-  function m() {
-    // A browser may deny a re-lock after Escape or an automatic shop
-    // timeout even if the initial capture succeeded. Keep mouse look live.
-    l = 0;
-    if (!f.locked && !f.touch) p('drag');
-  }
-  function A() {
+    }));
+  function A(options) {
     if (i.gameplay?.playback || i.spectator?.neutral || i.spectator?.active) return;
+    if (options?.fromMenu && exiting && f.locked) {
+      resumeAfterUnlock = true;
+      return;
+    }
     if (!(f.touch || f.locked)) {
-      if (!e.requestPointerLock) {
-        m();
-        return;
-      }
-      try {
-        l = performance.now();
-        let P = e.requestPointerLock();
-        P && P.catch && P.catch(() => m());
-      } catch {
-        m();
-      }
+      mouse.request(options);
       try {
         e.focus({ preventScroll: !0 });
       } catch {}
@@ -212,7 +255,8 @@ function v_(i) {
   }
   function _() {
     try {
-      document.pointerLockElement && document.exitPointerLock();
+      exiting = f.locked || document.pointerLockElement === e;
+      if (document.pointerLockElement === e) document.exitPointerLock();
     } catch {}
   }
   let M = null,
@@ -403,11 +447,7 @@ function v_(i) {
     }
   }
   function ee(P) {
-    if ((me(P), l && performance.now() - l > 1200 && !f.locked && m(), f.mode === 'drag' && r && b && !f.locked)) {
-      let Z = x < 0.12 ? -(0.12 - x) / 0.12 : x > 0.88 ? (x - 0.88) / 0.12 : 0,
-        J = y < 0.1 ? -(0.1 - y) / 0.1 : y > 0.9 ? (y - 0.9) / 0.1 : 0;
-      ((f.look.dx += Z * 2.4 * P * f.sensitivity), (f.look.dy += J * 1.2 * P * f.sensitivity * (f.invertY ? -1 : 1)));
-    }
+    me(P);
     let V = 0,
       Y = 0,
       L = !1;
