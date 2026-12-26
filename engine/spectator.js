@@ -855,7 +855,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
 
     const api = {get active(){return active();}, get neutral(){return neutral();}, get mode(){return effectiveMode();},
       get side(){return allowedSide();}, get target(){return active() ? target() : null;},
-      updateCamera, reset, refresh, next,
+      updateCamera, reset, refresh, next, clearInput,
       tick(dt) { tick++; time += dt; },
       event(event) {
         if (event.type === 'roundStart') feedback.reset();

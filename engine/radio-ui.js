@@ -142,5 +142,6 @@ export function createNetworkRadio({playing,board,send,state,me,active,nickname,
     return true;
   }
   return {keydown, mousedown:menu.mousedown, close:menu.close, reset, update,
+    get open() { return menu.open; },
     scoreboard() { if (mute && me()) board.append(mute); }};
 }

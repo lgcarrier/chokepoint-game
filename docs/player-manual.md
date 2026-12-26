@@ -106,13 +106,28 @@ Choose **Play as VIP** to see the VIP lineup. There’s currently one VIP, selec
 | Mute or restore team radio | Hold **Tab** and press **R** |
 | Check the match | Hold **Tab** for scores or **Alt** for a wider radar view |
 | Pause in solo play | **Esc** or **P** pauses. Press either key again or choose **Resume** to return straight to mouse aim. |
-| Check multiplayer controls and stats | Hold **F4** for controls, press **F6** for network stats or **F3** for settings. The round keeps running. |
+| Open the multiplayer menu | **Esc** or the **Menu** button. The match keeps running. |
+| Multiplayer shortcuts | **F3** opens options, hold **F4** for controls or press **F6** for network stats. Hosts can also press **I** to manage the match. |
 
 With the shop and radio menus closed, **1–5** select items you carry. Empty slots leave your current item in hand. The wheel skips empty slots. With a defusal kit, **5** shows the kit and its **E** prompt. You can keep your gun drawn until you start defusing.
 
+### Multiplayer match menu
+
+Press **Esc** during a match, after elimination or while spectating. If the shop, radio or another panel is open, **Esc** backs out of that panel first. Choose **Back to match** or press **Esc** on the main menu to resume control. The clock and other players keep moving. Your character can still take damage.
+
+**Options** lets you change graphics, mouse sensitivity, vertical inversion, volume, field of view, fullscreen where supported, weapon switching and radio bindings. **Controls** shows shortcuts for your current role. Toggle **Network stats** to show or hide the connection overlay during play.
+
+| Your role | How to leave a private match |
+|---|---|
+| Guest | Confirm **Leave match**. A bot takes your place and the host can invite a replacement immediately. |
+| Spectator | Confirm **Stop watching**. The host can invite another viewer. |
+| Host | Confirm **End match** to disconnect everyone. Use **Manage match** to send invitations without ending the game. |
+
+Choose **Stay** or press **Esc** to cancel. After leaving, you return to the multiplayer lobby. Guests using the invitation-only tunnel can close the tab on the departure screen. You need a fresh invitation to rejoin after leaving. An interrupted connection still gives you time to reconnect.
+
 ### Weapon switching and radio settings
 
-Open **Options** on the main menu or pause a solo match and choose **Options**. In multiplayer, press **F3** while alive. Look for **Weapon switching & radio**.
+Open **Options** on the main menu or pause a solo match and choose **Options**. In multiplayer, press **Esc → Options** or **F3**. Look for **Weapon switching & radio**.
 
 - **Fast weapon switch** starts on. Turn it off for classic mode. Use **1–5** or the wheel to highlight an item, then left-click to equip it. That click won’t fire a shot.
 - Assign a key to each grenade you want to draw directly. These shortcuts and **Q** work immediately in either mode.

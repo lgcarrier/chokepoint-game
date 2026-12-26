@@ -151,6 +151,8 @@ The viewer has no player seat. Joining cannot start the round or replace a bot. 
 
 ## Phase 7 private match reliability
 
+The [multiplayer match menu](player-manual.md#multiplayer-match-menu) opens with **Esc**. The client releases held input and keeps rendering incoming snapshots. **F3** opens options directly. The host can end a private room for everyone. A confirmed guest or spectator exit releases only that person's seat, so the host can invite a replacement immediately. A lost connection still starts a reservation.
+
 Build the game and restart the companion host **between matches**. The server and match client check protocol 7 and the game build ID before assigning a seat. If a stale tab asks for an update, reload in the same tab to keep the session. An expired reservation still needs a new invitation. Avoid rebuilding in place while hosting. A server restart closes all rooms.
 
 * **B** opens the [buy menu](player-manual.md#buying) and **O** goes straight to equipment. **P** remains a multiplayer shortcut for the same menu. Select by number, mouse or arrow keys and Enter. Right-click an item or repeat its number for a refund during buy time in your spawn zone. **B** or **0** closes the menu and restores mouse look.
