@@ -1,0 +1,1 @@
+ALTER TABLE `solo_presence` ADD `map` text;

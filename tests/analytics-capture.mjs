@@ -35,6 +35,27 @@ function fixture({practice=false,enabled=true,search='',setup}={}) {
   return {game,rounds,state,page,reports,prepared,hook,frame,event,hide,transition};
 }
 
+test('only active matches and practice send pulses, with immediate stops on pause and exit', () => {
+  for (const practice of [true,false]) {
+    const calls = [];
+    const {frame,transition,hide,page} = fixture({practice,setup(game,page) {
+      page.CPSoloAnalytics.visit = () => calls.push('visit');
+      page.CPSoloAnalytics.pulse = active => calls.push(active);
+    }});
+    assert.deepEqual(calls,['visit']);
+    frame(0); frame(19999); frame(20000);
+    transition('paused'); frame(60000);
+    assert.deepEqual(calls,['visit',true,true,false]);
+    transition('playing');
+    page.document.hidden = true;
+    frame(60001);
+    assert.equal(calls.length,4);
+    page.document.hidden = false;
+    frame(60002); hide(); hide(); frame(90000);
+    assert.deepEqual(calls,['visit',true,true,false,true,false]);
+  }
+});
+
 test('only human counters cross a handoff, including a defuse emitted after the result', async () => {
   const {game,rounds,state,reports,prepared,frame,event,transition,hide} = fixture();
   frame(0); frame(50); frame(150); frame(2000);

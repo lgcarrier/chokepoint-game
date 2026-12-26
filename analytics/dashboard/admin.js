@@ -4,7 +4,9 @@
   const terms = [...document.querySelectorAll('[data-fr]')].map(el => [el,el.textContent]);
   const labels = [...document.querySelectorAll('[data-label-fr]')].map(el => [el,el.getAttribute('aria-label')]);
   let fr = navigator.language.startsWith('fr'), days = 7, view = 'maps';
-  let report, filtered, request, status = 'loading', sortKey, ascending;
+  let report, filtered, request, liveRequest, liveTimer, status = 'loading', sortKey, ascending;
+  const audienceFields = ['uniqueVisitors','returningVisitors','visits','uniquePlayers'];
+  const liveFields = ['liveGames','livePlayers'];
   const buckets = {outcomes:'mode',bots:'policy'};
   const t = (en,french) => fr ? french : en;
   const node = (tag,value,cls) => {
@@ -58,14 +60,29 @@
 
   // Keep the same allowlist for rendering and JSON downloads. Never pass
   // through response metadata, unrecognized fields or raw error messages.
-  function counts(row,keys) {
+  function counts(row,keys,required=false) {
     const result = {};
     for (const key of keys) {
-      const n = row[key] ?? 0;
+      const n = required ? row[key] : row[key] ?? 0;
       if (!Number.isSafeInteger(n) || n < 0) throw Error('counts');
       result[key] = n;
     }
     return result;
+  }
+  function safeLive(data,asOf) {
+    const totals = counts(data,liveFields,true), seen = new Set();
+    let games = 0;
+    if (!Array.isArray(data.liveMaps) || data.liveMaps.length>maps.size+1) throw Error('maps');
+    const liveMaps = data.liveMaps.map(row=>{
+      const {map} = row, {liveGames,livePlayers} = counts(row,liveFields,true);
+      if ((map!==null && !maps.has(map)) || seen.has(map) || !livePlayers ||
+          livePlayers>liveGames || livePlayers>totals.livePlayers) throw Error('map');
+      seen.add(map);
+      games += liveGames;
+      return {map,liveGames,livePlayers};
+    });
+    if (games!==totals.liveGames || totals.livePlayers>games) throw Error('games');
+    return {asOf,...totals,liveMaps};
   }
   function safeRow(row,calendar) {
     const {day,map,variant,mode,team,policy,takeover,ops,mrc} = row;
@@ -86,26 +103,92 @@
     if (!response.ok) throw Error('unavailable');
     return response.json();
   }
+  let lastMapList;
+  function displayLive(waiting=false) {
+    const live = report?.live;
+    $('#live').classList.toggle('current',!!live);
+    $('#live-time').textContent = live ? live.asOf.slice(11,19)+' UTC' :
+      waiting ? t('Updating…','Actualisation…') : t('Update unavailable','Données indisponibles');
+    for (const field of liveFields) $('#'+field).textContent = live ? number(live[field]) : '—';
+    const list = $('#live-map-list');
+    $('#live-maps').hidden = !live;
+    const signature = JSON.stringify([fr,live?.liveMaps]);
+    if (signature===lastMapList) return;
+    lastMapList = signature;
+    list.replaceChildren();
+    $('#live-maps-status').textContent = !live ? '' : live.liveGames
+      ? t('Refreshes every 15 seconds','Actualisation toutes les 15 secondes')
+      : t('No games in progress','Aucune partie en cours');
+    for (const {map,liveGames,livePlayers} of live?.liveMaps || []) {
+      const item = node('li'), info = node('div'), line = node('p');
+      if (map) item.append(thumbnail(map));
+      info.append(node('strong',map ? name('map',map) : t('Unknown map','Carte inconnue')));
+      const players = livePlayers===1 ? t('player','joueur') : t('players','joueurs');
+      const games = liveGames===1 ? t('game','partie') : t('games','parties');
+      line.append(node('b',number(livePlayers)+' '+players),' · '+number(liveGames)+' '+games);
+      info.append(line);
+      item.append(info);
+      list.append(item);
+    }
+  }
+  function stopLive() {
+    clearTimeout(liveTimer);
+    liveRequest?.abort();
+  }
+  function scheduleLive() {
+    if (report && !document.hidden) liveTimer = setTimeout(refreshLive,15000);
+  }
+  async function refreshLive() {
+    const {signal} = liveRequest = new AbortController();
+    try {
+      const data = await json('/api/admin/analytics/live',AbortSignal.any([signal,AbortSignal.timeout(10000)]));
+      if (signal.aborted) return;
+      if (typeof data.asOf!=='string') throw Error('date');
+      report.live = safeLive(data,new Date(data.asOf).toISOString());
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error.message==='restricted') {
+        report = filtered = null;
+        status = 'restricted';
+        render();
+        return;
+      }
+      report.live = null;
+    }
+    displayLive();
+    scheduleLive();
+  }
+  document.addEventListener('visibilitychange',()=>{
+    stopLive();
+    if (!report) return;
+    report.live = null;
+    displayLive(true);
+    if (!document.hidden) refreshLive();
+  });
   async function load() {
     request?.abort();
+    stopLive();
     const {signal} = request = new AbortController();
     report = filtered = null;
     status = 'loading';
     render();
     try {
       const seen = new Set(), rows = [];
-      let calendar,asOf,after;
+      let calendar,asOf,after,audience,live;
       do {
         if (seen.size >= 50) throw Error('large');
         const page = await json('/api/admin/analytics?days='+days+(after ? '&after='+after : ''),signal);
+        if (page.days!==days || !Array.isArray(page.rows) || typeof page.asOf!=='string') throw Error('format');
+        // Live games can appear on a later poll even without round reports.
         if (!maps.size) {
           const registry = await json('/registry.json',signal);
           for (const map of registry) maps.set(map.id,map);
         }
-        if (page.days!==days || !Array.isArray(page.rows) || typeof page.asOf!=='string') throw Error('format');
         const stamp = new Date(page.asOf).toISOString();
         if (!asOf) {
           asOf = stamp;
+          audience = counts(page.audience,audienceFields,true);
+          live = safeLive(page.audience,asOf);
           const last = Date.parse(stamp.slice(0,10));
           calendar = Array.from({length:days},(_,i)=>new Date(last-(days-1-i)*dayMs).toISOString().slice(0,10));
         }
@@ -118,8 +201,9 @@
         }
       } while (after!=null);
       if (signal.aborted) return;
-      report = {asOf,calendar,rows};
+      report = {asOf,calendar,rows,audience,live};
       status = rows.length ? '' : 'empty';
+      scheduleLive();
     } catch (error) {
       if (signal.aborted) return;
       status = ['restricted','large'].includes(error.message) ? error.message : 'unavailable';
@@ -127,8 +211,9 @@
     render();
   }
   function download() {
-    if (!filtered?.length) return;
-    const data = JSON.stringify({days,asOf:report.asOf,rows:filtered});
+    if (!report || $('#export').disabled) return;
+    const {asOf,audience,live} = report;
+    const data = JSON.stringify({days,asOf,audience,live,rows:filtered || []});
     const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
     const link = node('a');
     link.download = 'chokepoint-solo-'+report.calendar.at(-1)+'-'+days+'d.json';
@@ -266,16 +351,17 @@
     if (key==='stalledMs') return value<1000 ? number(value)+' ms' : time(value/1000);
     return number(value)+(percentages.includes(key) ? t('%',' %') : '');
   }
+  function thumbnail(id) {
+    const image = node('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.src = '/assets/launcher/vintage-maps/'+encodeURIComponent(id)+'.jpg';
+    return image;
+  }
   function identity(by,id) {
     const drill = view==='maps', label = name(by,id);
     const item = node(drill ? 'button' : 'span',null,'identity');
-    if (by==='map') {
-      const image = node('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.src = '/assets/launcher/vintage-maps/'+encodeURIComponent(id)+'.jpg';
-      item.append(image);
-    }
+    if (by==='map') item.append(thumbnail(id));
     item.append(node('span',label));
     if (drill) {
       item.type = 'button';
@@ -354,9 +440,9 @@
   function notice(key) {
     const messages = {
       loading:[t('Loading reports…','Chargement des rapports…'),''],
-      empty:[t('No reports for this period','Aucun rapport pour cette période'),
-        t('Sharing is on by default for solo games on official maps. Players can turn it off under Options → Privacy.',
-          'Le partage est activé par défaut pour les parties solo sur les cartes officielles. Les joueurs peuvent le désactiver dans Options → Confidentialité.')],
+      empty:[t('No gameplay reports for this period','Aucun rapport de partie pour cette période'),
+        t('Only signed-in players with sharing enabled send round and practice reports. Visitors can play without signing in.',
+          'Seuls les joueurs connectés qui partagent leurs statistiques envoient des rapports de manches et d’entraînement. On peut jouer sans se connecter.')],
       filtered:[t('No matching reports','Aucun rapport correspondant'),t('Reset the filters or change the period.',
         'Réinitialisez les filtres ou changez la période.')],
       restricted:[t('Owner access required','Accès réservé au propriétaire'),t('Sign in with the site owner account, then refresh.',
@@ -369,7 +455,7 @@
     $('#notice').replaceChildren();
     if (key) $('#notice').append(node('strong',messages[key][0]),node('p',messages[key][1]));
     $('#report').hidden = !!key;
-    $('#export').disabled = !!key;
+    $('#export').disabled = !!key && key!=='empty';
     if (key) {
       for (const selector of ['#plot','#summary','#readout','thead','tbody']) $(selector).replaceChildren();
       if (key==='restricted') for (const field of filters) $('#'+field).replaceChildren();
@@ -408,10 +494,14 @@
     $('#language').textContent = t('Français','English');
     $('#language').lang = t('fr','en');
     $('#refresh').disabled = status==='loading';
-    $('#export').setAttribute('aria-label',t('Export filtered aggregates as JSON','Exporter les agrégats filtrés en JSON'));
+    $('#export').setAttribute('aria-label',t('Export site audience, live counts and filtered reports as JSON',
+      'Exporter l’audience, les données en direct et les rapports filtrés en JSON'));
     for (const button of $('.periods').children) button.setAttribute('aria-pressed',String(+button.dataset.days===days));
     $('#period').textContent = report ? (days>1 ? date(report.calendar[0])+' – ' : '')+
       date(report.asOf,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' UTC' : '';
+    $('#audience').hidden = !report;
+    for (const field of audienceFields) $('#'+field).textContent = report ? number(report.audience[field]) : '';
+    displayLive();
     $('#filters').hidden = !!status;
     if (status) { notice(status); return; }
     const all = [t('All maps','Toutes les cartes'),t('All modes','Tous les modes'),t('Both sides','Tous les camps'),t('All policies','Tous les types')];
@@ -427,6 +517,10 @@
     applyFilters();
   }
   $('#language').onclick = () => { fr = !fr; render(); };
+  $('#definitions').onclick = () => {
+    $('#counting').hidden = !$('#counting').hidden;
+    $('#definitions').setAttribute('aria-expanded',String(!$('#counting').hidden));
+  };
   $('#export').onclick = download;
   $('#refresh').onclick = load;
   $('#filters').onchange = applyFilters;

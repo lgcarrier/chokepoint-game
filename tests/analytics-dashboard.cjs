@@ -10,6 +10,16 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; connect-sr
 const asOf = '2026-06-16T15:30:00.000Z';
 const day = i => new Date(Date.parse(asOf)-i*86400000).toISOString().slice(0,10);
 const marker = '<img onerror=alert(1)>';
+const audience = days => ({uniqueVisitors:days*34,returningVisitors:days*11,visits:days*62,uniquePlayers:days*21});
+const live = {liveGames:12,livePlayers:10,liveMaps:[
+  {map:'frontenac',livePlayers:5,liveGames:6},
+  {map:'furnace',livePlayers:3,liveGames:3},
+  {map:'proving-grounds',livePlayers:2,liveGames:2},
+  {map:'basilique',livePlayers:1,liveGames:1}
+]};
+const refreshed = {liveGames:3,livePlayers:2,liveMaps:[
+  {map:'dry-dock',livePlayers:2,liveGames:2},{map:null,livePlayers:1,liveGames:1}
+]};
 function sample(i,map,mode,n,override={}) {
   const practice = mode==='practice';
   return {
@@ -40,7 +50,8 @@ async function check(browser,mobile) {
     viewport:mobile ? {width:390,height:844} : {width:1366,height:900}});
   page.setDefaultTimeout(8000);
   const errors = [], calls = [];
-  let scenario = 'normal';
+  let scenario = 'normal', liveCalls = 0;
+  await page.clock.install();
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',msg=>{if (/Content Security Policy|Refused to/.test(msg.text())) errors.push(msg.text());});
   await page.route('**/*',async route=>{
@@ -50,13 +61,25 @@ async function check(browser,mobile) {
       return route.abort();
     }
     const file = url.pathname;
+    if (file==='/api/admin/analytics/live') {
+      liveCalls++;
+      if (scenario==='denied') return route.fulfill({status:403,body:marker});
+      if (scenario==='offline') return route.fulfill({status:503,body:marker});
+      return route.fulfill({json:{asOf:'2026-06-16T15:30:15Z',...refreshed,ignored:marker}});
+    }
     if (file==='/api/admin/analytics') {
       const days = Number(url.searchParams.get('days')), after = Number(url.searchParams.get('after'));
       calls.push({days,after});
       if (scenario==='denied') return route.fulfill({status:403,body:marker});
       const rows = fixtures(days);
       const json = {asOf,days,rows:after ? rows.slice(3) : rows.slice(0,3),next:after ? null : 41,ignored:marker};
+      if (!after) json.audience = {...audience(days),...live,ignored:marker,
+        liveMaps:live.liveMaps.map(row=>({...row,ignored:marker}))};
       if (scenario==='empty') Object.assign(json,{rows:[],next:null});
+      if (scenario==='zero') Object.assign(json,{rows:[],next:null,audience:{...audience(0),liveGames:0,livePlayers:0,liveMaps:[]}});
+      if (scenario==='bad-count') json.audience.returningVisitors=marker;
+      if (scenario==='bad-map') json.audience.liveMaps[0].map=marker;
+      if (scenario==='stale-map') json.audience.liveMaps[0].liveGames++;
       if (scenario==='repeat') json.next=41;
       if (scenario==='large') json.next=after+1;
       if (scenario==='invalid') json.next='41';
@@ -76,6 +99,12 @@ async function check(browser,mobile) {
   const view = name => click('[data-view='+name+']');
   const text = selector => page.locator(selector).innerText();
   const wait = () => page.waitForFunction(()=>document.querySelector('#refresh')?.disabled===false);
+  const download = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'),click('#export')]);
+    const contents = await readFile(await file.path(),'utf8');
+    assert.ok(!contents.includes(marker));
+    return JSON.parse(contents);
+  };
   async function inspect(name) {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page overflow '+name);
     if (shots) await page.screenshot({path:path.join(shots,(mobile?'phone-':'desktop-')+name+'.png'),fullPage:true});
@@ -88,10 +117,20 @@ async function check(browser,mobile) {
     assert.equal(await page.locator('html').getAttribute('lang'),mobile?'fr':'en');
     assert.equal(await page.locator('tbody tr').count(),5);
     assert.equal(await page.locator('.bar').count(),7);
+    assert.match(await text('#audience'),mobile?/Visiteurs de retour/:/Returning visitors/);
+    assert.deepEqual(await page.locator('#audience dd').allTextContents(),['238','77','434','147','12','10']);
+    assert.deepEqual(await page.locator('#live-map-list strong').allTextContents(),
+      ['Frimas',mobile?'Fournaise':'Furnace','Proving Grounds','Basilique']);
+    assert.equal(await text('#live-map-list li:first-child p'),mobile?'5 joueurs · 6 parties':'5 players · 6 games');
+    assert.equal(await text('#live-map-list li:last-child p'),mobile?'1 joueur · 1 partie':'1 player · 1 game');
     assert.equal(await text('#summary div:first-child dd'),String(fixtures(7).reduce((n,r)=>n+r.first,0)));
     assert.equal(await text('tbody tr:first-child td:first-child'),'Frimas');
     assert.ok(!(await text('body')).includes(marker));
     await inspect('maps');
+    await click('#definitions');
+    assert.match(await text('#counting'),/30 minutes/);
+    await inspect('definitions');
+    await click('#definitions');
     await page.selectOption('#metric','rounds');
     await click('.bar:first-of-type');
     assert.match(await text('#readout'),mobile?/Manches terminées/:/Rounds finished/);
@@ -121,18 +160,20 @@ async function check(browser,mobile) {
     await view('performance');
     await page.selectOption('#policy','ml');
     assert.equal(await text('tbody tr td:nth-child(3)'),'60');
-    const [download] = await Promise.all([page.waitForEvent('download'),click('#export')]);
-    const contents = await readFile(await download.path(),'utf8');
-    assert.ok(!contents.includes(marker));
-    const data = JSON.parse(contents);
+    const data = await download();
+    assert.deepEqual(data.audience,audience(7));
+    assert.deepEqual(data.live,{asOf,...live});
     assert.equal(data.rows.length,7);
     assert.ok(data.rows.every(row=>row.policy==='ml' && row.map==='rig09'));
     await page.selectOption('#map','frontenac');
     assert.ok(await page.locator('#report').isHidden());
     assert.ok(await page.locator('#export').isDisabled());
+    assert.equal(await text('#uniqueVisitors'),'238');
+    assert.equal(await page.locator('#live-map-list li').count(),4);
     await click('#clear');
     await click('#language');
     assert.equal(await page.locator('html').getAttribute('lang'),mobile?'en':'fr');
+    assert.equal(await text('#live-map-list li:nth-child(2) strong'),mobile?'Furnace':'Fournaise');
     assert.equal(calls.length,2);
     await click('[data-days="30"]');
     await wait();
@@ -147,8 +188,32 @@ async function check(browser,mobile) {
     await click('[data-days="1"]');
     await wait();
     assert.equal(await page.locator('.bar').count(),4);
+    assert.equal(await text('#uniqueVisitors'),'34');
     if (!mobile) await click('#language');
-    for (const [key,pattern] of [['empty',/No reports/],['denied',/Owner access/],['repeat',/unavailable/],
+    for (const key of ['zero','empty']) {
+      scenario = key;
+      await click('#refresh');
+      await wait();
+      assert.match(await text('#notice'),/No gameplay reports/);
+      assert.ok(await page.locator('#report').isHidden());
+      assert.ok(await page.locator('#audience').isVisible());
+      assert.equal(await text('#uniqueVisitors'),key==='empty'?'34':'0');
+      assert.equal(await page.locator('#live-map-list li').count(),key==='empty'?4:0);
+      if (key==='zero') assert.equal(await text('#live-maps-status'),'No games in progress');
+      const data = await download();
+      assert.deepEqual(data.rows,[]);
+      assert.deepEqual(data.audience,audience(key==='empty'?1:0));
+      if (key==='empty') {
+        await inspect('empty');
+        await page.clock.fastForward(15000);
+        await page.waitForFunction(()=>document.querySelector('#liveGames').textContent==='3');
+        assert.deepEqual(await page.locator('#live-map-list strong').allTextContents(),['Dry Dock','Unknown map']);
+        assert.equal(await page.locator('#live-map-list img').count(),1);
+        assert.ok(await page.locator('#report').isHidden());
+      }
+    }
+    for (const [key,pattern] of [['denied',/Owner access/],['repeat',/unavailable/],
+      ['bad-count',/unavailable/],['bad-map',/unavailable/],['stale-map',/unavailable/],
       ['invalid',/unavailable/],['large',/Too many/]]) {
       const before = calls.length;
       scenario = key;
@@ -156,9 +221,9 @@ async function check(browser,mobile) {
       await wait();
       assert.match(await text('#notice'),pattern);
       assert.ok(await page.locator('#report').isHidden());
+      assert.ok(await page.locator('#audience').isHidden());
       assert.ok(await page.locator('#export').isDisabled());
       assert.equal(await page.locator('tbody tr').count(),0);
-      if (key==='empty') await inspect('empty');
       if (key==='large') assert.equal(calls.length-before,50);
     }
     scenario = 'low';
@@ -166,6 +231,37 @@ async function check(browser,mobile) {
     await wait();
     await view('arsenal');
     assert.ok(!/%/.test(await text('tbody')),'accuracy must stay hidden under 20 shots');
+    const before = calls.length;
+    await page.clock.fastForward(15000);
+    await page.waitForFunction(()=>document.querySelector('#liveGames').textContent==='3');
+    assert.equal(await text('#livePlayers'),'2');
+    assert.equal(await text('#live-time'),'15:30:15 UTC');
+    assert.equal(await text('#uniqueVisitors'),'34');
+    assert.equal(calls.length,before);
+    assert.deepEqual((await download()).live,{asOf:'2026-06-16T15:30:15.000Z',...refreshed});
+    scenario = 'offline';
+    await page.clock.fastForward(15000);
+    await page.waitForFunction(()=>document.querySelector('#liveGames').textContent==='—');
+    assert.equal((await download()).live,null);
+    assert.equal(await page.locator('#live-map-list li').count(),0);
+    assert.equal(await text('#uniqueVisitors'),'34');
+    const hide = hidden => page.evaluate(value=>{
+      Object.defineProperty(document,'hidden',{configurable:true,value});
+      document.dispatchEvent(new Event('visibilitychange'));
+    },hidden);
+    const inactive = liveCalls;
+    await hide(true);
+    await page.clock.fastForward(60000);
+    assert.equal(liveCalls,inactive);
+    scenario = 'denied';
+    await hide(false);
+    await page.waitForSelector('#audience',{state:'hidden'});
+    assert.match(await text('#notice'),/Owner access/);
+    assert.ok(await page.locator('#export').isDisabled());
+    assert.equal(await page.locator('tbody tr').count(),0);
+    assert.equal(await page.locator('#uniqueVisitors').textContent(),'');
+    await page.clock.fastForward(60000);
+    assert.equal(liveCalls,inactive+1);
     assert.deepEqual(errors,[]);
     console.log(mobile?'Mobile':'Desktop','dashboard passed');
   } finally { await page.context().close(); }

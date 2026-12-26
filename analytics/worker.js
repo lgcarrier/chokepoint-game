@@ -56,6 +56,8 @@ export function createSoloAnalytics(registry, itemIds, pages) {
   }
   const day = (now,days=1) => new Date(now - (days-1)*86400000).toISOString().slice(0,10);
   const lifetime = 7200000;
+  const idle = 30*60000, liveWindow = 60000;
+  const opaque = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
   // Dispatch supplies both identity headers. Only the configured Site owner
   // may enroll, and only on an explicit dashboard navigation. Pin the stable
@@ -68,6 +70,13 @@ export function createSoloAnalytics(registry, itemIds, pages) {
       .bind(subject).run();
     const row = await db.prepare('SELECT subject FROM solo_owner WHERE slot = 1').first();
     return row?.subject === subject;
+  }
+
+  function cleanupAudience(db,now) {
+    return [
+      db.prepare('DELETE FROM solo_presence WHERE recent <= ?').bind(now-lifetime),
+      db.prepare('DELETE FROM solo_visitors WHERE day < ?').bind(day(now,30))
+    ];
   }
 
   function cleanup(db,now) {
@@ -87,6 +96,81 @@ export function createSoloAnalytics(registry, itemIds, pages) {
     return results[2].results.length ? json({token}) : status(429);
   }
 
+  // The public launcher and solo game share a random, time-limited browser
+  // key. Only its digest is kept, separately from authenticated round data.
+  // Find the last activity across UTC midnight in the same transaction as
+  // the write. Multiple tabs and changing maps do not start extra visits.
+  function touch(db,now,key,receipt,playing) {
+    return db.prepare(`INSERT INTO solo_visitors (visitor,day,recent,visits,returned,played)
+      SELECT p.visitor,?,?,
+        CASE WHEN v.recent IS NULL OR v.recent<=? THEN 1 ELSE 0 END,
+        CASE WHEN v.recent<=? THEN 1 ELSE 0 END,?
+      FROM solo_presence p LEFT JOIN solo_visitors v ON v.visitor=p.visitor AND v.day=(
+        SELECT MAX(day) FROM solo_visitors WHERE visitor=p.visitor AND day>=?)
+      WHERE p.digest=? AND p.receipt=?
+      ON CONFLICT(visitor,day) DO UPDATE SET
+        recent=MAX(recent,excluded.recent), visits=visits+excluded.visits,
+        returned=MAX(returned,excluded.returned), played=MAX(played,excluded.played)`)
+      .bind(day(now),now,now-idle,now-idle,Number(playing),day(now,30),key,receipt);
+  }
+
+  async function visit(db,now,body,reports) {
+    if (!shape(body,['visitor','game']) || !opaque(body.visitor) || typeof body.game !== 'boolean')
+      return status(400);
+    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const key = await digest('presence/'+token), visitor = await digest('visitor/'+body.visitor);
+    const receipt = crypto.randomUUID();
+    const results = await db.batch([...cleanupAudience(db,now),
+      db.prepare(`INSERT INTO solo_presence (digest,visitor,created,recent,receipt)
+        SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM solo_presence WHERE created>?) < 240
+        RETURNING seq`).bind(key,visitor,now,now,receipt,now-60000),
+      touch(db,now,key,receipt,false)]);
+    if (!results[2].results.length) return status(429);
+    return body.game ? json({token,reports}) : status(204);
+  }
+
+  // Only a live game capability can change its own presence. An out-of-order
+  // pulse cannot resurrect a paused game. Round admission is independent.
+  async function pulse(db,now,body) {
+    // Already-open clients send no map. Keep them in the totals until
+    // they reload, and never infer a map from past round reports.
+    const fields = ['token','seq','active'];
+    if (body?.active === true && Object.hasOwn(body,'map')) {
+      if (!catalog.has(body.map)) return status(400);
+      fields.push('map');
+    }
+    if (!shape(body,fields) || !opaque(body.token) ||
+        !int(body.seq,1,1000000) || typeof body.active !== 'boolean') return status(400);
+    const key = await digest('presence/'+body.token), receipt = crypto.randomUUID();
+    const batch = [db.prepare(`UPDATE solo_presence SET seq=?,recent=?,active=?,map=?,receipt=?
+      WHERE digest=? AND recent>? AND seq<? AND (active<>? OR recent<=? OR seq<?-1) RETURNING seq`)
+      .bind(body.seq,now,Number(body.active),body.map ?? null,receipt,key,now-lifetime,
+        body.seq,Number(body.active),now-5000,body.seq)];
+    if (body.active) batch.push(touch(db,now,key,receipt,true));
+    const [result] = await db.batch(batch);
+    if (result.results.length) return status(204);
+    const previous = await db.prepare('SELECT seq FROM solo_presence WHERE digest=? AND recent>?')
+      .bind(key,now-lifetime).first();
+    return status(!previous ? 401 : previous.seq >= body.seq ? 409 : 429);
+  }
+
+  const audienceSQL = `SELECT COUNT(DISTINCT visitor) AS uniqueVisitors,
+    COUNT(DISTINCT CASE WHEN returned=1 THEN visitor END) AS returningVisitors,
+    COALESCE(SUM(visits),0) AS visits,
+    COUNT(DISTINCT CASE WHEN played=1 THEN visitor END) AS uniquePlayers
+    FROM solo_visitors WHERE day>=?`;
+  // Both reads share a D1 transaction and cutoff. A browser playing two
+  // maps is counted once on each map and only once across the whole site.
+  function liveQueries(db,now) {
+    const counts = `COUNT(*) AS liveGames, COUNT(DISTINCT visitor) AS livePlayers
+      FROM solo_presence WHERE recent>? AND active=1`;
+    return [
+      db.prepare('SELECT '+counts).bind(now-liveWindow),
+      db.prepare(`SELECT map,${counts} GROUP BY map
+        ORDER BY map IS NULL,livePlayers DESC,liveGames DESC,map`).bind(now-liveWindow)
+    ];
+  }
+
   // Column names and JSON paths are constants. The admission update and both
   // UPSERTs share a single atomic D1 batch. Only the request that advanced
   // the sequence can match its freshly generated receipt in this transaction.
@@ -102,7 +186,7 @@ export function createSoloAnalytics(registry, itemIds, pages) {
 
   async function record(db,id,now,body) {
     if (!shape(body,['seq','token','report']) || !int(body.seq,1,512) ||
-        typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token) || !valid(body.report)) return status(400);
+        !opaque(body.token) || !valid(body.report)) return status(400);
     const {seq,token,report:r} = body;
     const key = await digest(token+'/'+id), receipt = crypto.randomUUID();
     const date = day(now), bucket = JSON.stringify([date,...dimensions.map(k => r[k])]);
@@ -131,15 +215,17 @@ export function createSoloAnalytics(registry, itemIds, pages) {
     if (![1,7,30].includes(days) || !int(after,0,Number.MAX_SAFE_INTEGER) ||
         [...params.keys()].some(k => !['days','after'].includes(k) || params.getAll(k).length !== 1))
       return status(400);
-    const [page] = await db.batch([db.prepare(summarySQL).bind(day(now,days),after),
-      ...(after === 0 ? cleanup(db,now) : [])]);
+    const [page,visitors,live,byMap] = await db.batch([db.prepare(summarySQL).bind(day(now,days),after),
+      ...(after === 0 ? [db.prepare(audienceSQL).bind(day(now,days)),
+        ...liveQueries(db,now),...cleanup(db,now),...cleanupAudience(db,now)] : [])]);
     const next = page.results.length > 200 ? page.results[199].id : null;
     const rows = page.results.slice(0,200).map(({id,bucket,weapons,...totals}) => {
       const values = JSON.parse(bucket);
       dimensions.forEach((key,i) => { totals[key] = values[i+1]; });
       return {...totals,weapons:JSON.parse(weapons)};
     });
-    return json({days,asOf:new Date(now).toISOString(),rows,next});
+    const audience = visitors && {...visitors.results[0],...live.results[0],liveMaps:byMap.results};
+    return json({days,asOf:new Date(now).toISOString(),rows,next,audience});
   }
 
   async function readJSON(req,max) {
@@ -161,15 +247,16 @@ export function createSoloAnalytics(registry, itemIds, pages) {
 
   return async function route(req,env,url = new URL(req.url)) {
     const path = url.pathname, session = path === '/api/analytics/session';
-    const ingest = session || path === '/api/analytics';
+    const visiting = path === '/api/analytics/visit', pulsing = path === '/api/analytics/pulse';
+    const ingest = session || path === '/api/analytics' || visiting || pulsing;
     const home = path === '/admin' || path === '/admin/';
-    const api = path === '/api/admin/analytics';
+    const api = path === '/api/admin/analytics', live = path === '/api/admin/analytics/live';
     const file = home ? 'index.html' : path === '/admin/admin.css' ? 'admin.css' :
       path === '/admin/admin.js' ? 'admin.js' : null;
-    if (!ingest && !api && !file) return null;
+    if (!ingest && !api && !live && !file) return null;
     const id = req.headers.get('oai-authenticated-user-id');
     const origin = req.headers.get('origin'), site = req.headers.get('sec-fetch-site');
-    if (!id || (origin && origin !== url.origin)) return status(403);
+    if ((!id && !visiting && !pulsing) || (origin && origin !== url.origin)) return status(403);
     const db = env.DB, now = Date.now();
     if (!db) return status(503);
     try {
@@ -180,8 +267,10 @@ export function createSoloAnalytics(registry, itemIds, pages) {
         if (url.search) return status(400);
         if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get('content-type') || ''))
           return status(415);
-        const body = await readJSON(req,session ? 64 : 8192);
+        const body = await readJSON(req,session ? 64 : visiting || pulsing ? 160 : 8192);
         if (body instanceof Response) return body;
+        if (visiting) return await visit(db,now,body,!!id);
+        if (pulsing) return await pulse(db,now,body);
         if (session && !shape(body,[])) return status(400);
         return session ? await issue(db,id,now) : await record(db,id,now,body);
       }
@@ -189,6 +278,11 @@ export function createSoloAnalytics(registry, itemIds, pages) {
       if (!home && site && site !== 'same-origin' && site !== 'none') return status(403);
       if (!await owner(db,env,id,req.headers.get('oai-authenticated-user-email'),home)) return status(403);
       if (api) return await summary(db,now,url.searchParams);
+      if (live) {
+        if (url.search) return status(400);
+        const [totals,byMap] = await db.batch(liveQueries(db,now));
+        return json({asOf:new Date(now).toISOString(),...totals.results[0],liveMaps:byMap.results});
+      }
       const type = {'index.html':'text/html','admin.css':'text/css','admin.js':'text/javascript'}[file];
       return new Response(pages[file],{headers:{...headers,'Content-Type':type+'; charset=utf-8'}});
     } catch {

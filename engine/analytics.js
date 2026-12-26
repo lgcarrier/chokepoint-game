@@ -44,6 +44,7 @@ export function installSoloAnalytics(game, page = window) {
     !game.gameplay && !game.botPolicy?.recording;
   const now = () => page.performance.now();
   let active, deploying = false;
+  if (enabled()) page.CPSoloAnalytics.visit?.();
 
   function start() {
     if (!enabled() || game.game.state !== 'playing') return;
@@ -53,7 +54,7 @@ export function installSoloAnalytics(game, page = window) {
     for (const [id,row] of Object.entries(records())) if (items.has(id)) before[id] = {...row};
     const teamSize = team => state.players.filter(p => p.team === team).length;
     active = {
-      before, actions:{}, duration:0, since:now(), lastFrame:null, frames:0, frameMs:0, policy:null,
+      before, actions:{}, duration:0, since:now(), lastFrame:null, frames:0, frameMs:0, policy:null, nextPulse:0,
       report:{
         map:map.id, variant:map.scrimmage ? 'scrimmage' : map.variant, mode:map.mode,
         team:practice ? 'practice' : rounds.human.team,
@@ -67,6 +68,8 @@ export function installSoloAnalytics(game, page = window) {
 
   function pause() {
     if (!active || active.since === null) return;
+    if (active.nextPulse) page.CPSoloAnalytics.pulse?.(false);
+    active.nextPulse = 0;
     active.duration += now() - active.since;
     active.since = active.lastFrame = null;
   }
@@ -108,8 +111,12 @@ export function installSoloAnalytics(game, page = window) {
     active.lastFrame = stamp;
     if (!practice && rounds.state.phase !== 'freeze') {
       const mode = game.botPolicy.mode;
-      if (mode !== 'ml' && mode !== 'scripted') { active = null; return; }
+      if (mode !== 'ml' && mode !== 'scripted') { pause(); active = null; return; }
       active.policy = active.policy && active.policy !== mode ? 'mixed' : mode;
+    }
+    if (stamp >= active.nextPulse && !page.document.hidden) {
+      active.nextPulse = stamp + 20000;
+      page.CPSoloAnalytics.pulse?.(true);
     }
   }
 

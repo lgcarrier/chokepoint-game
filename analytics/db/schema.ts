@@ -46,6 +46,28 @@ export const sessions = sqliteTable('solo_sessions', {
   receipt: text('receipt')
 }, table => [index('solo_sessions_created').on(table.created)]);
 
+// No link to account identity or to the round and equipment aggregates.
+export const visitors = sqliteTable('solo_visitors', {
+  visitor: text('visitor').notNull(),
+  day: text('day').notNull(),
+  recent: integer('recent').notNull(),
+  visits: counter('visits'),
+  returned: counter('returned'),
+  played: counter('played')
+}, table => [primaryKey({columns:[table.visitor,table.day]}), index('solo_visitors_day').on(table.day)]);
+
+// Short-lived page capabilities. Only playable pages receive their token.
+export const presence = sqliteTable('solo_presence', {
+  digest: text('digest').primaryKey(),
+  visitor: text('visitor').notNull(),
+  map: text('map'),
+  created: integer('created').notNull(),
+  recent: integer('recent').notNull(),
+  active: counter('active'),
+  seq: counter('seq'),
+  receipt: text('receipt')
+}, table => [index('solo_presence_created').on(table.created), index('solo_presence_recent').on(table.recent)]);
+
 // Independent of reporting and inaccessible from the analytics API.
 export const owner = sqliteTable('solo_owner', {
   slot: integer('slot').primaryKey(),

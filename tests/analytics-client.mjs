@@ -9,6 +9,7 @@ const registry = JSON.parse(readFileSync(new URL('../registry.json', import.meta
 const origin = 'https://chokepoint.aidaredevils.chatgpt.site';
 const path = '/chokepoint.html?map=frontenac&variant=defusal';
 const key = 'chokepoint.solo.analytics.v1';
+const visitorKey = 'chokepoint.solo.visitor.v1';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const session = token => ({ok:true, json:async () => ({token})});
 const report = {
@@ -30,7 +31,7 @@ function page({url=origin+path, saved=null, framed=false, automated=false, block
   let now = 1000;
   const location = new URL(url);
   runInNewContext(code, {
-    window, location, navigator:{webdriver:automated}, Event, URLSearchParams,
+    window, location, navigator:{webdriver:automated}, Event, URLSearchParams, crypto,
     setTimeout, clearTimeout, AbortController, Date:{now:() => now},
     localStorage: {
       getItem(k) { if (blocked) throw Error(); return storage.get(k) ?? null; },
@@ -44,10 +45,71 @@ function page({url=origin+path, saved=null, framed=false, automated=false, block
     },
   });
   return {window, location, storage, requests, replies, api:window.CPSoloAnalytics,
-    advance() { now += 61000; }};
+    advance(ms=61000) { now += ms; }};
 }
 
-test('default sharing needs no stored identifier and an explicit opt-out survives navigation', () => {
+test('shared visits reuse a limited browser key without including page data or game credentials', async () => {
+  const {window,storage,requests,advance,api} = page({url:origin+'/index.html?lang=fr#home'});
+  const show = async () => { window.dispatchEvent(new Event('pageshow')); await settle(); };
+  await show();
+  const {id,expires} = JSON.parse(storage.get(visitorKey));
+  assert.match(id,/^[a-f0-9]{64}$/);
+  assert.equal(expires,1000+30*86400000);
+  assert.deepEqual(requests[0].body,{visitor:id,game:false});
+  assert.equal(requests[0].url,origin+'/api/analytics/visit');
+  advance(30*86400000-1);
+  await show();
+  assert.equal(requests[1].body.visitor,id);
+  advance(1);
+  await show();
+  assert.notEqual(requests[2].body.visitor,id);
+  api.setConsent(false);
+  await show();
+  assert.equal(requests.length,3);
+  assert.deepEqual([...storage],[[key,'0']]);
+});
+
+test('audience collection excludes private, automated, disabled and non-game traffic', async () => {
+  for (const options of [{url:origin+'/#options'},{url:origin+'/#mods'},{url:origin+'/?debug=1'},
+    {url:origin+'/admin'},{url:origin+path+'&playback=1'},{url:'http://localhost/'},
+    {framed:true},{automated:true},{blocked:true},{readOnly:true},{saved:'0'}]) {
+    const {window,api,requests,storage} = page(options);
+    window.dispatchEvent(new Event('pageshow'));
+    await api.visit();
+    await api.pulse(true);
+    assert.equal(requests.length,0,JSON.stringify(options));
+    assert.ok(!storage.has(visitorKey));
+  }
+});
+
+test('live signals are independent of report failures and opt-out cancels pending activity', async () => {
+  const {api,requests,replies,storage,window} = page();
+  const token = 'a'.repeat(64);
+  replies.push(()=>session(token),()=>({status:403}));
+  api.visit();
+  api.prepare();
+  api.pulse(true);
+  await settle();
+  assert.deepEqual(requests[0].body,{visitor:JSON.parse(storage.get(visitorKey)).id,game:true});
+  assert.equal(requests[1].url,origin+'/api/analytics/session');
+  assert.equal(requests[2].url,origin+'/api/analytics/pulse');
+  assert.deepEqual(requests[2].body,{token,seq:1,active:true,map:'frontenac'});
+  await api.pulse(false);
+  assert.deepEqual(requests[3].body,{token,seq:2,active:false});
+  let resolve;
+  replies.push(()=>new Promise(done=>{ resolve=done; }));
+  const pending = api.pulse(true);
+  storage.set(key,'0');
+  window.dispatchEvent(Object.assign(new Event('storage'),{key,newValue:'0'}));
+  assert.ok(requests[4].signal.aborted);
+  assert.ok(!storage.has(visitorKey));
+  resolve({status:401});
+  await pending;
+  await api.pulse(true);
+  assert.equal(requests.length,5);
+});
+
+test('round uploads need no stored identifier and an explicit opt-out survives navigation', () => {
   const {api,storage,requests} = page();
   assert.equal(api.consent,true);
   assert.equal(api.enabled,true);
@@ -94,7 +156,7 @@ test('another tab can opt out before a pending submission or while this page is 
   assert.equal(api.enabled,false);
 });
 
-test('other origins, frames, launchers, mods, replays, observers and automation never send', () => {
+test('other origins, frames, launchers, mods, replays, observers and automation never send rounds', () => {
   for (const options of [
     {url:'https://chokepoint.example.org'+path}, {url:'http://127.0.0.1:19817'+path},
     {framed:true}, {automated:true}

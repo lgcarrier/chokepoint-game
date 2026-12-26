@@ -8,6 +8,20 @@
       "when": 1798070058058,
       "tag": "0000_solo_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798324437010,
+      "tag": "0001_solo_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798325693321,
+      "tag": "0002_live_maps",
+      "breakpoints": true
     }
   ]
 }

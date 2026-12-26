@@ -1,13 +1,16 @@
-// Optional first-party statistics. Never persist reports, tokens or an installation ID.
+// Optional first-party statistics. No account IDs, reports or game tokens in browser storage.
 (() => {
   'use strict';
   const origin = 'https://chokepoint.aidaredevils.chatgpt.site';
   const key = 'chokepoint.solo.analytics.v1';
+  const visitorKey = 'chokepoint.solo.visitor.v1', maxAge = 30*86400000;
   const available = location.origin === origin && window === window.top && !navigator.webdriver &&
     !window.document?.querySelector('meta[name="chokepoint-private"]');
   const allowedParams = new Set(['map','variant','rules','layer','hour','from','weapon',
     'scrimmage','ops','mrc','takeover','team','bots','policy']);
   const pending = [];
+  const activityRequests = new Set();
+  let presence, opening, playing = false, visitRetry = 0;
   let storageFailed = false;
   let sharing = readConsent(), current = null, token = null, seq = 0, retryAt = 0;
 
@@ -21,12 +24,19 @@
     } catch { return false; }
   }
   function updateConsent(value) {
+    if (available && !value) {
+      try { localStorage.removeItem(visitorKey); } catch { /* Storage may be unavailable. */ }
+    }
     if (sharing === value) return;
     sharing = value;
     pending.length = 0;
     current?.abort();
     current = token = null;
     seq = retryAt = 0;
+    for (const request of activityRequests) request.abort();
+    presence = opening = null;
+    playing = false;
+    visitRetry = 0;
     window.dispatchEvent(new Event('cp:analytics-consent'));
   }
   function setConsent(value) {
@@ -45,7 +55,10 @@
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) updateConsent(event.newValue === '1' && readConsent());
   });
-  window.addEventListener('pageshow', () => updateConsent(readConsent()));
+  window.addEventListener('pageshow', () => {
+    updateConsent(readConsent());
+    if (launcher()) visit();
+  });
 
   // Only launcher-supported gameplay parameters. Debug, automated, replay,
   // observer and private multiplayer URLs are always ineligible.
@@ -103,9 +116,77 @@
       headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
     });
   }
+
+  // Anonymous visits are separate from signed-in round reporting. A page
+  // capability stays in memory, and browser keys expire even with daily use.
+  function launcher() {
+    if (!['/','/index.html'].includes(location.pathname) ||
+        !['','#home','#modes','#all','#defusal','#hostage','#vip','#solo','#extras'].includes(location.hash))
+      return false;
+    for (const name of new URLSearchParams(location.search).keys())
+      if (!['lang','map','variant'].includes(name)) return false;
+    return true;
+  }
+  function browserKey() {
+    const now = Date.now();
+    const stored = JSON.parse(localStorage.getItem(visitorKey) || 'null');
+    if (typeof stored?.id === 'string' && /^[a-f0-9]{64}$/.test(stored.id) &&
+        Number.isSafeInteger(stored.expires) && stored.expires > now && stored.expires <= now+maxAge) return stored;
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const value = {id:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),expires:now+maxAge};
+    localStorage.setItem(visitorKey,JSON.stringify(value));
+    return value;
+  }
+  async function activity(path,data,request) {
+    activityRequests.add(request);
+    const timeout = setTimeout(()=>request.abort(),10000);
+    try { return await post(path,data,request.signal); }
+    finally {
+      clearTimeout(timeout);
+      activityRequests.delete(request);
+    }
+  }
+  async function visit() {
+    if (opening || !sharing || !readConsent() || Date.now()<visitRetry) return;
+    const game = enabled();
+    if (!game && !launcher()) return;
+    const request = opening = new AbortController();
+    try {
+      const {id:visitor,expires} = browserKey();
+      const response = await activity('/visit',{visitor,game},request);
+      if (!game || opening!==request) return;
+      if (!response.ok) throw Error('Visit unavailable');
+      const data = await response.json();
+      if (opening!==request || !enabled() || !readConsent()) return;
+      if (typeof data?.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token)) throw Error('Invalid visit');
+      presence = {token:data.token,expires,seq:0,reports:data.reports};
+      if (playing) void pulse(true);
+    } catch {
+      if (opening===request) visitRetry = Date.now()+60000;
+    } finally {
+      if (opening===request) opening = null;
+    }
+  }
+  async function pulse(active) {
+    if (!enabled() || !readConsent() || typeof active!=='boolean') return;
+    playing = active;
+    if (!presence || Date.now()>=presence.expires) {
+      presence = null;
+      if (active) void visit();
+      return;
+    }
+    const page = presence;
+    try {
+      const data = {token:page.token,seq:++page.seq,active};
+      if (active) data.map = window.__CHOKEPOINT_MAP.id;
+      const response = await activity('/pulse',data,new AbortController());
+      // Reopen on the next scheduled heartbeat, never in a retry loop.
+      if (response.status===401 && page===presence) presence = null;
+    } catch { /* Heartbeats are best effort and expire on the server. */ }
+  }
   function ready() {
     if (sharing && !readConsent()) updateConsent(false);
-    return enabled() && Date.now() >= retryAt;
+    return enabled() && presence?.reports !== false && Date.now() >= retryAt;
   }
   async function send() {
     if (current) return;
@@ -153,6 +234,6 @@
   }
   window.CPSoloAnalytics = Object.freeze({
     available, get consent() { return sharing; }, get enabled() { return enabled(); },
-    setConsent, prepare, submit
+    setConsent, prepare, submit, visit, pulse
   });
 })();
