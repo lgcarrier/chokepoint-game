@@ -1,5 +1,6 @@
 import { createBoxPhysics, createWorldBounds, STEP_HEIGHT as u1, asVector3 as f3 } from './simulation/collision.js';
 import { resizeDrawingBuffer } from './performance.js';
+import { minDynamicScale, renderDimensions } from '../rendering/QualityPresets.js';
 import * as lt from '../vendor/three/three.module.min.js';
 import {
   Vector3 as W,
@@ -2081,7 +2082,9 @@ async function Hg(i) {
     // The inherited argument is the render-start interval. In uncapped mode it
     // tracks render-start cadence; raw RAF quantization must not reduce quality.
     // Explicit pacing uses accepted RAF intervals to avoid wall-phase jitter.
-    const stamp = i.framePacing?.targetFPS === 60 ? i.framePacing.timestamp : null;
+    // Network clients advance the renderer manually between snapshots.
+    // Only the native loop publishes a paced animation timestamp.
+    const stamp = !i.matchQA?.manual && i.framePacing?.targetFPS === 60 ? i.framePacing.timestamp : null;
     if (Number.isFinite(stamp)) {
       if (S.rafStamp === null) {
         S.rafStamp = stamp;
@@ -2137,8 +2140,9 @@ async function Hg(i) {
     const sustained = S.slowWindows >= 2,
       healthy = mean < 16.9 && p95 < 20;
     let scale = S.scale;
-    if (sustained && scale > 0.6) {
-      scale = mean > 45 || p95 > 45 ? 0.6 : Math.max(0.6, scale - (mean > 30 || p95 > 30 ? 0.2 : 0.1));
+    if (sustained && scale > minDynamicScale) {
+      scale = mean > 45 || p95 > 45 ? minDynamicScale :
+        Math.max(minDynamicScale, scale - (mean > 30 || p95 > 30 ? 0.2 : 0.1));
       S.upDelay = Math.min(60, S.upDelay * 2);
       S.upWait = S.upDelay;
     } else if (healthy && scale < 1 && S.upWait <= 0) {
@@ -2150,14 +2154,16 @@ async function Hg(i) {
     scale = Math.round(scale * 10) / 10;
     // A resolution change cannot reduce fixed-size shadow work. Retain the
     // inherited quality-floor fallback, driven by the same sustained budget.
-    if (scale <= 0.6 && sustained) {
+    if (scale <= minDynamicScale && sustained) {
       S.floorHits = (S.floorHits || 0) + 1;
       const next = { ultra: 'high', high: 'medium', medium: 'low' }[i.quality.name];
       if (S.floorHits >= 2 && next && Pr[next]) {
         S.floorHits = 0;
-        S.scale = 0.8;
+        // Let healthy frames restore resolution. Jumping to 80% here would
+        // raise the cost of the final pass while still missing the budget.
+        S.scale = minDynamicScale;
         S.settle = 2;
-        S.upDelay = 4;
+        S.upWait = S.upDelay = 4;
         S.slowWindows = 0;
         console.log(
           '[render] sustained ' +
@@ -2339,32 +2345,43 @@ async function Hg(i) {
         (m.samples !== X && ((m.samples = X), m.dispose()), A && A.applyQuality(), N.resize());
       },
       resize() {
-        let ie = Math.max(2, t.clientWidth || window.innerWidth),
-          F = Math.max(2, t.clientHeight || window.innerHeight),
-          X = Math.min(window.devicePixelRatio || 1, 2),
-          ne = i.quality.scale || 1;
-        displayWidth = ie * X;
-        resizeDrawingBuffer(n, canvasSize, ie, F, _ ? X : X * ne);
+        const cssWidth = Math.max(2, t.clientWidth || window.innerWidth),
+          cssHeight = Math.max(2, t.clientHeight || window.innerHeight),
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+        displayWidth = cssWidth * dpr;
         if (_) {
-          let re = ne * S.scale,
-            $ = { low: 1e6, medium: 15e5, high: 23e5, ultra: 37e5 }[i.quality.name] || 23e5,
-            ue = ie * X * F * X * re * re;
-          ue > $ && (re *= Math.sqrt($ / ue));
-          let me = Math.max(16, Math.round(ie * X * re)),
-            ee = Math.max(16, Math.round(F * X * re));
-          (m.setSize(me, ee),
-            (b.image.width !== me || b.image.height !== ee) &&
-              ((b.image.width = me), (b.image.height = ee), (b.needsUpdate = !0)),
-            A && A.resize(me, ee),
-            N.resolution.set(me, ee));
-        } else N.resolution.set(t.width, t.height);
-        ((a.aspect = l.aspect = ie / F), a.updateProjectionMatrix(), l.updateProjectionMatrix());
+          const { width, height, outputRatio } = renderDimensions(cssWidth, cssHeight, dpr, i.quality, S.scale);
+          resizeDrawingBuffer(n, canvasSize, cssWidth, cssHeight, outputRatio);
+          m.setSize(width, height);
+          if (b.image.width !== width || b.image.height !== height) {
+            b.image.width = width;
+            b.image.height = height;
+            b.needsUpdate = true;
+          }
+          A?.resize(width, height);
+          N.resolution.set(width, height);
+        } else {
+          resizeDrawingBuffer(n, canvasSize, cssWidth, cssHeight, dpr * (i.quality.scale || 1));
+          N.resolution.set(t.width, t.height);
+        }
+        ((a.aspect = l.aspect = cssWidth / cssHeight), a.updateProjectionMatrix(), l.updateProjectionMatrix());
       },
       frame(ie) {
         i.visual?.combat?.update(ie);
         i.visual?.equipment?.update(ie);
-        let F = performance.now();
-        (D && z(F - D), (D = F), T++, n.info.reset(), x.update(ie));
+        // The room intentionally renders at 10 Hz in the lobby. Discard that
+        // interval (including the first frame back), preserving the last scale.
+        if (N.suspendAdaptation) {
+          D = S.rafStamp = null;
+          S.acc = S.n = S.floorHits = S.slowWindows = 0;
+        } else {
+          const now = performance.now();
+          if (D) z(now - D);
+          D = now;
+        }
+        T++;
+        n.info.reset();
+        x.update(ie);
         let X = i.time ? i.time.t : T / 60;
         ((u.material.uniforms.uTime.value = X),
           (w.t += ie),
@@ -2404,7 +2421,7 @@ async function Hg(i) {
           tex: ie.memory.textures,
           programs: ie.programs ? ie.programs.length : 0,
           res: [N.resolution.x, N.resolution.y],
-          scale: S.scale,
+          scale: _ ? S.scale : 1,
           // Include preset, pixel budget and dynamic scaling in both render paths.
           effectiveScale: N.resolution.x / displayWidth,
           advanced: _,

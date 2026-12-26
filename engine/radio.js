@@ -1,4 +1,5 @@
 import { createRadioChannels } from './simulation/radio.js';
+import { loadSound } from './audio/packs.js';
 
 const ROUND_RADIO = {
   "menus": [
@@ -956,10 +957,8 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   function load(file) {
     if (disposed) return Promise.resolve(null);
     if (!buffers.has(file)) {
-      const prefix = /\/maps\//.test(globalThis.location?.pathname || '') ? 'assets/radio/' : 'assets/radio/';
-      const promise = fetch(prefix + file, {signal:controller?.signal}).then(async response => {
-        if (!response.ok) throw Error(file + ' ' + response.status);
-        const raw = await ctx.decodeAudioData(await response.arrayBuffer());
+      const url = new URL('assets/radio/' + file, document.baseURI);
+      const promise = loadSound(ctx, url, controller?.signal).then(raw => {
         if (disposed) return null;
         const pad = Math.round(raw.sampleRate * .055);
         const clip = ctx.createBuffer(1, raw.length + 2 * pad, raw.sampleRate);

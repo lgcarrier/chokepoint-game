@@ -8,6 +8,7 @@ import { constants } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildNotices } from './credits.mjs';
+import { buildOpeningSheets } from './opening-sheets.mjs';
 import { worlds } from '../maps/official/worlds.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -66,8 +67,16 @@ try {
     const target=join(stage,file);
     await mkdir(dirname(target),{recursive:true});
     await copyFile(join(root,file),target,constants.COPYFILE_FICLONE);
-    if(/\.(?:js|css|json|html|cpmap)$/.test(file))digest.update(file).update(await readFile(target));
   }
+  console.log(await buildOpeningSheets(stage),'opening sprite descriptions packed');
+  if (process.argv.includes('--audio-packs')) {
+    const {buildAudioPacks} = await import('./audio-packs.mjs');
+    const audio = await buildAudioPacks(stage);
+    files.push(...audio.files);
+    console.log(audio.clips, 'sound clips in', audio.files.length, 'packs ·', audio.gzipBytes, 'gzip bytes');
+  }
+  for (const file of files) if (/\.(?:js|css|json|html|cpmap)$/.test(file))
+    digest.update(file).update(await readFile(join(stage,file)));
   const notices=await buildNotices();
   await writeFile(join(stage,'credits-data.js'),notices);
   digest.update('credits-data.js').update(notices);

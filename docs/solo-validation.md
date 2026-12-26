@@ -18,6 +18,17 @@ For controls and setup, see [Custom matches](player-manual.md#custom-matches). T
 
 The lineup test forces the initial elimination and the round deadline. The player must use a teammate and regain control of the original operator on a new round or redeployment. Parallel test pages use the browser's drag fallback to avoid competing for pointer lock. Use `CHOKEPOINT_JOBS=1 npm run test:solo:lineups -- furnace` to exercise mouse capture separately.
 
+## Loading and frame times
+
+Use `npm run build:solo` and `npm run serve` for these checks. Running `npm start` rebuilds the game with standalone WAVs.
+
+- Run `node tests/gear-preload-browser.cjs` to check that Chrome has decoded the opening movement sheets by the title screen. The test disables HTTP caching, buys smoke, switches weapons and checks for repeated downloads.
+- Run `node tests/audio-packs-browser.cjs` to check the packed clips against the original durations and levels at 44.1 and 48 kHz.
+- Time a 5v5 opening on Frimas and Canopy with the performance monitor enabled. Include the transition from countdown to live play and the first knife draw. Record the longest frame and stalls alongside FPS. Compare fresh profiles and repeat visits separately. Private windows may evict large sheets sooner.
+- For high-DPI checks, use a 1920 × 1080 viewport at 2× device scale. Under sustained slowdown, both the scene and full-screen effects should shrink. The HUD and camera framing should stay fixed. Remove the slowdown and allow the resolution to recover. Use `dynres=0` for a fixed-resolution comparison.
+
+The preload queue prioritizes the player's loadout, purchases and objectives. Nearby drops and gear carried by living operators follow. Large views can stay compressed until equipped. Speculative decoding is capped at 128 MiB, or 64 MiB on Low or devices reporting at most 4 GB of RAM. The active weapon and recently equipped views are separate. Data Saver skips speculative gear requests.
+
 ## Reading a bot run
 
 The catalog has 32 regular team scenarios, 32 single-round missions and one practice range. The side assigned to the player in a mission stays fixed. Neutral observation lets two bot squads play the same objective. The Retake Pit scrimmage reuses Proving Grounds and has a distinct test key. The default run pairs Scripted with V3-B for each of the 65 team scenarios. A separate check equips and reloads 24 weapons and checks 10 equipment items in training. Together these make 131 checks.

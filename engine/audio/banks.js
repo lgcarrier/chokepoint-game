@@ -1,6 +1,13 @@
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
+import { loadSound } from './packs.js';
 
-// Preload each WAV once and choose from decoded takes synchronously at playback.
+async function loadManifest(url, signal) {
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error(url.pathname + ' HTTP ' + response.status);
+  return response.json();
+}
+
+// Preload each clip once and choose from decoded takes synchronously at playback.
 (function (root) {
   'use strict';
 
@@ -16,16 +23,11 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
     const families = new Map(), cursors = new Map(), gains = new Map();
     const progress = {state:'loading', loaded:0, failed:0};
     const cancelled = () => controller.signal.aborted;
-    async function fetchFile(url) {
-      const response = await root.fetch(url, {signal:controller.signal});
-      if (!response.ok) throw new Error('Footstep bank request failed (' + response.status + ')');
-      return response;
-    }
     async function preload() {
       try {
         const base = new root.URL(baseURL, root.document?.baseURI ?? root.location?.href);
         if (!base.pathname.endsWith('/')) base.pathname += '/';
-        const manifest = await (await fetchFile(new root.URL('manifest.json', base))).json();
+        const manifest = await loadManifest(new root.URL('manifest.json', base), controller.signal);
         if (cancelled()) return;
         if (manifest?.version !== 1 || !manifest.materials || typeof manifest.materials !== 'object')
           throw new Error('Invalid footstep bank manifest');
@@ -51,9 +53,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
           for (const entry of pending) {
             if (cancelled()) return;
             try {
-              const bytes = await (await fetchFile(new root.URL(entry.path, base))).arrayBuffer();
-              if (cancelled()) return;
-              const buffer = await ctx.decodeAudioData(bytes);
+              const buffer = await loadSound(ctx, new root.URL(entry.path, base), controller.signal);
               if (cancelled()) return;
               if (buffer.numberOfChannels !== 1 || !buffer.length) throw new Error('Invalid footstep WAV');
               entry.buffer = buffer;
@@ -147,15 +147,12 @@ globalThis.createCPHandlingBank = function createCPHandlingBank(ctx, base) {
   };
   const controller = new AbortController(), clips = new Map(), cursors = new Map();
   let state = 'loading', last = null;
-  async function load(file, method) {
-    const response = await fetch(new URL(file+'?v=1',base), {signal:controller.signal});
-    if (!response.ok) throw new Error(file+' HTTP '+response.status);
-    return response[method]();
-  }
   async function preload() {
     try {
-      const [manifest, bytes] = await Promise.all([load('handling.json','json'),load('handling.wav','arrayBuffer')]);
-      const source = await ctx.decodeAudioData(bytes);
+      const [manifest, source] = await Promise.all([
+        loadManifest(new URL('handling.json?v=1',base),controller.signal),
+        loadSound(ctx,new URL('handling.wav?v=1',base),controller.signal)
+      ]);
       if (controller.signal.aborted) return;
       const scale = source.sampleRate / manifest.rate;
       if (manifest.version !== 1 || manifest.rate !== 24000 || source.numberOfChannels !== 1 ||
@@ -226,11 +223,9 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
   const listener = Symbol('listener'), actors = new Map(), cycles = new Map(), cases = [];
   const cycleTimes = {apex_338:.345, bauer_recon:.263, moretti_12g:.297};
 
-  async function load(name, method) {
+  function asset(name) {
     const version = name.startsWith('weapons.') ? '2.1' : '3';
-    const response = await fetch(new URL(name+'?v='+version,base), {signal:controller.signal});
-    if (!response.ok) throw new Error(name+' HTTP '+response.status);
-    return response[method]();
+    return new URL(name+'?v='+version,base);
   }
   function group(takes, seed) {
     return {takes, previous:-1, remaining:[], seed, random:seed};
@@ -272,10 +267,10 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
     return result;
   }
   async function preloadPilots() {
-    const [manifest, bytes] = await Promise.all([
-      load('weapons.json','json'), load('weapons.wav','arrayBuffer')
+    const [manifest, source] = await Promise.all([
+      loadManifest(asset('weapons.json'),controller.signal),
+      loadSound(ctx,asset('weapons.wav'),controller.signal)
     ]);
-    const source = await ctx.decodeAudioData(bytes);
     if (controller.signal.aborted) return;
     if (manifest.version !== 2 || manifest.rate !== 48000) throw new Error('Invalid pilot bank');
     const staged = new Map();
@@ -291,7 +286,7 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
   }
 
   async function preloadArsenal() {
-    const manifest = await load('arsenal.json','json');
+    const manifest = await loadManifest(asset('arsenal.json'),controller.signal);
     if (manifest.version !== 3 || manifest.rate !== 48000) throw new Error('Invalid arsenal index');
     const queue = expanded.slice();
     async function worker() {
@@ -303,8 +298,7 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
           const entry = manifest.weapons[id];
           if (!entry?.clips?.shot || (id!=='moretti_auto12' && !entry.clips.case))
             throw new Error('Missing weapon '+id);
-          const bytes = await load('arsenal/'+id+'.wav','arrayBuffer');
-          const source = await ctx.decodeAudioData(bytes);
+          const source = await loadSound(ctx,asset('arsenal/'+id+'.wav'),controller.signal);
           if (controller.signal.aborted) return;
           const groups = decode(source,entry.frames,entry.clips,8000+ids.indexOf(id)*32);
           if (id==='moretti_auto12') {
@@ -496,15 +490,12 @@ globalThis.createCPImpactBank = function createCPImpactBank(ctx, base) {
   }
   const controller=new AbortController(), groups=new Map();
   let state='loading', enabled=true, last=null, count=0, ricochets=0, nextRing=0, seed=4207;
-  async function load(file,method){
-    const response=await fetch(new URL(file+'?v=2',base),{signal:controller.signal});
-    if(!response.ok)throw new Error(file+' HTTP '+response.status);
-    return response[method]();
-  }
   async function preload(){
     try{
-      const [index,bytes]=await Promise.all([load('impacts.json','json'),load('impacts.wav','arrayBuffer')]);
-      const source=await ctx.decodeAudioData(bytes);
+      const [index,source]=await Promise.all([
+        loadManifest(new URL('impacts.json?v=2',base),controller.signal),
+        loadSound(ctx,new URL('impacts.wav?v=2',base),controller.signal)
+      ]);
       if(controller.signal.aborted)return;
       const scale=source.sampleRate/index.rate;
       if(index.version!==2 || index.rate!==48000 || source.numberOfChannels!==1 ||

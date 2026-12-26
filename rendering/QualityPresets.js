@@ -7,6 +7,30 @@ const presets = {
   high:   { foliageDensity:1, antialias:'msaa4', shadow:4096, ao:true, bloom:true }
 };
 
+const scenePixels = { low: 1e6, medium: 1.5e6, high: 2.3e6, ultra: 3.7e6 };
+export const minDynamicScale = 0.6;
+
+export function renderDimensions(width, height, dpr, quality, scale) {
+  const displayPixels = width * dpr * height * dpr;
+  const budget = scenePixels[quality.name] ?? scenePixels.high;
+  // Apply feedback to the scene actually drawn at full quality. Applying it
+  // before the cap can leave every step at the same resolution on a 4K screen.
+  const base = Math.min(quality.scale || 1, Math.sqrt(budget / displayPixels));
+  const sceneScale = base * scale;
+
+  // The final AA, sharpening and grain pass runs at canvas resolution. Keep
+  // native output at full speed, then ease oversized buffers towards 1080p.
+  // Neither the CSS viewport nor the native-size HUD follows this adjustment.
+  const floor = Math.min(1, Math.sqrt(1920 * 1080 / displayPixels));
+  const pressure = (1 - scale) / (1 - minDynamicScale);
+  const outputScale = Math.max(sceneScale, 1 - (1 - floor) * pressure);
+  return {
+    width: Math.max(16, Math.round(width * dpr * sceneScale)),
+    height: Math.max(16, Math.round(height * dpr * sceneScale)),
+    outputRatio: dpr * outputScale,
+  };
+}
+
 export function makeQuality(options, profile) {
   return source => {
     const preset = presets[source.name];

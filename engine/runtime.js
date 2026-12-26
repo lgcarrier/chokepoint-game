@@ -36,6 +36,7 @@ import { Cf } from './effects.js';
 import { createCPHostAudio } from './audio/scene.js';
 import { dm } from './sprites/controller.js';
 import { installVintageGear } from './sprites/gear.js';
+import { VintageAssets } from './sprites/atlas.js';
 import { installCPInventory } from './combat/inventory.js';
 import { installCPCombat, installCPFireModes, installCPWeaponAudio } from './combat/firearms.js';
 import { installCPEquipment } from './combat/equipment.js';
@@ -1166,6 +1167,12 @@ async function QC() {
       },
     };
   window.__G = t;
+  // Start fetching the shared operator sheets while terrain and lighting
+  // are built. The normal actor installer joins these promises and still
+  // performs the required readiness check, including map-specific guests.
+  const mission = window.__CHOKEPOINT_MAP;
+  if (!mission.mod && ['defusal','vip','hostage'].includes(mission.mode))
+    VintageAssets.loadRoster(lt,mission.mode === 'hostage',true).catch(() => {});
   if (i.renderPhase !== '0') {
     const { createPipeline } = await import('../rendering/RenderPipeline.js');
     t.visual = await createPipeline(t, activeScene.climate ?? window.__CHOKEPOINT_MAP.id);

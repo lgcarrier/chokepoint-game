@@ -1,8 +1,10 @@
-
+import { openingRoster, openingSheets, imageVersions } from './opening-sheets.js';
+import { createViewCache } from './view-cache.js';
 // Each map owns its texture cache for the lifetime of the page. Hostage and
 // defusal maps share the same operator art and only request their own roster.
 const VintageAssets = (() => {
   const vintageRoot = new URL('assets/vintage/', location.href);
+  const networkMatch = new URL(location.href).searchParams.has('localMatch');
   const equipment = ['combat_knife','frag_grenade','stun_grenade','smoke_grenade','ballistic_shield','ballistic_vest','vest_helmet','defusal_kit','nvg'];
   const cache = new Map();
   // Rise per horizontal pixel along the illustrated bore, measured on the
@@ -59,13 +61,27 @@ const VintageAssets = (() => {
     return [(1+p.x)*width/2,(1-p.y)*height/2];
   }
   const gaitSheets = new Map();
-  const gunSheets = new Map();
+  const views = createViewCache(vintageRoot, read);
+  const recentViews = new Map();
   let rosterRequest, c4OverlayRequest;
 
   async function read(url) {
+    const packed = openingSheets[url.href.slice(vintageRoot.href.length)];
+    if (packed) return packed;
     const response = await fetch(url);
     if (!response.ok) throw new Error('Missing sprite: ' + url.pathname);
     return response.json();
+  }
+
+  // A content change gets a fresh URL even when the user reloads the same
+  // mission. Only pre-indexed, public game artwork can skip revalidation.
+  function fetchSheet(url) {
+    const version = imageVersions[url.href.slice(vintageRoot.href.length)];
+    if (!version) return fetch(url);
+    const source = new URL(url);
+    source.searchParams.set('art',version);
+    // Private guest servers may require a fresh grant even on a cache hit.
+    return fetch(source,{cache:networkMatch ? 'default' : 'force-cache'});
   }
 
   function getRoster() {
@@ -81,7 +97,7 @@ const VintageAssets = (() => {
 
   async function actorTexture(T, url) {
     if (!window.createImageBitmap) return new T.TextureLoader().loadAsync(url.href);
-    const response = await fetch(url);
+    const response = await fetchSheet(url);
     if (!response.ok) throw new Error('Missing actor illustration: ' + url.pathname);
     const blob = await response.blob();
     // Decode the packed sheet before exposing the material to the live renderer.
@@ -145,19 +161,25 @@ const VintageAssets = (() => {
     }
   }
 
-  function loadGunSheet(url) {
-    if (!gunSheets.has(url.href)) {
-      gunSheets.set(url.href, imageFrom(url).catch(error => { gunSheets.delete(url.href); throw error; }));
+  // Chrome may discard an HTMLImageElement's decoded pixels before the first
+  // moving frame. Keep the decoded sheet itself as the canvas drawing source.
+  async function movementImage(url) {
+    if (window.createImageBitmap) {
+      const response = await fetchSheet(url);
+      if (!response.ok) throw Error('Missing movement sheet: ' + url.pathname);
+      try { return await window.createImageBitmap(await response.blob()); }
+      catch { /* Some browsers support the image format only on <img>. */ }
     }
-    return gunSheets.get(url.href);
+    return imageFrom(url);
   }
 
   function loadGaitSheet(key) {
     if (!gaitSheets.has(key)) {
       const url = new URL(key+'.json', vintageRoot);
-      gaitSheets.set(key, read(url).then(async sheet => ({
-        ...sheet, image:await imageFrom(new URL(sheet.image,url))
-      })).catch(error => { gaitSheets.delete(key); throw error; }));
+      gaitSheets.set(key, read(url).then(async sheet => {
+        const src = new URL(sheet.image,url);
+        return {...sheet, src:src.href, image:await movementImage(src)};
+      }).catch(error => { gaitSheets.delete(key); throw error; }));
     }
     return gaitSheets.get(key);
   }
@@ -182,7 +204,7 @@ const VintageAssets = (() => {
         if (crowns) satchelAnchors.push(...crowns.map(([x,y]) => [x, y + dy/2]));
       });
     }
-    return {legs:legs.image, upper:upper.image, rows, satchelAnchors, start:grid.rows,
+    return {legs:legs.image, upper:upper.image, legURL:legs.src, upperURL:upper.src, rows, satchelAnchors, start:grid.rows,
       grid:{...grid, rows:grid.rows+rows.length, actions}};
   }
 
@@ -226,8 +248,8 @@ const VintageAssets = (() => {
       } else {
         ctx.drawImage(atlas.image,...rect,0,0,w,h);
       }
-      texture.userData.sourceURL = layers ? atlas.gait.upper.src : atlas.texture.userData.sourceURL || atlas.image.src;
-      texture.userData.legSourceURL = layers ? atlas.gait.legs.src : null;
+      texture.userData.sourceURL = layers ? atlas.gait.upperURL : atlas.texture.userData.sourceURL || atlas.image.src;
+      texture.userData.legSourceURL = layers ? atlas.gait.legURL : null;
       texture.needsUpdate = true;
     }
     return {texture,canvas,draw};
@@ -260,18 +282,20 @@ const VintageAssets = (() => {
 
   // Each sheet carries its own animation data and links to the shared layers
   // it needs. Actor grids and first-person clips use logical drawing coordinates.
-  function load(T, key) {
+  function load(T, key, view = false) {
     const url = new URL(key + '.json', vintageRoot);
     if (!cache.has(url.href)) {
-      const promise = read(url).then(async meta => {
+      const promise = (view ? views.metadata(key) : read(url)).then(async meta => {
         const {grid, clips, hudSize, frameDurationsMs, c4Overlay, codeEntry, locomotion} = meta;
         const image = new URL(meta.image, url);
         const [texture, arms, objectiveOverlay, gait, gunImage] = await Promise.all([
-          grid ? actorTexture(T, image) : new T.TextureLoader().loadAsync(image.href),
+          grid ? actorTexture(T, image) : view && window.createImageBitmap
+            ? views.decode(image).then(bitmap => new T.Texture(bitmap))
+            : new T.TextureLoader().loadAsync(image.href),
           meta.arms ? imageFrom(new URL(meta.arms, url)) : null,
           c4Overlay ? loadC4Overlay() : null,
           locomotion ? loadActorGait(locomotion, grid) : null,
-          meta.gunLayer ? loadGunSheet(new URL(meta.gunLayer, url)) : null
+          meta.gunLayer ? views.decode(new URL(meta.gunLayer, url)) : null
         ]);
         texture.colorSpace = T.SRGBColorSpace;
         texture.minFilter = texture.magFilter = T.LinearFilter;
@@ -298,22 +322,13 @@ const VintageAssets = (() => {
 
   async function loadRoster(T, includeHostages, includeHeldItems = false, npcSkins = []) {
     const roster = await getRoster();
-    const names = [...roster.OPS, ...roster.MRC, ...(includeHostages ? roster.hostages : [])];
-    const entries = names.map(name => [name, roster.aliases[name] || 'roster/' + name]);
+    const entries = openingRoster(roster).filter(([skin]) =>
+      includeHeldItems || roster.OPS.includes(skin) || roster.MRC.includes(skin));
+    if (includeHostages) for (const name of roster.hostages)
+      entries.push([name, roster.aliases[name] || 'roster/' + name]);
     for (const skin of new Set(npcSkins)) {
       if (!Object.hasOwn(roster.vintageNPCs, skin)) throw Error('Unknown Vintage NPC: ' + skin);
       entries.push([skin, 'roster/' + skin]);
-    }
-    if (includeHeldItems) {
-      for (const [skin, items] of Object.entries(roster.heldItems || {})) {
-        // Have a neutral pose for each skin while weapon and equipment sheets stream.
-        // Keep the original GI-7 launch loadout warm for its instant item switches.
-        const initial = skin === 'gi_7' ? ['unarmed', 'kestrel_m4', 'rh_45_covert', 'smoke_grenade'] : ['unarmed'];
-        if (skin !== 'gi_7') initial.push(roster.MRC.includes(skin) ? 'volk_9x19' : 'rh_45_covert');
-        for (const item of initial) {
-          if (items.includes(item)) entries.push([skin + '-' + item, 'roster/' + skin + '-' + item]);
-        }
-      }
     }
     const atlases = await Promise.all(entries.map(async ([name, path]) => [name, await load(T, path)]));
     return {roster, atlases: Object.fromEntries(atlases)};
@@ -355,12 +370,24 @@ const VintageAssets = (() => {
     if (paintedEquipment.has(id) && outfits[skin]) return 'equipment/'+skin+'/'+id;
     return null;
   }
-  async function loadView(T, id, key) {
-    const atlas = await load(T,key);
-    const paintedPistol = pistols.has(id);
-    return {...atlas, paintedPistol, useReloadProgress:paintedPistol || deliveredRifles.has(id)};
+  function releaseView(key, atlas) {
+    // A spectator or a renderer may still be using the same bitmap. Only
+    // drop our reference, and never evict a newer load for the same key.
+    if (recentViews.get(key) !== atlas) return;
+    recentViews.delete(key);
+    cache.delete(new URL(key + '.json', vintageRoot).href);
   }
-  return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
+  async function loadView(T, id, key) {
+    const atlas = await load(T,key,true);
+    const paintedPistol = pistols.has(id);
+    atlas.paintedPistol = paintedPistol;
+    atlas.useReloadProgress = paintedPistol || deliveredRifles.has(id);
+    recentViews.delete(key);
+    recentViews.set(key,atlas);
+    if (recentViews.size > 2) releaseView(...recentViews.entries().next().value);
+    return atlas;
+  }
+  return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
     loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer};
 })();
 

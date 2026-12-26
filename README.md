@@ -23,6 +23,8 @@ Open the [local main menu](http://127.0.0.1:8768/) or [play Bomb Defusal on Frim
 
 You can build and play the game without downloading dependencies. Run `npm run build` after changing source files. It replaces the contents of `dist/` with a new static site. To serve the latest build, run `npm run serve`.
 
+For the optimized solo release, use `npm run build:solo` with FFmpeg and its `libopus` encoder installed, then `npm run serve`. This packs sound effects and radio calls by language. The original WAVs remain available for browsers that cannot decode Opus. Both builds bundle the opening sprite descriptions. See [solo validation](docs/solo-validation.md#loading-and-frame-times) for the browser checks.
+
 For two players and eight scripted bots on a local server, follow the [multiplayer setup guide](https://github.com/lgcarrier/chokepoint-game-server#run-a-match). Solo play requires no match server.
 
 ## Your first round

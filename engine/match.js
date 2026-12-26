@@ -354,6 +354,7 @@ async function installMatchRounds(G, config, {
       actors.reset({state:{...match.state, players, objective:{...match.state.objective, hostages:[human]}}});
     } else actors.reset(match);
     syncDrops();
+    G.vintageAssets?.refreshGear?.();
     objective?.reset();
     ui?.update();
     return ready;
@@ -615,6 +616,7 @@ async function installMatchRounds(G, config, {
       sizes = {OPS,MRC};
       takeover = next;
       if (changed) reset();
+      else G.vintageAssets?.refreshGear?.();
       return true;
     },
     damageEnvironment(id, amount) {

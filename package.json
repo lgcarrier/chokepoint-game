@@ -12,6 +12,7 @@
     "test:furnace:fpv": "node tests/furnace-fpv.cjs",
     "test:furnace:visual": "node tests/furnace-visual.cjs",
     "build": "node tools/build.mjs",
+    "build:solo": "node tools/build.mjs --audio-packs",
     "start": "node tools/build.mjs && node tools/serve.mjs",
     "serve": "node tools/serve.mjs",
     "test": "node --test tests/*.mjs",

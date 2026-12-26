@@ -2,6 +2,7 @@ import { createOperator } from './operator.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { VintageAssets } from './atlas.js';
 import { VintageC4Brick } from './c4.js';
+import { createGearPreload, gearCandidates, gearViewKey } from './gear-preload.js';
 
 // The native controller owns the shot, reload, zoom and objective clocks.
 // This presentation samples those clocks and shares the same art with drops.
@@ -12,8 +13,8 @@ async function installVintageGear(G) {
   const firearms = Object.keys(CP_WEAPON_DATA.guns);
   const items = new Set([...firearms, ...VintageAssets.equipment, 'c4']);
   const atlases = new Map(), vintageProps = new Map();
-  const customViews = new Map();
-  const defusalObjective = window.__CHOKEPOINT_MAP.mode === 'defusal';
+  const map = window.__CHOKEPOINT_MAP;
+  const defusalObjective = map.mode === 'defusal';
   const viewKey = id => VintageAssets.viewKey(operator.skin,id,operator.team,G.cpEquipment?.ballisticShieldCompanion,
     id === 'ballistic_shield' && G.cpEquipment?.ballisticShieldSuppressed);
   function viewAtlas() {
@@ -58,6 +59,30 @@ async function installVintageGear(G) {
   const subscriptions = [];
   const listen = (name, callback) => subscriptions.push(G.events.on(name, callback));
 
+  const practice = map.mode === 'practice';
+  const privateMatch = 'localMatch' in G.params || 'private' in G.params;
+  const allowPreload = !privateMatch && !navigator.connection?.saveData &&
+    !['playback','bench','inspect','shot'].some(name => name in G.params);
+  const preload = createGearPreload({
+    limited:navigator.deviceMemory <= 4 || G.quality.name === 'low',
+    pinned:() => [viewKey(selected),viewKey('defuse')],
+    candidates:() => gearCandidates(G.matchRounds, practice).map(id => ({
+      id, key:gearViewKey(VintageAssets, operator, G.matchRounds?.human, id),
+    })),
+    load:(id,key) => VintageAssets.loadView(T,id,key),
+    prefetch:VintageAssets.prefetchView,
+    release:VintageAssets.releaseView,
+  });
+  const customViews = preload.views;
+  function refreshGear() {
+    if (allowPreload && !disposed && !document.hidden) preload.refresh();
+  }
+  const gearChanges = new Set(['buy','weaponDropped','weaponPickedUp','death','bombPickedUp','planted']);
+  listen('match:roundEvent', event => {
+    if (gearChanges.has(event.type)) refreshGear();
+  });
+  listen('match:takeover', refreshGear);
+
   async function load(id) {
     if (!items.has(id)) throw Error('Unknown item: ' + id);
     if (atlases.has(id)) return atlases.get(id);
@@ -67,24 +92,30 @@ async function installVintageGear(G) {
   }
 
   async function loadView(id, key = viewKey(id)) {
-    if (!key || customViews.has(key)) return;
-    const atlas = await VintageAssets.loadView(T,id,key);
-    if (!disposed) customViews.set(key,atlas);
+    return preload.acquire(id,key);
+  }
+  function prepareDefuse() {
+    if (privateMatch) return; // The network camera owns the active kit.
+    if (practice || G.level.solo || (defusalObjective && operator.team === 'OPS'))
+      loadView('defuse').catch(error => diagnostics.errors.push(error.message));
   }
   listen('operator:changed', () => {
+    refreshGear();
     if (selected !== 'ballistic_shield' || !viewKey('ballistic_shield')) animation = null;
     scopeMotion = null;
     previousAim = 0;
     lastPlantProgress = 0;
     const id = selected;
-    if (id) {
+    // A new round or side may have replaced the old operator's firearm.
+    // The match selects the new one immediately after setting the uniform.
+    if (id && (!G.matchRounds || !firearms.includes(id) || G.matchRounds.human?.inventory.includes(id))) {
       updateWeaponClips();
       const key = viewKey(id);
       (key ? loadView(id,key) : load(id)).then(() => {
         if (selected === id && !disposed) updateWeaponClips();
       }).catch(error => diagnostics.errors.push(error.message));
     }
-    loadView('defuse').catch(error => diagnostics.errors.push(error.message));
+    prepareDefuse();
   });
 
   function animate(clip, duration) {
@@ -92,6 +123,7 @@ async function installVintageGear(G) {
   }
   listen('game:state', () => {
     if (G.game?.state !== 'playing') { overlay.hidden = true; scope.hidden = true; defuse = null; }
+    else refreshGear();
   });
   function scopePose() {
     const target = scopeLevel ? 1 : 0;
@@ -670,6 +702,12 @@ async function installVintageGear(G) {
     library.weapon.entry.clips = clips.map(name => ({name}));
     library.weapon.entry.clipAliases = clipAliases;
   }
+  function setProfile(id) {
+    const profile=CP_WEAPON_DATA.guns[id];
+    if (profile) Object.assign(weapon,{profile,magSize:profile.magSize,reserveMax:profile.reserveMax,
+      damage:profile.damage,rpm:60/profile.cycleTime,name:profile.name});
+    library.weapon={entry:{name:id}};
+  }
   async function equip(id) {
     const request = ++generation;
     let key;
@@ -682,11 +720,8 @@ async function installVintageGear(G) {
     selected=id; idleAge=0; animation=null; shots=0; lastPlantProgress=0;
     previousAim=0; lastSpritePose=null;
     syncEjectHooks();
-    const profile=CP_WEAPON_DATA.guns[id];
-    if (profile) Object.assign(weapon,{profile,magSize:profile.magSize,reserveMax:profile.reserveMax,
-      damage:profile.damage,rpm:60/profile.cycleTime,name:profile.name});
+    setProfile(id);
     diagnostics.activeWeapon='vintage/'+id;
-    library.weapon={entry:{name:id}};
     updateWeaponClips();
     const drawClip = G.cpModes?.silenced && viewAtlas().frames.drawSuppressed ? 'drawSuppressed' : 'draw';
     animate(drawClip, viewAtlas().frameEnds[drawClip]?.at(-1) ?? .32);
@@ -695,15 +730,20 @@ async function installVintageGear(G) {
   const library = G.cp = {
     firearms, diagnostics,
     equipWeapon:equip, equipEquipment:equip, holsterWeapon:holster,
-    dispose(){disposed=true;holster();for(const off of subscriptions)off?.();overlay.remove();scope.remove();operator.dispose();
+    dispose(){disposed=true;holster();preload.dispose();for(const off of subscriptions)off?.();overlay.remove();scope.remove();operator.dispose();
       for(const promise of vintageProps.values())promise.then(frame=>frame.map.dispose()).catch(()=>{});vintageProps.clear();}
   };
-  G.vintageAssets = {createWorldProp, draw, queueTracer, flushTracers, operator,
+  G.vintageAssets = {createWorldProp, draw, queueTracer, flushTracers, operator, refreshGear,
     iconURL:VintageAssets.iconURL
   };
-  const initial = new URLSearchParams(location.search).get('weapon');
-  await equip(firearms.includes(initial) ? initial : 'kestrel_m4');
-  loadView('defuse').catch(error => diagnostics.errors.push(error.message));
+  // The inventory and combat installers need a profile. Standard round play
+  // selects its actual gun and uniform in resetRound before the first frame.
+  const initial = G.params.weapon;
+  if (!initial && !map.mod && (privateMatch || ['defusal','hostage'].includes(map.group)))
+    setProfile('kestrel_m4');
+  else await equip(firearms.includes(initial) ? initial : 'kestrel_m4');
+  prepareDefuse();
+  if (practice) refreshGear();
   diagnostics.ready = true;
   return library;
 }

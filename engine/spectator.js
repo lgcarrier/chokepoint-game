@@ -965,7 +965,8 @@ export function createSnapshotCues(getPlayer, audio) {
 }
 
 // A read-only first-person view. Sampling the bot must never equip or fire a local gun.
-function createSpectatorWeapon({ THREE, renderer, visual }) {
+function createSpectatorWeapon(game) {
+  const { THREE, renderer, visual } = game;
   const lighting=visual?.equipment;
   let previousLight;
   const canvas = document.createElement('canvas');
@@ -1209,7 +1210,8 @@ function createSpectatorWeapon({ THREE, renderer, visual }) {
       key = next;
       current = request = printedError = null;
       if (next) {
-        const pending = view ? VintageAssets.loadView(THREE,item,view) : VintageAssets.loadItem(THREE,item);
+        const pending = !view ? VintageAssets.loadItem(THREE,item) :
+          game.networkGear?.acquire(item,view) ?? VintageAssets.loadView(THREE,item,view);
         request = pending.then(atlas => {
           if (key === next) { current = atlas; paint(); }
         }).catch(error => {
