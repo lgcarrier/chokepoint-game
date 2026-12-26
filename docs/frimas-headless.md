@@ -44,8 +44,11 @@ game.setController('MRC-1', 'human');
 | `forward`, `right` | Signed axes from −1 to 1. Diagonals are normalized. At yaw 0, forward is +Z and right is −X. |
 | `yaw`, `pitch` | Absolute angles in radians. Yaw ranges from −π to π with positive turns toward +X. Pitch ranges from −π/2 to π/2 with positive angles upward. |
 | `walk`, `crouch`, `jump` | Boolean movement controls. Jump requires a new press and ground contact. Hold crouch in flight to tuck and land crouched. Release before landing to stand if there is headroom. |
-| `weapon`, `fire`, `ads`, `secondary`, `reload` | Select an owned firearm or `combat_knife`. The buttons are booleans. Hold `ads` to aim down sights. Use `secondary` for a weapon mode, sniper zoom or knife stab. The server controls firing, penetration, recoil, reloads and mode changes. |
+| `weapon`, `fire`, `ads`, `secondary`, `reload` | Select an owned firearm, `combat_knife`, a carried grenade or `c4` as the carrier. The buttons are booleans. Hold `ads` to aim down sights. Use `secondary` for a weapon mode, sniper zoom or knife stab. The server controls firing, penetration, recoil, reloads and mode changes. |
 | `buy` | One item ID, `primammo`, `secammo`, `autobuy` or `rebuy`. The match checks team, inventory, funds, time and buy zone. |
+| `fillReserve` | Optional boolean with `buy` set to `primammo` or `secammo`. Menu purchases set it to `true` to fill the reserve up to the player’s budget in one refundable transaction. Omit it or set it to `false` to buy a single pack. |
+| `refund` | Send the purchased item ID once. The host checks the receipt, remaining gear, buy time and zone before returning cash. |
+| `radio` | Send one [radio menu ID](../engine/simulation/radio.js) or `ping`. The host resolves the target and sender position. Commands and pings share a 2.5-second cooldown per sender. |
 | `grenade` | Supply `frag_grenade`, `stun_grenade` or `smoke_grenade` to prime. Keep supplying the ID to hold. Omit it to release once the pin action completes. Launch uses the actor's eye, view and velocity. |
 | `drop`, `interact` | Drop `'weapon'` or `'bomb'` explicitly. Hold the boolean interact button to plant or defuse, or press it to recover a drop. Placement, facing, distance, movement and timing are computed by the simulation. |
 
@@ -82,9 +85,9 @@ npm ci
 npm start
 ```
 
-Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for team statistics or F1 for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
+Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for team statistics or F4 for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
 
-The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns all WebSocket, room, multiplayer HUD and controller code.
+The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns the WebSocket and room code. Multiplayer uses the game’s buy menu with server snapshots and validates purchase commands on the host.
 
 For human seats the renderer uses the server's `crouching` flag to select the Vintage pose. The continuously eased eye height can still be rising after the body stands. The client keeps `networkHuman` separate from the offline controller's `human` flag, so a bot taking over the same seat resumes its own stance animation. Run `npm run test:stance` in the server checkout to check both players' views of grounded and airborne poses.
 
@@ -130,7 +133,7 @@ Build the game and install server dependencies as in [local setup](#phase-3-loca
 3. Your friend opens the link in a desktop browser with WebGL 2 and clicks **Join match**. The guest needs no server installation. Allow time for the game download. The simulation starts when both clients are connected. The same 30-second reservation applies once an active player disconnects.
 4. Press **I** for the host menu. End the match to revoke access. To stop the entire temporary host and tunnel use Ctrl+C in its terminal or `npm run internet:stop` from the server checkout. It also shuts down after two hours without a room. Restarting creates a new address and invalidates old links.
 
-Once both players have joined, click inside the game to capture the mouse. Hold the **right mouse button** to aim down the sights and release to lower the weapon. With the Covert .45, press **T** to attach or remove the suppressor over three seconds. With a sniper rifle, tap the right button to cycle zoom. With a knife, use it to stab. If your browser blocks mouse capture, move the cursor near an edge to keep turning. On a shared computer, click the window you want to control. Hold **Tab** for both teams' scores, **Alt** for a larger radar or **F1** for controls. Press **M** to switch radar modes.
+Once both players have joined, click inside the game to capture the mouse. Hold the **right mouse button** to aim down the sights and release to lower the weapon. With the Covert .45, press **T** to attach or remove the suppressor over three seconds. With a sniper rifle, tap the right button to cycle zoom. With a knife, use it to stab. If your browser blocks mouse capture, move the cursor near an edge to keep turning. On a shared computer, click the window you want to control. Hold **Tab** for both teams' scores, **Alt** for a larger radar or **F4** for controls. Press **M** to switch radar modes.
 
 The [temporary Cloudflare tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) forwards only the invitation listener. The host lobby stays on loopback. A guest exchanges a one-use link for a browser cookie before loading the Frimas resources or opening a secure WebSocket. This pilot assumes a trusted friend. It has no account verification, and default matches transmit all ten player poses. The server README covers the access checks and validation commands. Rebuild the local game after pulling the multiplayer fixes. The offline launcher and deployed Sites build require no changes.
 
@@ -142,7 +145,7 @@ To invite a separate viewer, select **Create spectator link** in the waiting roo
 
 On a phone, tap the arrows to change players, drag to orbit and tap the scene to hide or restore the controls. In **Free flight**, drag to look and hold **Forward** or **Back** to move. Tap **Scores** to open the scoreboard and tap again to dismiss it. A loopback-only match cannot be reached from a phone, so the local launcher only shows a link in that mode.
 
-The invited viewer can see both teams live, including their equipment. Share the link only with someone you trust. With **Both teams** selected, choose **Free flight** and use **WASD** to move, **E** to rise and **Q** to descend. Drag to look around and scroll to adjust speed. Press **H** to hide or restore the HUD, hold **Tab** for scores or hold **F1** for controls.
+The invited viewer can see both teams live, including their equipment. Share the link only with someone you trust. With **Both teams** selected, choose **Free flight** and use **WASD** to move, **E** to rise and **Q** to descend. Drag to look around and scroll to adjust speed. Press **H** to hide or restore the HUD, hold **Tab** for scores or hold **F4** for controls.
 
 The viewer has no player seat. Joining cannot start the round or replace a bot. The same 30-second reconnect window applies. Use different browser profiles to test both remote roles on one computer. In the server checkout, `npm run test:spectate` checks both player cameras and the viewer. Add `-- --mode coop` to exercise co-op.
 
@@ -150,8 +153,9 @@ The viewer has no player seat. Joining cannot start the round or replace a bot. 
 
 Build the game and restart the companion host **between matches**. The server and match client check protocol 7 and the game build ID before assigning a seat. If a stale tab asks for an update, reload in the same tab to keep the session. An expired reservation still needs a new invitation. Avoid rebuilding in place while hosting. A server restart closes all rooms.
 
-* **P** opens the armory. Buy at spawn while the buy timer is active. The shared game rules decide if the purchase succeeds. Click back into play to capture the pointer.
-* **F2** shows client FPS, estimated round trip, server tick frequency, p99 step time over a rolling two-second window, time since the last snapshot, queued predictions and correction distance. The step budget at 60 Hz is 16.67 ms. A stalled browser can also raise snapshot age.
+* **B** opens the [buy menu](player-manual.md#buying) and **O** goes straight to equipment. **P** remains a multiplayer shortcut for the same menu. Select by number, mouse or arrow keys and Enter. Right-click an item or repeat its number for a refund during buy time in your spawn zone. **B** or **0** closes the menu and restores mouse look.
+* **F1** runs auto-buy and **F2** re-buys the previous loadout. In the menu, **6** and **7** fill primary and pistol reserves. Comma and period buy one pack at a time.
+* **F6** shows client FPS, estimated round trip, server tick frequency, p99 step time over a rolling two-second window, time since the last snapshot, queued predictions and correction distance. The step budget at 60 Hz is 16.67 ms. A stalled browser can also raise snapshot age.
 * **Versus → Limited visibility** filters each seat's data on the server. Existing optical tests check Frimas cover and smoke. Hidden enemies keep their scoreboard rows and lose their coordinates, gear and movement data. The drone cannot recover hidden positions. Bomb markers and some positional sounds are withheld without contact. After death, the seat gets the combined view of living teammates. Unrestricted viewer links and QR codes are disabled for that room. Use trusted versus or co-op for the separate spectator.
 
 The renderer uses the existing Vintage artwork. Server updates drive knife and grenade motions, aimed damage feedback, weapon modes, shell reloads and movement sounds. The offline path continues to own its local inputs, clock and recording. No multiplayer socket, admission check or live server is required to launch a solo mission.
@@ -170,7 +174,7 @@ The [solo game](https://chokepoint.aidaredevils.chatgpt.site/) and [multiplayer 
 4. If the guest disconnects, a bot takes over. The guest can rejoin from the same browser tab and profile within 90 seconds of the detected disconnect. After that, the host can press **I** and invite a replacement. A long host outage can also expire the relay session.
 5. After a completed match, both players can choose **Play again** within ten minutes to keep the same room and teams. Ending the room manually closes it for everyone.
 
-Press **F2** to check the connection, round-trip time, jitter and simulation rate. The default tries a direct WebRTC connection, falls back to the Sites relay and retries the direct path. Direct connections can reveal network addresses to other participants. The host can choose **Connection options → Sites relay only** before creating a room to avoid direct connections. This can increase latency.
+Press **F6** to check the connection, round-trip time, jitter and simulation rate. The default tries a direct WebRTC connection, falls back to the Sites relay and retries the direct path. Direct connections can reveal network addresses to other participants. The host can choose **Connection options → Sites relay only** before creating a room to avoid direct connections. This can increase latency.
 
 The companion checkout's `sites-browser/README.md` covers the browser Worker, relay and integration tests. The game checkout supplies the shared simulation and Vintage presentation. Its solo launcher remains independent.
 
@@ -178,11 +182,11 @@ The companion checkout's `sites-browser/README.md` covers the browser Worker, re
 
 The multiplayer host can select **Keep screen awake while hosting** in the private room or the **I** menu on supported devices. This request pauses when the tab is hidden. Keep the device awake and leave the original host tab open. Closing or reloading it still ends the match.
 
-* Press **F2** during play. The guest's **Input ACK** shows the median and 95th percentile time from sampling a command to seeing a host snapshot that covers it. This includes simulation and snapshot time. It can exceed the transport round trip. The host's own commands take a local path.
+* Press **F6** during play. The guest's **Input ACK** shows the median and 95th percentile time from sampling a command to seeing a host snapshot that covers it. This includes simulation and snapshot time. It can exceed the transport round trip. The host's own commands take a local path.
 * On **Direct**, missed probes count unanswered test messages. On **Sites**, relay errors count failed exchanges. Both counters cover the last 30 seconds. They do not measure physical packet loss. The connection indicator also reacts to jitter and stale snapshots.
 * A high-latency player can predict up to 48 movement commands. The host still resolves shots, damage, equipment and objectives. The 15-tick maximum rewind and the offline game rules are unchanged.
 
-For a field test, play on separate networks, first in automatic mode and then with **Sites relay only**. Note the guest's F2 readings during movement and shooting. Interrupt the guest connection for 15 seconds. Check for a bot in the original seat and the same player's return. Use a separate spectator invitation on a phone to check free flight and switching teams. Keep invite URLs and QR codes out of screenshots and bug reports.
+For a field test, play on separate networks, first in automatic mode and then with **Sites relay only**. Note the guest's F6 readings during movement and shooting. Interrupt the guest connection for 15 seconds. Check for a bot in the original seat and the same player's return. Use a separate spectator invitation on a phone to check free flight and switching teams. Keep invite URLs and QR codes out of screenshots and bug reports.
 
 ## Phase 11 private team sizes
 
@@ -198,8 +202,8 @@ Run `node --test tests/frimas-team-sizes.mjs` for all 25 combinations, simultane
 
 1. Choose **Custom teams**, set both sides to five and leave bot fill off. Give each guest Site access before sharing their own single-use link. **Next seat** helps you work through the nine invitations. Copying a link does not reserve the seat.
 2. Check the two team lists and connection readings. Players can choose any open, unreserved seat. The host can also swap two players. A move clears readiness and cancels the countdown. The connection check is advisory, so players using the Sites relay can still join.
-3. Keep the host tab open. Use **F2** for local input latency and **I** as host to see the simulation rate, upload and each guest's route. **Reopen seat** lets the host end a disconnected guest's 90-second reservation early. Confirm only when you intend to invite a replacement.
-4. For an internet trial, play a complete match across several networks. Check a guest returning in the same tab, the other eight guests continuing through the interruption, halftime and a rematch. Compare the guests' F2 input readings with the host's **Save report** download before starting again. The download measures connection round trips and omits names and links.
+3. Keep the host tab open. Use **F6** for local input latency and **I** as host to see the simulation rate, upload and each guest's route. **Reopen seat** lets the host end a disconnected guest's 90-second reservation early. Confirm only when you intend to invite a replacement.
+4. For an internet trial, play a complete match across several networks. Check a guest returning in the same tab, the other eight guests continuing through the interruption, halftime and a rematch. Compare the guests' F6 input readings with the host's **Save report** download before starting again. The download measures connection round trips and omits names and links.
 
 The server checkout's `sites-browser/phase12.mjs` exercises ten automated players and a spectator on loopback. The rendered host and lobby checks are in `sites-browser/phase12-lobby.mjs` and `sites-browser/phase12-ui.mjs`. These tests cannot determine which home networks will support Direct. This phase changes multiplayer transport and the private lobby only. The solo simulation, renderer and assets are unchanged.
 
@@ -209,7 +213,7 @@ On different home networks, the host can open **Connection options → Internet 
 
 Wait for the lobby to show each guest's route. Some routers still require **Sites relay**. If the host selects **Sites relay only** at setup, the room skips Direct and discovery for everyone. Switching discovery off in the lobby affects future attempts and preserves any established Direct connection.
 
-During play a guest can press **F2**, then **Shift + F2** to save `frimas-input.json`. The file separates Direct and Sites timings, stalls and late inputs. It resets on a new connection or rematch. The host can save the complementary report from **I → Match health**. Both downloads stay local. For a field trial, compare a full private 5v5 match with another on the same networks using relay only. Check actual input delays as well as the simulation rate.
+During play a guest can press **F6**, then **Shift + F6** to save `frimas-input.json`. The file separates Direct and Sites timings, stalls and late inputs. It resets on a new connection or rematch. The host can save the complementary report from **I → Match health**. Both downloads stay local. For a field trial, compare a full private 5v5 match with another on the same networks using relay only. Check actual input delays as well as the simulation rate.
 
 ## Phase 14 choosing a host for Frimas
 
@@ -217,7 +221,7 @@ In a private **Custom teams** lobby, open **Compare hosts → Test my connection
 
 The suggestion uses delay, variation and measured upload to Sites. For a full 5v5 the estimate allows 4 Mbit/s of upload, including some room for bursts and a spectator. The test includes the HTTP round trip. It cannot predict every Direct path or how well a device will run the simulation. Choose someone who can keep the game open and the device awake. To switch hosts, have the new host create a fresh room and send new invitations.
 
-If a guest is using Sites, **Internet Direct → Retry Direct** can try again without changing discovery consent. Sites continues carrying play during recovery. The control is unavailable in relay-only rooms. On a guest, **F2** shows queued input time, HTTP duration and time spent handling the exchange inside Sites when available. HTTP already includes the Sites duration. Compare the end-to-end input p95, stalls and late inputs when deciding which connection feels better.
+If a guest is using Sites, **Internet Direct → Retry Direct** can try again without changing discovery consent. Sites continues carrying play during recovery. The control is unavailable in relay-only rooms. On a guest, **F6** shows queued input time, HTTP duration and time spent handling the exchange inside Sites when available. HTTP already includes the Sites duration. Compare the end-to-end input p95, stalls and late inputs when deciding which connection feels better.
 
 These changes apply to the private browser transport. Solo and the Frimas renderer use the existing game build.
 
@@ -227,7 +231,7 @@ In **Custom teams**, let everyone join, then open **Compare hosts**. Run the tes
 
 During setup the game continues using Sites until the Direct gameplay channel works in both directions. Relay guests who hold an angle still receive frequent updates. The connection adapts to HTTP delay and variation. A guest on a slower route may still see a substantial input delay.
 
-Guests can choose to share input delay and connection counts in the lobby. During play, press **F2**, then **F8** with the meter visible to toggle sharing. It starts off and resets on reconnect or rematch. On the host, **I → Match health** shows each guest's route, round trip and jitter alongside any shared input p95, recent report age and counters. A missing reading means the host has no current sample. A guest can stop sharing at any time. Readings expire after 6.5 seconds without an update. The host can save a local copy while they are visible.
+Guests can choose to share input delay and connection counts in the lobby. During play, press **F6**, then **F8** with the meter visible to toggle sharing. It starts off and resets on reconnect or rematch. On the host, **I → Match health** shows each guest's route, round trip and jitter alongside any shared input p95, recent report age and counters. A missing reading means the host has no current sample. A guest can stop sharing at any time. Readings expire after 6.5 seconds without an update. The host can save a local copy while they are visible.
 
 For a field test, use ten players across at least three networks. Try a full 30-minute session, include a reconnect, and compare a repeat on Sites relay only. Record the worst guest's input p95 by route, one-second stalls, expired inputs, host tick rate and upload. Keep the host tab open. Each player needs access to the private multiplayer Site and their own invitation. Solo remains on its separate Site.
 
@@ -374,7 +378,7 @@ A separate run on the same Mac while browser QA was active recorded 93 over-budg
 
 Reproduce from the game checkout with `npm test`, `npm run test:frimas:parity` and `npm run test:frimas:parity -- --match`. Serve the built game for the [browser checks](#reproduce-the-offline-reference). From the sibling server checkout run `npm test`, `npm run test:phase7`, `npm run test:aim`, `npm run test:stance`, `npm run test:spectate -- --mode coop`, `npm run test:internet` and `npm run test:latency -- --stall 100`. Run `npm run test:soak` separately after stopping browser benchmarks. It writes `output/soak-both-1800.json`. The latency report is in `output/latency-stall.json`.
 
-For the next private trial, use separate networks and a physical phone. Keep a room active through a complete match. Check the audible direction of shots and the bomb, smoke reveals, the drone, spectator transitions, reconnects, background tabs and round changes. Compare F2 readings on both clients. Real packet loss, sustained wide-area performance, mobile GPU load and multi-room capacity are still unmeasured.
+For the next private trial, use separate networks and a physical phone. Keep a room active through a complete match. Check the audible direction of shots and the bomb, smoke reveals, the drone, spectator transitions, reconnects, background tabs and round changes. Compare F6 readings on both clients. Real packet loss, sustained wide-area performance, mobile GPU load and multi-room capacity are still unmeasured.
 
 ## Timing and room lifecycle
 

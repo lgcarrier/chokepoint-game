@@ -20,6 +20,7 @@
     "test:launcher": "node tests/launcher.cjs",
     "test:missions": "node tests/missions.cjs",
     "test:solo:all": "node tools/solo-validation.mjs",
+    "test:solo:buy-switch": "node tests/solo-buy-switch.cjs",
     "test:solo:lineups": "node tests/solo-lineups.cjs",
     "test:solo:operators": "node tests/operator-picker.cjs",
     "test:solo:spectator": "node tests/solo-spectator.cjs",

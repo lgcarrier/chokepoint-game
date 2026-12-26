@@ -1,3 +1,4 @@
+import { prefs } from './slots.js';
 import { FlashbangExposure } from './flashbang.js';
 import { itemLabel } from '../audio/scene.js';
 import { CP_WEAPON_DATA } from './arsenal.js';
@@ -9,7 +10,6 @@ function installCPEquipment(G){
   const T=G.THREE,lib=G.cp,R=CPEquipmentRules;
   const practiceSite=G.level?.practiceSite;
   const definitions=[['combat_knife','combat_knife','Slash / stab'],['frag_grenade','frag_grenade','1 carried · 1.5 s fuse'],['stun_grenade','stun_grenade','2 carried · 1.5 s fuse'],['smoke_grenade','Smoke grenade','1 carried · sight-blocking cloud'],['c4','Practice C4','Hold fire to plant in the training pit'],['ballistic_shield','ballistic_shield','Right click raises / lowers'],['ballistic_vest','ballistic_vest','100 armor'],['vest_helmet','Vest + helmet','100 armor · helmet'],['defusal_kit','Defuse kit','5 s defuse · E near practice C4'],['nvg','Night vision','Toggle · also N']].map(([id, label, hint]) => [id, itemLabel(id) || label, hint]);
-  const cycle=['combat_knife','frag_grenade','stun_grenade','smoke_grenade','c4','ballistic_shield'];
   const world=new T.Group();world.name='CP equipment projectiles and practice zone';G.scene.add(world);
   const exposureRules = window.FlashbangExposure;
   let flash = exposureRules.envelope();
@@ -32,7 +32,7 @@ function installCPEquipment(G){
   const opener=document.createElement('button');opener.className='cp-equipment-open';opener.textContent='B · Equipment';opener.type='button';
   const panel=document.createElement('div');panel.className='cp-equipment-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Equipment loadout');
   const heading=document.createElement('h2');heading.textContent='Equipment loadout';
-  const intro=document.createElement('p');intro.textContent='Free practice loadout · V knife · Q cycles utilities · N night vision';
+  const intro=document.createElement('p');intro.textContent='Free practice loadout · 3 knife · 4 grenades · Q last item · N night vision';
   const grid=document.createElement('div');grid.className='cp-equipment-grid';
   const buttons=definitions.map(([id,name,detail],i)=>{const b=document.createElement('button');b.type='button';b.dataset.equipment=id;const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=name;small.textContent=detail;b.append(strong,small);b.addEventListener('mousedown',e=>e.stopPropagation());b.addEventListener('click',()=>{menuIndex=i;menuOpen=false;select(id);paint();});grid.append(b);return b;});
   if (window.CPCombatUI) for (const button of buttons) {
@@ -43,7 +43,7 @@ function installCPEquipment(G){
     image.alt = ''; image.loading = 'lazy'; image.src = G.vintageAssets.iconURL(button.dataset.equipment);
     button.prepend(image);
   }
-  const guide=document.createElement('p');guide.className='cp-equipment-guide';guide.textContent='↑ ↓ choose · Enter equip · B close · 1–0 return to firearms';
+  const guide=document.createElement('p');guide.className='cp-equipment-guide';guide.textContent='↑ ↓ choose · Enter equip · B close · 1 / 2 return to firearms';
   panel.append(heading,intro,grid,guide);root.append(hud,opener,panel);document.body.append(root);
   const flashScreen=document.createElement('div');flashScreen.className='cp-flash-screen';flashScreen.setAttribute('aria-hidden','true');
   const nvgScreen=document.createElement('div');nvgScreen.className='cp-nvg-screen';nvgScreen.setAttribute('aria-hidden','true');
@@ -436,17 +436,10 @@ function installCPEquipment(G){
     else if(G.player){G.player.armor=100;G.player.helmet=true;G.player.hasDefusalKit=true;}paint();
   }
   function keydown(e){if(!playing()||G.matchRounds?.modalOpen||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(G.matchRounds && prefs.ping===e.code)return;
     if(e.code==='KeyV'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!busy){G.gameplay?.command?.('switch','combat_knife');select('combat_knife');}return;}
     if(e.code==='KeyB'&&!G.matchRounds){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){menuOpen=!menuOpen;paint();}return;}
     if(menuOpen){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='Enter'||e.code==='NumpadEnter'){menuOpen=false;select(definitions[menuIndex][0]);}else menuIndex=(menuIndex+(e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1)+definitions.length)%definitions.length;paint();}return;}
-    if(e.code==='KeyQ'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!busy){
-      let index=cycle.indexOf(active);
-      if(index<0&&nativeBomb())index=cycle.indexOf('combat_knife');
-      for(let offset=1;offset<=cycle.length;offset++){
-        const id=cycle[(index+offset)%cycle.length];
-        if(G.matchRounds?G.matchRounds.canEquip(id):counts[id]!==0){G.gameplay?.command?.('switch',id);select(id);break;}
-      }
-    }return;}
     if(e.code==='KeyN'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&(!G.matchRounds||G.matchRounds.canEquip('nvg')))toggleNVG();paint();return;}
     if(e.code==='KeyE'&&nearBomb()){e.preventDefault();e.stopImmediatePropagation();heldE=true;}
   }
@@ -469,6 +462,8 @@ function installCPEquipment(G){
       flash=botFlashes.get(actor) || exposureRules.envelope();
       botFlashes.delete(actor);
     },
+    get counts(){return counts;},
+    disableNVG(){if(nvg)toggleNVG();},
     get grenadeHolding(){return primed?.phase==='hold';},
     get grenadePrimed(){return !!primed;},
     get playerBlinded(){return personallyImpaired();},

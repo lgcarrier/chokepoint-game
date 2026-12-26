@@ -12,7 +12,7 @@ import { roundConfig, resolveRoundDamage } from './round.js';
 import { createFrimasWorld } from './frimas-world.js';
 import { createRoundEquipment } from './equipment.js';
 import { createRoundHearing } from './hearing.js';
-import { createRadioChannels } from './radio.js';
+import { createRadioChannels, dispatchRadio } from './radio.js';
 import { createHumanControllers, humanAim, humanSeats } from './human-controllers.js';
 import { MAX_REWIND_TICKS } from './hit-volumes.js';
 
@@ -53,7 +53,11 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
     tactical:true, firearms:Object.keys(CP_WEAPON_DATA.guns),
   });
   let tick = 0, round = 0, clock = 0, hearing;
-  const channels = createRadioChannels();
+  const channels = createRadioChannels((command,sender) => {
+    if (!seats.size) return;
+    const {x,y,z} = sender.position;
+    match.emit('radio',{player:sender.id,team:sender.team,command,auto:true,origin:{x,y,z}});
+  });
   const blinded = bot => host.cpEquipment.enemyBlinded(bot);
   const bots = createRoundBots(host, {
     map, tactical:true, createBotObjective:createDefusalBotObjectives, eyeHeight,
@@ -81,9 +85,15 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
     onEquipment: onEquipment && ((name, event) => onEquipment(tick + 1, name, event)),
     resolveDamage:(...args) => resolveRoundDamage(match, ...args) });
   controllers = createHumanControllers({ match, seats, physics, bots, equipment:host.cpEquipment, hearing,
+    onRadio:(sender,id) => dispatchRadio({match,bots,channels,clock,sender,id,
+      eye:controllers.eye(sender),direction:humanAim(sender)}),
     onGrenade:sender => channels.admit(clock,'grenade',sender) });
   hooks.onEvent = event => {
     const { type } = event;
+    if (type === 'planted' || type === 'bombDropped') {
+      const actor = match.getPlayer(event.player);
+      if (actor?.human && actor.weapon === 'c4') controllers.stow(actor);
+    }
     if (type === 'roundEnd' || type === 'planted' || type === 'defused') channels.hold(clock);
     if (type === 'roundEnd') {
       for (const actor of state.players) if (actor.human) controllers.cancelActions(actor);
@@ -142,6 +152,15 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
 
   return { step, state, seed, get tick() { return tick; },
     canBuy(id) { return !!match.canBuy(id); },
+    refunds(id) {
+      const refundable = match.refundable(id);
+      const refundPrices = Object.fromEntries(refundable.map(item => [item,match.refundPrice(id,item)]));
+      return {refundable,refundPrices};
+    },
+    economy(id) {
+      const p = match.getPlayer(id);
+      return {money:p.money,primary:p.inventory.find(item => config.items[item]?.slot === 'primary') ?? null};
+    },
     eyeHeight(id) { return eyeHeight(match.getPlayer(id)); },
     // Network interest uses the same sight samples, walls and smoke as the
     // match. Never trust a browser's list of visible opponents.

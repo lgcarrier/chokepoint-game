@@ -1,5 +1,5 @@
-import { ROUND_RADIO } from './radio.js';
-import { MATCH_ROUND_CONFIG } from './rules/config.js';
+import { createRadioMenu, createRadioMute, radioCaptionText } from './radio-ui.js';
+import { createBuyMenu } from './buy-menu.js';
 import { CP_WEAPON_DATA } from './combat/arsenal.js';
 import { itemLabel } from './audio/scene.js';
 
@@ -47,7 +47,7 @@ function installMatchRoundUI(G, rounds, radar) {
   const promptLive = make('span', 'cp-match-instructions');
   const money = make('button', 'cp-match-money');
   money.type = 'button';
-  money.onclick = () => openShop();
+  money.onclick = () => buyMenu.show();
   const playerInfo = make('div', 'match-player-info');
   const vitals = make('div', 'match-vitals');
   function vital(symbol) {
@@ -72,33 +72,28 @@ function installMatchRoundUI(G, rounds, radar) {
   ammo.append(ammoCue, heldLine, ammoRow);
   const corner = make('div', 'cp-match-corner');
   const killFeed = make('div', 'cp-kill-feed');
-  const radioMenu = make('section', 'cp-radio-menu');
-  // Keep the external SVG mounted so it is ready on the first frame of the menu.
-  const radioHeading = make('strong', 'radio-heading');
-  const radioTitle = document.createTextNode('');
-  radioHeading.append(icon('radio'), radioTitle);
-  const radioTabs = make('nav', 'radio-groups');
-  const radioCommands = make('section', 'radio-commands');
-  const radioClose = make('button', 'radio-close');
-  radioClose.type = 'button';
-  radioClose.onclick = closeRadio;
-  radioMenu.append(radioHeading, radioTabs, radioCommands, radioClose);
+  const radioMenu = createRadioMenu({
+    icon:icon('radio'),
+    canUse:() => G.game.state === 'playing' && !buyMenu.open && !showScore && rounds.human?.alive &&
+      ['freeze','live','planted'].includes(rounds.state.phase),
+    send:id => rounds.radio.command(id),
+  });
+  const closeRadio = radioMenu.close;
+  const radioMute = createRadioMute(rounds.radio);
   const radioCaption = make('p', 'cp-radio-caption');
   const radioMarker = make('span', 'cp-radio-marker', '!');
   radioCaption.setAttribute('role', 'status');
-  radioMenu.setAttribute('aria-label', 'Team radio');
   radioMarker.setAttribute('aria-hidden', 'true');
-  radioMenu.hidden = radioCaption.hidden = radioMarker.hidden = true;
-  const menuKeys = ['KeyZ', 'KeyX', 'KeyC'];
+  radioCaption.hidden = radioMarker.hidden = true;
   const radioOpener = make('button', 'match-radio-opener');
   radioOpener.type = 'button';
   radioOpener.append(icon('radio'), 'Radio');
-  radioOpener.onclick = () => showRadio(0);
+  radioOpener.onclick = () => radioMenu.show(0);
   const markerPoint = G.camera.position.clone();
-  let radioGroup = -1, captionUntil = 0, markerSender = null;
+  let captionUntil = 0, markerSender = null;
   let menuEscapeAt = -Infinity, radioUnlockAt = -Infinity;
   const left = make('div', 'match-navigation');
-  left.append(radar.element, objective, radioOpener, radioMenu);
+  left.append(radar.element, objective, radioOpener, radioMenu.element);
   playerInfo.append(radioCaption, money, vitals);
   root.append(left, playerInfo, ammo, radioMarker);
   killFeed.setAttribute('role', 'log');
@@ -106,28 +101,34 @@ function installMatchRoundUI(G, rounds, radar) {
   killFeed.setAttribute('aria-live', 'polite');
   corner.append(killFeed);
   const scoreboard = make('section', 'cp-match-scoreboard');
-  const shop = make('section', 'cp-match-shop');
   const replay = make('section', 'cp-match-replay');
   const replayTitle = make('h2', '', 'Play again');
   replay.append(replayTitle);
-  const shopTitle = make('h2', '', 'Buy equipment');
-  const shopFunds = make('p', 'cp-shop-funds');
-  const shopList = make('div', 'cp-shop-list');
-  const shopHeader = make('header', 'cp-shop-header');
-  shopHeader.append(shopTitle, shopFunds);
-  shop.setAttribute('aria-labelledby', 'match-shop-title');
-  shopTitle.id = 'match-shop-title';
-  const shopPreview = make('div', 'cp-shop-preview');
-  const previewLabel = make('span', ''), previewValue = make('b', '');
-  const previewArt = make('span',''), previewDetail = make('div','cp-preview-detail');
-  const previewItem = make('span','');
-  previewDetail.append(previewItem,previewLabel,previewValue);
-  shopPreview.append(previewArt, previewDetail);
-  const shopActions = make('footer', 'cp-shop-actions');
-  const shopFeedback = make('p', 'cp-shop-feedback');
-  shopFeedback.setAttribute('role', 'status');
-  shop.append(shopHeader, shopList, shopPreview, shopFeedback, shopActions);
-  root.append(score, status, corner, prompt, promptLive, scoreboard, shop, replay);
+  const buyMenu = createBuyMenu({
+    rounds, nameOf:rallyName,
+    notify:(message,seconds) => G.hud?.message?.(message,seconds),
+    denied:() => G.audio?.emitGameplaySound?.({type:'buy_denied',source:rounds.human,local:true}),
+    onOpen() {
+      closeRadio();
+      G.inventory.hidePicker();
+      relockShop = !G.input.touch;
+      relockAfterEscape = false;
+      G.input.setGameplay?.(false);
+      releaseShopLock();
+    },
+    onClose(escape) {
+      if (escape) {
+        shopEscapeHeld = true;
+        menuEscapeAt = performance.now();
+      }
+      const playing = G.game.state === 'playing';
+      if (playing) G.input.setGameplay?.(true);
+      relockAfterEscape = relockShop && playing && rounds.state.phase !== 'matchEnd';
+      relockShop = false;
+      restoreShopLock();
+    },
+  });
+  root.append(score, status, corner, prompt, promptLive, scoreboard, buyMenu.element, replay);
   document.body.append(root);
 
   const title = document.querySelector('.m-title');
@@ -186,7 +187,7 @@ function installMatchRoundUI(G, rounds, radar) {
     if (G.input.mode === 'lock') G.input.requestLock?.();
   }
 
-  let open = false, showScore = false, cursor = 0, buttons = [], category = 0, moneyShown = null;
+  let showScore = false;
   let relockShop = false, replayOpened = false;
   let shopUnlockPending = false, shopEscapeHeld = false, relockAfterEscape = false;
   function write(node, value) { if (node.textContent !== value) node.textContent = value; }
@@ -201,50 +202,20 @@ function installMatchRoundUI(G, rounds, radar) {
     const team = player.team || 'Player';
     return player.name || (suffix ? team + ' ' + (Number(suffix[1]) + 1) : player.id || 'Unknown');
   }
-  function closeRadio() {
-    radioGroup = -1;
-    radioMenu.hidden = true;
-  }
-  function showRadio(index) {
-    if (!rounds.human?.alive || open || showScore || !['freeze','live','planted'].includes(rounds.state.phase)) return;
-    radioGroup = index;
-    radioTitle.data = t('Team radio','Radio d’équipe');
-    radioMenu.setAttribute('aria-label', radioTitle.data);
-    radioTabs.replaceChildren();
-    [t('Team','Équipe'), t('Group','Groupe'), t('Reports','Rapports')].forEach((name, i) => {
-      const tab = make('button', '');
-      tab.type = 'button';
-      tab.append(make('kbd', '', menuKeys[i].slice(-1)), ' ' + name);
-      tab.setAttribute('aria-pressed', String(i === index));
-      tab.onclick = () => showRadio(i);
-      radioTabs.append(tab);
-    });
-    radioCommands.replaceChildren();
-    ROUND_RADIO.menus[index].forEach((id, slot) => {
-      const row = make('button', 'radio-command');
-      row.type = 'button';
-      row.dataset.command = id;
-      const line = ROUND_RADIO.lines[id];
-      row.append(make('kbd', '', String(slot + 1)), (fr() ? line.fr?.menu : line.menu) || rounds.radio.caption(id, rounds.human.team));
-      row.onclick = () => { rounds.radio.command(id); closeRadio(); };
-      radioCommands.append(row);
-    });
-    radioClose.replaceChildren(make('kbd', '', t('0 / Esc','0 / Échap')), ' ' + t('Close','Fermer'));
-    radioMenu.hidden = false;
-  }
   G.events.on('radio:clear', () => {
     closeRadio();
     markerSender = null;
     radioCaption.hidden = radioMarker.hidden = true;
   });
-  G.events.on('radio:message', ({sender, team, text}) => {
-    radioCaption.textContent = (sender ? rallyName(sender) : team + ' Radio') + ' · ' + text;
+  G.events.on('radio:message', call => {
+    const {sender, text} = call;
+    radioCaption.textContent = radioCaptionText(call, rallyName);
     radioCaption.hidden = false;
     captionUntil = rounds.state.elapsed + Math.max(2, text.length * .08);
     markerSender = sender && !sender.human ? sender : null;
   });
   function updateRadio() {
-    if (!rounds.human?.alive || !['freeze','live','planted'].includes(rounds.state.phase) || open || showScore) closeRadio();
+    if (!rounds.human?.alive || !['freeze','live','planted'].includes(rounds.state.phase) || buyMenu.open || showScore) closeRadio();
     if (rounds.state.elapsed >= captionUntil) radioCaption.hidden = true;
     radioMarker.hidden = true;
     if (radioCaption.hidden || !markerSender?.alive) return;
@@ -260,142 +231,10 @@ function installMatchRoundUI(G, rounds, radar) {
     if (event.type === 'roundStart') feed.clear();
     if (event.type === 'death') feed.death(event,rounds.state.players,rounds.human?.id);
   });
-  function shopCursor(scroll = true) {
-    const selected = buttons[cursor];
-    buttons.forEach((button, index) => button.classList.toggle('selected', index === cursor));
-    if (scroll) selected?.scrollIntoView({block:'nearest'});
-    const item = selected?.item;
-    shopPreview.hidden = !item;
-    if (!item) return;
-    if (item.category) {
-      const offers = CZ.buyMenu(rounds.human.team,item.category,rounds.items());
-      CPCombatUI.putIcon(previewArt,offers[0]?.id,'buy');
-      write(previewItem,buyLabel(item.label));
-      write(previewLabel,t('Items in category','Articles dans la catégorie'));
-      write(previewValue,String(offers.length));
-      return;
-    }
-    const reason = unavailable(item);
-    const balance = rounds.human.money - item.price;
-    CPCombatUI.putIcon(previewArt,item.id,'buy');
-    write(previewItem,buyLabel(item.id) + ' · $' + item.price);
-    write(previewLabel, reason ? t('Availability','Disponibilité') : balance < 0 ? t('Short by','Il manque') : t('After purchase','Solde après achat'));
-    write(previewValue, reason || '$' + Math.abs(balance));
-  }
-  function unavailable(item) {
-    return CPCombatUI.unavailable(item,rounds.human,MATCH_ROUND_CONFIG);
-  }
-  function buyLabel(id) {
-    return CPCombatUI.itemName(id);
-  }
-  function paintShop() {
-    if (!open) return;
-    const offers = rounds.items();
-    const entries = CZ.buyMenu(rounds.human.team, category, offers);
-    const heading = category && CZ.buyMenu(rounds.human.team,0,offers).find(e => e.category === category);
-    write(shopTitle, heading ? t('Buy / ','Achat / ') + buyLabel(heading.label) : t('Buy menu','Menu d’achat'));
-    write(shopFunds, '$' + Math.floor(rounds.human.money));
-    buttons = entries.map((entry, index) => {
-      const button = make('button','cp-shop-item');
-      button.type = 'button';
-      button.item = entry;
-      button.dataset.key = entry.key;
-      button.dataset.slot = entry.slot || 'menu';
-      const key = make('kbd','cp-shop-key',String(entry.key));
-      const label = make('span','cp-shop-label',buyLabel(entry.category ? entry.label : entry.id));
-      button.append(key, label);
-      if (entry.slot) {
-        const ammo = entry.slot === 'ammo';
-        const reason = unavailable(entry);
-        const icon = CPCombatUI.icon(entry.id, 'buy', {variant:reason || rounds.human.money < entry.price ? 'dim' : 'base'});
-        if (icon) button.append(icon);
-        if (ammo && entry.weapon) label.append(make('small','cp-ammo-caliber',entry.ammoType + ' · +' + entry.count));
-        const price = make('span','cp-ammo-price',reason || '$' + entry.price);
-        button.append(price);
-        button.setAttribute('aria-disabled',String(!!reason || rounds.human.money < entry.price));
-      }
-      const point = () => { if (cursor !== index) { cursor = index; shopCursor(false); } };
-      button.onpointerenter = point;
-      button.onfocus = point;
-      button.onclick = () => { point(); choose(entry, false); };
-      return button;
-    });
-    shopList.replaceChildren(...buttons);
-    function action(key, name, activate) {
-      const button = make('button', '');
-      button.type = 'button';
-      button.append(make('kbd', '', key), ' ' + name);
-      button.onclick = activate;
-      return button;
-    }
-    const footer = category ? [
-      action('←', t('Back','Retour'), backToCategories),
-      action(t('Enter','Entrée'), t('Buy','Acheter'), () => choose(buttons[cursor]?.item, false)),
-    ] : [
-      action('F1', buyLabel('autobuy'), () => choose({id:'autobuy'}, false)),
-      action('F2', buyLabel('rebuy'), () => choose({id:'rebuy'}, false)),
-    ];
-    shopActions.replaceChildren(...footer, action('B', t('Close','Fermer'), closeShop));
-    cursor = Math.max(0, Math.min(cursor, buttons.length - 1));
-    shopCursor();
-    moneyShown = rounds.human.money;
-  }
-  function purchase(id, fillReserve) {
-    const human = rounds.human, number = rounds.state.round;
-    void rounds.buy(id,{fillReserve}).then(ok => {
-      if (rounds.human !== human || rounds.state.round !== number) return;
-      const label = buyLabel(id);
-      const offer = !ok && rounds.items().find(i => i.id === id);
-      const broke = offer && human.money < offer.price;
-      const message = ok ? (fr() ? 'Achat effectué · ' : 'Purchased · ') + label :
-        broke ? (fr() ? 'Fonds insuffisants' : 'Insufficient funds') :
-        fr() ? 'Achat impossible · ' + label : 'Purchase unavailable · ' + label;
-      if (!ok) G.audio?.emitGameplaySound?.({type:'buy_denied',source:human,local:true});
-      if (open) { write(shopFeedback,message); paintShop(); } else G.hud?.message?.(message,1.5);
-    });
-  }
-  function choose(entry, keyboard = true) {
-    if (!entry) return;
-    if (entry.slot && (unavailable(entry) || rounds.human.money < entry.price)) {
-      write(shopFeedback, unavailable(entry) || t('Insufficient funds','Fonds insuffisants'));
-      G.audio?.emitGameplaySound?.({type:'buy_denied',source:rounds.human,local:true});
-      return;
-    }
-    if (entry.category) {
-      shopFeedback.textContent = '';
-      category = entry.category; cursor = 0; paintShop(); return;
-    }
-    if (keyboard) closeShop();
-    purchase(entry.id,true);
-  }
-  function backToCategories() {
-    if (!category) return;
-    shopFeedback.textContent = '';
-    cursor = category - 1;
-    category = 0;
-    paintShop();
-  }
-  function openShop(section = 0) {
-    if (!rounds.canBuy) {
-      G.hud?.message?.(fr() ? 'Achats permis dans votre zone pendant la période d’achat.' :
-        'Buy equipment in your team’s buy zone while buy time is open.', 2.5);
-      return;
-    }
-    closeRadio();
-    if (!open) relockShop = relockAfterEscape || G.input.mode === 'lock';
-    relockAfterEscape = false;
-    open = true;
-    G.input.setGameplay?.(false);
-    releaseShopLock();
-    shop.hidden = false;
-    category = section; cursor = 0;
-    shopFeedback.textContent = '';
-    paintShop();
-  }
   // Deploy and Resume request pointer lock asynchronously. If B opened the
   // shop before the browser granted that request, release it on arrival.
   function releaseShopLock() {
-    if (!open || document.pointerLockElement !== G.renderer.domElement) return;
+    if (!buyMenu.open || document.pointerLockElement !== G.renderer.domElement) return;
     relockShop = true;
     shopUnlockPending = true;
     G.input.exitLock?.();
@@ -403,18 +242,7 @@ function installMatchRoundUI(G, rounds, radar) {
   function restoreShopLock() {
     if (!relockAfterEscape || shopEscapeHeld || shopUnlockPending) return;
     relockAfterEscape = false;
-    if (!open && G.game.state === 'playing') G.input.requestLock?.();
-  }
-  function closeShop() {
-    if (open && G.game.state === 'playing') G.input.setGameplay?.(true);
-    const relock = relockShop && G.game.state === 'playing' && rounds.state.phase !== 'matchEnd';
-    open = false;
-    relockShop = false;
-    shop.hidden = true;
-    if (relock) {
-      relockAfterEscape = true;
-      restoreShopLock();
-    }
+    if (!buyMenu.open && G.game.state === 'playing' && rounds.human?.alive && !document.hidden) G.input.requestLock?.();
   }
   function drawScoreboard() {
     scoreboard.replaceChildren();
@@ -440,6 +268,7 @@ function installMatchRoundUI(G, rounds, radar) {
       group.append(table);
       scoreboard.append(group);
     }
+    scoreboard.append(radioMute);
   }
   function objectiveStatus(s, human) {
     const o = s.objective;
@@ -519,7 +348,7 @@ function installMatchRoundUI(G, rounds, radar) {
     for (const picker of operatorPickers) picker.toggleAttribute('hidden', !rounds.human);
     root.hidden = !playing;
     document.body.classList.toggle('cp-observing', !!G.spectator?.active);
-    if (!playing || !rounds.canBuy) closeShop();
+    if (!playing) buyMenu.close();
     if (!playing) { closeRadio(); return; }
     updateRadio();
     const { state: s, human } = rounds;
@@ -560,19 +389,19 @@ function installMatchRoundUI(G, rounds, radar) {
     write(mrcScore, s.score.MRC + ' MRC');
     time.classList.toggle('urgent', s.phase === 'planted');
     write(status, (window.__CHOKEPOINT_MAP?.name || rounds.mapName) + ' · ' + headline);
-    status.hidden = open || (human?.alive && (s.phase === 'live' || s.phase === 'planted') && !showScore);
+    status.hidden = buyMenu.open || (human?.alive && (s.phase === 'live' || s.phase === 'planted') && !showScore);
     objective.hidden = !human?.alive;
     left.hidden = !human?.alive;
     ammo.hidden = vitals.hidden = !human?.alive;
-    radioOpener.hidden = open || radioGroup >= 0 || showScore || !['live','planted','freeze'].includes(s.phase);
-    money.hidden = !human?.alive || open || !(rounds.canBuy || showScore);
+    radioOpener.hidden = buyMenu.open || radioMenu.open || showScore || !['live','planted','freeze'].includes(s.phase);
+    money.hidden = !human?.alive || buyMenu.open || !(rounds.canBuy || showScore);
     if (human?.alive) {
       write(objectiveText, objectiveStatus(s, human));
       updatePlayer(human);
       write(money, '$' + Math.floor(human.money) + (rounds.canBuy ? t(' · B Buy',' · B Acheter') : ''));
     }
 
-    const hint = human?.alive && !open && !showScore && s.phase !== 'matchEnd' ? rounds.interactionHint() : null;
+    const hint = human?.alive && !buyMenu.open && !showScore && s.phase !== 'matchEnd' ? rounds.interactionHint() : null;
     write(promptText, s.phase === 'matchEnd' ? t('R · New match','R · Nouvelle partie') : hint?.text || '');
     prompt.hidden = !promptText.textContent;
     progress.hidden = !(hint?.progress > 0);
@@ -582,8 +411,8 @@ function installMatchRoundUI(G, rounds, radar) {
     }
     write(promptLive, s.phase === 'matchEnd' ? t('Tab · Scoreboard','Tab · Tableau des scores') : '');
     replay.hidden = s.phase !== 'matchEnd' || showScore;
-    scoreboard.hidden = !showScore || open;
-    if (showScore && !open) {
+    scoreboard.hidden = !showScore || buyMenu.open;
+    if (showScore && !buyMenu.open) {
       const carrier = defusal && human?.team === 'MRC' ? s.objective.carrier : '';
       const fingerprint = (carrier || '') + '|' + s.players.map(p => [p.id, p.team, p.alive, p.kills, p.deaths, p.points].join(':')).join('|');
       if (fingerprint !== scoreFingerprint) {
@@ -591,7 +420,7 @@ function installMatchRoundUI(G, rounds, radar) {
         scoreFingerprint = fingerprint;
       }
     }
-    if (open && moneyShown !== human.money) paintShop();
+    buyMenu.update();
   }
 
   function keydown(event) {
@@ -605,73 +434,37 @@ function installMatchRoundUI(G, rounds, radar) {
       return;
     }
     // Browsers can report Escape and the resulting pointer unlock in either order.
-    if (code === 'Escape' && radioGroup < 0 && performance.now() - radioUnlockAt < 250) {
+    if (code === 'Escape' && !radioMenu.open && performance.now() - radioUnlockAt < 250) {
       radioUnlockAt = -Infinity;
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    const group = menuKeys.indexOf(code);
-    const digit = /^(?:Digit|Numpad)(\d)$/.exec(code);
-    if (!open && !showScore && rounds.human?.alive && ['freeze','live','planted'].includes(rounds.state.phase)
-        && (group >= 0 || radioGroup >= 0 && (digit || code === 'Escape'))) {
+    if (showScore && !buyMenu.open && code === 'KeyR') {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.repeat) return;
-      if (group >= 0) showRadio(group);
-      else {
-        const id = digit && ROUND_RADIO.menus[radioGroup][Number(digit[1]) - 1];
-        if (id) rounds.radio.command(id);
-        if (code === 'Escape') menuEscapeAt = performance.now();
-        if (id || code === 'Escape' || digit?.[1] === '0') closeRadio();
-      }
+      if (!event.repeat) radioMute.click();
       return;
     }
-    if (open && digit) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (!event.repeat) {
-        if (digit[1] === '0') closeShop();
-        else {
-          const index = buttons.findIndex(button => button.item.key === Number(digit[1]));
-          if (index >= 0) { cursor = index; shopCursor(); choose(buttons[index].item); }
-        }
-      }
+    if (radioMenu.keydown(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (code === 'Escape') menuEscapeAt = performance.now();
       return;
     }
-    if (['Comma','Period','KeyO','F1','F2'].includes(code) && radioGroup < 0 && !G.spectator.active) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (event.repeat) return;
-      if (code === 'KeyO') openShop(8);
-      else if (code === 'Comma' || code === 'Period') purchase(code === 'Comma' ? 'primammo' : 'secammo',false);
-      else { if (open) closeShop(); purchase(code === 'F1' ? 'autobuy' : 'rebuy',true); }
+    if (!G.spectator.active && (!radioMenu.open || code === 'KeyB') && buyMenu.keydown(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      update();
       return;
     }
-    const handled = code === 'Tab' || code === 'KeyB'
-      || open && ['Escape', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'NumpadEnter', 'Space'].includes(code)
-      || rounds.state.phase === 'matchEnd' && ['KeyR', 'KeyJ', 'KeyK'].includes(code);
-    if (!handled) return;
+    if (code !== 'Tab' && !(rounds.state.phase === 'matchEnd' && ['KeyR', 'KeyJ', 'KeyK'].includes(code))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.repeat && !(open && (code === 'ArrowUp' || code === 'ArrowDown'))) return;
-    if (code === 'Tab') { showScore = true; radar.overview('Tab', true); }
-    else if (code === 'KeyB') { if (open) closeShop(); else openShop(); }
-    else if (open) {
-      if (code === 'ArrowLeft' || code === 'Backspace' || (code === 'Escape' && category)) {
-        backToCategories();
-      } else if (code === 'ArrowRight') {
-        const entry = buttons[cursor]?.item;
-        if (entry?.category) choose(entry);
-      } else if (code === 'Escape') {
-        shopEscapeHeld = true;
-        menuEscapeAt = performance.now();
-        closeShop();
-      }
-      else if (code === 'ArrowUp' || code === 'ArrowDown') {
-        cursor = (cursor + buttons.length + (code === 'ArrowUp' ? -1 : 1)) % buttons.length;
-        buttons[cursor]?.focus({preventScroll:true});
-        shopCursor();
-      } else if (event.target?.closest('.cp-shop-actions button')) event.target.closest('button').click();
-      else if (code !== 'Space') choose(buttons[cursor]?.item);
+    if (event.repeat) return;
+    if (code === 'Tab') {
+      showScore = true;
+      radar.overview('Tab', true);
     } else if (code === 'KeyR') replayAs();
     else if (code === 'KeyJ' || code === 'KeyK') replayAs(code === 'KeyJ' ? 'OPS' : 'MRC');
     update();
@@ -683,6 +476,11 @@ function installMatchRoundUI(G, rounds, radar) {
     }
     if (event.code === 'Tab') { radar.overview('Tab', false); showScore = false; update(); }
   }
+  window.addEventListener('mousedown', event => {
+    if (!radioMenu.mousedown(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   window.addEventListener('keydown', keydown, true);
   window.addEventListener('keyup', keyup, true);
   document.addEventListener('pointerlockchange', () => {
@@ -692,17 +490,16 @@ function installMatchRoundUI(G, rounds, radar) {
       return;
     }
     releaseShopLock();
-    if (!document.pointerLockElement && radioGroup >= 0) {
+    if (!document.pointerLockElement && radioMenu.open) {
       radioUnlockAt = performance.now();
       closeRadio();
     }
   });
-  window.addEventListener('blur', () => { showScore = false; closeShop(); shopEscapeHeld = relockAfterEscape = false; closeRadio(); });
+  window.addEventListener('blur', () => { showScore = relockShop = false; buyMenu.close(); shopEscapeHeld = relockAfterEscape = false; closeRadio(); });
   document.body.setAttribute('data-cp-rounds', rounds.mode);
-  closeShop();
   update();
-  return { get open() { return open; }, get radioMenuOpen() { return radioGroup >= 0; },
-    get handlesRadioUnlock() { return shopUnlockPending || shopEscapeHeld || radioGroup >= 0 || performance.now() - menuEscapeAt < 250; }, update };
+  return { get open() { return buyMenu.open; }, get radioMenuOpen() { return radioMenu.open; },
+    get handlesRadioUnlock() { return shopUnlockPending || shopEscapeHeld || radioMenu.open || performance.now() - menuEscapeAt < 250; }, update };
 }
 
 export { installMatchRoundUI };

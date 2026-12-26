@@ -8,6 +8,7 @@
 |---|---|
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
+| Play online on Frimas | **Play Multiplayer** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
 | Play a single round with a briefing | **Extras → Solo missions** → mission → **Enter match** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |
@@ -16,7 +17,7 @@ For a guided start, try [your first round on Frimas](../README.md#your-first-rou
 
 ## Gameplay
 
-In a standard match, you play alongside four bots against five bots. Each round starts with six seconds to buy gear and give orders before anyone moves. You have **one life per round**. If you die, you can [watch your teammates](#spectating) until the next round.
+In a standard solo match, you play alongside four bots against five bots. Each round starts with six seconds to buy gear and give orders before anyone moves. You have **one life per round**. If you die, you can [watch your teammates](#spectating) until the next round.
 
 The first team to win **16 rounds** wins the match. After round 15, you switch sides and keep your score. A 15–15 finish is a draw. At the end, press **R** to play again or choose **Change map**.
 
@@ -95,14 +96,31 @@ Choose **Play as VIP** to see the VIP lineup. There’s currently one VIP, selec
 | Walk quietly, crouch or jump | Hold **Shift** to walk, hold **Ctrl** to crouch, press **Space** to jump |
 | Fire and reload | Left-click to fire, **R** to reload |
 | Aim or change weapon mode | Hold right-click to aim, tap it to cycle sniper zoom. **T** changes [weapon modes](#weapon-modes). |
-| Switch firearms | **1–9** or **0** by [weapon group](#weapons) |
-| Draw knife or cycle gear | **V** for the knife, **Q** to cycle equipment, **N** for night vision |
+| Draw a weapon | **1** primary or shield, **2** any pistol, **3** knife. **V** also draws the knife in solo play. |
+| Draw equipment | **4** cycles frag → stun (flash) → smoke. **5** draws the C4 if you carry it. |
+| Switch items | Scroll the mouse wheel to cycle what you carry. **Q** returns to your last item. |
 | Interact | **E** to pick up, hold **E** to plant, defuse or escort |
-| Drop | **G** with a gun, shield or C4 equipped |
-| Buy | **B** for the shop, **O** for equipment |
-| Use team radio | **Z**, **X** or **C**, then a [command number](#radio-commands) |
+| Drop | **G** or **Backspace** with a gun, shield or C4 equipped. In multiplayer, **H** drops the C4 even with a gun drawn. |
+| [Buy gear](#buying) | **B** opens the buy menu. **O** goes straight to equipment. **F1** auto-buys and **F2** re-buys. |
+| Use team radio | **Z**, **X** or **C**, then a [command number](#radio-commands). Middle-click for a contextual ping. |
+| Mute or restore team radio | Hold **Tab** and press **R** |
 | Check the match | Hold **Tab** for scores or **Alt** for a wider radar view |
-| Pause | **Esc** or **P**. Choose **Resume** to recapture the mouse. |
+| Pause in solo play | **Esc** or **P**. Choose **Resume** to recapture the mouse. |
+| Check multiplayer controls and stats | Hold **F4** for controls, press **F6** for network stats or **F3** for settings. The round keeps running. |
+
+With the shop and radio menus closed, **1–5** select items you carry. Empty slots leave your current item in hand. The wheel skips empty slots. With a defusal kit, **5** shows the kit and its **E** prompt. You can keep your gun drawn until you start defusing.
+
+### Weapon switching and radio settings
+
+Open **Options** on the main menu or pause a solo match and choose **Options**. In multiplayer, press **F3** while alive. Look for **Weapon switching & radio**.
+
+- **Fast weapon switch** starts on. Turn it off for classic mode. Use **1–5** or the wheel to highlight an item, then left-click to equip it. That click won’t fire a shot.
+- Assign a key to each grenade you want to draw directly. These shortcuts and **Q** work immediately in either mode.
+- **Contextual ping** starts on the middle mouse button. Choose another key to move it or select **Unbound** to disable it.
+
+Assigning a key replaces its previous shortcut. If you bind **G** to a grenade, use **Backspace** to drop your weapon. Choose **Restore defaults** to reset these controls.
+
+### Touch and gamepad in solo play
 
 On a **touchscreen**, move with your left thumb and look with your right. Use **FIRE**, **AIM**, **RLD** and **JUMP** on screen. Hold **USE** for objectives and tap **B Buy** to shop.
 
@@ -116,7 +134,7 @@ On a touchscreen, tap the arrows or pick a player by name. Use the stats button 
 
 ### Performance monitor
 
-Pause with **P** or **Esc**, open **Options**, turn on **Performance monitor** and resume. The panel shows FPS, the resolution being rendered and the 95th and 99th percentile frame times. For example, a p95 of 20 ms means 95% of the sampled frames took at most 20 ms. A stall is a gap of at least 100 ms. Update time includes the bot work. Render time measures CPU work to submit a frame.
+In solo play, pause with **P** or **Esc**, open **Options**, turn on **Performance monitor** and resume. The panel shows FPS, the resolution being rendered and the 95th and 99th percentile frame times. For example, a p95 of 20 ms means 95% of the sampled frames took at most 20 ms. A stall is a gap of at least 100 ms. Update time includes the bot work. Render time measures CPU work to submit a frame.
 
 Pause again and use **Options → Save local report** to download the last 10 seconds of play as JSON. The monitor starts off, stays local to the tab and excludes time spent paused or hidden.
 
@@ -139,56 +157,74 @@ Press **M** to switch between **Hybrid** and **Retro** radar. Hybrid shows terra
 
 ## Buying
 
-You start each half with **$800**, a Combat Knife, your side’s loaded pistol and two spare magazines. Buy in your team’s spawn zone while **B Buy** is visible. The 90-second window includes the opening freeze and closes early if the bomb is planted or the round ends.
+You start each half with **$800**, a Combat Knife, your side’s loaded pistol and two spare magazines. Buy in your team’s spawn zone. The 90-second window includes the opening freeze and closes early if the bomb is planted or the round ends.
 
-Press **B** and click an item or enter its numbers in sequence. For example, **B → 8 → 1** buys a Ballistic Vest for $650. Press **0** or **B** to close the shop. **Esc** backs out of a category.
+Press **B** in solo or multiplayer. Check **Team economy** to see each teammate’s cash and primary weapon. Click a category and an item or enter their numbers in sequence. For example, **B → 8 → 1** buys a Ballistic Vest for $650. Highlight an item to preview your balance after buying or refunding it.
 
-| Keys | Purchase |
+| Action | Keys |
 |---|---|
-| **B** then a category | **1** Pistols · **2** Shotguns · **3** SMGs · **4** Rifles · **5** Machine guns |
-| **B → 6** or **B → 7** | Fill reserves as far as your budget allows. **6** buys primary ammo and **7** buys pistol ammo. |
-| Comma **,** or period **.** | Comma buys one pack for your primary weapon. Period buys one pack for your pistol. |
-| **O** or **B → 8** | Open [Equipment](#equipment) |
-| **F1** or **F2** | Auto-buy within your budget or try to re-buy your previous loadout |
+| Open or close the buy menu | **B** |
+| Open [Equipment](#equipment) | **O** or **B → 8** |
+| Highlight a row | **↑** or **↓** |
+| Open the highlighted category | **→** or **Enter** |
+| Buy or refund the highlighted item | **Enter** |
+| Return to the category list | **←**, **Backspace** or **Esc** |
+| Close from any category and return to mouse look | **0** or **B** |
+| Auto-buy within budget | **F1** with the shop open or closed |
+| Re-buy the previous loadout | **F2** with the shop open or closed |
+
+At the category list, **Esc** closes the menu. The weapon categories are **1** Pistols, **2** Shotguns, **3** SMGs, **4** Rifles and **5** Machine guns. Choose **6** for primary ammo or **7** for pistol ammo to fill the reserve as far as your budget allows. To buy just one pack, press comma **,** for primary ammo or period **.** for pistol ammo.
+
+Multiplayer also accepts **P** for the buy menu. With menus closed, **N** re-buys your loadout, **7** buys a frag, **8** a stun grenade, **9** smoke and **0** a Defusal Kit.
+
+### Refunds
+
+While alive in your buy zone during buy time, look for a **+** amount beside an unused item you bought this round. Right-click the row or press its item number again to get the amount shown. For example, after buying the vest, press **1** again while still in Equipment to get your $650 back.
+
+To buy a second stun grenade or another ammo pack, **left-click the row** while it still offers a purchase. Repeating the number refunds the previous purchase. You can also refund individual items from an auto-buy.
+
+Firing or dropping a gun ends its refund eligibility. Refunding an unused gun includes eligible ammo bought for it. If it replaced a weapon that’s still on the ground, you get the old weapon back.
+
+### Ammo, pickups and cash
 
 New guns come loaded. Check the reserve before leaving spawn, since extra ammo costs money. Guns that use the same ammo type share a reserve. For example, the Volk 9x19 and R&H Sub-5 draw from the same supply.
 
-You can carry one primary weapon and one pistol. Buying a replacement drops the old weapon. To take a fallen player’s gun, free the slot with **G**, then walk over the gun or press **E** beside it. You can pick up weapons sold to the other side.
+You can carry one primary weapon and one pistol. Buying a replacement drops the old weapon. To take a fallen player’s gun, free the slot with **G** or **Backspace**, then walk over the gun or press **E** beside it. You can pick up weapons sold to the other side.
 
 Health returns to 100 each round. Survivors keep their gear. After a death you get the starting loadout again. Kills, objectives and round results earn cash, and consecutive losses increase the losing team’s payout. Unspent money carries over up to $16,000. Halftime resets cash and equipment.
 
 ## Weapons
 
-The **buy** columns give the key sequence for each team. A dash means that side can only get the gun from a pickup. **Loaded** shows how many rounds the gun holds. With menus closed, press the **draw** key to select a gun you carry. Press it again to cycle that group at Proving Grounds.
+Open the shop with **B**, then enter the two numbers in your team’s **buy** column. A dash means that side can only get the gun from a pickup. **Loaded** shows how many rounds the gun holds. With menus closed, **1** draws your primary weapon and **2** draws your pistol, including heavy and dual pistols.
 
-For example, Spec-Ops buy the Kestrel M4 with **B → 4 → 3**. After switching to a pistol, press **1** to draw the rifle again.
+For example, Spec-Ops buy the Kestrel M4 with **B → 4 → 3**. Close the shop and try **2** to draw your pistol, then **Q** to return to the rifle.
 
 | Draw | Weapon | Price | Loaded | Spec-Ops buy | Mercs buy |
 |---|---|---:|---:|---|---|
-| 1 · Rifles | Kestrel M4 | $3,100 | 30 | B 4 3 | — |
-| 1 · Rifles | KZ-47 | $2,500 | 30 | — | B 4 2 |
-| 1 · Rifles | Sentinel 5.56 | $2,000 | 35 | — | B 4 1 |
-| 1 · Rifles | Rafale 5.56 | $2,250 | 25 | B 4 1 | — |
-| 2 · Sidearms | R&H .45 Covert | $500 | 12 | B 1 2 | B 1 2 |
-| 2 · Sidearms | Volk 9x19 | $400 | 20 | B 1 1 | B 1 1 |
-| 2 · Sidearms | Kron P-28 | $600 | 13 | B 1 3 | B 1 3 |
-| 3 · Heavy pistols | Falcon .50 | $650 | 7 | B 1 4 | B 1 4 |
-| 3 · Heavy pistols | Arden 5.7 | $750 | 20 | B 1 5 | — |
-| 3 · Heavy pistols | Moretti Twin .40 | $800 | 30 | — | B 1 5 |
-| 4 · SMGs | R&H Sub-5 | $1,500 | 30 | B 3 2 | B 3 2 |
-| 4 · SMGs | Bauer S-9 | $1,250 | 30 | B 3 1 | — |
-| 4 · SMGs | M-10 Micro | $1,400 | 30 | — | B 3 1 |
-| 5 · PDWs | Arden R90 | $2,350 | 50 | B 3 4 | B 3 4 |
-| 5 · PDWs | R&H U-45 | $1,700 | 25 | B 3 3 | B 3 3 |
-| 6 · Scoped rifles | Bauer A-77 | $3,500 | 30 | B 4 4 | — |
-| 6 · Scoped rifles | Kron 552 | $3,500 | 30 | — | B 4 4 |
-| 7 · Shotguns | Moretti 12G | $1,700 | 8 | B 2 1 | B 2 1 |
-| 7 · Shotguns | Moretti Auto-12 | $3,000 | 7 | B 2 2 | B 2 2 |
-| 8 · Bolt actions | Apex .338 | $4,750 | 10 | B 4 6 | B 4 5 |
-| 8 · Bolt actions | Bauer Recon | $2,750 | 10 | B 4 2 | B 4 3 |
-| 9 · Auto snipers | R&H 308 Auto | $5,000 | 20 | — | B 4 6 |
-| 9 · Auto snipers | Kron 550 DMR | $4,200 | 30 | B 4 5 | — |
-| 0 · Machine gun | Arden SAW-249 | $5,750 | 100 | B 5 1 | B 5 1 |
+| 1 · Rifles | Kestrel M4 | $3,100 | 30 | 4 → 3 | — |
+| 1 · Rifles | KZ-47 | $2,500 | 30 | — | 4 → 2 |
+| 1 · Rifles | Sentinel 5.56 | $2,000 | 35 | — | 4 → 1 |
+| 1 · Rifles | Rafale 5.56 | $2,250 | 25 | 4 → 1 | — |
+| 2 · Sidearms | R&H .45 Covert | $500 | 12 | 1 → 2 | 1 → 2 |
+| 2 · Sidearms | Volk 9x19 | $400 | 20 | 1 → 1 | 1 → 1 |
+| 2 · Sidearms | Kron P-28 | $600 | 13 | 1 → 3 | 1 → 3 |
+| 2 · Heavy pistols | Falcon .50 | $650 | 7 | 1 → 4 | 1 → 4 |
+| 2 · Heavy pistols | Arden 5.7 | $750 | 20 | 1 → 5 | — |
+| 2 · Heavy pistols | Moretti Twin .40 | $800 | 30 | — | 1 → 5 |
+| 1 · SMGs | R&H Sub-5 | $1,500 | 30 | 3 → 2 | 3 → 2 |
+| 1 · SMGs | Bauer S-9 | $1,250 | 30 | 3 → 1 | — |
+| 1 · SMGs | M-10 Micro | $1,400 | 30 | — | 3 → 1 |
+| 1 · PDWs | Arden R90 | $2,350 | 50 | 3 → 4 | 3 → 4 |
+| 1 · PDWs | R&H U-45 | $1,700 | 25 | 3 → 3 | 3 → 3 |
+| 1 · Scoped rifles | Bauer A-77 | $3,500 | 30 | 4 → 4 | — |
+| 1 · Scoped rifles | Kron 552 | $3,500 | 30 | — | 4 → 4 |
+| 1 · Shotguns | Moretti 12G | $1,700 | 8 | 2 → 1 | 2 → 1 |
+| 1 · Shotguns | Moretti Auto-12 | $3,000 | 7 | 2 → 2 | 2 → 2 |
+| 1 · Bolt actions | Apex .338 | $4,750 | 10 | 4 → 6 | 4 → 5 |
+| 1 · Bolt actions | Bauer Recon | $2,750 | 10 | 4 → 2 | 4 → 3 |
+| 1 · Auto snipers | R&H 308 Auto | $5,000 | 20 | — | 4 → 6 |
+| 1 · Auto snipers | Kron 550 DMR | $4,200 | 30 | 4 → 5 | — |
+| 1 · Machine gun | Arden SAW-249 | $5,750 | 100 | 5 → 1 | 5 → 1 |
 
 ### Weapon modes
 
@@ -203,30 +239,34 @@ Tap left-click for each pistol shot in normal mode. With an automatic weapon, tr
 
 ## Equipment
 
-In a match, press **O** and then the listed number to buy gear. Use **Q** to cycle through the knife, grenades, C4 and shield you carry. Use a firearm’s number key to put the equipment away.
+Open Equipment with **O** or **B → 8**. Press the listed number to buy the item. Close the menu before using the draw keys.
 
 | Buy | Item | Price | How to use it |
 |---|---|---:|---|
-| O 1 | Ballistic Vest | $650 | Restores armor to 100. |
-| O 2 | Vest + Helmet | $1,000 | Adds head protection. A helmet alone costs $350 with a full vest. Replacing damaged armor costs $650 if you still have the helmet. |
-| O 3 | Stun Grenade | $200 | Carry two. The flash can blind you too. Turn away or get behind cover. |
-| O 4 | Frag Grenade | $300 | Carry one. Blast damage falls with distance. Solid cover helps. |
-| O 5 | Smoke Grenade | $300 | Carry one. Smoke blocks sight for 21 seconds. Use it to cross a gap or screen a defuse. |
-| O 6 | NVG | $1,250 | Press **N** to toggle night vision. |
-| O 7 | Defusal Kit | $200 | Spec-Ops in Bomb defusal. Automatically halves defuse time. Walk over a dropped kit to recover it. |
-| O 8 | Ballistic Shield | $2,200 | Spec-Ops only. Takes the primary slot. Right-click to raise or lower it. Lower it to attack or reload. Works with a knife or single pistol. |
+| 1 | Ballistic Vest | $650 | Restores armor to 100. |
+| 2 | Vest + Helmet | $1,000 | Adds head protection. A helmet alone costs $350 with a full vest. Replacing damaged armor costs $650 if you still have the helmet. |
+| 3 | Stun Grenade | $200 | Carry two. The flash can blind you too. Turn away or get behind cover. |
+| 4 | Frag Grenade | $300 | Carry one. Blast damage falls with distance. Solid cover helps. |
+| 5 | Smoke Grenade | $300 | Carry one. Smoke blocks sight for 21 seconds. Use it to cross a gap or screen a defuse. |
+| 6 | NVG | $1,250 | Solo only. Press **N** to toggle night vision. |
+| 7 | Defusal Kit | $200 | Spec-Ops in Bomb defusal. Walk over a dropped kit to recover it. Hold **E** at the bomb to use it automatically. Defusing takes 5 seconds with a kit and 10 without. |
+| 8 | Ballistic Shield | $2,200 | Spec-Ops in solo play. Draw it with **1**. Right-click to raise or lower it. Lower it to attack or reload. Works with a knife or single pistol. |
 
-To **throw a grenade**, select it with **Q**, hold either mouse button to pull the pin and release to throw. The 1.5-second fuse starts when the grenade leaves your hand. Try **H** at [Proving Grounds](#proving-grounds) to see the arc.
+To **throw a grenade**, tap **4** to cycle through frag, stun (flash) and smoke, skipping any you don’t carry. Hold left-click to pull the pin and release to throw. In solo play you can also use right-click. The 1.5-second fuse starts when the grenade leaves your hand. Try **H** at [Proving Grounds](#proving-grounds) to see the arc.
 
-Press **V** to draw the **Combat Knife**. Left-click for a quick slash with longer reach. Right-click for a stronger, shorter stab. A stab from behind does triple damage.
+Press **3** to draw the **Combat Knife**. The original **V** shortcut also works in solo play. Left-click for a quick slash with longer reach. Right-click for a stronger, shorter stab. A stab from behind does triple damage.
 
-If you carry the **C4**, use **Q** to select it and **G** to drop it for a teammate. At a valid plant spot, holding **E** handles both drawing and planting.
+If you carry the **C4**, press **5** to draw it and **G** or **Backspace** to drop it for a teammate. At a valid plant spot, hold **E** to plant even if your gun is out. In multiplayer, you can also hold fire with the C4 drawn.
 
 ## Radio commands
 
-While alive in a team round, press **Z**, **X** or **C**, then the number of the call. For example, **Z → 5** asks one teammate to follow you. Switch menus with another letter, or cancel with **0** or **Esc**. On touch, tap **Radio**, a tab and a call.
+While alive in a team round, press **Z**, **X** or **C**, then the number of the call. For example, **Z → 5** asks one teammate to follow you. Switch menus with another letter, or cancel with **0** or **Esc**. On touch in solo play, tap **Radio**, a tab and a call.
 
-You can call during the opening freeze, live play and the C4 countdown. Close the shop and release **Tab**, **Ctrl** and **Alt** first.
+You can call during the opening freeze, live play and the C4 countdown. Close the shop and release **Tab**, **Ctrl** and **Alt** first. Each player has a **2.5-second cooldown** shared by calls and pings. Captions show the sender and, where available, the name of the area they were in when they sent the call.
+
+**Middle-click** a visible enemy to report **Hostile in sight**. Aim at a bomb site, dropped or planted C4, hostage, friendly VIP or rescue zone to call **Push ahead**. A ping stays silent if you’re blinded or there’s no visible target.
+
+To silence team voices and captions locally, hold **Tab** and press **R**. Repeat to restore them. You can still send orders while muted, and you’ll still hear objective and round announcements.
 
 | Number | Z · Team | X · Group | C · Reports |
 |---|---|---|---|
@@ -255,7 +295,7 @@ Objective duties take priority. A bot carrying the C4 or leading hostages may be
 
 Choose **Learn to Play** on the main menu. For a team round, choose **Custom match · Bomb defusal** on the range title screen. Fight for the marked circle on the Retake Pit floor. Both teams can have one to five operators. For the original drills, enter training as usual.
 
-In the Armory, press **1–9** or **0** to try any firearm. Press **B** for free gear, use the arrow keys to choose an item and press **Enter** to equip it. Press **E** at the rack to restock.
+In the Armory, tap **1** repeatedly to cycle through primary weapons and the shield, or **2** to try every pistol. In classic mode, left-click to confirm your choice. Press **B** for free gear, use the arrow keys to choose an item and press **Enter** to equip it. Press **E** at the rack to restock.
 
 | Gate | Drill |
 |---|---|

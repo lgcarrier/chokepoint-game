@@ -1,36 +1,8 @@
-import { createRadioChannels } from './simulation/radio.js';
+import { contextualRadio, createRadioChannels, radioMenus } from './simulation/radio.js';
 import { loadSound } from './audio/packs.js';
 
 const ROUND_RADIO = {
-  "menus": [
-    [
-      "coverme",
-      "takepoint",
-      "holdpos",
-      "regroup",
-      "followme",
-      "takingfire"
-    ],
-    [
-      "go",
-      "fallback",
-      "sticktog",
-      "getinpos",
-      "stormfront",
-      "report"
-    ],
-    [
-      "roger",
-      "enemyspot",
-      "needbackup",
-      "sectorclear",
-      "inposition",
-      "reportingin",
-      "getout",
-      "negative",
-      "enemydown"
-    ]
-  ],
+  "menus": radioMenus,
   "lines": {
     "coverme": {
       "menu": "Watch my back",
@@ -922,8 +894,43 @@ const ROUND_RADIO = {
     }
   }
 };
+// Prefer the actual floor (e.g. Frimas' terrace and crypt share X/Z).
+// Other maps supply labelled bounds, sometimes with height or a floor anchor.
+export function radioZone(level, map, position) {
+  if (!position) return '';
+  const {x,y,z} = position;
+  const zones = level?.zones || level?.layout?.zones || [];
+  const floor = level?.layout?.at?.(x,z,y+.1);
+  const named = floor?.zone && zones.find(zone => zone.id === floor.zone);
+  if (named) return named.name;
+  // Some legacy layouts have only a catch-all yard. Use the objective and
+  // spawn volumes to distinguish their landmarks.
+  if (!zones.some(zone => zone.id)) {
+    const contains = ({min,max}) => x>=min.x && x<=max.x && z>=min.z && z<=max.z && y>=min.y && y<=max.y;
+    for (const [id,site] of Object.entries(map?.sites || {})) if (contains(site)) return 'Site ' + id;
+    if (map?.rescueZones?.some(contains)) return 'Extraction';
+    for (const [team,bounds] of Object.entries(map?.buyZones || {})) {
+      if (bounds.some(contains)) return (globalThis.CZMapLanguage?.language === 'fr' ? 'Départ ' : 'Spawn ') + team;
+    }
+  }
+  let best, nearest = Infinity, area = Infinity;
+  for (const zone of zones) {
+    const {min,max,minY=zone.y0 ?? -Infinity,maxY=zone.y1 ?? Infinity,anchor} = zone;
+    if (!min || !max || !zone.name) continue;
+    // An authored landmark can extend past the coarse bounds on a bend.
+    if (anchor && Math.hypot(x-anchor[0],y-anchor[1],z-anchor[2]) < 1.5) return zone.name;
+    const distance = Math.hypot(Math.max(0,min[0]-x,x-max[0]), Math.max(0,min[1]-z,z-max[1]),
+      Math.max(0,minY-y,y-maxY)) + Math.abs(y-(anchor?.[1] ?? y)) * .1;
+    const size = (max[0]-min[0])*(max[1]-min[1]);
+    if (distance < nearest || distance === nearest && size < area) {
+      nearest = distance; area = size; best = zone.name;
+    }
+  }
+  return best || '';
+}
+
 // The manifest and the native dry audio bus are supplied by the match host.
-function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} = {}) {
+function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, map, bots} = {}) {
   const { ctx, radioOutput, buses } = G.audio || {};
   const output = buses?.voiceGain || radioOutput;
   const buffers = new Map();
@@ -932,6 +939,7 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   const channels = createRadioChannels();
   const counts = {automatic:0, suppressed:0, automaticPresented:0, captions:0};
   let active = null, source = null, clock = 0, lastRoger = false, lastReceiver = null;
+  let muted = false, network = false, networkTeam = null;
   let decoded = 0, failures = 0;
   let input, low, shape, disposed = false;
   const controller = globalThis.AbortController ? new AbortController() : null;
@@ -991,24 +999,25 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
       source = null;
     }
   }
-  function reset() {
+  function reset({pause = false} = {}) {
     stop();
     queue.length = 0;
-    contacts.clear();
-    channels.clear();
+    if (!pause) {
+      contacts.clear();
+      channels.clear();
+    }
     lastReceiver = null;
     G.events.emit('radio:clear');
   }
   function receiverTeam() {
+    if (network && networkTeam) return networkTeam;
     return rounds.human?.team || (G.spectator?.mode !== 'ghost' ? G.spectator?.target?.team : null);
   }
-  function enqueue(id, sender, priority, auto = false) {
+  function enqueue(id, sender, priority, auto = false, origin = sender?.position, ping = false) {
     if (disposed) return;
-    if (tactical && (priority >= 2 || sender && sender === rounds.human && !auto)) {
-      channels.hold(clock, sender);
-    }
+    if (tactical && priority >= 2) channels.hold(clock, sender);
     const team = receiverTeam();
-    if (!team || sender && sender.team !== team) return;
+    if (!team || sender && sender.team !== team || muted && priority < 2) return;
     if (priority >= 2) {
       if (active && active.priority < 2) stop();
       for (let i = queue.length - 1; i >= 0; i--) {
@@ -1019,7 +1028,8 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
       if (oldest < 0) return;
       queue.splice(oldest, 1);
     }
-    queue.push({ id, sender, team, priority, at: clock, auto });
+    const zone = radioZone(G.level, map, origin);
+    queue.push({ id, sender, team, priority, at: clock, auto, zone, ping });
   }
   // Admission is per faction even when the human is muted, in the other faction or spectating.
   function automatic(id, sender) {
@@ -1034,13 +1044,19 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   }
   function command(id) {
     const human = rounds.human;
-    if (!human?.alive || !['freeze','live','planted'].includes(rounds.state.phase) ||
-        !catalog.menus.some(menu => menu.includes(id))) return;
+    if (!human?.alive || !['freeze','live','planted'].includes(rounds.state.phase)) return false;
+    const ping = id === 'ping';
+    if (ping) {
+      id = contextualRadio({state:rounds.state, map, bots, sender:human, eye:G.camera.position,
+        direction:G.camera.getWorldDirection(new G.THREE.Vector3())});
+    }
+    if (!catalog.menus.some(menu => menu.includes(id)) || !channels.command(clock, human)) return false;
     G.gameplay?.command?.('radio',id);
     rounds.ai.issueOrder(id, human);
     if (id === 'roger') { lastRoger = !lastRoger; id = lastRoger ? 'roger' : 'affirmative'; }
     if (tactical && active?.priority === 0) stop();
-    enqueue(id, human, 1);
+    enqueue(id, human, 1, false, human.position, ping);
+    return true;
   }
   function contact(sender, enemy) {
     if (tactical) return automatic('enemyspot', sender);
@@ -1051,12 +1067,21 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
   }
   function event(e) {
     switch (e.type) {
+      case 'radio': {
+        if (!network || !networkTeam || networkTeam !== e.team || !Object.hasOwn(catalog.lines,e.command)) break;
+        const sender = rounds.state.players.find(p => p.id === e.player);
+        if (!sender || sender.team !== e.team) break;
+        if (!e.auto && active?.priority === 0) stop();
+        enqueue(e.command, sender, e.auto ? 0 : 1, !!e.auto, e.origin, e.ping);
+        break;
+      }
       case 'live': {
         const starts = ['go', 'moveout', 'lockload', 'okaygo'];
         if (!tactical || rounds.state.round === 1) enqueue(starts[Math.floor(Math.random() * starts.length)], null, 1);
         break;
       }
       case 'death': {
+        if (network) break; // The server has already admitted automatic reports.
         const attacker = rounds.state.players.find(p => p.id === e.attacker);
         const victim = rounds.state.players.find(p => p.id === e.player);
         if (attacker?.alive && victim && attacker.team !== victim.team) automatic('enemydown', attacker);
@@ -1088,12 +1113,13 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
       const call = queue.shift();
       if (call.team !== receiverTeam() || call.priority < 2 && clock - call.at > 4) continue;
       const line = localized(catalog.lines[call.id]);
-      const text = caption(call.id, call.team);
+      const text = call.ping && globalThis.CZMapLanguage?.language !== 'fr'
+        ? (call.id === 'enemyspot' ? 'Hostile in sight!' : 'Push ahead!') : caption(call.id, call.team);
       active = call;
       call.until = clock + Math.max(1.2, text.length * .052);
       counts.captions++;
       if (call.auto) counts.automaticPresented++;
-      G.events.emit('radio:message', { id: call.id, team: call.team, sender: call.sender, text });
+      G.events.emit('radio:message', { id: call.id, team: call.team, sender: call.sender, zone:call.zone, text });
       if (input && ctx.state === 'running') {
         load(line[call.team]).then(buffer => {
           if (!buffer || active !== call || ctx.state !== 'running') return;
@@ -1121,6 +1147,18 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false} =
     for (const node of [input,low,shape]) node?.disconnect();
   }
   return { command, contact, event, update, reset, dispose, caption, grenade(sender) { automatic('grenade', sender); },
+    set network(value) { network = value; },
+    set networkTeam(value) { networkTeam = value; },
+    get muted() { return muted; },
+    toggleMute() {
+      muted = !muted;
+      if (muted) {
+        if (active?.priority < 2) stop();
+        for (let i = queue.length-1; i >= 0; i--) if (queue[i].priority < 2) queue.splice(i,1);
+        if (!active) G.events.emit('radio:clear');
+      }
+      return muted;
+    },
     diagnostics() { return { decoded, failures, current: active?.id, team: active?.team, ...counts }; } };
 }
 

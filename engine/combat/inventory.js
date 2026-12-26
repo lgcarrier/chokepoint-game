@@ -1,3 +1,4 @@
+import { createSlotPicker, prefs } from './slots.js';
 import { CP_WEAPON_DATA } from './arsenal.js';
 import { itemLabel } from '../audio/scene.js';
 
@@ -6,30 +7,17 @@ import { itemLabel } from '../audio/scene.js';
 function installCPInventory(G) {
   const lib=G.cp, weapon=G.weapon, T=G.THREE;
   if(!lib?.equipWeapon||lib.diagnostics.fallback)return;
-  const groups=[
-    ['1','Rifles',['kestrel_m4','kz_47','sentinel_556','rafale_556']],
-    ['2','Sidearms',['rh_45_covert','volk_9x19','kron_p28']],
-    ['3','Heavy pistols',['falcon_50','arden_57','moretti_twin_40']],
-    ['4','SMGs',['rh_sub5','bauer_s9','m10_micro']],
-    ['5','PDWs',['arden_r90','rh_u45']],
-    ['6','Scoped rifles',['bauer_a77','kron_552']],
-    ['7','Shotguns',['moretti_12g','moretti_auto12']],
-    ['8','Bolt actions',['apex_338','bauer_recon']],
-    ['9','Auto snipers',['rh_308_auto','kron_550_dmr']],
-    ['0','Machine gun',['arden_saw249']],
-  ].map(([key,label,weapons])=>({key,label,weapons:weapons.filter(id=>lib.firearms.includes(id))}));
-  const all=groups.flatMap(g=>g.weapons), initial=lib.weapon.entry.name;
+  const all=lib.firearms, initial=lib.weapon.entry.name;
   const defaultAmmo=id=>{const p=CP_WEAPON_DATA.guns[id];return {ammo:p.magSize,reserve:p.reserveMax};}, owned=new Map(), drops=[];
   let active=initial,busy=false,suspended=false,epoch=0,serial=0,error=null,target=null,consumeInteract=false,disposed=false;
   let dropSwitch=null;
-  let showSlotsUntil=0;
+  let queuedItem=null;
   const label=(id,field='display_name')=>itemLabel(id, field) || id?.toUpperCase() || 'Unarmed';
   const panel=document.createElement('section');panel.className='cp-inventory';panel.setAttribute('aria-label','Weapon inventory');
   const status=document.createElement('div');status.className='cp-inventory-status';status.setAttribute('aria-live','polite');
   const heldIcon=document.createElement('span'), heldText=document.createElement('span');
   status.append(heldIcon,heldText);
-  const slots=document.createElement('div');slots.className='cp-inventory-slots';
-  const hint=document.createElement('div');hint.className='cp-inventory-hint';hint.textContent='1–0 weapons · G drop · E pick up · RMB secondary · V knife · Q equipment · B loadout';
+  const hint=document.createElement('div');hint.className='cp-inventory-hint';
   const touchSilencer = document.createElement('button');
   touchSilencer.type = 'button';
   touchSilencer.className = 'cp-touch-silencer';
@@ -38,14 +26,33 @@ function installCPInventory(G) {
   touchSilencer.addEventListener('click', () => G.cpModes?.extra());
   panel.append(touchSilencer);
   const prompt=document.createElement('div');prompt.className='cp-pickup-prompt';prompt.hidden=true;
-  const cells=groups.map(g=>{const cell=document.createElement('div');cell.className='cp-inventory-slot';const key=document.createElement('b'),name=document.createElement('span');key.textContent=g.key;name.textContent=g.label;cell.append(key,name);slots.append(cell);return cell;});
-  const slotIcons=cells.map(cell=>{
-    const art=document.createElement('span');
-    art.className='cp-practice-slot';
-    cell.append(art);
-    return art;
+  panel.append(status,hint);document.body.append(panel,prompt);
+  const picker=createSlotPicker({
+    root:document.body,
+    loadout:()=>G.matchRounds?.human ?? {
+      inventory:[...owned.keys(),'combat_knife','ballistic_shield'],grenades:G.cpEquipment?.counts,
+      hasDefusalKit:G.player?.hasDefusalKit,
+    },
+    hasBomb:()=>G.matchRounds ? G.matchRounds.canEquip('c4') : !!G.cpEquipment?.counts.c4,
+    active:()=>busy || G.cpEquipment?.busy ? null : G.cpEquipment?.active || active,
+    equip(id) {
+      queuedItem=id;
+      equipQueued();
+    },
   });
-  panel.append(status,slots,hint);document.body.append(panel,prompt);
+  function canSwitch(){
+    return playable() && !G.gameplay?.playback && !G.matchRounds?.modalOpen &&
+      !G.matchRounds?.radioMenuOpen && !G.cpEquipment?.menuOpen && !G.spectator?.active;
+  }
+  function equipQueued(){
+    if(!queuedItem || busy || G.cpEquipment?.busy)return;
+    const id=queuedItem;
+    queuedItem=null;
+    G.gameplay?.command?.('switch',id);
+    if(owned.has(id))void select(id);
+    else void G.cpEquipment?.select(id);
+  }
+  function hidePicker(){queuedItem=null;picker.hide();}
   function playable(){return !disposed&&G.game?.state==='playing'&&G.player?.alive;}
   function message(text){G.hud?.message?.(text,2.5);}
   const looseReserve = new Map();
@@ -67,15 +74,16 @@ function installCPInventory(G) {
   function cancelAction(){const ammo=weapon.ammo,reserve=weapon.reserve;weapon.reset();weapon.ammo=ammo;weapon.reserve=reserve;}
   function paint(){
     panel.hidden=!playable();prompt.hidden=!playable()||busy||!target;
-    slots.hidden=!!G.matchRounds && (performance.now() >= showSlotsUntil || G.matchRounds.modalOpen || G.matchRounds.radioMenuOpen);
+    if(!canSwitch())hidePicker();
+    else picker.sync();
     const sniper = ['apex_338','bauer_recon','rh_308_auto','kron_550_dmr'].includes(active);
     const rifleControls = !G.cpEquipment?.active && active
       ? sniper ? (G.input?.touch ? 'Tap AIM' : 'RMB / T')+' cycles scope · ' :
         (G.input?.touch ? 'Tap AIM · ' : G.matchRounds ? 'RMB aim · ' : 'RMB / Z aim · ')+
         (['kestrel_m4','rh_45_covert'].includes(active)?'T silencer · ':['rafale_556','volk_9x19'].includes(active)?'T burst · ':['bauer_a77','kron_552'].includes(active)?'T zoom while aiming · ':'')
       : '';
-    const combatKnifeHint = !G.matchRounds || G.matchRounds.human?.inventory.includes('combat_knife') ? 'V '+itemLabel('combat_knife','short_name')+' · ' : '';
-    const help=rifleControls+'1–0 weapons · R reload · G drop · E use · '+combatKnifeHint+'Q equipment · '+(G.matchRounds?'B buy':'B loadout');
+    const dropKey = Object.values(prefs).includes('KeyG') ? 'Backspace' : 'G';
+    const help=rifleControls+'1–5 / Wheel · Q last item · R reload · '+dropKey+' drop · E use · '+(G.matchRounds?'B buy':'B loadout');
     if(hint.textContent!==help)hint.textContent=help;
     const mode=G.cpModes?.state(),detail=mode?.transition?(mode.transition.enabled?' · Attaching silencer…':' · Removing silencer…'):mode?.burst?' · BURST':mode?.silenced?' · SUPPRESSED':mode?.scope?' · SCOPE '+mode.scope:'';
     touchSilencer.hidden = !['kestrel_m4','rh_45_covert'].includes(active) || !!G.cpEquipment?.active || !!G.matchRounds?.modalOpen;
@@ -86,14 +94,6 @@ function installCPInventory(G) {
     const text=busy?'Changing weapon…':G.cpEquipment?.active?label(G.cpEquipment.active,'short_name'):`${label(active,'short_name')}${detail}${count}`;
     if(heldText.textContent!==text)heldText.textContent=text;
     if(!G.matchRounds && window.CPCombatUI) CPCombatUI.putIcon(heldIcon,G.cpEquipment?.active||active,'stats',{suppressed:!!mode?.silenced});
-    cells.forEach((cell,i)=>{
-      const group=groups[i].weapons;
-      const selected=group.includes(active);
-      const carried=selected ? active : group.find(id=>owned.has(id));
-      cell.classList.toggle('selected',selected);
-      cell.classList.toggle('empty',!carried);
-      if (!G.matchRounds && window.CPCombatUI) CPCombatUI.putIcon(slotIcons[i],carried,'stats',{suppressed:!!owned.get(carried)?.silenced});
-    });
     if(!prompt.hidden)prompt.textContent='[E] Pick up '+label(target.weapon);
   }
   function applyAmmo(id){const item=owned.get(id),profile=CP_WEAPON_DATA.guns[id];if(profile){weapon.profile=profile;weapon.magSize=profile.magSize;weapon.reserveMax=profile.reserveMax;weapon.damage=profile.damage;weapon.rpm=60/profile.cycleTime;}weapon.ammo=item?.ammo||0;weapon.reserve=item?.reserve||0;
@@ -109,14 +109,6 @@ function installCPInventory(G) {
       active=id;suspended=false;applyAmmo(id);return true;
     }catch(e){error=e.message;message('Weapon could not load. Try again.');return false;}
     finally{if(ticket===epoch){busy=false;paint();}}
-  }
-  function cycle(key){
-    const group=groups.find(g=>g.key===key),available=group?.weapons.filter(id=>owned.has(id))||[];
-    const index=available.indexOf(active), requested=available[(index+1)%available.length];
-    G.gameplay?.command?.('switch',requested || key);
-    if(!available.length){message('No carried weapon in this group');return;}
-    showSlotsUntil=performance.now()+1500;
-    return select(requested);
   }
   function safeDropPosition(){
     const pos=G.player.pos, eye=G.player.eye, direction=new T.Vector3();G.camera.getWorldDirection(direction);direction.y=0;
@@ -186,8 +178,9 @@ function installCPInventory(G) {
     }catch(e){error=e.message;message('Could not pick up weapon. Try again.');return false;}
     finally{if(ticket===epoch){busy=false;update();}}
   }
-  function update(){target=nearest();paint();}
+  function update(){target=nearest();paint();equipQueued();}
   async function reset(){
+    queuedItem=null;picker.reset();
     const ticket=++epoch;busy=false;suspended=false;error=null;consumeInteract=false;target=null;dropSwitch=null;
     for(const item of [...drops])removeDrop(item);
     looseReserve.clear();owned.clear();for(const id of all)owned.set(id,defaultAmmo(id));
@@ -199,8 +192,7 @@ function installCPInventory(G) {
     paint();
   }
   async function setRoundLoadout(ids, selected, ammo, roundReset=false){
-    if(roundReset)showSlotsUntil=0;
-    if(roundReset){++epoch;busy=false;suspended=false;error=null;G.cpModes?.reset();}
+    if(roundReset){queuedItem=null;picker.reset();++epoch;busy=false;suspended=false;error=null;G.cpModes?.reset();}
     if(busy)return false;
     cancelAction();
     for(const id of owned.keys())if(!ids.includes(id))owned.delete(id);
@@ -210,22 +202,36 @@ function installCPInventory(G) {
     return select(selected);
   }
   function keydown(event){
-    if(!playable()||G.matchRounds?.modalOpen||G.cpEquipment?.menuOpen||event.ctrlKey||event.altKey||event.metaKey||event.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(!playable()||G.matchRounds?.modalOpen||G.cpEquipment?.menuOpen||event.altKey||event.metaKey||event.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(G.matchRounds && prefs.ping===event.code)return;
+    if(canSwitch() && picker.key(event)){
+      event.preventDefault();event.stopImmediatePropagation();return;
+    }
+    if(event.ctrlKey)return;
     if(event.code==='KeyT'&&['kestrel_m4','rh_45_covert','volk_9x19','rafale_556','bauer_a77','kron_552','apex_338','bauer_recon','rh_308_auto','kron_550_dmr'].includes(active)&&!G.cpEquipment?.active){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat&&!busy)G.cpModes?.extra();return;}
-    const number=/^(?:Digit|Numpad)(\d)$/.exec(event.code);
-    if(number && G.matchRounds?.radioMenuOpen)return;
-    if(number||event.code==='KeyG'){
+    if(event.code==='KeyG'||event.code==='Backspace'){
       event.preventDefault();event.stopImmediatePropagation();if(event.repeat||busy)return;
-      if(number)cycle(number[1]);else if(G.matchRounds){G.gameplay?.command?.('drop',G.cpEquipment.active||active);G.matchRounds.drop();}else drop();
+      hidePicker();
+      if(G.matchRounds){G.gameplay?.command?.('drop',G.cpEquipment.active||active);G.matchRounds.drop();}else drop();
     }else if(event.code==='KeyE'&&!G.cpEquipment?.blocksInteract&&(consumeInteract||nearest())){
       event.preventDefault();event.stopImmediatePropagation();consumeInteract=true;if(!event.repeat)pickup();
     }
   }
   function keyup(event){if(event.code==='KeyE')consumeInteract=false;}
-  function blur(){consumeInteract=false;}
+  function blur(){consumeInteract=false;hidePicker();}
+  function wheel(event){
+    if(canSwitch() && picker.wheel(event)){event.preventDefault();event.stopImmediatePropagation();}
+  }
+  function confirm(event){
+    if(event.button===0 && event.target===G.renderer.domElement && canSwitch() && picker.confirm()){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+  }
+  window.addEventListener('wheel',wheel,{capture:true,passive:false});
+  window.addEventListener('mousedown',confirm,true);
   window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);
   const offState=G.events.on('game:state',()=>{if(!playable())consumeInteract=false;paint();});
-  const inventory=G.inventory={select,cycle,drop,pickup,reset,update,setRoundLoadout,
+  const inventory=G.inventory={select,hidePicker,drop,pickup,reset,update,setRoundLoadout,
     get active(){return active;},
     suspend(){if(disposed||busy)return false;remember();cancelAction();suspended=true;G.cpModes?.cancel();return true;},
     ammoFor(id){remember();const item=owned.get(id);return item?{...item}:null;},
@@ -236,8 +242,8 @@ function installCPInventory(G) {
     get canAim(){const rounds=G.matchRounds;return this.canHandle && G.player.alive && (!rounds || !rounds.modalOpen && (rounds.canFight || rounds.state.phase==='freeze'));},
     get canReload(){return this.canHandle&&(!G.matchRounds||G.matchRounds.canReload)&&(!G.cpModes||G.cpModes.canFire);},
     get canFire(){return this.canHandle&&(!G.matchRounds||G.matchRounds.canFight)&&(!G.cpModes||G.cpModes.canFire);},get blocksInteract(){return consumeInteract||!!G.cpEquipment?.blocksInteract;},
-    state(){remember();return {active,busy,owned:[...owned.keys()],dropped:drops.map(d=>({id:d.id,weapon:d.weapon,ammo:d.ammo,reserve:d.reserve,position:d.position.toArray()})),groups,error};},
-    dispose(){if(disposed)return;disposed=true;++epoch;G.cpEquipment?.dispose?.();G.cpModes?.dispose?.();G.cpCombat?.dispose?.();lib.holsterWeapon();for(const d of [...drops])removeDrop(d);window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',blur);if(typeof offState==='function')offState();panel.remove();prompt.remove();},
+    state(){remember();return {active,busy,owned:[...owned.keys()],dropped:drops.map(d=>({id:d.id,weapon:d.weapon,ammo:d.ammo,reserve:d.reserve,position:d.position.toArray()})),error};},
+    dispose(){if(disposed)return;disposed=true;++epoch;picker.dispose();window.removeEventListener('wheel',wheel,true);window.removeEventListener('mousedown',confirm,true);G.cpEquipment?.dispose?.();G.cpModes?.dispose?.();G.cpCombat?.dispose?.();lib.holsterWeapon();for(const d of [...drops])removeDrop(d);window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',blur);if(typeof offState==='function')offState();panel.remove();prompt.remove();},
   };
   const disposeLibrary=lib.dispose.bind(lib);lib.dispose=()=>{inventory.dispose();disposeLibrary();};
   for(const id of all)owned.set(id,defaultAmmo(id));paint();return inventory;

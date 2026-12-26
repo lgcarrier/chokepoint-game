@@ -1,3 +1,4 @@
+import { mountSwitchSettings } from './combat/slots.js';
 import * as lt from '../vendor/three/three.module.min.js';
 import { Vector3 as W, PlaneGeometry as rn, Vector2 as Ae } from '../vendor/three/three.module.min.js';
 import {
@@ -523,7 +524,10 @@ var $C = `
     <div><dt>Jump</dt><dd><kbd>Space</kbd></dd></div>
     <div><dt>Silent walk</dt><dd><kbd>Shift</kbd></dd></div>
     ${hasRoundRadio ? '<div><dt>Crouch</dt><dd><kbd>Ctrl</kbd></dd></div><div><dt>Team radio</dt><dd><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd></dd></div><div><dt>Radar</dt><dd><kbd>M</kbd> Hybrid / Retro \u00b7 <kbd>Alt</kbd> Zoom \u00b7 <kbd>U</kbd> Drone (Spec-Ops)</dd></div>' : '<div><dt>Crouch</dt><dd><kbd>C</kbd> or <kbd>Ctrl</kbd></dd></div>'}
-    <div><dt>Melee</dt><dd><kbd>F</kbd></dd></div>
+    <div><dt>Primary / pistol / knife</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dd></div>
+    <div><dt>Grenades / C4</dt><dd><kbd>4</kbd><kbd>5</kbd></dd></div>
+    <div><dt>Cycle / last item</dt><dd>Wheel · <kbd>Q</kbd></dd></div>
+    ${hasRoundRadio ? '<div><dt>Mute team radio</dt><dd><kbd>Tab</kbd> + <kbd>R</kbd></dd></div>' : ''}
     <div><dt>Pause</dt><dd><kbd>Esc</kbd> or <kbd>P</kbd></dd></div>
   </dl>`,
   ZC = `
@@ -639,6 +643,12 @@ function pM(i, e) {
   `),
     t.appendChild(s));
   installPerformanceMeter(i, s);
+  const switchPane = s.querySelector('[data-pane=settings]');
+  let switchSettings = mountSwitchSettings(switchPane);
+  window.addEventListener('maplanguagechange', () => {
+    switchSettings.remove();
+    switchSettings = mountSwitchSettings(switchPane);
+  });
   let o = (U) => s.querySelector(U),
     r = (U) => [...s.querySelectorAll(U)],
     a = o('.panel'),
@@ -783,7 +793,7 @@ function pM(i, e) {
         (U.code === 'Escape' && !a.hidden && (S(), U.stopPropagation(), U.preventDefault()),
         U.code === 'Tab' && !a.hidden)
       ) {
-        let T = [...a.querySelectorAll('button, input')].filter((G) => G.offsetParent !== null);
+        let T = [...a.querySelectorAll('button, input, select')].filter((G) => G.offsetParent !== null);
         if (!T.length) return;
         let D = T[0],
           C = T[T.length - 1];

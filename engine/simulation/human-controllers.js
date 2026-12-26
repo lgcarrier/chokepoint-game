@@ -3,6 +3,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { CPEquipmentRules, grenadeIds } from './equipment.js';
 import { createHumanMovement } from './human-movement.js';
 import { createHumanCombat } from './human-combat.js';
+import { validRadio } from './radio.js';
 
 const buttons = new Set(['fire','ads','secondary','reload','jump','walk','crouch','interact']);
 const purchases = new Set(['primammo','secammo','autobuy','rebuy']);
@@ -24,16 +25,21 @@ export function humanSeats(ids, teamSize) {
 // Only input intent crosses this boundary. All collision, targets, inventory,
 // time and objective progress belong to the match. Check the complete frame
 // before advancing even the first actor or any pending grenade.
-function validField(key, value, items) {
+function validField(key, input, items) {
+  const value = input[key];
   if (buttons.has(key)) return typeof value === 'boolean';
   switch (key) {
     case 'forward': case 'right': return Number.isFinite(value) && Math.abs(value)<=1;
     case 'yaw': return Number.isFinite(value) && Math.abs(value)<=Math.PI;
     case 'pitch': return Number.isFinite(value) && Math.abs(value)<=Math.PI/2;
-    case 'weapon': return value==='combat_knife' || typeof value==='string' && Object.hasOwn(CP_WEAPON_DATA.guns,value);
+    case 'weapon': return value==='combat_knife' || value==='c4' || grenadeIds.has(value) ||
+      typeof value==='string' && Object.hasOwn(CP_WEAPON_DATA.guns,value);
+    case 'radio': return validRadio(value);
     case 'grenade': return grenadeIds.has(value);
     case 'drop': return value==='weapon' || value==='bomb';
-    case 'buy': return typeof value==='string' && (purchases.has(value) ||
+    case 'fillReserve': return typeof value==='boolean' && !input.refund &&
+      (input.buy==='primammo' || input.buy==='secammo');
+    case 'refund': case 'buy': return typeof value==='string' && (purchases.has(value) ||
       Object.hasOwn(items,value) && value!=='ballistic_shield');
     default: return false;
   }
@@ -44,7 +50,7 @@ export function humanAim(actor, out = new Vector3()) {
   return out.set(Math.sin(actor.yaw)*cos,Math.sin(actor.pitch),Math.cos(actor.yaw)*cos);
 }
 
-export function createHumanControllers({match, seats, physics, bots, equipment, hearing, onGrenade}) {
+export function createHumanControllers({match, seats, physics, bots, equipment, hearing, onGrenade, onRadio}) {
   const {state, config} = match;
   const movement = createHumanMovement({physics,match,onSound:hearing.emit});
   const {eyeHeight} = movement;
@@ -60,13 +66,35 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     for (const [id,input] of Object.entries(commands)) {
       if (!seats.has(id)) throw RangeError('Command for an unassigned seat');
       if (!record(input)) throw TypeError('Expected a human input object');
-      for (const [key,value] of Object.entries(input)) {
-        if (!validField(key,value,config.items)) throw TypeError('Invalid human input field '+key);
+      for (const key of Object.keys(input)) {
+        if (!validField(key,input,config.items)) throw TypeError('Invalid human input field '+key);
       }
     }
   }
 
+  // Utility is a held item, never an extra firearm in inventory. Remember
+  // the weapon to draw on throwing, planting, dropping or refunding it.
+  const holstered = new WeakMap();
+  function stow(actor) {
+    if (!actor.alive || !(grenadeIds.has(actor.weapon) || actor.weapon === 'c4')) return;
+    const last = holstered.get(actor);
+    match.selectWeapon(actor.id,actor.inventory.includes(last) ? last :
+      actor.inventory.find(id => id !== 'combat_knife') ?? 'combat_knife');
+    holstered.delete(actor);
+    combat.reset(actor);
+  }
+  function drawUtility(actor,item) {
+    if (actor.weapon === item || !(item === 'c4' ? state.objective.carrier === actor.id :
+        grenadeIds.has(item) && actor.grenades[item] > 0)) return;
+    if (actor.inventory.includes(actor.weapon)) holstered.set(actor,actor.weapon);
+    actor.weapon = item;
+    actor.reload = null;
+    combat.reset(actor);
+    if (state.phase !== 'freeze') actor.drawUntil = Math.max(actor.drawUntil || 0,state.elapsed + CZ.botDrawSeconds);
+  }
+
   function cancelActions(actor) {
+    stow(actor);
     combat.reset(actor);
     actor.primedGrenade = null;
   }
@@ -111,10 +139,13 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     return true;
   }
 
-  function buy(actor, item) {
+  function buy(actor, {buy:item, refund, fillReserve}) {
     const previous = actor.weapon;
-    if (item==='autobuy' || item==='rebuy') match.quickBuy(actor.id,item);
-    else match.buy(actor.id,item);
+    if (refund) {
+      if (!match.refund(actor.id,refund)) return;
+      if (actor.weapon === refund && grenadeIds.has(refund) && !actor.grenades[refund]) stow(actor);
+    } else if (item==='autobuy' || item==='rebuy') match.quickBuy(actor.id,item);
+    else match.buy(actor.id,item,{fillReserve});
     if (actor.weapon !== previous) {
       actor.reload = null;
       actor.drawUntil = state.elapsed + CZ.botDrawSeconds;
@@ -131,6 +162,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
       if (!primed.remaining && input.grenade!==primed.type) {
         actor.primedGrenade = null;
         if (equipment.release(actor,primed.type,eye(actor))) {
+          if (actor.weapon === primed.type && !actor.grenades[primed.type]) stow(actor);
           actor.drawUntil = state.elapsed+CPEquipmentRules.throwSeconds;
           onGrenade(actor);
         }
@@ -198,7 +230,9 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
       }
       actor.yaw = input.yaw ?? actor.yaw;
       actor.pitch = input.pitch ?? actor.pitch;
-      if (input.buy && !actor.primedGrenade) buy(actor,input.buy);
+      if (input.radio) onRadio(actor,input.radio);
+      if ((input.buy || input.refund) && !actor.primedGrenade) buy(actor,input);
+      if (input.weapon && !actor.primedGrenade) drawUtility(actor,input.weapon);
       if (!active) {
         if (input.weapon) match.selectWeapon(actor.id,input.weapon);
         continue;
@@ -213,5 +247,5 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     return inputs;
   }
 
-  return {reset,cancelActions,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
+  return {reset,cancelActions,stow,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
 }

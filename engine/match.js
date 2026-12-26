@@ -589,11 +589,16 @@ async function installMatchRounds(G, config, {
       readNativeLoadout();
       const weapons = human.inventory.slice();
       const quick = id === 'autobuy' || id === 'rebuy';
-      const ok = quick ? match.quickBuy(human?.id,id) : match.buy(human?.id,id,options);
+      const ok = options?.refund ? !G.cpEquipment.grenadePrimed && match.refund(human.id,id) :
+        quick ? match.quickBuy(human.id,id) : match.buy(human.id,id,options);
       if (!ok) return false;
       syncVitals();
       G.cpEquipment.setRoundCounts(human.grenades);
-      if (human.inventory.some(w => !weapons.includes(w))) await equipRoundLoadout();
+      if (!human.nvg) G.cpEquipment.disableNVG();
+      syncDrops();
+      const held = G.cpEquipment.active;
+      if (human.inventory.length !== weapons.length || human.inventory.some(w => !weapons.includes(w)) ||
+          held && !api.canEquip(held)) await equipRoundLoadout(false, !!options?.refund);
       else for (const w of human.inventory) {
         if (human.ammo[w]) G.inventory.setReserveFor(w,human.ammo[w].reserve);
       }
@@ -663,7 +668,10 @@ async function installMatchRounds(G, config, {
     },
     ammoOffer(id, options) { return match.ammoOffer(human?.id,id,options); },
     items() { return match.buyItems(human?.id,{fillReserve:true}); },
+    get grenadePrimed() { return G.cpEquipment.grenadePrimed; },
     buy:buyInOrder,
+    refund(id) { return buyInOrder(id,{refund:true}); },
+    refundPrice(id) { return G.cpEquipment.grenadePrimed ? 0 : match.refundPrice(human?.id,id); },
     drop() {
       if (!this.canFight || G.inventory.state().busy || G.cpEquipment.busy) return false;
       if (G.cpEquipment.active && G.cpEquipment.active !== 'ballistic_shield') return G.cpEquipment.active === 'c4' && !!objective?.drop();
@@ -747,7 +755,7 @@ async function installMatchRounds(G, config, {
   G.render.addPrePass(() => {
     if (G.game.state === 'title') actors.update(0);
   });
-  radio = createRoundRadio(G, api, undefined, {tactical});
+  radio = createRoundRadio(G, api, undefined, {tactical, map, bots});
   const radar = createTacticalRadar(G, api, map, visiblePoint, eyeHeight);
   ui = installMatchRoundUI(G, api, radar);
   nativeEnemies.clear();
@@ -766,7 +774,7 @@ async function installMatchRounds(G, config, {
   });
   G.events.on('game:state', () => {
     syncClock();
-    if (G.game.state !== 'playing') radio.reset();
+    if (G.game.state !== 'playing') radio.reset({pause:G.game.state === 'paused'});
   });
   G.events.on('round:clockMode', () => { syncClock(); activeClock.take(); });
   document.addEventListener('visibilitychange', syncClock);
@@ -799,6 +807,7 @@ async function installMatchRounds(G, config, {
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      radio.network = true;
       const cues = createSnapshotCues(id => match.getPlayer(id), G.audio);
       api.snapshotCues = (snapshot, fresh) => cues(snapshot, fresh, document.hidden);
       api.update = dt => {

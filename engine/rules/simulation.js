@@ -20,6 +20,178 @@ export function atItemLimit(c, p, item) {
   );
 }
 
+// Ammunition cost and pack size for each caliber.
+const ammoPacks = {
+  "9mm Parabellum":[30,20], ".45 ACP":[12,25], ".357 Kron":[13,50], ".50 AE":[7,40],
+  "5.7mm":[50,50], "12-gauge buckshot":[8,65], "5.56 NATO":[30,60],
+  "5.56 NATO (box)":[30,60], "7.62 NATO":[30,80], ".338 Lapua Magnum":[10,125],
+};
+
+export function roundAmmoOffer(c, p, item, {fillReserve = false} = {}) {
+  const primary = item === "primammo";
+  if (!primary && item !== "secammo") return null;
+  const weapon = p?.inventory.find(w => c.items[w]?.slot === (primary ? "primary" : "secondary") && CP_WEAPON_DATA.guns[w]);
+  const profile = CP_WEAPON_DATA.guns[weapon];
+  const pack = ammoPacks[profile?.ammoType];
+  const reserve = p?.ammo[weapon]?.reserve ?? 0;
+  const remaining = Math.max(0, (profile?.reserveMax ?? 0) - reserve);
+  // Menu purchases buy as many whole-price packs as the player can afford.
+  // Keep a one-pack quote when broke so the UI can report insufficient funds.
+  const packs = !pack ? 0 : fillReserve
+    ? Math.min(Math.ceil(remaining / pack[0]), Math.max(1, Math.floor(p.money / pack[1])))
+    : 1;
+  const label = primary ? "Primary ammo" : "Secondary ammo";
+  return {id:item, slot:"ammo", label:label + (fillReserve ? " · Fill reserve" : primary ? " (,)" : " (.)"),
+    weapon, ammoType:profile?.ammoType, price:packs * (pack?.[1] ?? 0), count:pack ? Math.min(packs * pack[0],remaining) : 0};
+}
+
+// Use the same prices, team restrictions and pack counts on the server,
+// in the solo simulation and when rendering a received player snapshot.
+export function roundBuyItems(config, player, options) {
+  const offers = Object.entries(config.items)
+    .filter(([,item]) => item.purchasable !== false && (item.team === 'both' || item.team === player?.team))
+    .map(([id,item]) => ({id,...item,price:roundItemPrice(config,player,id)}));
+  for (const id of ['primammo','secammo']) offers.push(roundAmmoOffer(config,player,id,options));
+  return offers;
+}
+
+// Receipts stay on the host. Roll back only the purchased slot, never a
+// whole player snapshot (which could undo a hit, a pickup or unrelated buys).
+function installRefunds(m, rememberBuy) {
+  const {config:c, state:s} = m;
+  const books = new Map();
+  const ammoKey = slot => slot === "primary" ? "primammo" : "secammo";
+  const shots = (p,item) => s.weaponStats[m.hooks.statsOwner?.(p,{}) ?? p.id]?.[item]?.shots ?? 0;
+  const key = item => {
+    const slot = c.items[item]?.slot;
+    return slot === "primary" || slot === "secondary" || slot === "armor" ? slot : item;
+  };
+  function book(p) {
+    if (!books.has(p)) books.set(p,new Map());
+    return books.get(p);
+  }
+  function record(p,item,price) {
+    if (!p.human) return;
+    const entries = book(p), slot = key(item);
+    const previous = entries.get(slot);
+    const sale = {item, price, slot};
+    if (slot === "armor") {
+      Object.assign(sale,{armor:p.armor, helmet:p.helmet, previous:p.armor === c.armor ? previous : null});
+    } else if (slot === "primary" || slot === "secondary") {
+      const ammo = ammoKey(slot);
+      Object.assign(sale,{held:p.weapon, shots:shots(p,item), previous, priorAmmo:entries.get(ammo)});
+      entries.delete(ammo);
+    } else if (c.grenadeLimits[item]) {
+      sale.carried = Math.min(p.grenades[item],previous?.carried ?? Infinity);
+    }
+    entries.set(slot,sale);
+    return sale;
+  }
+  function recordAmmo(p,{id:item,weapon,price,count,ammoType},reserve) {
+    if (!p.human) return;
+    // Pistols and primaries can draw from the same reserve. A purchase after
+    // spending those rounds must not make the old receipts redeemable again.
+    const entries = book(p);
+    let balance = entries.get(ammoType);
+    if (!balance || balance.reserve > reserve) {
+      balance = {};
+      entries.set(ammoType,balance);
+    }
+    balance.reserve = reserve + count;
+    const prior = entries.get(item);
+    entries.set(item,{item,slot:item,weapon,price,count,ammoType,balance,
+      previous:prior?.balance === balance ? prior : null});
+  }
+  function eligible(p,entries,sale) {
+    const {item,slot,weapon} = sale;
+    if (weapon) return entries.get(sale.ammoType) === sale.balance &&
+      p.ammo[weapon]?.reserve >= sale.balance.reserve && p.reload?.weapon !== weapon;
+    if (slot === "armor") return p.armor === c.armor && (item !== "vest_helmet" || p.helmet);
+    if (item === "defusal_kit") return p.hasDefusalKit;
+    if (item === "nvg") return p.nvg;
+    if (c.grenadeLimits[item]) return p.grenades[item] > sale.carried;
+    return p.inventory.includes(item) && shots(p,item) === sale.shots &&
+      (!CP_WEAPON_DATA.guns[item] || p.ammo[item]?.ammo === CP_WEAPON_DATA.guns[item].magSize);
+  }
+  function quote(id,item) {
+    const p = m.getPlayer(id), entries = books.get(p), sale = entries?.get(key(item));
+    if (!sale || !item || sale.item !== item || !p.human || p.primedGrenade || !m.canBuy(id) ||
+        !eligible(p,entries,sale)) return;
+    let price = sale.price;
+    const {slot} = sale;
+    const packs = [];
+    if (sale.weapon) packs.push(sale);
+    if (slot === "primary" || slot === "secondary") {
+      for (let pack = entries.get(ammoKey(slot)); pack && eligible(p,entries,pack); pack = pack.previous) {
+        packs.push(pack);
+        price += pack.price;
+      }
+    }
+    // Combat rewards may have filled the wallet since purchase. Quote the
+    // actual credit and never take back an item for nothing.
+    price = Math.min(price,c.mp_maxmoney - p.money);
+    if (price > 0) return {p,entries,sale,packs,price};
+  }
+  m.refundPrice = (id,item) => quote(id,item)?.price ?? 0;
+  m.refundable = id => {
+    const entries = books.get(m.getPlayer(id));
+    return entries ? [...entries.values()].filter(r => r.item && quote(id,r.item)).map(r => r.item) : [];
+  };
+  m.refund = (id,item) => {
+    const offer = quote(id,item);
+    if (!offer) return false;
+    const {p,entries,sale,packs,price} = offer;
+    const {slot,drop} = sale;
+    let previous = sale.previous;
+    for (const pack of packs) {
+      pack.balance.reserve -= pack.count;
+      m.syncReserve(p,pack.weapon,p.ammo[pack.weapon].reserve - pack.count);
+    }
+    if (slot === "primary" || slot === "secondary") {
+      // The old weapon was dropped on purchase. Reclaim that exact instance
+      // only if it is still on the ground. Never clone it out of a teammate's hands.
+      m.syncReserve(p,item,m.reserveFor(p,item));
+      delete p.ammo[item];
+      p.inventory.splice(p.inventory.indexOf(item),1);
+      if (p.reload?.weapon === item) p.reload = null;
+      entries.delete(ammoKey(slot));
+      const index = s.drops.indexOf(drop);
+      if (index >= 0) {
+        s.drops.splice(index,1);
+        p.inventory.splice(sale.index,0,drop.item);
+        if (drop.ammo) p.ammo[drop.item] = {...drop.ammo, reserve:m.reserveFor(p,drop.item,true)};
+        if (sale.priorAmmo) entries.set(ammoKey(slot),sale.priorAmmo);
+      } else previous = null;
+      if (p.weapon === item) p.weapon = p.inventory.includes(sale.held) ? sale.held :
+        p.inventory.find(w => w !== "combat_knife") || p.inventory[0] || null;
+    } else if (slot === "armor") {
+      p.armor = sale.armor;
+      p.helmet = sale.helmet;
+    } else if (item === "nvg") p.nvg = false;
+    else if (item === "defusal_kit") p.hasDefusalKit = false;
+    else if (c.grenadeLimits[item]) {
+      p.grenades[item]--;
+      if (p.grenades[item] > sale.carried) previous = sale;
+    }
+    if (previous) entries.set(slot,previous);
+    else entries.delete(slot);
+    m.award(id,price);
+    rememberBuy(p);
+    m.emit("refund",{player:id,item,price,balance:p.money});
+    return true;
+  };
+  return {record,recordAmmo,reset:() => books.clear(),onDeath:p => books.delete(p),
+    reserve(p,type,count) {
+      const entries = books.get(p);
+      if (entries?.get(type)?.reserve > count) entries.delete(type);
+    },
+    drop(p,item) {
+      const slot = key(item);
+      books.get(p)?.delete(slot);
+      books.get(p)?.delete(ammoKey(slot));
+    }};
+}
+
 /* Original offline round simulation. No renderer or source-derived art. */
 (function (root) {
   "use strict";
@@ -256,12 +428,6 @@ export function atItemLimit(c, p, item) {
         (map.buyZones?.[p.team] || []).some((v) => CZ.contains(v, p.position))
       );
     };
-    // Ammunition cost and pack size for each caliber.
-    const ammoPacks = {
-      "9mm Parabellum":[30,20], ".45 ACP":[12,25], ".357 Kron":[13,50], ".50 AE":[7,40],
-      "5.7mm":[50,50], "12-gauge buckshot":[8,65], "5.56 NATO":[30,60],
-      "5.56 NATO (box)":[30,60], "7.62 NATO":[30,80], ".338 Lapua Magnum":[10,125],
-    };
     const caliber = item => CZ.weaponProfile?.(item)?.ammoType;
     function carriedReserve(p,item, acquiring = false) {
       const type = caliber(item);
@@ -272,27 +438,11 @@ export function atItemLimit(c, p, item) {
     m.syncReserve = (p,item,count) => {
       const type = caliber(item);
       if (!type) return;
+      refunds.reserve(p,type,count);
       (p.looseReserve ??= {})[type] = count;
       for (const w of p.inventory) if (caliber(w) === type && p.ammo[w]) p.ammo[w].reserve = count;
     };
-    m.ammoOffer = (id, item, {fillReserve = false} = {}) => {
-      const primary = item === "primammo";
-      if (!primary && item !== "secammo") return null;
-      const p = m.getPlayer(id);
-      const weapon = p?.inventory.find(w => c.items[w]?.slot === (primary ? "primary" : "secondary") && CZ.weaponProfile?.(w));
-      const profile = CZ.weaponProfile?.(weapon);
-      const pack = ammoPacks[profile?.ammoType];
-      const reserve = p?.ammo[weapon]?.reserve ?? 0;
-      const remaining = Math.max(0, (profile?.reserveMax ?? 0) - reserve);
-      // Menu purchases buy as many whole-price packs as the player can afford.
-      // Keep a one-pack quote when broke so the UI can report insufficient funds.
-      const packs = !pack ? 0 : fillReserve
-        ? Math.min(Math.ceil(remaining / pack[0]), Math.max(1, Math.floor(p.money / pack[1])))
-        : 1;
-      const label = primary ? "Primary ammo" : "Secondary ammo";
-      return {id:item, slot:"ammo", label:label + (fillReserve ? " · Fill reserve" : primary ? " (,)" : " (.)"),
-        weapon, ammoType:profile?.ammoType, price:packs * (pack?.[1] ?? 0), count:pack ? Math.min(packs * pack[0],remaining) : 0};
-    };
+    m.ammoOffer = (id, item, options) => roundAmmoOffer(c,m.getPlayer(id),item,options);
     function replenishBot(bot, item, savings = 0, purchase = () => m.buy(bot.id,item)) {
       const offer = m.ammoOffer(bot.id,item);
       if (!offer.count) return;
@@ -304,6 +454,7 @@ export function atItemLimit(c, p, item) {
     }
     m.replenishBot = replenishBot;
     const currentBuy = new Map(), previousBuy = new Map();
+    const refunds = installRefunds(m,rememberBuy);
     function rememberBuy(p) {
       if (!p.human) return;
       const weapons = p.inventory.filter(id => ["primary","secondary"].includes(c.items[id]?.slot));
@@ -352,12 +503,7 @@ export function atItemLimit(c, p, item) {
       }
       return bought;
     };
-    m.buyItems = (id, options) => {
-      const p = m.getPlayer(id);
-      return Object.entries(c.items)
-        .filter(([, v]) => v.purchasable !== false && (v.team === "both" || v.team === p?.team))
-        .map(([id, v]) => ({ id, ...v, price:roundItemPrice(c,p,id) })).concat(["primammo","secammo"].map(item => m.ammoOffer(id,item,options)));
-    };
+    m.buyItems = (id, options) => roundBuyItems(c,m.getPlayer(id),options);
     m.buy = (id, item, options) => {
       const p = m.getPlayer(id),
         i = c.items[item];
@@ -366,6 +512,7 @@ export function atItemLimit(c, p, item) {
       if (offer) {
         if (!m.canBuy(id) || !offer.count || p.money < offer.price) return false;
         const supply = p.ammo[offer.weapon] ??= {ammo:CZ.weaponProfile(offer.weapon).magSize, reserve:0};
+        refunds.recordAmmo(p,offer,supply.reserve);
         m.syncReserve(p,offer.weapon,supply.reserve + offer.count);
         m.award(id,-offer.price);
         rememberBuy(p);
@@ -383,6 +530,7 @@ export function atItemLimit(c, p, item) {
         return false;
       if (atItemLimit(c,p,item) || (item === "ballistic_shield" && p.inventory.includes("moretti_twin_40")))
         return false;
+      const sale = refunds.record(p,item,price);
       m.award(id, -price);
       if (i.slot === "armor") {
         p.armor = c.armor;
@@ -393,8 +541,11 @@ export function atItemLimit(c, p, item) {
       else {
         const old = p.inventory.find((w) => c.items[w]?.slot === i.slot);
         if (old) {
-          dropWeapon(p, old);
-          p.inventory.splice(p.inventory.indexOf(old), 1);
+          const index = p.inventory.indexOf(old);
+          const drop = dropWeapon(p, old);
+          if (sale) Object.assign(sale,{drop,index});
+          else refunds.drop(p,old);
+          p.inventory.splice(index, 1);
         }
         p.inventory.push(item);
         p.weapon = item;
@@ -419,6 +570,7 @@ export function atItemLimit(c, p, item) {
       delete p.ammo[item];
       s.drops.push(drop);
       m.emit("weaponDropped", { player: p.id, item, position: drop.position });
+      return drop;
     }
     m.drop = (id, { weaponOnly = false } = {}) => {
       const p = m.getPlayer(id);
@@ -426,6 +578,7 @@ export function atItemLimit(c, p, item) {
       if (!weaponOnly && m.mode?.drop?.(p)) return true;
       if (!p.weapon || p.weapon === "combat_knife" || !p.inventory.includes(p.weapon)) return false;
       const item = p.weapon;
+      refunds.drop(p,item);
       dropWeapon(p, item);
       p.inventory = p.inventory.filter((w) => w !== item);
       p.weapon = p.inventory.find((w) => w !== "combat_knife") || p.inventory[0] || null;
@@ -463,6 +616,7 @@ export function atItemLimit(c, p, item) {
       if (!p.human && hooks.canRecoverWeapon?.(p,d) === false) return false;
       if (old) {
         if (!intentionalBotExchange || p.human) return false;
+        refunds.drop(p,old);
         dropWeapon(p, old);
         p.inventory = p.inventory.filter((w) => w !== old);
       }
@@ -472,7 +626,9 @@ export function atItemLimit(c, p, item) {
       p.reload = null;
       const gun = CZ.weaponProfile?.(d.item);
       if (gun) {
-        const reserve = Math.min(gun.reserveMax,carriedReserve(p,d.item,true) + (d.ammo?.reserve ?? 0));
+        const carried = carriedReserve(p,d.item,true);
+        refunds.reserve(p,gun.ammoType,carried);
+        const reserve = Math.min(gun.reserveMax,carried + (d.ammo?.reserve ?? 0));
         p.ammo[d.item] = {...d.ammo, ammo:d.ammo?.ammo ?? gun.magSize, reserve};
         m.syncReserve(p,d.item,reserve);
       } else if (d.ammo) p.ammo[d.item] = d.ammo;
@@ -540,6 +696,7 @@ export function atItemLimit(c, p, item) {
       if (p.health <= 0) {
         p.health = 0;
         p.alive = false;
+        refunds.onDeath(p);
         p.reload = null;
         p.action = null;
         p.deaths++;
@@ -655,6 +812,7 @@ export function atItemLimit(c, p, item) {
       env?.reset?.();
       for (const [id, plan] of currentBuy) previousBuy.set(id, plan);
       currentBuy.clear();
+      refunds.reset();
       s.round++;
       if (c.mp_halftime && s.round === c.mp_halftime + 1) {
         previousBuy.clear();

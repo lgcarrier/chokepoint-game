@@ -531,6 +531,11 @@
       $('hd-only').checked = false;
     }
     document.body.dataset.page = page;
+    if (page === 'options') import('./engine/combat/slots.js').then(({mountSwitchSettings}) => {
+      const host = $('switch-options');
+      host.replaceChildren();
+      mountSwitchSettings(host);
+    });
     const home = page === 'home';
     document.body.classList.toggle('inner',!home);
     $('home').hidden = !home; $('interior').hidden = home;

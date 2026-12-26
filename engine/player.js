@@ -25,7 +25,6 @@ var h_ = {
     KeyV: 'melee',
     Escape: 'pause',
     KeyP: 'pause',
-    KeyQ: 'alt',
     Enter: 'fire',
     NumpadEnter: 'fire',
     ArrowLeft: 'turnL',
@@ -52,9 +51,7 @@ function v_(i) {
     s = new Set(),
     o = { key: new Set(), mouse: new Set(), touch: new Set(), pad: new Set() },
     r = !1,
-    a = !1,
     l = 0,
-    c = 0,
     u = 0,
     h = [],
     f = {
@@ -81,6 +78,8 @@ function v_(i) {
       requestLock: A,
       exitLock: _,
       setGameplay(P) {
+        e.classList.toggle('cp-mouse-look',!!P && !f.touch);
+        if(!P)b=false;
         ((P = !!P), P !== r && ((r = P), P || v(), M && M.root.classList.toggle('on', P && f.touch)));
       },
       setPrompt(P) {
@@ -171,7 +170,7 @@ function v_(i) {
     }),
     document.addEventListener('pointerlockchange', () => {
       if (((f.locked = document.pointerLockElement === e), f.locked))
-        ((a = !0), (l = 0), (c = 0), f.touch || p('lock'));
+        ((l = 0), f.touch || p('lock'));
       else {
         (o.mouse.clear(), n.delete('fire'), n.delete('ads'));
         for (let P of o.key) n.add(P);
@@ -187,7 +186,10 @@ function v_(i) {
     b = !1;
   });
   function m() {
-    ((l = 0), !(f.locked || f.touch) && (c++, a || p('drag')));
+    // A browser may deny a re-lock after Escape or an automatic shop
+    // timeout even if the initial capture succeeded. Keep mouse look live.
+    l = 0;
+    if (!f.locked && !f.touch) p('drag');
   }
   function A() {
     if (i.gameplay?.playback || i.spectator?.neutral || i.spectator?.active) return;

@@ -36,6 +36,25 @@ async function play(browser, kind, settings) {
     assert.equal(state.practiceC4, kind === 'practice');
     if (kind === 'practice') {
       assert.equal(state.mode, undefined);
+      const draw = async key => {
+        await page.keyboard.press(key);
+        await page.waitForFunction(()=>!__G.inventory.state().busy && !__G.cpEquipment.busy);
+        return page.evaluate(()=>__G.cpEquipment.active || __G.inventory.active);
+      };
+      await page.waitForFunction(()=>!__G.inventory.state().busy);
+      assert.equal(await draw('3'),'combat_knife');
+      const guns = new Set();
+      for (const [key,count] of [['1',19],['2',6]]) {
+        const group = new Set();
+        for (let i=0;i<count;i++) group.add(await draw(key));
+        assert.equal(group.size,count);
+        assert.equal(group.has('ballistic_shield'),key==='1');
+        for (const item of group) if (item!=='ballistic_shield') guns.add(item);
+      }
+      assert.deepEqual(guns,new Set(await page.evaluate(()=>__G.cp.firearms)));
+      assert.equal(await draw('4'),'frag_grenade');
+      assert.equal(await draw('5'),'c4');
+      assert.equal(await draw('q'),'frag_grenade');
     } else {
       assert.equal(state.mode, 'defusal');
       assert.equal(state.sites, 'A');

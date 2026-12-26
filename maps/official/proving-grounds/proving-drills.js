@@ -476,9 +476,9 @@ function installProvingDrills(G){
       ring.firstElementChild.style.transform='scale('+radius/30+')';
       help=local('Step radius','Portée des pas')+'   /   '+surfaces.size+' / 4';
     }else{
-      stat=local('1–0  Weapons   ·   B  Gear','1–0  Armes   ·   B  Équipement');
+      stat=local('1–5  Weapons   ·   B  Gear','1–5  Armes   ·   B  Équipement');
       help=isRack()?local('E · Replenish arsenal','E · Réapprovisionner l’arsenal'):
-        local('Q  Cycle gear   ·   V  Knife','Q  Changer d’équipement   ·   V  Couteau');
+        local('Q  Last item   ·   3  Knife   ·   4  Grenades','Q  Dernier objet   ·   3  Couteau   ·   4  Grenades');
     }
     const activeNotice=notice&&clock<noticeUntil;
     put(metrics,stat);put(hint,activeNotice?local(...notice):help);
