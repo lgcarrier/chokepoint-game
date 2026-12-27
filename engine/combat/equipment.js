@@ -122,7 +122,14 @@ function installCPEquipment(G){
     menuOpen=false;error=null;
     if(id==='nvg'){toggleNVG();paint();return true;}
     if(id==='ballistic_vest'||id==='vest_helmet'){if(!counts[id]){message('This armor grant has already been used this run');return false;}counts[id]--;G.player.armor=100;if(id==='vest_helmet')G.player.helmet=true;message(itemLabel(id)+' equipped');event('armor',{armor:100,helmet:G.player.helmet});paint();return true;}
-    if(id==='defusal_kit'){G.player.hasDefusalKit=!G.player.hasDefusalKit;message(itemLabel(id)+(G.player.hasDefusalKit?' equipped':' removed · defuse takes 10 s'));paint();return true;}
+    if(id==='defusal_kit'){
+      // Changing tools in practice starts a new attempt. Carrying time over
+      // can jump straight to completion without ever showing the kit.
+      if(bomb)bomb.defuse=0;
+      G.player.hasDefusalKit=!G.player.hasDefusalKit;
+      message(itemLabel(id)+(G.player.hasDefusalKit?' equipped':' removed · defuse takes 10 s'));
+      paint();return true;
+    }
     if(counts[id]===0&&!(id==='c4'&&nativeBomb())&&!(id==='ballistic_shield'&&G.matchRounds?.canEquip(id))){message('No '+definitions.find(d=>d[0]===id)[1]+' remaining this run');paint();return false;}
     if(G.inventory?.suspend?.()===false)return false;
     const ticket=epoch;busy=true;grenadeDraw=null;paint();
@@ -409,7 +416,9 @@ function installCPEquipment(G){
       updateBlindness(G.enemies.list||[], dt);
       grenades.update(dt);
     }
-    const canAct=playing()&&!menuOpen&&!busy&&active&&(!G.matchRounds||G.matchRounds.canFight);
+    // The practice interaction owns both hands, including its first frame.
+    const defusing=running&&bomb&&(heldE||G.input.down?.('interact')||G.input.ads&&active==='c4')&&nearBomb()&&G.player.onGround!==false;
+    const canAct=playing()&&!menuOpen&&!busy&&active&&!defusing&&(!G.matchRounds||G.matchRounds.canFight);
     if(!canAct){
       grenadeDraw=null;
       if(primed){primed=null;animate(['idle'],{once:false});}
@@ -451,7 +460,7 @@ function installCPEquipment(G){
     if(active==='ballistic_shield'){
       if(ballisticShieldAccuracy)CPWeaponRules.recoverAccuracy(ballisticShieldAccuracy,ballisticShieldProfile(),elapsed,fire);
       const rounds=G.matchRounds;
-      if(substep===0&&playing()&&!menuOpen&&!busy&&(!rounds||rounds.canReload||rounds.state.phase==='freeze')&&G.input.pressed?.('reload'))ballisticShieldReload();
+      if(substep===0&&playing()&&!menuOpen&&!busy&&!defusing&&(!rounds||rounds.canReload||rounds.state.phase==='freeze')&&G.input.pressed?.('reload'))ballisticShieldReload();
       if(ballisticShieldReloadT>0){
         const previous=ballisticShieldReloadT, duration=ballisticShieldProfile().reloadTime;
         ballisticShieldReloadT=Math.max(0,ballisticShieldReloadT-dt);
@@ -463,7 +472,15 @@ function installCPEquipment(G){
     flashWorld.update(elapsed);
     if(bomb){bomb.remaining-=dt;bomb.beep-=dt;if(bomb.beep<=1e-8){const interval=Math.max(.15,bomb.remaining/R.bombSeconds);
       bomb.beep+=interval;if(bomb.beep<=1e-8)bomb.beep=interval;event('beep',{practice:true,position:bomb.position.clone()});}
-      if((heldE||G.input.down?.('interact')||ads&&active==='c4')&&nearBomb()&&G.player.onGround!==false){if(bomb.defuse===0)event('defuseStart',{practice:true,position:bomb.position.clone()});bomb.defuse+=dt;const seconds=G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds;if(bomb.defuse>=seconds){removeBomb('defused');message(practiceSite?'PRACTICE C4 defused':'PRACTICE C4 defused · Chokepoint mission unchanged');}}
+      if(defusing){
+        if(bomb.defuse===0)event('defuseStart',{practice:true,position:bomb.position.clone()});
+        bomb.defuse+=dt;
+        const seconds=G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds;
+        if(bomb.defuse+1e-9>=seconds){
+          removeBomb('defused');
+          message(practiceSite?'PRACTICE C4 defused':'PRACTICE C4 defused · Chokepoint mission unchanged');
+        }
+      }
       else bomb.defuse=0;
       if(bomb&&bomb.remaining<=0){const position=bomb.position.clone();removeBomb('bombExploded');blast(position,R.bombDamage,R.bombRadius,'c4');message('PRACTICE C4 detonated');}
     }paint();
@@ -488,7 +505,7 @@ function installCPEquipment(G){
   opener.addEventListener('mousedown',e=>e.stopPropagation());opener.addEventListener('click',()=>{menuOpen=!menuOpen;paint();});
   window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);
   const offState=G.events.on('game:state',()=>{if(!playing()){heldE=false;menuOpen=false;plantT=0;primed=null;grenadeDraw=null;redraw=null;}paint();});
-  const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen&&!recoveringGrenade();},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
+  const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen&&!bomb?.defuse&&!recoveringGrenade();},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
     pin:grenades.pin,release:grenades.release,throwRoundGrenade,flashWorld,previewTrajectory,
     adoptOperator(actor){
       ++epoch;

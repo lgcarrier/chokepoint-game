@@ -1,4 +1,4 @@
-import { createGearRenderer, configureScope } from './gear-renderer.js';
+import { createGearRenderer, configureScope, defuseAbortTime } from './gear-renderer.js';
 import { createOperator } from './operator.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { scopeZoomLabel } from '../combat/firearms.js';
@@ -93,6 +93,7 @@ async function installVintageGear(G) {
       loadView('defuse').catch(error => diagnostics.errors.push(error.message));
   }
   listen('operator:changed', () => {
+    defuse = null;
     refreshGear();
     if (selected !== 'ballistic_shield' || !viewKey('ballistic_shield')) animation = null;
     scopeMotion = null;
@@ -129,6 +130,7 @@ async function installVintageGear(G) {
     return scopeMotion.from + Math.sign(target - scopeMotion.from) * travel;
   }
   listen('weapon:scope', event => {
+    if (event.level) defuse = null;
     // Manual zoom plays the entry or exit strip. Forced unscoping reveals
     // a bolt cycle or reload immediately.
     if (!event.manual) scopeMotion = null;
@@ -142,6 +144,7 @@ async function installVintageGear(G) {
     scope.dataset.level = String(scopeLevel);
   });
   listen('weapon:fire', () => {
+    defuse = null;
     shots++;
     animation = null;
     shotDuringTransition = !!scopeMotion || (!scopeLevel && weapon.ads > 0 && weapon.ads < 1);
@@ -149,7 +152,10 @@ async function installVintageGear(G) {
   });
   let reloadState = '';
   listen('weapon:reload', event => {
-    if (event.phase === 'start') reloadState = event.empty ? 'Empty' : selected === 'moretti_twin_40' && weapon.ammo === 1 ? 'LeftEmpty' : '';
+    if (event.phase === 'start') {
+      defuse = null;
+      reloadState = event.empty ? 'Empty' : selected === 'moretti_twin_40' && weapon.ammo === 1 ? 'LeftEmpty' : '';
+    }
     animation = null;
     const artDuration = viewAtlas()?.frameEnds.reload?.at(-1);
     if (!viewAtlas()?.useReloadProgress && !weapon.profile?.reloadShell && event.phase === 'done' && !event.interrupted && artDuration > weapon.profile?.reloadTime) {
@@ -168,8 +174,10 @@ async function installVintageGear(G) {
     const atlas = viewAtlas();
     if (!atlas) return;
     const clip = atlas.frames[event.clip] ? event.clip : library.weapon?.entry.clipAliases[event.clip] || event.clip;
-    if (clip === 'idle' || clip === 'raised' || clip === 'hold') animation = null;
-    else if (clip === 'release') animate(clip, atlas.frameEnds.release.at(-1));
+    if (clip === 'idle' || clip === 'raised' || clip === 'hold') { animation = null; return; }
+    // A new equipment action takes precedence over the previous exit.
+    defuse = null;
+    if (clip === 'release') animate(clip, atlas.frameEnds.release.at(-1));
     else if (clip === 'plant' && atlas?.objectiveOverlay && animation?.clip === 'draw') return;
     else animate(clip, event.duration || (selected === 'ballistic_shield' && atlas?.frameEnds[clip]?.at(-1)) || (clip === 'fire' ? .15 : .36));
   });
@@ -301,11 +309,18 @@ async function installVintageGear(G) {
     if (!humanVisible || !defuseAtlas) defuse = null;
     else if (roundDefusing || defuseElapsed > 0) {
       const kit = rounds ? rounds.human.hasDefusalKit : G.player.hasDefusalKit;
-      defuse = {prefix:kit ? 'kit' : 'nokit', phase:'full', elapsed:defuseElapsed, fuse:objective?.fuse ?? G.cpEquipment?.practiceFuse};
+      const prefix = kit ? 'kit' : 'nokit';
+      const duration = rounds ? objective.required : defuseAtlas.frameEnds[prefix+'_full'].at(-1);
+      defuse = {prefix, phase:'full', selected, progress:defuseElapsed/duration, fuse:objective?.fuse ?? G.cpEquipment?.practiceFuse};
+    } else if (defuse?.phase === 'full' && selected !== defuse.selected) {
+      // A simultaneous release and swap should show the new draw immediately.
+      defuse = null;
     } else if (defuse?.phase === 'full') {
-      defuse = {...defuse, phase:'abort', elapsed:0};
+      const elapsed = defuseAbortTime(defuseAtlas,defuse.prefix,defuse.progress);
+      defuse = {...defuse, phase:'abort', elapsed};
     }
     const showingDefuse = !!defuse;
+    overlay.toggleAttribute('data-defusing',showingDefuse);
     const scopeRaise = scopePose();
     const scopeOpacity = Math.max(0, Math.min(1, (scopeRaise - .70) / .30));
     scope.hidden = !humanVisible || showingDefuse || roundDefusing || !scopeOpacity || !!rounds?.modalOpen;
@@ -314,7 +329,7 @@ async function installVintageGear(G) {
       if (zoomLabel.textContent !== label) zoomLabel.textContent = label;
     }
     scope.style.opacity = scopeMotion ? String(scopeOpacity) : '';
-    overlay.style.opacity = scopeMotion ? String(1-scopeOpacity) : '';
+    overlay.style.opacity = scopeMotion && !showingDefuse ? String(1-scopeOpacity) : '';
     const scoped = !scope.hidden && scopeKind !== 'rifle' && scopeRaise === 1;
     let key = showingDefuse ? defuseKey : viewKey(selected);
     // During an outfit change, keep the previous illustration of the same item until its replacement decodes.
@@ -349,7 +364,7 @@ async function installVintageGear(G) {
     if (showingDefuse) {
       clip = defuse.prefix+'_'+defuse.phase;
       const duration = atlas.frameEnds[clip].at(-1);
-      progress = defuse.elapsed / (defuse.phase === 'full' && rounds ? objective.required : duration);
+      progress = defuse.phase === 'full' ? defuse.progress : defuse.elapsed / duration;
       if (atlas.objectiveOverlay) {
         const done = defuse.phase === 'done';
         objectiveText = VintageAssets.formatC4Timer(defuse.fuse);
@@ -591,6 +606,7 @@ async function installVintageGear(G) {
       if (request !== generation || disposed) return null;
     } while (key !== viewKey(id));
     G.cpModes?.cancel?.();
+    if (defuse?.phase !== 'full') defuse = null;
     selected=id; idleAge=0; animation=null; shots=0; lastPlantProgress=0;
     previousAim=0; lastSpritePose=null;
     syncEjectHooks();

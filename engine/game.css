@@ -376,6 +376,12 @@ body[data-cp-equipment]:not([data-cp-equipment=""]):not([data-cp-equipment="ball
 
 #vintage-weapon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: auto; }
 #vintage-weapon[hidden] { display: none; }
+/* Keep the tool and hand silhouettes clear until their exit strip finishes. */
+body:has(:is(#vintage-weapon[data-defusing], .spectator-weapon[data-weapon="defuse"]):not([hidden]))
+  :is(.h-cross, .cp-aim-dot, .h-ammo, .match-ammo, .cp-inventory-hint, .cp-inventory-status) { visibility: hidden; }
+body:has(#vintage-weapon[data-defusing]:not([hidden]))
+  :is(.cp-practice-prompt, .cp-match-prompt) { top: 36%; transform: translate(-50%,-100%); }
+body:has(#vintage-weapon[data-defusing]:not([hidden])) .h-msg { bottom: 54%; }
 .cz-sprite-gear body:has(#vintage-weapon[data-aimed]:not([hidden]))
   :is(.h-cross, .cp-inventory-hint, .cp-inventory-status) { opacity: 0; }
 .cp-touch-silencer { display: none; }

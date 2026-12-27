@@ -160,14 +160,41 @@ function renderer(t,actor) {
     return {frames,hudSize,frameEnds,paintedPistol:key.startsWith('pistols/')};
   };
   const view=createSpectatorWeapon({renderer:{domElement:{clientWidth:1280,clientHeight:720,after(){}}}});
-  return async (elapsed,weapon,expected)=>{
-    view.update(actor,{elapsed});
+  return async (elapsed,weapon,expected,objective,watch=actor)=>{
+    view.update(watch,{elapsed,objective});
     await view.ready();
     assert.equal(canvas.hidden,false);
     assert.equal(canvas.dataset.weapon,weapon);
     assert.equal(canvas.dataset.frame.split('/')[0],expected);
+    return Number(canvas.dataset.frame.split('/')[1]);
   };
 }
+
+test('defuse follows the watched operator through early cancellation, retry and completion',async t=>{
+  const {actor}=fixture(), draw=renderer(t,actor), gun='rh_45_covert';
+  Object.assign(actor,{weapon:gun,alive:true,hasDefusalKit:false});
+  const work={planted:true,actor:actor.id,action:'defuse',progress:.016,required:10};
+  const stopped={planted:true};
+  const entry=await draw(1,'defuse','nokit_full',work);
+  const reverse=await draw(1.01,'defuse','nokit_abort',stopped);
+  assert.equal(reverse,3-entry);
+  assert.equal(await draw(1.01,'defuse','nokit_abort',stopped),reverse);
+  await draw(1.3,gun,'idle',stopped);
+  actor.observation={hasDefusalKit:true};
+  work.progress=2;work.required=5;
+  await draw(3,'defuse','kit_full',work);
+  assert.equal(await draw(3.02,'defuse','kit_abort',stopped),0);
+  await draw(3.05,'defuse','kit_full',work);
+  const finished={planted:true,resolution:'defused'};
+  await draw(3.06,'defuse','kit_done',finished);
+  assert.equal(await draw(3.9,'defuse','kit_done',finished),2);
+  await draw(4,gun,'idle',finished);
+  await draw(5,'defuse','kit_full',work);
+  await draw(5.01,gun,'idle',work,{...actor,id:'OPS-1'});
+  await draw(5.02,gun,'idle',stopped);
+  await draw(6,'defuse','kit_full',work);
+  await draw(6.01,gun,'idle',{...stopped,resolution:'exploded'});
+});
 
 test('A primed bot grenade replaces its gun in both local and network first-person views',async t=>{
   const {actor}=fixture(), draw=renderer(t,actor);

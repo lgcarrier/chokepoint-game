@@ -11,6 +11,17 @@ export function objectiveItem(actor, objective) {
   return null;
 }
 
+// The abort strip mirrors the first poses of the reach. Releasing use
+// early must not pull the hands up to working height for a single frame.
+export function defuseAbortTime(atlas, prefix, progress) {
+  const full = atlas.frameEnds[prefix+'_full'], abort = atlas.frameEnds[prefix+'_abort'];
+  const time = progress * full.at(-1);
+  for (let i = 0; i < abort.length - 1; i++) {
+    if (time < full[i]) return abort[abort.length - 2 - i];
+  }
+  return 0;
+}
+
 // One layout for the local HUD, first-person observers and Frimas.
 export function createHipReticle() {
   const element = document.createElement('div');

@@ -1,6 +1,6 @@
 import './simulation/hit-volumes.js';
 import { actorCrosshairSpread, isSniper, reticleType, scopeFov, scopeZoomLabel, showAimDot, showHipCrosshair } from './combat/firearms.js';
-import { alignSight, configureScope, createHipReticle, objectiveItem } from './sprites/gear-renderer.js';
+import { alignSight, configureScope, createHipReticle, defuseAbortTime, objectiveItem } from './sprites/gear-renderer.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
 
@@ -1004,6 +1004,7 @@ function createSpectatorWeapon(game) {
   let request = null, current = null, key = null, subject = null, matchState = null, printedError = null;
 
   let previousAtlas, previousFrame, muzzleNDC, shotImpact;
+  let defuse = null;
   let network, previousAim = 0;
   // Only network FPV actors supply these presentation clocks. The offline
   // observer continues to sample the simulated bot's draw/reload/cooldown.
@@ -1070,8 +1071,8 @@ function createSpectatorWeapon(game) {
     }
     const actor = subject, atlas = current, state = matchState;
     const {reload, networkEquipment:equipment} = actor;
-    const weapon = firstPersonItem(actor,state.objective);
-    const objective = state.objective?.actor === actor.id && state.objective.action;
+    const weapon = defuse ? 'defuse' : firstPersonItem(actor,state.objective);
+    const objective = defuse ? 'defuse' : state.objective?.actor === actor.id && state.objective.action;
     const suppressed = actor.ammo?.[weapon]?.silenced;
     const action = !objective && !equipment && !actor.primedGrenade && !(actor.drawUntil > state.elapsed) &&
       networkAction(actor,atlas,suppressed,state.elapsed);
@@ -1080,9 +1081,8 @@ function createSpectatorWeapon(game) {
       canvas.toggleAttribute('data-aimed',!showHipCrosshair(aim));
     let clip = suppressed && atlas.frames.idleSuppressed ? 'idleSuppressed' : 'idle';
     let progress = 0;
-    if (objective === 'defuse') {
-      clip = ((actor.observation ?? actor).hasDefusalKit ? 'kit' : 'nokit') + '_full';
-      progress = state.objective.progress / state.objective.required;
+    if (defuse) {
+      ({clip,progress} = defuse);
     } else if (objective === 'plant') {
       clip = 'plant';
       progress = state.objective.progress / state.objective.required;
@@ -1224,12 +1224,38 @@ function createSpectatorWeapon(game) {
   }
 
   function update(actor, state, camera, end) {
+    // The objective releases its actor immediately. Finish the gesture on
+    // the same actor's clock, including when several packets are identical.
+    const {objective,elapsed,round} = state;
+    if (objectiveItem(actor,objective) === 'defuse') {
+      const prefix = (actor.observation ?? actor).hasDefusalKit ? 'kit' : 'nokit';
+      defuse = {prefix, clip:prefix+'_full', progress:objective.progress/objective.required,
+        round, time:elapsed, weapon:actor.weapon};
+    } else if (defuse) {
+      if (!current || !actor || actor !== subject || actor.alive === false || defuse.round !== round ||
+          elapsed < defuse.time || !objective?.planted || objective.resolution === 'exploded' ||
+          actor.weapon !== defuse.weapon || actor.reload || actor.primedGrenade || actor.networkEquipment ||
+          actor.scoped || actor.networkWeapon?.aim || end || actor.muzzleUntil > elapsed) {
+        defuse = null;
+      } else {
+        if (defuse.offset == null) {
+          const done = objective.resolution === 'defused';
+          defuse.clip = defuse.prefix + (done ? '_done' : '_abort');
+          defuse.offset = done ? 0 : defuseAbortTime(current,defuse.prefix,defuse.progress);
+          defuse.time = elapsed;
+        }
+        const duration = current.frameEnds[defuse.clip].at(-1);
+        const age = elapsed - defuse.time + defuse.offset;
+        if (age + 1e-9 >= duration) defuse = null;
+        else defuse.progress = age/duration;
+      }
+    }
     subject = actor;
     matchState = state;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     shotImpact = end && VintageAssets.screenImpact(camera,end,
       Math.round(renderer.domElement.clientWidth*dpr),Math.round(renderer.domElement.clientHeight*dpr));
-    const item = firstPersonItem(actor,state.objective);
+    const item = defuse ? 'defuse' : firstPersonItem(actor,state.objective);
     const skin = actor?.skin || (actor?.team === 'OPS' ? 'gi_7' : 'jackal_crew');
     const view = item && VintageAssets.viewKey(skin,item,actor.team);
     const next = view || item || null;

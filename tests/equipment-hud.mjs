@@ -239,3 +239,81 @@ test('touch USE can defuse practice C4 after the carried firearm returns',async 
   assert.equal(log('defused').length,1);
   assert.equal(equipment.practiceFuse,0);
 });
+
+test('practice tool changes restart the defuse clock and never fire a hidden gun',async t=>{
+  const {G,equipment,inventory,step,log}=await fixture(t);
+  G.level={solo:true,objectives:[{pos:G.player.pos.clone()}]};
+  assert.ok(await equipment.select('c4'));
+  G.input.fire=true;
+  step(182);
+  G.input.fire=false;
+  step(42);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(equipment.active,null);
+  assert.ok(inventory.canFire);
+  G.input.down=action=>action==='interact';
+  step(120);
+  assert.equal(inventory.canFire,false);
+  assert.ok(await equipment.select('defusal_kit'));
+  assert.equal(equipment.practiceDefuseElapsed,0);
+  assert.equal(G.player.hasDefusalKit,false);
+  step(360);
+  assert.equal(log('defused').length,0);
+  assert.ok(await equipment.select('defusal_kit'));
+  assert.equal(equipment.practiceDefuseElapsed,0);
+  assert.equal(G.player.hasDefusalKit,true);
+  step(299);
+  assert.equal(log('defused').length,0);
+  step();
+  assert.equal(log('defused').length,1);
+  assert.equal(log('defuseStart').length,3);
+  assert.ok(inventory.canFire);
+});
+
+test('an uninterrupted practice defuse without tools completes at ten seconds',async t=>{
+  const {G,equipment,step,log}=await fixture(t);
+  G.level={solo:true,objectives:[{pos:G.player.pos.clone()}]};
+  assert.ok(await equipment.select('defusal_kit'));
+  assert.ok(await equipment.select('c4'));
+  G.input.fire=true;
+  step(182);
+  G.input.fire=false;
+  step(42);
+  await new Promise(resolve=>setImmediate(resolve));
+  G.input.down=action=>action==='interact';
+  step(599);
+  assert.equal(log('defused').length,0);
+  step();
+  assert.equal(log('defused').length,1);
+  assert.equal(equipment.practiceDefuseElapsed,0);
+});
+
+test('defusing in practice prevents unseen equipment attacks',async t=>{
+  const {G,equipment,step,press,log}=await fixture(t);
+  G.level={solo:true,objectives:[{pos:G.player.pos.clone()}]};
+  assert.ok(await equipment.select('c4'));
+  G.input.fire=true;
+  step(182);
+  G.input.fire=false;
+  step(42);
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const id of ['combat_knife','ballistic_shield','stun_grenade']){
+    assert.ok(await equipment.select(id));
+    step(20);
+    G.input.down=action=>action==='interact';
+    press('fire');
+    step(65);
+    G.input.fire=false;
+    press('ads');
+    step(4);
+    G.input.ads=false;
+    step(12);
+    assert.ok(equipment.practiceDefuseElapsed>1);
+    G.input.down=()=>false;
+    step(20);
+  }
+  for(const name of ['combat_knife','ballisticShieldToggle','pin','throw'])assert.equal(log(name).length,0,name);
+  press('fire');
+  step();
+  assert.equal(log('pin').length,1);
+});
