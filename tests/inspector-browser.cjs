@@ -38,14 +38,14 @@ async function inspect(browser) {
   assert.equal(await current(),'rh_45_covert/attach/1');
   assert.equal(await el('operator').locator('option').count(),9);
   assert.equal(await el('progress').textContent(),'0 / 4,557');
-  await page.waitForSelector('#filmstrip button.cut:nth-child(2)');
-  await page.waitForFunction(() => document.querySelectorAll('#filmstrip .cut').length >= 9);
   await shot('overview');
+  assert.equal(await el('filmstrip').locator('.cut').count(),0);
+  assert.equal(await el('cuts').isDisabled(),true);
+  assert.equal(await el('cuts').textContent(),'No cuts detected');
   await click('guides');
   assert.equal(await el('lines').isVisible(),true);
-  assert.ok(await el('lines').evaluate(c => c.getContext('2d').getImageData(514,1000,1,1).data[3] > 0));
   await shot('sleeve');
-  await click('cuts');
+  await click('next');
   assert.equal(await current(),'rh_45_covert/attach/2');
   await click('prev');
   await page.keyboard.press('ArrowLeft');
@@ -65,6 +65,8 @@ async function inspect(browser) {
     await page.locator('[data-ratio="'+ratio+'"]').click();
     assert.deepEqual(await el('weapon').evaluate(c => [c.width,c.height]),[width,1080]);
     assert.equal(await current(),'rh_45_covert/attach/1');
+    await page.waitForSelector('#filmstrip[aria-busy=false]');
+    assert.equal(await el('filmstrip').locator('.cut').count(),0,ratio);
   }
   await click('nvg');
   assert.equal(await page.locator('#screen .cp-nvg-screen').isVisible(),true);
@@ -165,6 +167,40 @@ async function inspect(browser) {
       await select('action','detach');
       assert.equal(await current(),'rh_45_covert/detach/0');
     }
+  }
+
+  // Recreate the old sleeve crop on two nonadjacent frames in this page only.
+  // Keep the gun, timing and placement intact so the real scanner sees the cut.
+  await page.setViewportSize({width:1440,height:900});
+  await page.route('**/assets/vintage/pistols/original/rh_45_covert.json*',async route => {
+    const sheet = await (await route.fetch()).json();
+    for (const i of [1,4]) {
+      const f = sheet.clips.attach[i];
+      const cell = sheet.frames[[f.x,f.y,f.w,f.h].join(',')];
+      const trim = -f.ox - cell[1];
+      assert.ok(trim > 0);
+      cell[0][0] += trim * sheet.density;
+      cell[0][2] -= trim * sheet.density;
+      cell[1] += trim;
+    }
+    await route.fulfill({json:sheet});
+  });
+  await page.goto(new URL('inspector.html?operator=c_squadron&item=rh_45_covert&action=attach&frame=1',base).href);
+  await ready();
+  await page.waitForSelector('#filmstrip[aria-busy=false]');
+  const flagged = await el('filmstrip').locator('button').evaluateAll(buttons =>
+    buttons.flatMap((button,i) => button.classList.contains('cut') ? [i] : []));
+  assert.deepEqual(flagged,[1,4]);
+  for (const i of [1,4,1]) {
+    await click('cuts');
+    assert.equal(await current(),'rh_45_covert/attach/'+i);
+    assert.equal(await el('lines').isVisible(),true);
+    assert.ok(await el('lines').evaluate(async canvas => {
+      const {findCutEdges} = await import('/engine/sprites/inspector-edges.js');
+      const [edge] = findCutEdges(document.getElementById('weapon'));
+      return edge && edge.x1 === edge.x2 &&
+        canvas.getContext('2d').getImageData(edge.x1,(edge.y1+edge.y2)/2,1,1).data[3] > 0;
+    }), 'Missing guide on the clipped sleeve');
   }
   assert.deepEqual(errors,[]);
   console.log('Inspector controls, review persistence, frame links, cut guides, overlays and responsive layout passed.');
