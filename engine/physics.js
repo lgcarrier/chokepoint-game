@@ -38,7 +38,9 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     return out;
   }
   function local(x, z, r = 0) { return rectangle(x-r, x+r, z-r, z+r); }
-  o.addTriangles = function (pos, idx, surface = 'concrete', {noNav=false} = {}) {
+  let hasSlopeSweeps=false;
+  o.addTriangles = function (pos, idx, surface = 'concrete', {noNav=false,sweepSlopes=false} = {}) {
+    if(sweepSlopes)hasSlopeSweeps=true;
     for (let k = 0; k < idx.length; k += 3) {
       const a = idx[k]*3, b = idx[k+1]*3, c = idx[k+2]*3;
       const T = { ax:pos[a], ay:pos[a+1], az:pos[a+2], bx:pos[b], by:pos[b+1], bz:pos[b+2], cx:pos[c], cy:pos[c+1], cz:pos[c+2], surface };
@@ -46,6 +48,7 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       const ux=T.bx-T.ax, uy=T.by-T.ay, uz=T.bz-T.az, vx=T.cx-T.ax, vy=T.cy-T.ay, vz=T.cz-T.az;
       const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, len=Math.hypot(nx,ny,nz);
       if (len < 1e-9) continue;
+      if(sweepSlopes&&ny/len>=.65&&ny/len<.999)T.sweepSlopes=true;
       Object.assign(T, {nx:nx/len, ny:ny/len, nz:nz/len,
         minx:Math.min(T.ax,T.bx,T.cx), maxx:Math.max(T.ax,T.bx,T.cx),
         miny:Math.min(T.ay,T.by,T.cy), maxy:Math.max(T.ay,T.by,T.cy),
@@ -283,7 +286,7 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     // Include vertical travel: falling and jumping must not tunnel through slabs.
     const count=Math.min(256,Math.max(1,Math.ceil(Math.hypot(vel.x,vel.y,vel.z)*dt/Math.max(.04,rad*.4))));
     const tick=dt/count, baseSamples=[[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad]];
-    for(let sub=0;sub<count;sub++){
+    substeps: for(let sub=0;sub<count;sub++){
       counters.substeps++;
       const oldY=pos.y,oldX=pos.x,oldZ=pos.z,wasRising=vel.y>0;
       const supportIds=local(oldX+vel.x*tick,oldZ+vel.z*tick,rad+.03);
@@ -345,6 +348,19 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       const after=local(pos.x,pos.z,rad+.02);floor=-Infinity;ceil=Infinity;
       for(const [dx,dz] of samples){const f=floorAt(pos.x+dx,pos.z+dz,Math.max(oldY,pos.y)+(grounded&&stepUp?STEP:EPS),after);if(f.y>floor){floor=f.y;surface=f.surface;}ceil=Math.min(ceil,ceilingAt(pos.x+dx,pos.z+dz,oldY+height-.025,after));}
       const next=pos.y+vel.y*tick;
+      // On a steep ascent the deck can rise faster than jumping feet.
+      // Sweep the centre of the feet against the actual inclined plane,
+      // even before the apex. Never catch a player coming from underneath.
+      if(hasSlopeSweeps&&onSlope&&!grounded)for(const id of after){
+        const t=tris[id];
+        if(!t.sweepSlopes)continue;
+        const y=heightOn(t,pos.x,pos.z);
+        if(y===null||next>y||y+height>ceil)continue;
+        const rise=-((pos.x-oldX)*t.nx+(pos.z-oldZ)*t.nz)/t.ny;
+        if(rise<=0||oldY<y-rise-EPS)continue;
+        pos.y=y;vel.y=0;out.onGround=true;out.surface=t.surface;
+        continue substeps;
+      }
       if(wasRising&&next+height>=ceil){pos.y=ceil-height-EPS;vel.y=0;out.hitCeil=true;out.onGround=false;}
       else if(!wasRising&&(next<=floor+EPS||(grounded&&stepUp&&next-floor<.1))){pos.y=floor;vel.y=0;out.onGround=true;out.surface=surface;}
       else {pos.y=next;out.onGround=false;}

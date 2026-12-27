@@ -41,7 +41,7 @@ async function credits(page, french) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:18,hostage:11,vip:3,solo:32,all:20};
+  const counts = {defusal:21,hostage:14,vip:3,solo:38,all:23};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -83,8 +83,41 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,65);
+  assert.equal(expected.length,77);
   assert.deepEqual(allLinks,expected);
+  await page.click('#maps [data-map="gorge"]');
+  const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
+  assert.equal(await storm.locator('[value=rainstorm]').textContent(),
+    await page.evaluate(()=>CZMapLanguage.language) === 'fr' ? 'Orage tropical' : 'Tropical rainstorm');
+  await storm.selectOption('rainstorm');
+  await page.selectOption('#map-dialog [data-time-for="gorge"]','custom');
+  await page.selectOption('#map-dialog [data-hour-for="gorge"]','22');
+  const gorge = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a=>a.href));
+  assert.equal(gorge.length,4);
+  assert.equal(new URL(gorge[0]).searchParams.get('variant'),'hostage');
+  for (const href of gorge) {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get('map'),'gorge');
+    assert.equal(url.searchParams.get('layer'),'rainstorm');
+    assert.equal(url.searchParams.get('hour'),'22');
+  }
+  await page.click('#close-map');
+  await page.click('#maps [data-map="spillway"]');
+  const rain = page.locator('#map-dialog [data-weather-for="spillway"]');
+  assert.equal(await rain.locator('[value=rainstorm]').textContent(),
+    await page.evaluate(()=>CZMapLanguage.language) === 'fr' ? 'Pluie d’orage' : 'Rainstorm');
+  await rain.selectOption('rainstorm');
+  await page.selectOption('#map-dialog [data-time-for="spillway"]','custom');
+  await page.selectOption('#map-dialog [data-hour-for="spillway"]','23');
+  const spillway = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a=>a.href));
+  assert.equal(spillway.length,4);
+  for (const href of spillway) {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get('map'),'spillway');
+    assert.equal(url.searchParams.get('layer'),'rainstorm');
+    assert.equal(url.searchParams.get('hour'),'23');
+  }
+  await page.click('#close-map');
   await page.fill('#map-search','frimas');
   assert.equal(await page.locator('#maps .card:visible').count(),1);
   await page.click('#maps .card:visible');
@@ -191,7 +224,7 @@ async function packages(page) {
   await page.click('#close-map');
   await page.goto(base+'#all');
   await page.waitForSelector('.map-origin');
-  assert.equal(await page.locator('#maps .card').count(),21);
+  assert.equal(await page.locator('#maps .card').count(),official.length+1);
   await page.goto(base+'#mods');
   await page.waitForSelector('#mod-list .gold');
   const toggle = '#mod-list button:not(.remove):not(.gold)';
@@ -254,7 +287,7 @@ async function run() {
     await page.locator('#boot a').click();
     await page.waitForSelector('#play');
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 20 maps, 65 variants, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 23 maps, 77 variants, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

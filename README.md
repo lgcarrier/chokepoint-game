@@ -4,8 +4,8 @@
 
 Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
-- **Solo** offers 20 maps, 32 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
-- **Multiplayer** brings friends together for Bomb Defusal on Frimas. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
+- **Solo** offers 23 maps, 38 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
+- **Multiplayer** brings friends together for Bomb Defusal on Frimas, Gorge, Line 42 or Spillway. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
 
 [Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
 
@@ -96,9 +96,15 @@ To try a community map, replace `--map Frimas` with `--package ../chokepoint-gam
 
 ## Maps
 
-The 20 official maps offer 65 variants, including 18 Bomb Defusal scenarios, 11 Hostage Rescue scenarios, 3 VIP Escort scenarios, 32 solo missions and the Proving Grounds training course.
+The 23 official maps offer 77 variants, including 21 Bomb Defusal scenarios, 14 Hostage Rescue scenarios, 3 VIP Escort scenarios, 38 solo missions and the Proving Grounds training course.
 
-[Furnace](maps/official/furnace/furnace.cpmap) is the only official map in the [V2 format](docs/cpmap-v2.md). The game uses the same loader for the official map and a copy installed through **Additional maps**. The package describes the stairs, walkways, scenery, lighting, sounds and objectives. The other 19 official maps use their existing modules.
+[Furnace](maps/official/furnace/furnace.cpmap) is the only official map in the [V2 format](docs/cpmap-v2.md). The game uses the same loader for the official map and a copy installed through **Additional maps**. The package describes the stairs, walkways, scenery, lighting, sounds and objectives. The remaining official maps use their existing modules.
+
+[Gorge](docs/gorge.md) links a riverside square and a hillside church by three bridges. Rescue two hostages, play Bomb Defusal or pick a side in two solo missions. Choose a time of day and clear skies or a tropical rainstorm.
+
+[Line 42](docs/line42.md) connects a street entrance to a tiled mezzanine, a service tunnel and two trains you can cross on foot. Choose a time of day and clear skies or a rainstorm.
+
+[Spillway](docs/spillway.md) features a hydroelectric dam, a two-level approach to the turbine hall, selectable rainstorms and time of day.
 
 ## Community maps (mods)
 
@@ -168,7 +174,7 @@ npm test
 npm run test:browser
 ```
 
-The browser suite tests the launcher, map installation and replays, then starts all 65 variants. Use the map ID `frontenac` to test Bomb Defusal and VIP Escort on Frimas. You can also save screenshots or test a different server.
+The browser suite tests the launcher, map installation and replays, then starts all 77 variants. Use the map ID `frontenac` to test Bomb Defusal and VIP Escort on Frimas. You can also save screenshots or test a different server.
 
 ```sh
 npm run test:rounds

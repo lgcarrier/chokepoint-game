@@ -28,6 +28,29 @@
       "poster": "loading/posters/furnace.webp",
       "deck": "loading/decks/furnace.webp"
     },
+    "gorge": {
+      "ops": "navtac", "mrc": "free_rifles", "weather": "rain", "haze": "#16302b",
+      "landmark": ["Parvis de l’église", "Church courtyard"],
+      "hostage": "brother_matteo", "exit": ["Quai d’extraction", "Extraction dock"],
+      "poster": "vintage-maps/gorge.jpg", "deck": "loading/decks/cloister.webp"
+    },
+    "spillway": {
+      "ops": "c_squadron",
+      "mrc": "jackal_crew",
+      "weather": "rain",
+      "haze": "#132c32",
+      "landmark": ["Pont de service", "Service bridge"],
+      "hostage": "janitor",
+      "exit": ["Poste de commande", "Control station"],
+      "poster": "vintage-maps/spillway.jpg",
+      "deck": "loading/decks/isotope.webp"
+    },
+    "line42": {
+      "ops": "gi_7", "mrc": "red_cell", "weather": "rain", "haze": "#162635",
+      "landmark": ["Quai ouest", "West platform", "B"],
+      "hostage": "janitor", "exit": ["Poste de contrôle", "Transit Control"],
+      "poster": "vintage-maps/line42.jpg", "deck": "loading/decks/nightshift.webp"
+    },
     "dry-dock": {
       "ops": "navtac",
       "mrc": "jackal_crew",
@@ -319,6 +342,8 @@
   };
   // A solo briefing can take the squad along a different route on the same map.
   const routes = {
+    spillway_penstock_watch:['Pont de service','Service bridge'],
+    spillway_powerhouse_breach:['Salle des machines · Site B','Turbine hall · Site B','B'],
     sandstone_mid_control:['Doubles portes','Double gates'],
     sandstone_desert_split:['Belvédère · Site A','Overlook · Site A','A'],
     whiteout_blackbox:['Pont suspendu','Suspension bridge'],
@@ -329,6 +354,10 @@
     bayou_culvert_ambush:['Sous le pont couvert','Under the covered bridge'],
     nocturne_night_extract:['Ruelle des Oliviers','Olive lane'],
     nocturne_manor_siege:['Balcon du manoir','Manor balcony'],
+    gorge_church_siege:['Pont nord','North arch bridge'],
+    gorge_high_ground_hold:['Clocher','Bell tower'],
+    line42_platform_hold:['Passerelle · Site B','Footbridge · Site B','B'],
+    line42_turnstile_breach:['Quai ouest · Site B','West platform · Site B','B'],
     nightshift_after_hours:['Bureau de la direction','Executive suite'],
     nightshift_hostile_takeover:['Aile de la direction','Executive wing'],
     switchback_sewer_breach:['Collecteur pluvial','Storm drain'],

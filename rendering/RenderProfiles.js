@@ -5,14 +5,14 @@ const groups = {
   monsoon: ['monsoon'],
   tarmac: ['tarmac'],
   kowloon: ['kowloon'],
-  canopy: ['canopy'],
+  canopy: ['canopy','gorge'],
   harbour: ['rig09','dry-dock','bastion','furnace'],
   sandstone: ['sandstone'],
   limestone: ['limestone','clay','cloister','basilique'],
-  alpine: ['alpine','switchback','proving-grounds','frontenac'],
+  alpine: ['alpine','spillway','switchback','proving-grounds','frontenac'],
   frost: ['loft','whiteout','chasm'],
   marsh: ['bayou'],
-  dusk: ['isotope','nocturne','nightshift','marquee']
+  dusk: ['line42','isotope','nocturne','nightshift','marquee']
 };
 const profiles=new Map();
 for(const [profile,ids] of Object.entries(groups)){

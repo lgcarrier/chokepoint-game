@@ -80,6 +80,195 @@
     "hash": "8072999d7dd0a89a7bce94238d8cee234bf366403c0a29574d5e6fa18e44788e"
   },
   {
+    "id": "gorge",
+    "names": {
+      "en": "Gorge",
+      "fr": "Gorge"
+    },
+    "description": "Three bridges cross the river below the hillside church. Bring both hostages down to the extraction dock on the west bank.",
+    "image": "assets/launcher/vintage-maps/gorge.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/gorge.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=gorge&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=gorge&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "gorge_church_siege",
+        "label": "Bell Tower Rescue",
+        "url": "chokepoint.html?map=gorge&variant=gorge_church_siege",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Bell Tower Rescue",
+          "fr": "Sauvetage au clocher"
+        },
+        "objective": "hostage",
+        "side": "OPS",
+        "briefing": {
+          "en": "Cover the north bridge with smoke while your squad crosses the river. Clear the hillside church and escort both hostages to the dock.",
+          "fr": "Lancez un fumigène sur le pont nord pour couvrir la traversée de votre équipe. Sécurisez l’église et escortez les deux otages jusqu’au quai."
+        }
+      },
+      {
+        "id": "gorge_high_ground_hold",
+        "label": "Canyon Lockdown",
+        "url": "chokepoint.html?map=gorge&variant=gorge_high_ground_hold",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Canyon Lockdown",
+          "fr": "Blocus du canyon"
+        },
+        "objective": "hostage",
+        "side": "MRC",
+        "briefing": {
+          "en": "Hold the church courtyard and watch all three bridges. Cut off the rescue team before they reach the upper terrace.",
+          "fr": "Tenez le parvis de l’église et surveillez les trois ponts. Interceptez l’équipe de sauvetage avant qu’elle atteigne la terrasse supérieure."
+        }
+      }
+    ]
+  },
+  {
+    "id": "spillway",
+    "names": {
+      "en": "Spillway",
+      "fr": "Déversoir"
+    },
+    "description": "Climb the west abutment to the high-voltage yard or enter the turbine hall from the bridge and the gallery below.",
+    "image": "assets/launcher/vintage-maps/spillway.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/spillway.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=spillway&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=spillway&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "spillway_penstock_watch",
+        "label": "High Water",
+        "url": "chokepoint.html?map=spillway&variant=spillway_penstock_watch",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "High Water",
+          "fr": "Crue printanière"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the service bridge. Listen for boots on the steel deck below and protect the turbines at B.",
+          "fr": "Tenez le pont de service. Écoutez les pas sur le plancher métallique en contrebas et protégez les turbines au site B."
+        }
+      },
+      {
+        "id": "spillway_powerhouse_breach",
+        "label": "Grid Down",
+        "url": "chokepoint.html?map=spillway&variant=spillway_powerhouse_breach",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Grid Down",
+          "fr": "Panne générale"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 through the penstock gallery and plant at B while your squad takes the upper catwalk.",
+          "fr": "Passez par la galerie des conduites forcées et posez le C4 au site B pendant que votre équipe emprunte la passerelle."
+        }
+      }
+    ]
+  },
+  {
+    "id": "line42",
+    "names": {
+      "en": "Line 42",
+      "fr": "Ligne 42"
+    },
+    "description": "Descend through the turnstiles to the west locker hall or cross the tracks through two open trains. A service tunnel connects the lower landings.",
+    "image": "assets/launcher/vintage-maps/line42.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/line42.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=line42&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=line42&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "line42_platform_hold",
+        "label": "Last Train Out",
+        "url": "chokepoint.html?map=line42&variant=line42_platform_hold",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Last Train Out",
+          "fr": "Dernier départ"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the footbridge above the trains. Watch the west platform at B and listen for footsteps in the service tunnel.",
+          "fr": "Défendez la passerelle au-dessus des trains. Surveillez le quai ouest au site B et écoutez les pas dans le tunnel de service."
+        }
+      },
+      {
+        "id": "line42_turnstile_breach",
+        "label": "Subterranean Line",
+        "url": "chokepoint.html?map=line42&variant=line42_turnstile_breach",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Subterranean Line",
+          "fr": "Sous la ville"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 through the turnstiles. Take the escalators to B while your squad crosses the tracks.",
+          "fr": "Franchissez les tourniquets avec le C4. Descendez au site B par les escaliers mécaniques pendant que votre équipe traverse les voies."
+        }
+      }
+    ]
+  },
+  {
     "id": "dry-dock",
     "description": "A sandstone arch courtyard and a steel freight warehouse flank a sunken mid crossed by a stone viaduct. Two bombsites, two skylights.",
     "image": "assets/launcher/vintage-maps/dry-dock.jpg",

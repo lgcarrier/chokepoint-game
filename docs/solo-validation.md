@@ -31,7 +31,7 @@ The preload queue prioritizes the player's loadout, purchases and objectives. Ne
 
 ## Reading a bot run
 
-The catalog has 32 regular team scenarios, 32 single-round missions and one practice range. The side assigned to the player in a mission stays fixed. Neutral observation lets two bot squads play the same objective. The Retake Pit scrimmage reuses Proving Grounds and has a distinct test key. The default run pairs Scripted with V3-B for each of the 65 team scenarios. A separate check equips and reloads 24 weapons and checks 10 equipment items in training. Together these make 131 checks.
+The catalog has 38 regular team scenarios, 38 single-round missions and one practice range. The side assigned to the player in a mission stays fixed. Neutral observation lets two bot squads play the same objective. The Retake Pit scrimmage reuses Proving Grounds and has a distinct test key. The default run pairs Scripted with V3-B for each of the 77 team scenarios. A separate check equips and reloads 24 weapons and checks 10 equipment items in training. Together these make 155 checks.
 
 ```sh
 npm run test:solo:all -- --jobs 4 --report output/solo-validation/all.json

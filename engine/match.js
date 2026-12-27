@@ -1,4 +1,5 @@
 import { createVintageActors } from './sprites/actors.js';
+import { MULTIPLAYER_MAPS } from './simulation/multiplayer-maps.js';
 import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
 import { hitScale } from './simulation/hit-volumes.js';
 import { resolveRoundDamage, roundConfig } from './simulation/round.js';
@@ -17,7 +18,7 @@ import { installGameplayRecorder } from './gameplay.js';
 async function installMatchRounds(G, config, {
   mode = 'hostage', mapName, createMap, createBotObjective, createObjective,
   createActors = createVintageActors,
-  titlePremise, individualHostageMarkers = false,
+  titlePremise, individualHostageMarkers = false, hostageCount,
 } = {}) {
   if (G.params?.mode !== mode) return;
   if (!G.inventory?.setRoundLoadout || !G.cpEquipment || !G.cpCombat) {
@@ -27,8 +28,11 @@ async function installMatchRounds(G, config, {
   const { Vector3, Group } = G.THREE;
   const vec = (p, height = 0) => new Vector3(p.x, p.y + height, p.z);
   const map = createMap(G);
-  if (mode === 'hostage' && !(map.hostages?.length >= 4 && map.hostages.length <= 6)) {
-    throw new Error(mapName + ' needs 4 to 6 hostages for Hostage Rescue.');
+  if (mode === 'hostage') {
+    const count = map.hostages?.length;
+    const valid = hostageCount == null ? count >= 4 && count <= 6 :
+      count === hostageCount && count >= 2 && count <= 6;
+    if (!valid) throw new Error(mapName + ' needs ' + (hostageCount ?? '4 to 6') + ' hostages for Hostage Rescue.');
   }
   const query = new URLSearchParams(location.search);
   // An explicit roster describes the opening sides. Halftime swaps the squads
@@ -791,12 +795,12 @@ async function installMatchRounds(G, config, {
   // Query parameters alone must never opt a hosted offline page into play.
   const privateClient = location.protocol === 'https:' && query.has('private') &&
     document.querySelector('meta[name="chokepoint-private"]');
-  // The Frimas client supplies poses to the neutral spectator.
+  // The multiplayer client supplies poses to the neutral spectator.
   // Keep the normal render passes and effects, but never advance a second
   // match, step the planter, or drive a native player from remote input.
   if ((privateClient || ['127.0.0.1','localhost'].includes(location.hostname)) &&
       ['coop','versus'].includes(query.get('localMatch')) &&
-      query.get('map') === 'frontenac' && query.get('variant') === 'defusal' &&
+      MULTIPLAYER_MAPS.includes(query.get('map')) && query.get('variant') === 'defusal' &&
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
