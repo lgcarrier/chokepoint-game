@@ -546,6 +546,7 @@ import { resolveRoundDamage } from '../simulation/round.js';
       hostages: (m.map.hostages || []).map((p, i) => ({
         id: "hostage-" + i,
         position: { ...p },
+        yaw: p.yaw ?? 0,
         health: c.hostageHealth,
         leader: null,
         rescued: false,

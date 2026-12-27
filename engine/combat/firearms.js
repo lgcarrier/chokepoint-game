@@ -266,7 +266,7 @@ function bulletExit(physics,hit,dir,budget){
   }
   // A trace from just inside must find an oppositely facing exit, rather
   // than blindly teleporting penetrationPower units through arbitrary solids.
-  const inside=hit.point.clone().addScaledVector(dir,epsilon),exit=physics.raycast(inside,dir,budget);
+  const inside=hit.point.clone().addScaledVector(dir,epsilon),exit=physics.raycast(inside,dir,budget,true);
   if(!exit||!exit.tri||exit.normal.dot(dir)<=.001||exit.surface!==hit.surface)return null;
   return {point:exit.point.clone().addScaledVector(dir,epsilon),thickness:exit.dist+epsilon};
 }
@@ -282,7 +282,7 @@ export function tracePlayerPellet(physics, origin, dir, profile, options, {
   const trace=diagnostics ? [] : null;
   for (let pass=0;pass<iterations && remaining>0;pass++) {
     const wall=physics.raycast(start,dir,remaining);
-    const enemy=raycastActors(start,dir,wall?wall.dist:remaining);
+    const enemy=raycastActors(start,dir,wall?wall.dist:remaining,origin);
     const segment=enemy?enemy.dist:wall?wall.dist:remaining;
     total+=segment;
     if (enemy) {
@@ -368,7 +368,7 @@ function installCPCombat(G){
     diagnostics.shots++;combat.stats.shots++;
     return tracePlayerPellet(G.physics,origin,dir,profile,options,{
       diagnostics,
-      raycastActors:(start,dir,limit)=>G.enemies.raycast(start,dir,limit),
+      raycastActors:(start,dir,limit,eye)=>G.enemies.raycast(start,dir,limit,eye),
       worldHit:hit=>G.events.emit('impact',hit),
       actorHit(enemy,base,total,wallbang){
         combat.stats.hits++;
@@ -382,18 +382,10 @@ function installCPCombat(G){
       },
     });
   };
-  function practiceContact(player,start,dir,limit){
-    if(player.crouching){
-      const hit=CZ.firstBodyOnRay(start,dir,limit,[{position:player.pos,alive:true,crouching:true}]);
-      if(!hit)return null;
-      return {distance:hit.dist,group:hit.part==='leg'?'legs':hit.part};
-    }
-    // Keep the standing tolerance of the original practice drills.
-    const centre=player.pos.clone();centre.y+=1;
-    const distance=centre.sub(start).dot(dir),point=start.clone().addScaledVector(dir,distance);
-    const relative=point.y-player.pos.y;
-    if(distance<=0||distance>=limit||Math.hypot(point.x-player.pos.x,point.z-player.pos.z)>=.38||Math.abs(relative-.95)>=.95)return null;
-    return {distance,group:relative>1.55?'head':relative<.55?'legs':relative<1?'stomach':'chest'};
+  function practiceContact(player,start,dir,limit,eye){
+    const body={position:player.pos,alive:true,crouching:player.crouching,yaw:(player.yaw??0)+Math.PI,isVip:player.isVip};
+    const hit=CZ.firstBodyOnRay(start,dir,limit,[body],null,false,null,eye);
+    return hit && {distance:hit.dist,group:hit.part==='leg'?'legs':hit.part};
   }
   combat.enemyShot=function(origin,dir,options={}){
     const profile=CP_WEAPON_DATA.guns.kz_47,player=G.player;
@@ -401,7 +393,7 @@ function installCPCombat(G){
     let start=origin.clone(),remaining=options.range??200,total=0,multiplier=1,power=profile.penetrationPower;
     for(let pass=0;pass<profile.penetrationCount&&remaining>0;pass++){
       const wall=G.physics.raycast(start,dir,remaining);
-      const hit=practiceContact(player,start,dir,wall?wall.dist:remaining);
+      const hit=practiceContact(player,start,dir,wall?wall.dist:remaining,origin);
       if(hit){
         const {distance,group}=hit,point=start.clone().addScaledVector(dir,distance);
         const ballistic_shield=G.cpEquipment?.blocksShot?.(origin,dir,point);

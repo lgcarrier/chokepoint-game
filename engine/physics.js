@@ -158,10 +158,10 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     }
     return out;
   }
-  function rayTriangles(origin, dir, limit, ids, predicate) {
+  function rayTriangles(origin, dir, limit, ids, checkingExit) {
     let best=limit, hit=null;
     for(const id of ids) {
-      const T=tris[id]; if(predicate&&!predicate(T))continue;
+      const T=tris[id];
       const ux=T.bx-T.ax,uy=T.by-T.ay,uz=T.bz-T.az,vx=T.cx-T.ax,vy=T.cy-T.ay,vz=T.cz-T.az;
       const px=dir.y*vz-dir.z*vy,py=dir.z*vx-dir.x*vz,pz=dir.x*vy-dir.y*vx, det=ux*px+uy*py+uz*pz;
       if(Math.abs(det)<1e-9)continue;
@@ -170,15 +170,22 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       const qx=ay*uz-az*uy,qy=az*ux-ax*uz,qz=ax*uy-ay*ux;
       const v=(dir.x*qx+dir.y*qy+dir.z*qz)*inv;if(v < -1e-7 || u+v > 1+1e-7)continue;
       const d=(vx*qx+vy*qy+vz*qz)*inv;
-      if(d>1e-5&&d<best){best=d;hit=T;}
+      if (d<=1e-5 || d>=limit) continue;
+      // Two solids can share a face. A simultaneous entry into the next
+      // solid blocks a bullet exit, even if rounding puts it a fraction
+      // of a nanometre farther away in a different JS runtime.
+      if (checkingExit && hit && Math.abs(d-best)<1e-9) {
+        if (det>0) hit=T;
+        best=Math.min(best,d);
+      } else if (d<best) {best=d;hit=T;}
     }
     return hit?{dist:best,point:vec(origin.x+dir.x*best,origin.y+dir.y*best,origin.z+dir.z*best),normal:vec(hit.nx,hit.ny,hit.nz),surface:hit.surface,box:null,tri:hit}:null;
   }
   const originalRay=o.raycast.bind(o), originalGround=o.groundHeight.bind(o);
-  o.raycast=function(origin,dir,maxd=500){
+  o.raycast=function(origin,dir,maxd=500,checkingExit=false){
     const old=originalRay(origin,dir,maxd),cap=old?old.dist:maxd,ids=rayCandidates(origin,dir,cap);
     counters.rays++;counters.rayTriangles+=ids.length;
-    const hit=rayTriangles(origin,dir,cap,ids);return hit||old;
+    const hit=rayTriangles(origin,dir,cap,ids,checkingExit);return hit||old;
   };
   function heightOn(T,x,z) {
     if(x<T.minx-EPS||x>T.maxx+EPS||z<T.minz-EPS||z>T.maxz+EPS||Math.abs(T.ny)<1e-7)return null;

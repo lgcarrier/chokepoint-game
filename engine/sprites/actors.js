@@ -1,6 +1,6 @@
 import { VintageAssets } from './atlas.js';
 import { createCarrierSatchel } from './carrier.js';
-import { isKneeling } from '../simulation/hit-volumes.js';
+import { isKneeling, poseYaw, spriteDirection } from '../simulation/hit-volumes.js';
 
 // Distance is horizontal travel since the last simulation sample. Camera-only
 // redraws and airborne travel keep the current foot phase.
@@ -372,10 +372,9 @@ async function createVintageActors(G, {match, localOnly = false}) {
       const reaching = planting ? objective.plantTarget?.position :
         defusing ? objective.placement?.position || objective.position : null;
       const approaching = planting && reaching && G.vintageAssets?.approachingBrick?.(player);
-      if (reaching && Math.hypot(reaching.x-pos.x, reaching.z-pos.z) > .01)
-        rec.yaw = Math.atan2(reaching.x-pos.x, reaching.z-pos.z);
+      if (reaching) rec.yaw = poseYaw(player,objective,rec.yaw);
       const facingCamera = Math.atan2(cameraPos.x - pos.x, cameraPos.z - pos.z);
-      const direction = T.MathUtils.euclideanModulo(Math.round((facingCamera-rec.yaw) * baseGrid.directions / (2*Math.PI)), baseGrid.directions);
+      const direction = spriteDirection(facingCamera,rec.yaw,baseGrid.directions);
       const distance = Math.hypot(dx, dz);
       const moving = player.human ? G.player.speed > .12 :
         player.botMoving || (dt > 0 && distance > .12 * dt);
@@ -531,6 +530,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
     }
     civilians.forEach((civilian, index) => {
       const skin = civilian.isVip ? vipSkin(civilian) : cast[index] || roster.hostages[(first + index) % roster.hostages.length];
+      // Collisions follow the seeded cast even while a temporary sheet is drawn.
+      if (rotate && !civilian.isVip) civilian.skin = skin;
       const rec = spawn(civilian, rotate && !atlases[skin] ? reserves.shift() : skin, true);
       if (rec.skin !== skin) {
         rec.pendingSkin = skin;
