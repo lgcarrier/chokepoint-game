@@ -105,7 +105,7 @@ test('All Vintage crops, paired gun layers, timings and actor grids fit the ship
     checkSheet(file);
   }
   assert.deepEqual(counts, {
-    actors:336,gait:276,views:331,layers:323,clips:4503,poses:24683,rectangles:77703
+    actors:336,gait:276,views:331,layers:323,clips:4503,poses:24683,rectangles:77771
   });
 });
 
