@@ -12,6 +12,7 @@ import { createFrimasWorld } from '../engine/simulation/frimas-world.js';
 import { FlashbangExposure } from '../engine/simulation/flashbang.js';
 import { flashTarget } from '../engine/simulation/equipment.js';
 import { createBoxPhysics } from '../engine/simulation/collision.js';
+import { addTrianglePhysics } from '../engine/physics.js';
 import { actorEyeHeight, createRoundBots } from '../engine/simulation/round-bots.js';
 import { createHumanCombat } from '../engine/simulation/human-combat.js';
 import { roundConfig } from '../engine/simulation/round.js';
@@ -195,6 +196,28 @@ function wall(d, thickness, height=3) {
   d.physics.raycast = box.raycast;
 }
 
+test('A shared wall face cannot expose a shoulder behind a second solid', () => {
+  for (const bot of [false,true]) {
+    for (const gap of [null,0,1e-13,-1e-13]) {
+      const d = duel(bot,10,1.36);
+      recover(d,'kestrel_m4',{});
+      d.victim.position.x=.32;
+      const physics = addTrianglePhysics(createBoxPhysics({bounds:[-4,4,-4,20],min:[-4,0,-4],max:[4,4,20]}));
+      function face(z,entry) {
+        physics.addTriangles([-2,0,z, 2,0,z, 0,4,z],entry ? [0,2,1] : [0,1,2],'wood');
+      }
+      face(4,true);
+      face(4.1,false);
+      if (gap!=null) face(4.1+gap,true);
+      d.physics.raycast=physics.raycast;
+      assert.ok(d.attack());
+      const damage=d.events('damage');
+      if (gap==null) assert.equal(damage[0]?.hitgroup,'chest');
+      else assert.equal(damage.length,0);
+    }
+  }
+});
+
 test('A fired pellet can penetrate thin cover without making the target visible to a bot', () => {
   for (const thickness of [.1, 2]) {
     for (const bot of [false,true]) {
@@ -247,12 +270,18 @@ test('Standing and crouched operators share the same physical hit zones and firi
   assert.equal(ray(1.829),null);
 });
 
-test('Human and bot bullets use the same four crouched zones and damage factors', () => {
+test('Human and bot shots use the same damage factors at the centre and lateral edges', () => {
   for (const bot of [false,true]) {
-    for (const [height,zone,factor] of [[1.10,'head',4],[.82,'chest',1],[.54,'stomach',1.25],[.28,'legs',.75]]) {
+    for (const [height,zone,factor,x=0,crouching=true,yaw=Math.PI] of [
+      [1.10,'head',4],[.82,'chest',1],[.54,'stomach',1.25],[.28,'legs',.75],
+      [1.35,'chest',1,.32,false],[1.12,'chest',1,.39,false],
+      [1.64,'head',4,-.26,false,Math.PI/2],[1.10,'head',4,-.26,true,Math.PI/2],
+      [.72,'chest',1,.33],[.5,'legs',.75,.31],[.34,'legs',.75,.34],
+    ]) {
       const d = duel(bot,10,height);
       recover(d,'kestrel_m4',{});
-      Object.assign(d.victim,{human:false,crouching:true,health:200});
+      Object.assign(d.victim,{human:false,crouching,health:200,yaw});
+      d.victim.position.x=x;
       d.bots.hitVolumes.update(dt);
       assert.ok(d.attack());
       const [damage] = d.events('damage'), [shot] = d.events('shot');

@@ -39,7 +39,7 @@ function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
     const origin=vec(bot.position),dir=vec(direction);
     origin.y+=eyeHeight(bot);
     const result=tracePlayerPellet(G.physics,origin,dir,profile,{impactGroup},{
-      raycastActors:(from,ray,limit)=>raycastActors(from,ray,limit,bot.id),
+      raycastActors:(from,ray,limit,eye)=>raycastActors(from,ray,limit,bot.id,eye),
       worldHit:hit=>G.events?.emit?.('impact',{...hit,from:'enemy',source:bot}),
       actorHit(hit,damage,dist,wallbang){
         const contact=bodyContact(bot,origin,dir,hit);

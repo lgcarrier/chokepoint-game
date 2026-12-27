@@ -42,6 +42,49 @@ test('Fractional view ticks interpolate target positions and animated stance wit
   assert.deepEqual(players,before);
 });
 
+test('A past profile exposes the front of the head and clears the back in either stance',()=>{
+  const {volumes,shot,players} = fixture();
+  const target = players[1];
+  for (const [crouching,y,tick] of [[false,1.62,30],[true,1.10,32]]) {
+    target.crouching = crouching;
+    target.yaw = Math.PI/2;
+    volumes.update(.1);
+    volumes.record(tick,4);
+    target.yaw = -Math.PI/2;
+    volumes.record(tick+1,4);
+    const east = shot(tick), west = shot(tick+1);
+    for (const sign of [-1,1]) {
+      const from = new Vector3(sign*.22,y,0);
+      const front = (sign>0 ? east : west).raycast(from,forward,6);
+      assert.equal(front?.actor,target);
+      assert.equal(front.part,'head');
+      assert.equal((sign>0 ? west : east).raycast(from,forward,6),null);
+    }
+    assert.equal(target.yaw,-Math.PI/2);
+  }
+});
+
+test('Fractional yaw takes the short arc across ±π while the live target faces +Z',()=>{
+  const {volumes,shot,players} = fixture();
+  const target = players[1];
+  target.yaw = Math.PI-.7;
+  volumes.record(70,4);
+  target.yaw = -Math.PI+.7;
+  volumes.record(71,4);
+  target.yaw = 0;
+  const past = shot(70.5);
+  const east = new Vector3(1,0,0);
+  const front = new Vector3(-5,1.62,5-.22), back = new Vector3(-5,1.62,5+.22);
+  const hit = past.raycast(front,east,6);
+  assert.equal(hit?.part,'head');
+  assert.equal(past.raycast(back,east,6),null);
+  assert.equal(volumes.raycast(front,east,6,ops),null);
+  assert.equal(volumes.raycast(back,east,6,ops)?.part,'head');
+  assert.equal(target.yaw,0);
+  target.yaw = Math.PI;
+  assert.ok(Math.abs(hit.dist-volumes.raycast(front,east,6,ops).dist)<1e-8);
+});
+
 test('A past body must still be alive for every pellet, and an absent body cannot be resurrected',()=>{
   const {volumes,shot,players} = fixture();
   const [,near,far] = players;
@@ -151,6 +194,33 @@ for (const {pose,crouch,rewind,group} of [
     assert.equal(damage.amount,base*(group==='head' ? 4 : 1));
   });
 }
+
+test('Rewind tracks the facing of a stationary crouching human through a half turn',()=>{
+  const opponent = 'MRC-0';
+  for (const rewind of [false,true]) {
+    const game = createFrimasSimulation({seed:18, humans:[ops,opponent],
+      teamSizes:{OPS:1,MRC:1}, maxRewindTicks:MAX_REWIND_TICKS});
+    while (game.state.phase==='freeze') game.step();
+    const [shooter,target] = game.state.players;
+    // A shot parallel to +X passes 22 cm in front of a target facing +Z.
+    Object.assign(shooter.position,{x:53,y:5.5,z:54.22});
+    Object.assign(target.position,{x:58,y:5.5,z:54});
+    for (let i=0; i<35; i++) game.step({[opponent]:{crouch:true,yaw:0}});
+    assert.equal(target.crouching,true);
+    assert.equal(target.yaw,0);
+    const observed = game.tick;
+    const turn = {crouch:true,yaw:Math.PI};
+    game.step({[opponent]:turn});
+    const pitch = Math.atan2(1.10-game.eyeHeight(ops),5);
+    game.step({[ops]:{yaw:Math.PI/2,pitch,fire:true},[opponent]:turn},rewind ? {[ops]:observed} : undefined);
+    const shot = game.state.events.findLast(e=>e.type==='shot' && e.player===ops);
+    assert.equal(shot.rewindTick,rewind ? observed : undefined);
+    assert.equal(shot.target,rewind ? opponent : null);
+    const damage = game.state.events.findLast(e=>e.type==='damage' && e.player===opponent);
+    assert.equal(damage?.hitgroup,rewind ? 'head' : undefined);
+    assert.equal(target.yaw,Math.PI);
+  }
+});
 
 test('Rewound hitgroups resolve damage against current armor and positions',()=>{
   const {target,observed,fire} = boardwalk();

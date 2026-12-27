@@ -36,7 +36,7 @@ test('Two rooms share no roster, controller, navigation or clock state', () => {
   assert.deepEqual(b.state.events,a.state.events);
 });
 
-test('Seed 1 preserves the opening knife run, first shot and ten-second B defuse', () => {
+test('Seed 1 preserves the opening knife run, first shot and five-second B defuse', () => {
   const {events,snapshots} = round(1);
   const runner = snapshots.find(s=>s.tick===420).players.find(p=>p.id==='MRC-0');
   assert.deepEqual([runner.weapon,runner.position],['combat_knife',[47.123,-7,98.875]]);
@@ -47,16 +47,16 @@ test('Seed 1 preserves the opening knife run, first shot and ten-second B defuse
     [1137,'MRC-1','volk_9x19','OPS-1',208.077]);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1960,'plantStarted','B','MRC-1'],[1960+3*TICK_RATE,'planted','B','MRC-1'],
-    [2255,'defuseStarted','B','OPS-3'],[2255+10*TICK_RATE,'defused','B','OPS-3'],
+    [1962,'plantStarted','B','MRC-1'],[1962+3*TICK_RATE,'planted','B','MRC-1'],
+    [3542,'defuseStarted','B','OPS-4'],[3542+5*TICK_RATE,'defused','B','OPS-4'],
   ]);
 });
 
-test('Seed 4 loses both A planters before they can finish', () => {
-  const {events,reason} = round(4);
+test('Seed 16 loses both A planters before they can finish', () => {
+  const {events,reason} = round(16);
   const actions = events.filter(e=>e.type==='plantStarted'||e.type==='planted');
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1314,'plantStarted','A','MRC-1'],[2206,'plantStarted','A','MRC-4'],
+    [1553,'plantStarted','A','MRC-4'],[1855,'plantStarted','A','MRC-0'],
   ]);
   for (const {tick,player} of actions) {
     const death = events.find(e=>e.type==='death' && e.player===player);
@@ -70,26 +70,35 @@ test('Seed 3 completes a fresh three-second plant at A after an interruption', (
   const {events,reason} = round(3);
   const actions = events.filter(e=>e.type==='plantStarted'||e.type==='planted');
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1872,'plantStarted','A','MRC-4'],
-    [2165,'plantStarted','A','MRC-0'],[2165+3*TICK_RATE,'planted','A','MRC-0'],
+    [1711,'plantStarted','A','MRC-4'],
+    [2427,'plantStarted','A','MRC-3'],[2427+3*TICK_RATE,'planted','A','MRC-3'],
   ]);
   assert.equal(reason,'elimination');
 });
 
-test('Seed 6 restarts the B defuse with a five-second kit after an interruption', () => {
-  const {events} = round(6);
+test('Seed 22 completes the ten-second B defuse without a kit', () => {
+  const {events} = round(22);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1445,'plantStarted','B','MRC-1'],[1445+3*TICK_RATE,'planted','B','MRC-1'],
-    [2755,'defuseStarted','B','OPS-4'],
-    [3172,'defuseStarted','B','OPS-0'],[3172+5*TICK_RATE,'defused','B','OPS-0'],
+    [1454,'plantStarted','B','MRC-1'],[1454+3*TICK_RATE,'planted','B','MRC-1'],
+    [2547,'defuseStarted','B','OPS-3'],[2547+10*TICK_RATE,'defused','B','OPS-3'],
   ]);
 });
 
-test('Seed 20 lets the 35-second B fuse expire', () => {
-  const {events,reason} = round(20);
+test('Seed 29 restarts the B defuse with a five-second kit after an interruption', () => {
+  const {events} = round(29);
+  const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
+  assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
+    [1454,'plantStarted','B','MRC-1'],[1454+3*TICK_RATE,'planted','B','MRC-1'],
+    [1909,'defuseStarted','B','OPS-0'],
+    [2600,'defuseStarted','B','OPS-2'],[2600+5*TICK_RATE,'defused','B','OPS-2'],
+  ]);
+});
+
+test('Seed 21 lets the 35-second B fuse expire', () => {
+  const {events,reason} = round(21);
   const times = ['planted','bombExploded'].map(type=>events.find(e=>e.type===type && e.site==='B').tick);
-  assert.deepEqual(times,[1634,1634+35*TICK_RATE]);
+  assert.deepEqual(times,[2142,2142+35*TICK_RATE]);
   assert.ok(!events.some(e=>e.type==='defuseStarted'));
   assert.equal(reason,'bomb exploded');
 });

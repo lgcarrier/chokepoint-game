@@ -757,8 +757,8 @@ async function installMatchRounds(G, config, {
   ui = installMatchRoundUI(G, api, radar);
   nativeEnemies.clear();
   Object.defineProperty(nativeEnemies, 'list', { configurable: true, get: allTargets });
-  nativeEnemies.raycast = (origin, direction, maxDistance) => {
-    const hit = hitVolumes.raycast(origin, direction, maxDistance);
+  nativeEnemies.raycast = (origin, direction, maxDistance, eye) => {
+    const hit = hitVolumes.raycast(origin, direction, maxDistance,null,eye);
     return hit ? { ...hit, enemy: actorProxy(hit.actor), hitgroup: hit.part, part: hit.part === 'head' ? 'weak' : 'body' } : null;
   };
   player.damage = (amount, from, type = 'world') => damageHuman(amount, from, { type });

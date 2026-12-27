@@ -390,14 +390,18 @@ Shots resolve instantly along a line from the player’s eye. There is no bullet
 
 ### Hit zones and armor
 
-| Zone | Standing | Crouched | Width | Damage | Protection |
+| Zone | Standing centre | Crouched centre | Depth | Damage | Protection |
 |---|---:|---:|---:|---:|---|
 | Head | 1.48–1.8288 m | 0.91–1.26 m | 0.36 m | 4× | Helmet with armor remaining |
 | Chest | 1.02–1.48 m | 0.64–0.91 m | 0.58 m | 1× | Vest |
 | Stomach | 0.72–1.02 m | 0.43–0.64 m | 0.50 m | 1.25× | Vest |
 | Legs | 0.04–0.72 m | 0.04–0.43 m | 0.46 m | 0.75× | None |
 
-Heights are measured from the feet. Players and bots have identical hit zones in solo and multiplayer. Each box is as deep as it is wide. Crouching keeps the head nearly the same size while lowering the torso over bent legs. The first box the shot intersects determines the hit. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance. The separate 0.9144 m movement hull still controls clearance under low obstacles.
+Heights are measured from the feet along the centre of a standard operator. The first volume the shot intersects determines the hit. Shoulder and arm hits count as chest hits. The outer part of a tucked knee counts as a leg hit, even beside the abdomen. The VIP's raised hands use chest damage.
+
+The eight operator skins share the same collision profile in solo and multiplayer. Seven horizontal bands follow the sprite's eight viewing directions. For example, standing operators span 68 cm across the shoulders and 82 cm across the arms from the front. From the side, the head reaches 30 cm forward and 12 cm back when standing, or 29 cm forward and 12 cm back when crouched. The VIP has separate standing and crouched profiles. Hostages have their own sizes and poses. These shapes approximate the body throughout movement. Weapons and bags have no dedicated damage volume.
+
+The multiplayer host records orientation as well as position and posture for lag compensation. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance. The separate 0.9144 m movement hull still controls clearance under low obstacles.
 
 For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. The hit that spends the last point still benefits from protection. At zero armor you lose the helmet. Buying a vest alone restores torso protection only.
 
@@ -425,7 +429,7 @@ For a blast dealing **80 raw damage**, 19 armor saves 38 HP. The twentieth point
 
 ### Cover penetration
 
-**Exits** counts how many solid obstacles a shot can pass through before hitting a player. **Entry** is the maximum cumulative distance at which it can enter another obstacle. Each exit needs a clear path out through the material. Even a powerful gun stops if the wall is too thick.
+**Exits** counts how many solid obstacles a shot can pass through before hitting a player. **Entry** is the maximum cumulative distance at which it can enter another obstacle. Each exit needs a clear path out through the material. When two solid meshes share a face, entering the second solid at that face blocks the exit. Even a powerful gun stops if the wall is too thick.
 
 <!-- materials -->
 

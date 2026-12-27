@@ -28,8 +28,8 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     const {x, y, z} = actor.position;
     return new Vector3(x, y + eyeHeight(actor), z);
   }
-  const ray = (actor, origin, direction, limit) =>
-    bots.hitVolumes.raycast(origin, direction, limit, actor.id);
+  const ray = (actor, origin, direction, limit, eye) =>
+    bots.hitVolumes.raycast(origin, direction, limit, actor.id, eye);
 
   function reset(actor) {
     controls.delete(actor);
@@ -79,7 +79,7 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
         mode.scope, mode.silenced, impaired),
       playerShot(origin, direction, options) {
         const hit = tracePlayerPellet(physics, origin, direction, profile, options, {
-          raycastActors:historical?.raycast ?? ((from, dir, limit) => ray(actor, from, dir, limit)),
+          raycastActors:historical?.raycast ?? ((from, dir, limit, eye) => ray(actor, from, dir, limit, eye)),
           worldHit:contact => onImpact?.({...contact, source:actor}),
           actorHit:(body, amount, dist, wallbang) => ({...body, amount, dist, wallbang}),
         });
