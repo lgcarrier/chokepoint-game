@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Sound Inspector · Chokepoint</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/hud/items/interface.css">
   <link rel="stylesheet" href="engine/sprites/inspector-ui.css">
   <link rel="stylesheet" href="engine/audio/inspector-ui.css">
 </head>
@@ -55,7 +56,7 @@
             <div class="subject"><h2 id="effect"></h2><span id="take"></span></div>
             <div id="source"></div>
           </div>
-          <img id="art" alt="">
+          <span id="art" aria-hidden="true"></span>
         </div>
         <div id="waveform">
           <canvas aria-hidden="true"></canvas>
@@ -125,6 +126,8 @@
     <p>Reviews apply to individual takes. Click the review status to edit notes or clear a decision. Open Checklist to import or export reviews.</p>
   </dialog>
   <output id="notice" role="status" hidden></output>
+  <script src="assets/hud/items/index.js"></script>
+  <script src="assets/hud/items/interface.js"></script>
   <script type="module" src="engine/audio/inspector-ui.js"></script>
 </body>
 </html>

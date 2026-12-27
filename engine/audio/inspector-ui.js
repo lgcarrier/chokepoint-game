@@ -1,4 +1,3 @@
-import { VintageAssets } from '../sprites/atlas.js';
 import { createSoundReview } from '../sprites/inspector-review.js';
 import { setupSoundQueue } from '../sprites/inspector-queue.js';
 import { soundCatalog } from './inspector-catalog.js';
@@ -39,12 +38,9 @@ function renderLibrary() {
     }
     const row = element('button','');
     row.dataset.item = id;
-    if (first.icon) {
-      const img = new Image();
-      img.src = VintageAssets.iconURL(first.icon);
-      img.alt = '';
-      row.append(img);
-    } else row.innerHTML = '<svg><use href="#wave"/></svg>';
+    const image = CPCombatUI.icon(first.icon,'buy');
+    if (image) row.append(image);
+    else row.innerHTML = '<svg aria-hidden="true"><use href="#wave"/></svg>';
     const {total,completed,defect} = review.totals(takes.map(t => t.id));
     row.title = first.itemName+' · '+completed+' of '+total+' reviewed · '+defect+' defects';
     row.dataset.status = defect ? 'defect' : completed === total ? 'passed' : 'unreviewed';
@@ -76,6 +72,9 @@ function renderEffects() {
   }
 }
 
+// Shared sounds can have more specific artwork than their library group.
+// Keep the take ID and the link to the hand animation independent of the icon.
+const cueArt = {hit_armor:'ballistic_vest',buy_ammo:'primammo',shield_block:'ballistic_shield',c4_planted:'c4'};
 function showSelection() {
   const {item,itemName,category,icon,name,number,count,event,file,rate,mix} = current;
   $('player').dataset.id = current.id;
@@ -85,8 +84,10 @@ function showSelection() {
   $('source').textContent = event ? 'Synthesized · '+event.type+(event.surface ? ' · '+event.surface : '') :
     (mix ? 'Mixed · ' : '')+file+' · '+rate/1000+' kHz';
   $('source').title = current.id;
-  $('art').hidden = !icon;
-  if (icon) $('art').src = VintageAssets.iconURL(icon);
+  const art = cueArt[current.cue] || icon || event?.weapon;
+  const suppressed = !!event?.silenced || ['suppressed','silencer_on','silencer_off'].includes(current.cue);
+  CPCombatUI.putIcon($('art'),art,'buy',{suppressed});
+  $('art').hidden = !$('art').firstElementChild;
   const variant = {defusal_kit:'defuse',ballistic_shield:'ballistic_shield_rh_45_covert'}[icon] || icon;
   const target = icon === 'nvg' ? '?nvg=1' : icon && item !== 'armor' ? '?item='+variant : '';
   document.querySelector('.inspector-link').href = 'inspector.html'+target;

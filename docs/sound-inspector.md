@@ -36,6 +36,12 @@ The inspector reads the [weapon, handling and impact banks](../engine/audio/bank
 
 These are isolated mono previews before gameplay volume, distance, spatial filtering and dynamic effects such as flashbang ear ringing. Check those interactions in a match. The waveform displays the sample amplitude without normalizing quiet takes. A failed download stops the batch. Select the take again to retry.
 
+## Item artwork
+
+The library and selected take use the [buy menu’s icon renderer](../assets/hud/items/interface.js) and [illustrations](../assets/hud/items/buy_atlas.png). The preview shows the suppressor on suppressed shots and attachment sounds. Shared groups without a single item use a waveform symbol in the library.
+
+Vintage also has a separate set of flat [world sprites](../assets/vintage/props/). Some preserve the perspective of earlier 3D renders. The game still uses these images for [dropped items](../engine/match.js), [thrown equipment](../engine/combat/equipment.js) and [operators missing a particular held pose](../engine/sprites/actors.js). The sound inspector does not load them.
+
 ## Verification
 
 Run `npm test` for manifest coverage, sample boundaries, synthesized variants, Auto-12 mixing parity and review storage. With the development server running, use `npm run test:inspector:sounds` for Chrome playback, full catalog decoding, keyboard and batch controls, backup import, error recovery, responsive layouts and links between inspectors. Set `CHOKEPOINT_URL` when using a different port. Screenshots go to `output/playwright/sound-inspector/`.

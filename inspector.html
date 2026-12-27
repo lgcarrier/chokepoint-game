@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>First-Person Animation Inspector · Chokepoint</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/hud/items/interface.css">
   <link rel="stylesheet" href="engine/weapon-overlays.css">
   <link rel="stylesheet" href="engine/sprites/inspector-ui.css">
 </head>
@@ -52,7 +53,7 @@
         <label for="operator">Operator</label>
         <div class="selector"><span id="portrait"></span><select id="operator" disabled></select><svg><use href="#down"/></svg></div>
         <label for="item">Weapon / equipment</label>
-        <div class="selector"><img id="prop" alt=""><select id="item" disabled></select><svg><use href="#down"/></svg></div>
+        <div class="selector"><span id="prop"></span><select id="item" disabled></select><svg><use href="#down"/></svg></div>
       </div>
       <div id="build-info" hidden role="status"></div>
       <div class="list-heading"><h2>Animations</h2><span id="action-count"></span><span class="spacer"></span><small>Frames</small></div>
@@ -146,6 +147,8 @@
     <p>Guides show the center, HUD rectangle in purple, trimmed sprite bounds in teal and possible hard cuts in orange. Orange dots identify frames worth checking.</p>
   </dialog>
   <output id="notice" role="status" hidden></output>
+  <script src="assets/hud/items/index.js"></script>
+  <script src="assets/hud/items/interface.js"></script>
   <script type="module" src="engine/sprites/inspector-ui.js"></script>
 </body>
 </html>

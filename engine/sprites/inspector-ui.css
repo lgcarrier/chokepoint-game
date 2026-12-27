@@ -16,6 +16,9 @@ h1 { margin:0;border-left:1px solid #454a50;padding-left:16px;font-size:15px;fon
 h2,h3,p,dl { margin:0 }
 .spacer { flex:1 }
 svg { flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round }
+/* Keep the full buy-menu cell inside the nested SVG viewport in both inspectors. */
+.cp-buy > svg { width:100%;height:100% }
+#prop .cp-buy,#library .cp-buy { background:#54564a;filter:brightness(1.35) }
 button,select,input,textarea { font:inherit;color:inherit;accent-color:var(--gold) }
 button,select,input[type=search],textarea,.selector {
   border:1px solid #3c424a;background:#22262b;border-radius:5px;padding:0 12px;min-height:34px;
@@ -49,14 +52,15 @@ main { display:grid;grid-template-columns:clamp(250px,21vw,320px) minmax(0,1fr);
 aside { display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line) }
 .selectors { padding:22px 17px;border-bottom:1px solid var(--line) }
 label,h2 { display:block;font-size:11px;line-height:16px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:650 }
-.selector { margin-top:8px;position:relative;padding:0;overflow:hidden }
+.selector { --icon-width:64px;margin-top:8px;position:relative;padding:0;overflow:hidden }
 .selector+label { margin-top:20px }
 .selector select { border:0;appearance:none;width:100%;font-size:14px;font-weight:550;padding:0 27px 0 60px;min-height:48px;z-index:1;background:transparent;text-overflow:ellipsis }
 .selector option,.selector optgroup { background:var(--panel);color:var(--text) }
-.selector svg { position:absolute;right:9px;color:var(--muted) }
-.selector img,#portrait { position:absolute;left:6px;width:40px;height:40px;object-fit:contain;pointer-events:none }
-#portrait { background:url('../../assets/vintage/ui/portraits.png') no-repeat 0 0/auto 40px;border-radius:3px }
-#prop { filter:brightness(2) drop-shadow(0 1px 1px #000a) }
+.selector > svg { position:absolute;right:9px;color:var(--muted) }
+#prop,#portrait { position:absolute;left:6px;pointer-events:none }
+#portrait { width:40px;height:40px;background:url('../../assets/vintage/ui/portraits.png') no-repeat 0 0/auto 40px;border-radius:3px }
+#prop .cp-buy { display:block;width:var(--icon-width);height:auto }
+#prop + select { padding-left:calc(var(--icon-width) + 14px) }
 .list-heading { gap:8px;padding:21px 19px 11px }
 #action-count { color:var(--muted);font:12px var(--mono) }
 .list-heading small { font-size:12px;color:#939ba7 }
@@ -188,6 +192,7 @@ dd { font:13px var(--mono);color:var(--gold);text-align:right }
   #modes button { padding:0 8px }
   main { grid-template-columns:220px minmax(0,1fr) }
   .selectors { padding:12px }
+  .selector { --icon-width:48px }
   .toolbar,footer,#timeline { padding:8px }
   .ratios button { padding:0 6px }
   #colors { gap:7px;margin-right:5px }
@@ -206,7 +211,7 @@ dd { font:13px var(--mono);color:var(--gold);text-align:right }
   .selectors label { grid-row:1;margin:0 }
   .selector { min-width:0;margin:0 }
   .selector select { min-height:36px;padding-left:36px;font-size:13px }
-  #portrait,.selector img { transform:scale(.65);left:-3px }
+  #portrait { transform:scale(.65);left:-3px }
   .mobile-action { display:flex;align-items:center;gap:10px;padding:4px 12px 8px }
   .mobile-action select { min-width:0;flex:1 }
   #build-info { font-size:10px;padding:3px 12px }
@@ -241,6 +246,7 @@ dd { font:13px var(--mono);color:var(--gold);text-align:right }
   #queue button { padding:0 7px }
 }
 @media(max-width:375px) {
+  .selector { --icon-width:36px }
   #modes svg { display:none }
   #modes button { font-size:11px;padding:0 2px }
   header { gap:4px }

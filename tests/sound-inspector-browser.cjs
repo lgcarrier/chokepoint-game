@@ -7,8 +7,11 @@ const folder = 'output/playwright/sound-inspector/';
 async function inspect(browser) {
   const page = await browser.newPage({viewport:{width:1440,height:900}});
   page.setDefaultTimeout(8000);
-  const errors = [];
+  const errors = [], propRequests = [];
   page.on('pageerror',error => errors.push(error.message));
+  page.on('request',req => {
+    if (req.url().includes('/assets/vintage/props/')) propRequests.push(req.url());
+  });
   // Observe the real running graph and output level, without substituting
   // a fake audio device or advancing the batch timer by hand.
   await page.addInitScript(() => {
@@ -40,7 +43,9 @@ async function inspect(browser) {
   const key = name => page.keyboard.press(name);
   const current = () => el('player').getAttribute('data-id');
   const loaded = () => page.waitForSelector('#player[aria-busy=false] #play:enabled');
-  const choose = async id => { await page.locator('[data-item="'+id+'"]').click(); await loaded(); };
+  const libraryItem = id => page.locator('#library button[data-item="'+id+'"]');
+  const choose = async id => { await libraryItem(id).click(); await loaded(); };
+  const artwork = () => page.locator('#art .cp-buy').getAttribute('data-item');
   const shot = name => page.screenshot({path:folder+name+'.png',animations:'disabled'});
   const press = async name => { await key(name); await loaded(); };
   const plays = () => page.evaluate(() => window.plays);
@@ -50,9 +55,29 @@ async function inspect(browser) {
   assert.equal((await plays()).length,0);
   assert.equal(await el('progress').textContent(),'0 / 729');
   assert.ok(await el('library').locator('button').count() >= 34);
+  const icons = await page.evaluate(async () => {
+    const {soundCatalog} = await import('/engine/audio/inspector-catalog.js');
+    const takes = await soundCatalog();
+    const failures = [];
+    for (const button of document.querySelectorAll('#library button')) {
+      const take = takes.find(t => t.item === button.dataset.item);
+      const svg = button.querySelector('.cp-buy');
+      if (!take.icon && !svg) continue;
+      const image = svg?.querySelector('image');
+      const rect = CPItemAtlas.sheets.buy.frames[take.icon];
+      if (!rect || svg?.dataset.item !== take.icon || !image?.href.baseVal.endsWith('/assets/hud/items/buy_atlas.png') ||
+          svg.getAttribute('visibility') === 'hidden' ||
+          Number(image.getAttribute('x')) !== -rect[0] || Number(image.getAttribute('y')) !== -rect[1] ||
+          image.parentNode.width.baseVal.value !== rect[2] || image.parentNode.height.baseVal.value !== rect[3])
+        failures.push(take.item);
+    }
+    return failures;
+  });
+  assert.deepEqual(icons,[]);
   await shot('overview');
 
   await choose('kestrel_m4');
+  assert.equal(await artwork(),'kestrel_m4');
   await click('loop');
   await click('play');
   await page.waitForFunction(() => window.outputPeak?.() > .005);
@@ -74,6 +99,7 @@ async function inspect(browser) {
   assert.equal(await current(),'arsenal/kestrel_m4/shot/2');
   await press('ArrowDown');
   assert.equal(await current(),'arsenal/kestrel_m4/suppressed/1');
+  assert.equal(await artwork(),'kestrel_m4_suppressed');
   await press('ArrowUp');
   await press('p');
   await press('n');
@@ -111,7 +137,13 @@ async function inspect(browser) {
   await loaded();
   assert.equal(await current(),initial);
   await el('category').selectOption('Equipment');
+  await choose('armor');
+  assert.equal(await artwork(),'ballistic_vest');
+  await choose('defusal_kit');
+  assert.equal(await artwork(),'defusal_kit');
+  await shot('equipment');
   await choose('smoke_grenade');
+  assert.equal(await artwork(),'smoke_grenade');
   await el('effects').locator('button').nth(3).click();
   await loaded();
   assert.equal(await current(),'synth/smoke_grenade/smoke_hiss/1');
@@ -170,6 +202,8 @@ async function inspect(browser) {
       await el('item').selectOption('c4');
       await loaded();
       assert.equal(await current(),'synth/c4/c4_plant/1');
+      assert.equal(await artwork(),'c4');
+      assert.ok(await page.locator('#art .cp-buy').isVisible());
     }
   }
 
@@ -180,7 +214,7 @@ async function inspect(browser) {
   const slow = '**/arsenal/volk_9x19.wav';
   await page.route(slow,async route => { await hold; await route.continue(); });
   const waiting = page.waitForRequest(slow);
-  await page.locator('[data-item="volk_9x19"]').click();
+  await libraryItem('volk_9x19').click();
   await waiting;
   await el('effects').locator('button').first().click();
   await choose('moretti_auto12');
@@ -192,7 +226,7 @@ async function inspect(browser) {
   assert.equal(await current(),'mix/moretti_auto12/shot/1');
   assert.equal((await plays()).length,now);
   await page.route('**/arsenal/arden_57.wav',route => route.fulfill({status:503}),{times:1});
-  await page.locator('[data-item="arden_57"]').click();
+  await libraryItem('arden_57').click();
   await page.waitForFunction(() => document.getElementById('load').textContent.includes('503'));
   assert.ok(await el('pass').isDisabled());
   await el('effects').locator('button').first().click();
@@ -210,6 +244,7 @@ async function inspect(browser) {
     return takes.length;
   });
   assert.equal(checked,729);
+  assert.deepEqual(propRequests,[],'The sound inspector must not load world pickup artwork');
   await choose('moretti_auto12');
   await page.locator('.inspector-link').click();
   await page.waitForSelector('#workspace[aria-busy=false] #weapon[data-frame]');

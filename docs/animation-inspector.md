@@ -66,6 +66,8 @@ Reviews stay in this browser profile for this address and port. **Export JSON** 
 
 ## Coverage and rendering
 
+The weapon selector uses the same [buy-menu artwork](../assets/hud/items/buy_atlas.png) as the [sound inspector](sound-inspector.md). Suppressed clips and suppressor attachment or removal show the fitted suppressor. Shield combinations use the shield icon, and defusing uses the kit icon. The preview and filmstrip still show the actual first-person frames.
+
 The inspector reads the roster and the same view keys and manifests as the game. It includes 24 firearms per operator, knife, grenades, seven shield pairings, practice and team C4, available defuse variants and scope levels. The alternate Spec-Ops defuse sheet is labeled separately. The VIP has no defuse sheet. Worn armor has no hand animation. Selecting the defusal kit opens a kit animation where one exists. NVG toggles the night vision overlay. Empty grenade hands after release are intentional. World pickups and airborne projectiles are outside this first-person catalog.
 
 Both the inspector and the local player's [gear controller](../engine/sprites/gear.js) use [the first-person renderer](../engine/sprites/gear-renderer.js) for projection, anchor offsets, barrel alignment, dual weapons, sprite layers and objective displays. The inspector samples clips directly, at their authored durations where available, with fixed aim phases, a representative objective timer and neutral lighting. It uses a stationary camera without scene-dependent impacts, movement bob or live controller interruptions. Check those interactions separately in Proving Grounds. Network spectator framing has its own renderer.
