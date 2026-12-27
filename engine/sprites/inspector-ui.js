@@ -154,9 +154,6 @@ function renderChoices(nextView) {
   ]);
   $('item').value = nextView.variant;
   $('item').title = nextView.name;
-  const item = nextView.id === 'defuse' ? 'defusal_kit' : nextView.id;
-  $('prop').src = VintageAssets.iconURL(item);
-  document.querySelector('.inspector-link').href = 'sound-inspector.html?item='+encodeURIComponent(item);
   $('action-count').textContent = nextView.actions.length;
   $('action').replaceChildren(...nextView.actions.map(a => new Option(a.name,a.id)));
   $('actions').replaceChildren(...nextView.actions.map(clip => {
@@ -213,6 +210,10 @@ async function openAction(next, start, aspect) {
   sources = null;
   view = target;
   action = next;
+  const item = view.id === 'defuse' ? 'defusal_kit' : view.id;
+  const suppressed = action.id.endsWith('Suppressed') || action.id === 'attach' || action.id === 'detach';
+  CPCombatUI.putIcon($('prop'),item,'buy',{suppressed});
+  document.querySelector('.inspector-link').href = 'sound-inspector.html?item='+encodeURIComponent(item);
   const record = review.get(action.key);
   setRatio(aspect || record.ratio || ratio);
   const requested = start ?? record.frame ?? 0;

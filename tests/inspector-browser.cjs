@@ -7,13 +7,17 @@ const folder = 'output/playwright/inspector/';
 
 async function inspect(browser) {
   const page = await browser.newPage({viewport:{width:1440,height:900},locale:'en-CA'});
-  const errors = [];
+  const errors = [], propRequests = [];
   page.setDefaultTimeout(12000);
+  page.on('request',req => {
+    if (req.url().includes('/assets/vintage/props/')) propRequests.push(req.url());
+  });
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const el = id => page.locator('#'+id);
   const click = id => el(id).click();
   const current = () => el('weapon').getAttribute('data-frame');
+  const artwork = () => page.locator('#prop .cp-buy').getAttribute('data-item');
   const ready = () => page.waitForSelector('#workspace[aria-busy=false] #weapon[data-frame]');
   const select = async (id,value) => {
     await el(id).selectOption(value);
@@ -32,10 +36,20 @@ async function inspect(browser) {
       return root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight &&
         document.getElementById('screen').getBoundingClientRect().width > 100;
     }), 'Layout overflow at '+width+' × '+height);
+    assert.ok(await el('prop').evaluate(host => {
+      const icon = host.querySelector('.cp-buy'), image = icon.querySelector('image');
+      const rect = icon.getBoundingClientRect(), select = host.nextElementSibling;
+      const [,,w,h] = CPItemAtlas.sheets.buy.frames[icon.dataset.item];
+      return image.href.baseVal.endsWith('/assets/hud/items/buy_atlas.png') &&
+        image.parentNode.width.baseVal.value === w && image.parentNode.height.baseVal.value === h &&
+        rect.width >= 36 && rect.width === rect.height*2 &&
+        rect.right <= select.getBoundingClientRect().left + parseFloat(getComputedStyle(select).paddingLeft);
+    }), 'Buy-menu thumbnail clipped or overlapping the label at '+width);
   }
   await page.goto(new URL('inspector.html',base).href);
   await ready();
   assert.equal(await current(),'rh_45_covert/attach/1');
+  assert.equal(await artwork(),'rh_45_covert_suppressed');
   assert.equal(await el('operator').locator('option').count(),9);
   assert.equal(await el('progress').textContent(),'0 / 4,607');
   await shot('overview');
@@ -134,7 +148,9 @@ async function inspect(browser) {
   assert.equal(await el('filmstrip').locator('button').count(),5);
   await page.locator('#filmstrip button').nth(1).click();
   assert.equal(await current(),'kestrel_m4/attach/1');
+  assert.equal(await artwork(),'kestrel_m4_suppressed');
   await select('item','ballistic_shield_rh_45_covert_suppressed');
+  assert.equal(await artwork(),'ballistic_shield');
   await page.locator('#actions button').filter({hasText:'Raise shield'}).click();
   assert.equal(await current(),'ballistic_shield/ballistic_shield_up/0');
   await select('item','apex_338');
@@ -143,6 +159,7 @@ async function inspect(browser) {
   assert.equal(await page.locator('#screen .cp-scope').isVisible(),true);
   await shot('scope');
   await select('item','c4');
+  assert.equal(await artwork(),'c4');
   await page.locator('#actions button').filter({hasText:'Plant'}).click();
   await page.locator('#filmstrip button').last().click();
   assert.equal(await current(),'c4/plant/16');
@@ -150,6 +167,7 @@ async function inspect(browser) {
   await select('item','defusal_kit');
   assert.equal(await current(),'defuse/kit_full/0');
   await select('item','defuse_training');
+  assert.equal(await artwork(),'defusal_kit');
   await select('item','vest_helmet');
   assert.match(await el('notice').textContent(),/no first-person animation/);
   await select('operator','vip');
@@ -160,6 +178,7 @@ async function inspect(browser) {
   await ready();
   assert.equal(await current(),'defuse/nokit_full/0');
   await select('item','frag_grenade');
+  assert.equal(await artwork(),'frag_grenade');
   await page.locator('#actions button').filter({hasText:'After throw'}).click();
   assert.equal(await el('play').isDisabled(),true);
   assert.match(await el('cuts').textContent(),/Empty after throw/);
@@ -171,6 +190,11 @@ async function inspect(browser) {
       await shot('mobile');
       await select('action','detach');
       assert.equal(await current(),'rh_45_covert/detach/0');
+      assert.equal(await artwork(),'rh_45_covert_suppressed');
+      await select('action','idle');
+      assert.equal(await artwork(),'rh_45_covert');
+      await select('action','fireSuppressed');
+      assert.equal(await artwork(),'rh_45_covert_suppressed');
     }
   }
 
@@ -207,6 +231,7 @@ async function inspect(browser) {
         canvas.getContext('2d').getImageData(edge.x1,(edge.y1+edge.y2)/2,1,1).data[3] > 0;
     }), 'Missing guide on the clipped sleeve');
   }
+  assert.deepEqual(propRequests,[]);
   assert.deepEqual(errors,[]);
   console.log('Inspector controls, review persistence, frame links, cut guides, overlays and responsive layout passed.');
 }

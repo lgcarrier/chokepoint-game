@@ -19,13 +19,12 @@ aside { min-width:0 }
 #library button:hover { background:var(--hover) }
 #library button[aria-current=true] { background:#3d3326;color:var(--gold);box-shadow:inset 3px 0 var(--gold) }
 #library span { margin-left:auto;font:11px var(--mono);color:var(--mark,var(--muted)) }
-#library img,#library svg { width:56px;height:32px;object-fit:contain;flex:none;color:var(--muted) }
-#library img,#art { filter:brightness(1.95) drop-shadow(0 2px 2px #0008) }
-#library svg { padding:6px }
+#library button > svg { width:64px;height:32px;color:var(--muted) }
+#library button > svg:not(.cp-buy) { padding:6px }
 #player { display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0;min-width:0 }
 #preview { padding:0 var(--pad);background:#111418 }
 .identity,.subject,.level,.batch-bar,.effect,#empty { display:flex;align-items:center }
-.identity { justify-content:space-between;gap:10px;padding:clamp(14px,3vh,38px) 0 clamp(14px,2.6vh,30px) }
+.identity { justify-content:space-between;gap:10px;padding:clamp(10px,1.7vh,24px) 0 }
 .identity>div { min-width:0 }
 #breadcrumb { font-weight:550;color:#c0c6ce;white-space:pre }
 .subject { gap:14px;flex-wrap:wrap;margin:7px 0 8px }
@@ -33,7 +32,8 @@ aside { min-width:0 }
 #take,#source,#count,#clock,.level,#ruler { font:12px var(--mono);color:var(--muted) }
 #take { color:var(--gold);white-space:nowrap }
 #source { text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:1.3 }
-#art { width:39%;height:clamp(68px,10vh,110px);object-fit:contain;object-position:right }
+#art { width:clamp(168px,25vh,256px);max-width:39%;flex:none }
+#art .cp-buy { display:block;width:100%;height:auto;background:#504e45;border-radius:4px }
 #waveform { position:relative;height:clamp(104px,19vh,300px);background:#0b0e12;overflow:hidden;border-radius:5px;box-shadow:0 0 0 1px #2c3138 }
 canvas,#seek,#load { position:absolute;inset:0;width:100%;height:100%;margin:0 }
 #seek { opacity:0;cursor:crosshair }
@@ -75,7 +75,7 @@ kbd { margin-right:4px;font:11px var(--mono);border:1px solid #444a53;border-rad
 #notice { width:max-content;max-width:92vw }
 @media(max-width:1050px) {
   main { grid-template-columns:248px minmax(0,1fr) }
-  #library img,#library svg { width:40px }
+  #library button > svg { width:48px;height:24px }
   #library button,#filters select { font-size:12px }
   #filters { gap:6px;padding:12px 10px }
   .effect strong { width:155px;font-size:13px }
@@ -120,7 +120,7 @@ kbd { margin-right:4px;font:11px var(--mono);border:1px solid #444a53;border-rad
   #item { grid-area:1/2/2/3 }
   .identity { position:relative;min-height:90px }
   .identity>div { width:100% }
-  #art { position:absolute;right:0;top:9px;height:45px;width:27% }
+  #art { position:absolute;right:0;top:9px;width:min(27%,94px) }
   #breadcrumb { font-size:12px;max-width:72%;white-space:normal }
   .subject { gap:5px 10px;margin:5px 27% 5px 0 }
   #effect { font-size:20px }
