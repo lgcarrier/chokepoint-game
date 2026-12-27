@@ -10,7 +10,7 @@
     'scrimmage','ops','mrc','takeover','team','bots','policy']);
   const pending = [];
   const activityRequests = new Set();
-  let presence, opening, playing = false, visitRetry = 0;
+  let presence, opening, pendingPulse, awaitingOutcome = false, visitRetry = 0;
   let storageFailed = false;
   let sharing = readConsent(), current = null, token = null, seq = 0, retryAt = 0;
 
@@ -34,8 +34,8 @@
     current = token = null;
     seq = retryAt = 0;
     for (const request of activityRequests) request.abort();
-    presence = opening = null;
-    playing = false;
+    presence = opening = pendingPulse = null;
+    awaitingOutcome = false;
     visitRetry = 0;
     window.dispatchEvent(new Event('cp:analytics-consent'));
   }
@@ -60,13 +60,18 @@
     if (launcher()) visit();
   });
 
+  // The title screen and Play again can change sides without changing the
+  // URL. The spectator camera also appears when a player dies.
+  const spectating = () => window.__G?.matchRounds?.spectatorOnly === true;
+
   // Only launcher-supported gameplay parameters. Debug, automated, replay,
-  // observer and private multiplayer URLs are always ineligible.
+  // observer tools and private multiplayer URLs are always ineligible.
   function enabled() {
     if (!sharing || location.pathname !== '/chokepoint.html' || location.hash) return false;
     const map = window.__CHOKEPOINT_MAP, game = window.__G;
     if (!game || game.gameplay || game.botPolicy?.recording || game.matchQA || map?.mod !== false ||
-        map.id.startsWith('mod-') || (map.mode !== 'practice' && !game.matchRounds?.human?.human)) return false;
+        map.id.startsWith('mod-') ||
+        (map.mode !== 'practice' && !game.matchRounds?.human?.human && !spectating())) return false;
     const params = new URLSearchParams(location.search);
     for (const name of params.keys()) if (!allowedParams.has(name)) return false;
     return params.get('map') === map.id && params.get('variant') === map.variant &&
@@ -160,33 +165,52 @@
       if (opening!==request || !enabled() || !readConsent()) return;
       if (typeof data?.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token)) throw Error('Invalid visit');
       presence = {token:data.token,expires,seq:0,reports:data.reports};
-      if (playing) void pulse(true);
+      if (pendingPulse) {
+        const latest = pendingPulse;
+        pendingPulse = null;
+        void sendPulse(latest);
+      }
     } catch {
       if (opening===request) visitRetry = Date.now()+60000;
     } finally {
       if (opening===request) opening = null;
     }
   }
-  async function pulse(active) {
+  function pulse(active,stage) {
     if (!enabled() || !readConsent() || typeof active!=='boolean') return;
-    playing = active;
+    const data = {active};
+    if (active && stage === 'menu') {
+      awaitingOutcome = true;
+      data.menu = true;
+    } else {
+      // Repeat the entry on the first decision until acknowledged. A very
+      // fast start, stop or exit can overtake the original menu heartbeat.
+      if (awaitingOutcome) data.entered = true;
+      if (!active && stage === 'left') data.left = true;
+      else if ((active || awaitingOutcome) && spectating()) data.spectator = true;
+    }
+    if (active || data.entered) data.map = window.__CHOKEPOINT_MAP.id;
     if (!presence || Date.now()>=presence.expires) {
       presence = null;
-      if (active) void visit();
+      pendingPulse = active || data.entered ? data : null;
+      if (pendingPulse) void visit();
       return;
     }
+    return sendPulse(data);
+  }
+  async function sendPulse(data) {
     const page = presence;
     try {
-      const data = {token:page.token,seq:++page.seq,active};
-      if (active) data.map = window.__CHOKEPOINT_MAP.id;
-      const response = await activity('/pulse',data,new AbortController());
+      const response = await activity('/pulse',{token:page.token,seq:++page.seq,...data},new AbortController());
+      if (response.status===204 && page===presence && data.entered) awaitingOutcome = false;
       // Reopen on the next scheduled heartbeat, never in a retry loop.
       if (response.status===401 && page===presence) presence = null;
     } catch { /* Heartbeats are best effort and expire on the server. */ }
   }
   function ready() {
     if (sharing && !readConsent()) updateConsent(false);
-    return enabled() && presence?.reports !== false && Date.now() >= retryAt;
+    return enabled() && window.__G.game?.state !== 'title' && !spectating() &&
+      presence?.reports !== false && Date.now() >= retryAt;
   }
   async function send() {
     if (current) return;

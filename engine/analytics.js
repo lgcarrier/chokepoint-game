@@ -40,21 +40,33 @@ export function installSoloAnalytics(game, page = window) {
   } catch { return; }
 
   const records = () => practice ? game.cpCombat.practiceStats : rounds.state.weaponStats.human || {};
-  const enabled = () => page.CPSoloAnalytics?.enabled && (practice || rounds.human?.human) &&
+  const enabled = () => page.CPSoloAnalytics?.enabled && (practice || rounds.human?.human || rounds.spectatorOnly) &&
     !game.gameplay && !game.botPolicy?.recording;
   const now = () => page.performance.now();
-  let active, deploying = false;
+  let presence, active, deploying = false, inMenu = false, nextMenuPulse = 0;
   if (enabled()) page.CPSoloAnalytics.visit?.();
 
+  // Loading and choosing a side are separate from entering a match. The
+  // bridge signals readiness only once the title's Deploy control is usable.
+  function menuReady() {
+    if (game.game.state !== 'title' || deploying || inMenu) return;
+    inMenu = true;
+    frame(now());
+  }
+
   function start() {
+    inMenu = false;
     if (!enabled() || game.game.state !== 'playing') return;
     const state = rounds?.state;
     if (!practice && !['freeze','live','planted'].includes(state.phase)) return;
+    // A spectator shares live presence but never creates a gameplay report.
+    presence = {since:now(), nextPulse:0};
+    if (rounds?.spectatorOnly) { active = null; return; }
     const before = {};
     for (const [id,row] of Object.entries(records())) if (items.has(id)) before[id] = {...row};
     const teamSize = team => state.players.filter(p => p.team === team).length;
     active = {
-      before, actions:{}, duration:0, since:now(), lastFrame:null, frames:0, frameMs:0, policy:null, nextPulse:0,
+      before, actions:{}, duration:0, lastFrame:null, frames:0, frameMs:0, policy:null,
       report:{
         map:map.id, variant:map.scrimmage ? 'scrimmage' : map.variant, mode:map.mode,
         team:practice ? 'practice' : rounds.human.team,
@@ -67,16 +79,22 @@ export function installSoloAnalytics(game, page = window) {
   }
 
   function pause() {
-    if (!active || active.since === null) return;
-    if (active.nextPulse) page.CPSoloAnalytics.pulse?.(false);
-    active.nextPulse = 0;
-    active.duration += now() - active.since;
-    active.since = active.lastFrame = null;
+    if (!presence || presence.since === null) return;
+    if (presence.nextPulse) page.CPSoloAnalytics.pulse?.(false);
+    presence.nextPulse = 0;
+    if (active) {
+      active.duration += now() - presence.since;
+      active.lastFrame = null;
+    }
+    presence.since = null;
   }
 
   function finish() {
-    if (!active) return;
+    if (inMenu && nextMenuPulse) page.CPSoloAnalytics.pulse?.(false,'left');
+    inMenu = false;
     pause();
+    presence = null;
+    if (!active) return;
     const session = active;
     active = null;
     try {
@@ -101,21 +119,30 @@ export function installSoloAnalytics(game, page = window) {
   // Use the existing rendered-frame timestamp. No extra RAF or performance
   // meter. Gaps during pause, hidden tabs and inter-round breaks are excluded.
   function frame(stamp) {
-    if (!active || active.since === null) return;
-    if (active.lastFrame !== null && stamp > active.lastFrame) {
-      const gap = stamp - active.lastFrame;
-      active.frameMs += gap;
-      active.frames++;
-      if (gap >= 100) active.report.stalls++;
+    if (inMenu) {
+      if (stamp >= nextMenuPulse && !page.document.hidden && enabled()) {
+        nextMenuPulse = stamp + 20000;
+        page.CPSoloAnalytics.pulse?.(true,'menu');
+      }
+      return;
     }
-    active.lastFrame = stamp;
+    if (!presence || presence.since === null) return;
+    if (active) {
+      if (active.lastFrame !== null && stamp > active.lastFrame) {
+        const gap = stamp - active.lastFrame;
+        active.frameMs += gap;
+        active.frames++;
+        if (gap >= 100) active.report.stalls++;
+      }
+      active.lastFrame = stamp;
+    }
     if (!practice && rounds.state.phase !== 'freeze') {
       const mode = game.botPolicy.mode;
-      if (mode !== 'ml' && mode !== 'scripted') { pause(); active = null; return; }
-      active.policy = active.policy && active.policy !== mode ? 'mixed' : mode;
+      if (mode !== 'ml' && mode !== 'scripted') { pause(); presence = active = null; return; }
+      if (active) active.policy = active.policy && active.policy !== mode ? 'mixed' : mode;
     }
-    if (stamp >= active.nextPulse && !page.document.hidden) {
-      active.nextPulse = stamp + 20000;
+    if (stamp >= presence.nextPulse && !page.document.hidden) {
+      presence.nextPulse = stamp + 20000;
       page.CPSoloAnalytics.pulse?.(true);
     }
   }
@@ -137,9 +164,11 @@ export function installSoloAnalytics(game, page = window) {
       if (active) { active.report.defuses++; active.report.drills++; }
     });
   } else {
+    game.events.on('match:reset', start);
     game.events.on('match:takeover', () => { if (active) active.report.takeovers++; });
     game.events.on('match:roundEvent', event => {
       if (event.type === 'roundStart') { start(); return; }
+      if (event.type === 'roundEnd' && !active) { finish(); return; }
       if (!active) return;
       const r = active.report, human = rounds.human;
       if (event.type === 'roundEnd') {
@@ -164,7 +193,7 @@ export function installSoloAnalytics(game, page = window) {
     deploying = false;
     if (state === 'playing') {
       if (deployment) start();
-      else if (active) active.since = now();
+      else if (presence) presence.since = now();
     } else if (state === 'paused') pause();
     else {
       if (active && practice && state === 'dead') active.report.deaths++;
@@ -173,7 +202,15 @@ export function installSoloAnalytics(game, page = window) {
     if (active && (state === 'paused' || deployment) && enabled())
       page.CPSoloAnalytics.prepare?.();
   });
-  page.addEventListener('cp:analytics-consent', () => { active = null; });
+  page.addEventListener('cp:analytics-consent', () => {
+    presence = active = null;
+    nextMenuPulse = 0;
+  });
   page.addEventListener('pagehide',finish,{capture:true});
-  return {frame,finish,beforeDeploy(){ finish(); deploying = true; }};
+  return {frame,finish,menuReady,beforeDeploy(){
+    // Replace menu presence on the same page token without sending a leave.
+    inMenu = false;
+    finish();
+    deploying = true;
+  }};
 }

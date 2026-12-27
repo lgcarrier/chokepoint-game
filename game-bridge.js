@@ -398,6 +398,7 @@
       refreshCopy();
       if (document.activeElement === document.body && window.__G?.game?.state === 'title') deploy?.focus({preventScroll:true});
       const session = window.__G;
+      if (!stopped && deploy) safe(session?.soloAnalytics, 'menuReady');
       installPolicyButton(session);
       installCustomMatch(session);
       if (!session?.matchRounds && session?.cpCombat && window.CPCombatUI) {

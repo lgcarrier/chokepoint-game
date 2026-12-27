@@ -109,6 +109,89 @@ test('live signals are independent of report failures and opt-out cancels pendin
   assert.equal(requests.length,5);
 });
 
+test('menu presence takes priority over selected role until deployment and ends exactly once', async () => {
+  const {window,api,requests,replies} = page();
+  const token = 'a'.repeat(64), map = 'frontenac';
+  window.__G.game = {state:'title'};
+  replies.push(()=>session(token));
+  await api.visit();
+  await api.pulse(true,'menu');
+  api.prepare();
+  assert.equal(api.submit(report),false);
+  window.__G.matchRounds = {human:null,spectatorOnly:true};
+  await api.pulse(true,'menu');
+  window.__G.game.state = 'playing';
+  await api.pulse(true);
+  await api.pulse(true);
+  await api.pulse(false);
+  assert.deepEqual(requests.slice(1).map(r=>r.body),[
+    {token,seq:1,active:true,map,menu:true},
+    {token,seq:2,active:true,map,menu:true},
+    {token,seq:3,active:true,map,entered:true,spectator:true},
+    {token,seq:4,active:true,map,spectator:true},
+    {token,seq:5,active:false}
+  ]);
+});
+
+test('fast menu exit or deployment while getting a token preserves the decision and respects opt-out', async () => {
+  for (const choice of ['leave','play','watch','opt-out']) {
+    const {window,api,requests,replies} = page();
+    const token = 'c'.repeat(64), map = 'frontenac';
+    replies.push(()=>session(token));
+    const visit = api.visit();
+    api.pulse(true,'menu');
+    if (choice==='leave') api.pulse(false,'left');
+    else if (choice==='opt-out') api.setConsent(false);
+    else {
+      if (choice==='watch') window.__G.matchRounds = {human:null,spectatorOnly:true};
+      api.pulse(true);
+    }
+    await visit;
+    const decision = choice==='leave' ? {active:false,left:true} :
+      choice==='watch' ? {active:true,spectator:true} : {active:true};
+    assert.deepEqual(requests.slice(1).map(r=>r.body),choice==='opt-out' ? [] :
+      [{token,seq:1,map,entered:true,...decision}]);
+  }
+});
+
+test('Spectate sends presence only, including when selected during a pending visit', async () => {
+  const {window,api,requests,replies} = page({url:origin+path+'&team=OPS'});
+  const token = 'b'.repeat(64), rounds = window.__G.matchRounds;
+  const player = rounds.human;
+  replies.push(()=>session(token));
+  const opened = api.visit();
+  rounds.human = null;
+  rounds.spectatorOnly = true;
+  assert.equal(api.enabled,true);
+  api.prepare();
+  assert.equal(api.submit(report),false);
+  api.pulse(true);
+  await opened;
+  await api.pulse(false);
+  assert.deepEqual(requests.map(r=>r.url),['visit','pulse','pulse'].map(k=>origin+'/api/analytics/'+k));
+  assert.deepEqual(requests[1].body,{token,seq:1,active:true,map:'frontenac',spectator:true});
+  assert.deepEqual(requests[2].body,{token,seq:2,active:false});
+  // Following another operator after death is still a player session.
+  rounds.spectatorOnly = false;
+  rounds.human = {...player,alive:false};
+  window.__G.spectator = {active:true};
+  await api.pulse(true);
+  assert.deepEqual(requests[3].body,{token,seq:3,active:true,map:'frontenac'});
+  assert.equal(api.submit(report),true);
+  await settle();
+  assert.equal(requests[5].body.report.team,'OPS');
+});
+
+test('spectator presence respects opt-out and excludes observer tools', async () => {
+  for (const options of [{saved:'0'},{url:origin+path+'&spectator=1'},{url:origin+path+'&manual=1'}]) {
+    const {window,api,requests} = page(options);
+    window.__G.matchRounds = {human:null,spectatorOnly:true};
+    await api.visit();
+    await api.pulse(true);
+    assert.deepEqual(requests,[]);
+  }
+});
+
 test('round uploads need no stored identifier and an explicit opt-out survives navigation', () => {
   const {api,storage,requests} = page();
   assert.equal(api.consent,true);

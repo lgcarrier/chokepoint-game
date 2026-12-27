@@ -68,13 +68,15 @@
         <dl>
           <div><dt data-fr="Parties en cours">Live games</dt><dd id="liveGames"></dd></div>
           <div><dt data-fr="Joueurs actifs">Live players</dt><dd id="livePlayers"></dd></div>
+          <div><dt data-fr="Spectateurs">Live spectators</dt><dd id="liveSpectators"></dd></div>
+          <div><dt data-fr="Au menu de la carte">In map menu</dt><dd id="liveInMenu"></dd></div>
         </dl>
       </section>
       <div id="counting" hidden>
-        <p data-fr="Pour la période choisie, chaque navigateur qui partage ses statistiques compte une fois comme visiteur du menu ou du jeu en solo. Il compte aussi comme joueur si une partie a commencé. Aucune connexion au compte n’est nécessaire.">Each browser with sharing enabled counts once per period as a visitor to the launcher or solo game. It also counts as a player if someone starts playing. Sign-in is optional.</p>
+        <p data-fr="Pour la période choisie, chaque navigateur qui partage ses statistiques compte une fois comme visiteur du menu ou du jeu en solo. Il compte aussi comme joueur si quelqu’un joue ou s’entraîne. Aucune connexion au compte n’est nécessaire.">Each browser with sharing enabled counts once per period as a visitor to the launcher or solo game. It also counts as a player if someone plays or practices. Sign-in is optional.</p>
         <p data-fr="Après 30 minutes d’inactivité, une nouvelle visite commence. Si le même navigateur revient pendant la période choisie, il compte une fois comme visiteur de retour.">A new visit starts after 30 minutes of inactivity. If the same browser starts a repeat visit during the selected period, it counts once as a returning visitor.</p>
-        <p data-fr="Les données en direct sont actualisées toutes les 15 secondes. Elles incluent les parties et les entraînements qui ont signalé leur activité au cours des 60 dernières secondes. Un navigateur peut avoir plusieurs parties en cours.">Live counts refresh every 15 seconds and include active games and practice sessions that checked in within the last 60 seconds. One browser can run several games.</p>
-        <p data-fr="Chaque navigateur compte une fois par carte active et une seule fois dans le total des joueurs actifs. Les bots sont exclus. La carte peut être inconnue si la partie a été ouverte avant la mise à jour.">Each browser counts once per active map and once in the overall player total. Bots are excluded. Games opened before the update may show an unknown map.</p>
+        <p data-fr="Les données en direct sont actualisées toutes les 15 secondes. Chaque page qui a signalé son activité au cours des 60 dernières secondes compte comme une partie en cours, même au menu initial de la carte ou à l’entraînement. Un navigateur peut avoir plusieurs parties en cours.">Live counts refresh every 15 seconds. Each game page active in the last 60 seconds counts as a live game, including the initial map menu and practice. One browser can run several games.</p>
+        <p data-fr="En mode spectateur, la partie reste visible et le navigateur compte comme spectateur. Chaque navigateur compte une fois par rôle sur chaque carte et dans les totaux en direct. Les bots sont exclus. La carte peut être inconnue si la partie a été ouverte avant la mise à jour.">Spectator mode counts as a live game and the browser counts as a spectator. Each browser counts once per role on each map and in the live totals. Bots are excluded. Games opened before the update may show an unknown map.</p>
         <p data-fr="Les filtres ci-dessous s’appliquent uniquement aux rapports de parties des joueurs connectés.">The filters below apply only to gameplay reports from signed-in players.</p>
       </div>
       <section id="live-maps" aria-labelledby="live-maps-title">
@@ -85,6 +87,24 @@
         <ul id="live-map-list"></ul>
       </section>
     </div>
+    <section id="map-entries" aria-labelledby="map-entries-title" hidden>
+      <div class="line">
+        <h2 id="map-entries-title" data-fr="Menus des cartes">Map menus</h2>
+        <p id="map-entry-period"></p>
+      </div>
+      <dl id="map-entry-totals"></dl>
+      <p data-fr="Chaque chargement du menu compte une fois, y compris les rechargements. Seul le premier rôle au démarrage est compté.">Each menu load counts once, including reloads. Only the first start as a player or spectator counts.</p>
+      <div class="entry-details">
+        <details id="map-entry-breakdown">
+          <summary data-fr="Détail par carte">Breakdown by map</summary>
+          <ul id="map-entry-list"></ul>
+        </details>
+        <details>
+          <summary data-fr="Définitions des résultats">Outcome definitions</summary>
+          <p data-fr="Un menu reste en attente pendant 30 minutes après le dernier signe d’activité, tant que la partie n’a pas commencé et que la page n’a pas signalé de sortie. Seule une sortie signalée confirme un départ avant le début. Après 30 minutes sans activité, le signal est perdu et le départ reste incertain.">A menu stays pending for 30 minutes after the last activity unless the game starts or the page reports an exit. Only a reported exit confirms someone left before starting. After 30 minutes without activity, the signal is lost and an exit remains unconfirmed.</p>
+        </details>
+      </div>
+    </section>
     <fieldset id="filters" hidden>
       <legend class="sr" data-fr="Filtres du rapport">Report filters</legend>
       <label><span data-fr="Carte">Map</span><select id="map"></select></label>

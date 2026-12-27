@@ -15,7 +15,9 @@ const packaged = process.env.CHOKEPOINT_SOLO_WORKER &&
 const origin = 'https://chokepoint.aidaredevils.chatgpt.site';
 const intake = '/api/analytics', access = '/api/admin/analytics';
 const visit = intake+'/visit', pulse = intake+'/pulse', live = access+'/live';
-const noLive = {liveGames:0,livePlayers:0,liveMaps:[]};
+const noLive = {liveGames:0,livePlayers:0,liveSpectators:0,liveInMenu:0,liveMaps:[]};
+const entry = (map,entered,outcomes) => ({map,entered,played:0,spectated:0,pending:0,left:0,timedOut:0,...outcomes});
+const menuMap = (map,liveGames=1,liveInMenu=1) => ({map,liveGames,livePlayers:0,liveSpectators:0,liveInMenu});
 const email = 'test@example.invalid';
 const identity = {'oai-authenticated-user-id':'user-a','oai-authenticated-user-email':email};
 const guest = {'oai-authenticated-user-id':'user-b','oai-authenticated-user-email':'friend@example.invalid'};
@@ -74,7 +76,7 @@ function setup(t) {
 test('all admin documents and data require the configured owner and a matching pinned Sites identity', async t => {
   const {env,get,db} = setup(t);
   for (const headers of [{},{role:'owner'},guest,{'oai-authenticated-user-email':email}]) {
-    for (const path of ['/admin','/admin/','/admin/admin.css','/admin/admin.js',access+'?owner=1',live]) {
+    for (const path of ['/admin','/admin/','/admin/admin.css','/admin/admin.js',access+'?owner=1',live,live+'?days=7']) {
       const res = await get(path,headers);
       assert.equal(res.status,403);
       assert.equal(await res.text(),'');
@@ -98,7 +100,8 @@ test('all admin documents and data require the configured owner and a matching p
   assert.equal((await get(access+'?days=999')).status,400);
   assert.equal((await get(access+'?days=1&days=7')).status,400);
   assert.equal((await get(access+'?after=-1')).status,400);
-  assert.equal((await get(live+'?days=7')).status,400);
+  for (const query of ['?days=2','?days=1&days=7','?after=1','?days=7&extra=1'])
+    assert.equal((await get(live+query)).status,400);
   assert.equal((await get(access,{...identity,origin:'https://other.invalid'})).status,403);
   assert.equal((await get('/chokepoint.html'))?.status,packaged ? 200 : undefined);
   assert.equal((await get('/analytics/dashboard/index.html'))?.status,packaged ? 404 : undefined);
@@ -201,10 +204,12 @@ test('bounded session issuance and cursor-based summaries', async t => {
   assert.equal(a.rows.length,200);
   assert.equal(a.next,200);
   assert.deepEqual(a.audience,{uniqueVisitors:0,returningVisitors:0,visits:0,uniquePlayers:0,...noLive});
+  assert.deepEqual(a.mapEntries,[]);
   const b = await (await get(access+'?days=1&after='+a.next)).json();
   assert.equal(b.rows.length,1);
   assert.equal(b.next,null);
   assert.ok(!Object.hasOwn(b,'audience'));
+  assert.ok(!Object.hasOwn(b,'mapEntries'));
 });
 
 test('public activity accepts only bounded same-origin data and cannot submit round reports', async t => {
@@ -229,9 +234,18 @@ test('public activity accepts only bounded same-origin data and cannot submit ro
   delete env.ANALYTICS_DISABLED;
   const {token} = await (await anonymous(visit,start)).json();
   for (const bad of [{map:'mod-private'},{map:'not-in-catalog'},{map:'Frimas'},{map:null},{map:['frontenac']},
+    {spectator:true},{map:'frontenac',spectator:false},{map:'frontenac',spectator:1},
+    {map:'frontenac',spectator:true,active:false},{map:'mod-private',spectator:true},
+    {menu:true},{map:'frontenac',menu:false},{map:'frontenac',menu:1},{map:'mod-private',menu:true},
+    {map:'frontenac',menu:true,spectator:true},{map:'frontenac',menu:true,active:false},
+    {left:true},{map:'frontenac',active:false,left:true},{active:false,left:false},{active:false,left:1},
+    {entered:true},{active:false,entered:true,left:true},{map:'frontenac',entered:1},
+    {map:'frontenac',entered:true,menu:true},{map:'frontenac',entered:true,left:true},
+    {map:'rig09',active:false,entered:true,left:true,spectator:true},
     {map:'frontenac',active:false},{map:'frontenac',name:'private'}])
-    assert.equal((await anonymous(pulse,{...playing,token,...bad})).status,400);
+    assert.equal((await anonymous(pulse,{...playing,token,...bad})).status,400,JSON.stringify(bad));
   assert.deepEqual((await read()).audience.liveMaps,[]);
+  assert.deepEqual((await read()).mapEntries,[]);
   assert.equal((await anonymous(intake+'/session',{})).status,403);
   assert.equal((await anonymous(intake,{token,seq:1,report})).status,403);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM solo_daily').get().n,0);
@@ -308,8 +322,10 @@ test('live map counts deduplicate browsers per map and globally and expire each 
     return token;
   }
   async function check(liveGames,livePlayers,liveMaps) {
-    const counts = {liveGames,livePlayers,liveMaps};
-    assert.deepEqual((await read()).audience,
+    const counts = {...noLive,liveGames,livePlayers,liveMaps:liveMaps.map(row=>({...row,liveSpectators:0,liveInMenu:0}))};
+    const page = await read();
+    assert.deepEqual(page.mapEntries,[]);
+    assert.deepEqual(page.audience,
       {uniqueVisitors:2,returningVisitors:0,visits:2,uniquePlayers:2,...counts});
     assert.deepEqual(await (await get(live)).json(),{asOf:new Date(now).toISOString(),...counts});
   }
@@ -338,6 +354,172 @@ test('live map counts deduplicate browsers per map and globally and expire each 
   await check(0,0,[]);
 });
 
+test('spectator games stay live per map without creating players or duplicating browsers within a role', async t => {
+  const {get,anonymous,read} = setup(t);
+  let now = Date.parse('2026-01-01T13:00:00Z');
+  t.mock.method(Date,'now',()=>now);
+  const visitor = 'a'.repeat(64);
+  const open = async () => (await (await anonymous(visit,{visitor,game:true})).json()).token;
+  const watch = async (token,seq,map='frontenac') =>
+    (await anonymous(pulse,{token,seq,active:true,map,spectator:true})).status;
+  async function check(uniquePlayers,liveGames,livePlayers,liveSpectators,liveMaps) {
+    const counts = {liveGames,livePlayers,liveSpectators,liveInMenu:0,liveMaps:liveMaps.map(row=>({...row,liveInMenu:0}))};
+    const page = await read();
+    assert.deepEqual(page.rows,[]);
+    assert.deepEqual(page.mapEntries,[]);
+    assert.deepEqual(page.audience,{uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers,...counts});
+    assert.deepEqual(await (await get(live)).json(),{asOf:new Date(now).toISOString(),...counts});
+  }
+  const a = await open();
+  assert.equal(await watch(a,1),204);
+  await check(0,1,0,1,[{map:'frontenac',liveGames:1,livePlayers:0,liveSpectators:1}]);
+  assert.equal(await watch(a,2),429);
+  const b = await open();
+  assert.equal(await watch(b,1),204);
+  // The longest official map ID and maximum sequence still fit the activity body limit.
+  assert.equal(await watch(await open(),1000000,'proving-grounds'),204);
+  const otherMap = {map:'proving-grounds',liveGames:1,livePlayers:0,liveSpectators:1};
+  await check(0,3,0,1,[{map:'frontenac',liveGames:2,livePlayers:0,liveSpectators:1},otherMap]);
+  assert.equal((await anonymous(pulse,{token:a,seq:3,active:true,map:'frontenac'})).status,204);
+  await check(1,3,1,1,[{map:'frontenac',liveGames:2,livePlayers:1,liveSpectators:1},otherMap]);
+  assert.equal((await anonymous(pulse,{token:b,seq:3,active:false})).status,204);
+  assert.equal(await watch(b,2),409);
+  await check(1,2,1,1,[{map:'frontenac',liveGames:1,livePlayers:1,liveSpectators:0},otherMap]);
+  now += 20000;
+  assert.equal(await watch(a,4),204);
+  now += 40000;
+  await check(1,1,0,1,[{map:'frontenac',liveGames:1,livePlayers:0,liveSpectators:1}]);
+  now += 20000;
+  await check(1,0,0,0,[]);
+});
+
+function menuSetup(t) {
+  const {get,read,anonymous} = setup(t);
+  let now = Date.parse('2026-01-01T23:59:50Z');
+  t.mock.method(Date,'now',()=>now);
+  const advance = ms => { now += ms; };
+  const send = async (token,seq,fields,status=204) => {
+    assert.equal((await anonymous(pulse,{token,seq,...fields})).status,status);
+  };
+  const menu = (token,seq,map='frontenac',status) => send(token,seq,{active:true,menu:true,map},status);
+  const tokenFor = async key => (await (await anonymous(visit,{visitor:key.repeat(64),game:true})).json()).token;
+  async function open(map='frontenac',key='a') {
+    const token = await tokenFor(key);
+    await menu(token,1,map);
+    return token;
+  }
+  async function check(entries,days=7) {
+    await get('/admin');
+    const summary = await (await get(access+'?days='+days)).json();
+    assert.deepEqual(summary.mapEntries,entries);
+    const snapshot = await (await get(live)).json();
+    assert.deepEqual(await (await get(live+'?days='+days)).json(),{...snapshot,mapEntries:entries});
+    const {asOf,...counts} = snapshot;
+    assert.equal(asOf,summary.asOf);
+    assert.deepEqual(summary.audience,{...summary.audience,...counts});
+    return summary.audience;
+  }
+  return {read,advance,send,menu,open,check,tokenFor};
+}
+
+test('map menus count browsers per map and entries per page, with one first deployment outcome', async t => {
+  const {read,advance,send,menu,open,check} = menuSetup(t);
+  const a = await open(), b = await open(), c = await open(), d = await open('frontenac','b');
+  await menu(a,1,'frontenac',409);
+  await menu(a,2,'frontenac',429);
+  advance(5000);
+  await menu(a,3);
+  const menuOnly = await check([entry('frontenac',4,{pending:4})]);
+  assert.deepEqual(menuOnly,{uniqueVisitors:2,returningVisitors:0,visits:2,uniquePlayers:0,
+    ...noLive,liveGames:4,liveInMenu:2,liveMaps:[menuMap('frontenac',4,2)]});
+  await open('rig09');
+  await open('canopy');
+  const others = [entry('canopy',1,{pending:1}),entry('rig09',1,{pending:1})];
+  const play = {active:true,map:'frontenac'}, watch = {...play,spectator:true};
+  await send(a,4,play);
+  await send(b,2,watch);
+  const outcomes = entry('frontenac',4,{pending:2,played:1,spectated:1});
+  const mixed = await check([outcomes,...others]);
+  assert.deepEqual(mixed,{uniqueVisitors:2,returningVisitors:0,visits:2,uniquePlayers:1,
+    liveGames:6,livePlayers:1,liveSpectators:1,liveInMenu:2,liveMaps:[
+      {map:'frontenac',liveGames:4,livePlayers:1,liveSpectators:1,liveInMenu:2},
+      menuMap('canopy'),menuMap('rig09')
+    ]});
+  // Switching sides, stopping, and resuming must not overwrite the first deployment.
+  await send(a,5,watch);
+  await send(b,3,{active:false});
+  await send(b,4,play);
+  await send(c,2,{active:false});
+  await send(d,3,{active:false,left:true});
+  await send(d,3,{active:false,left:true},409);
+  await send(d,2,play,409);
+  const after = await check([{...outcomes,pending:1,left:1},...others]);
+  assert.equal(after.liveInMenu,1);
+  assert.equal(after.liveMaps[0].liveInMenu,0);
+  assert.deepEqual((await read()).rows,[]);
+});
+
+test('a deployment or exit arriving before the menu records the correct entry exactly once', async t => {
+  const {tokenFor,send,menu,check,advance} = menuSetup(t);
+  const map = 'proving-grounds';
+  const exit = {active:false,entered:true,map};
+  const a = await tokenFor('a'), b = await tokenFor('b'), c = await tokenFor('c');
+  await send(a,2,{...exit,left:true});
+  // The largest valid sequence and map with every spectator stop field.
+  await send(b,1000000,{...exit,spectator:true});
+  await send(c,3,exit);
+  for (const token of [a,b,c]) await menu(token,1,map,409);
+  await send(c,2,{active:true,entered:true,map},409);
+  const stopped = await check([entry(map,3,{left:1,spectated:1,played:1})]);
+  assert.deepEqual(stopped,{uniqueVisitors:3,returningVisitors:0,visits:3,uniquePlayers:1,...noLive});
+  const d = await tokenFor('d'), e = await tokenFor('e');
+  await send(d,2,{active:true,entered:true,map});
+  await send(e,2,{active:true,entered:true,map,spectator:true});
+  for (const token of [d,e]) await menu(token,1,map,409);
+  const entries = [entry(map,5,{left:1,spectated:2,played:2})];
+  const playing = await check(entries);
+  assert.equal(playing.uniquePlayers,2);
+  assert.deepEqual(playing.liveMaps,[{map,liveGames:2,livePlayers:1,liveSpectators:1,liveInMenu:0}]);
+  await send(d,3,exit);
+  await send(e,3,{...exit,spectator:true});
+  assert.equal((await check(entries)).liveGames,0);
+  advance(2*3600000);
+  await check(entries);
+});
+
+test('menu timeouts are inferred and reversible, follow the entry UTC day and persist past page expiry', async t => {
+  const {advance,send,menu,open,check} = menuSetup(t);
+  const a = await open(), b = await open(), c = await open();
+  await send(c,2,{active:false,left:true});
+  const pending = entry('frontenac',3,{pending:2,left:1});
+  await check([pending],1);
+  advance(20000);
+  await menu(a,2);
+  assert.equal((await check([],1)).liveInMenu,1);
+  await check([pending],7);
+  advance(60000);
+  assert.equal((await check([pending])).liveInMenu,0);
+  advance(30*60000-60000-10000);
+  await check([entry('frontenac',3,{pending:1,left:1,timedOut:1})]);
+  advance(20000);
+  await check([entry('frontenac',3,{timedOut:2,left:1})]);
+  await menu(a,3);
+  await check([entry('frontenac',3,{pending:1,left:1,timedOut:1})]);
+  await send(a,4,{active:true,map:'frontenac',spectator:true});
+  const resolved = entry('frontenac',3,{spectated:1,left:1,timedOut:1});
+  await check([resolved]);
+  await check([],1);
+  advance(2*3600000);
+  await menu(b,2,'frontenac',401);
+  await check([resolved]);
+  await check([resolved]); // A second read follows the cleanup of expired page tokens.
+  advance(7*86400000);
+  await check([],7);
+  await check([resolved],30);
+  advance(23*86400000);
+  await check([],30);
+});
+
 test('games opened before the map update are counted without guessing their map', async t => {
   const {get,anonymous,db,read} = setup(t);
   let now = Date.parse('2026-01-01T13:00:00Z');
@@ -354,14 +536,15 @@ test('games opened before the map update are counted without guessing their map'
   assert.notEqual(a,b);
   const signal = async (token,seq,active=true) => (await anonymous(pulse,{token,seq,active})).status;
   const check = async (liveGames,livePlayers) => assert.deepEqual(await (await get(live)).json(),
-    {asOf:new Date(now).toISOString(),liveGames,livePlayers,liveMaps:liveGames ? [{map:null,liveGames,livePlayers}] : []});
+    {asOf:new Date(now).toISOString(),...noLive,liveGames,livePlayers,
+      liveMaps:liveGames ? [{map:null,liveGames,livePlayers,liveSpectators:0,liveInMenu:0}] : []});
   assert.deepEqual((await read()).audience,{uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:0,...noLive});
   await check(0,0);
   assert.equal(await signal(a,1),204);
   assert.equal(await signal(b,1),204);
   await check(2,1);
-  assert.deepEqual((await read()).audience,{uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:1,liveGames:2,livePlayers:1,
-    liveMaps:[{map:null,liveGames:2,livePlayers:1}]});
+  assert.deepEqual((await read()).audience,{uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:1,
+    ...noLive,liveGames:2,livePlayers:1,liveMaps:[{map:null,liveGames:2,livePlayers:1,liveSpectators:0,liveInMenu:0}]});
   now += 20000;
   assert.equal(await signal(a,3,false),204);
   assert.equal(await signal(a,2),409);
@@ -434,21 +617,51 @@ if (packaged && process.env.CHOKEPOINT_ASSET_PACKS) test('isolated official-orig
   assert.deepEqual((await read()).audience,
     {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:0,...noLive});
   who = identity;
-  const gamePage = page.waitForResponse(r=>r.url()===origin+visit);
-  await page.goto(origin+'/chokepoint.html?map=frontenac&variant=defusal&team=OPS&ops=2&mrc=1&takeover=manual&policy=scripted');
-  await page.waitForFunction(()=>window.__ready || window.__fatal);
-  assert.equal(await page.evaluate(()=>window.__fatal),null);
-  assert.ok(await page.evaluate(()=>window.CPSoloAnalytics.enabled && !!window.__G.soloAnalytics));
-  assert.equal((await gamePage).status(),200);
-  assert.equal((await read()).audience.liveGames,0);
-  const deployed = page.waitForResponse(r=>r.url()===origin+pulse);
+  const match = origin+'/chokepoint.html?map=frontenac&variant=defusal&team=OPS&ops=2&mrc=1&takeover=manual&policy=scripted';
+  const nextPulse = test => page.waitForResponse(r=>r.url()===origin+pulse && test(r.request().postDataJSON()));
+  async function openTitle(url,entries) {
+    const map = new URL(url).searchParams.get('map');
+    const visitResponse = page.waitForResponse(r=>r.url()===origin+visit);
+    const menuResponse = nextPulse(body=>body.active && body.menu && body.map===map);
+    await page.goto(url);
+    await page.waitForFunction(()=>window.__ready || window.__fatal);
+    assert.equal(await page.evaluate(()=>window.__fatal),null);
+    assert.ok(await page.evaluate(()=>window.CPSoloAnalytics.enabled && !!window.__G.soloAnalytics));
+    assert.equal((await visitResponse).status(),200);
+    assert.equal((await menuResponse).status(),204);
+    const {audience,mapEntries} = await read();
+    assert.deepEqual(audience.liveMaps,[menuMap(map)]);
+    assert.equal(audience.liveInMenu,1);
+    assert.equal(audience.liveGames,1);
+    assert.deepEqual(mapEntries,entries);
+  }
+  // Choose Spectator on the title screen, which leaves team=OPS in the URL.
+  await openTitle(match,[entry('frontenac',1,{pending:1})]);
+  await page.click('[data-s="title"] [data-team="spectator"]');
+  const watching = nextPulse(body=>body.active && body.spectator);
+  await page.click('[data-s="title"] [data-act="deploy"]');
+  assert.equal((await watching).status(),204);
+  assert.deepEqual((await read()).audience,
+    {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:0,...noLive,liveGames:1,liveSpectators:1,
+      liveMaps:[{map:'frontenac',liveGames:1,livePlayers:0,liveSpectators:1,liveInMenu:0}]});
+  assert.deepEqual((await read()).mapEntries,[entry('frontenac',1,{spectated:1})]);
+  const stoppedWatching = nextPulse(body=>!body.active);
+  await page.evaluate(()=>window.__G.game.pause());
+  assert.equal((await stoppedWatching).status(),204);
+  assert.deepEqual((await read()).audience,
+    {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:0,...noLive});
+  assert.deepEqual(api.filter(([path])=>path!==pulse && path!==visit),[]);
+  await openTitle(match,[entry('frontenac',2,{spectated:1,pending:1})]);
+  const deployed = nextPulse(body=>body.active && !body.menu && !body.spectator);
   await page.click('[data-s="title"] [data-act="deploy"]');
   await page.waitForFunction(()=>window.__G.matchRounds.state.phase==='live');
   assert.equal((await deployed).status(),204);
   assert.deepEqual((await read()).audience,
-    {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:1,liveGames:1,livePlayers:1,
-      liveMaps:[{map:'frontenac',liveGames:1,livePlayers:1}]});
-  const stopped = page.waitForResponse(r=>r.url()===origin+pulse && !r.request().postDataJSON().active);
+    {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:1,...noLive,liveGames:1,livePlayers:1,
+      liveMaps:[{map:'frontenac',liveGames:1,livePlayers:1,liveSpectators:0,liveInMenu:0}]});
+  const matches = entry('frontenac',2,{spectated:1,played:1});
+  assert.deepEqual((await read()).mapEntries,[matches]);
+  const stopped = nextPulse(body=>!body.active);
   const reportResponse = page.waitForResponse(r=>r.url()===origin+intake);
   await page.evaluate(()=>{
     const r=window.__G.matchRounds;
@@ -464,25 +677,34 @@ if (packaged && process.env.CHOKEPOINT_ASSET_PACKS) test('isolated official-orig
   assert.deepEqual({...result},{reports:1,completed:1,won:1,deaths:1,takeovers:1});
   await page.goto(origin+'/admin');
   await page.waitForSelector('#export:enabled',{timeout:8000});
-  assert.match(await page.locator('tbody').innerText(),/Frimas/);
-  assert.deepEqual(await page.locator('#audience dd').allTextContents(),['1','0','1','1','0','0']);
+  assert.match(await page.locator('#report tbody').innerText(),/Frimas/);
+  assert.deepEqual(await page.locator('#audience dd').allTextContents(),['1','0','1','1','0','0','0','0']);
+  assert.deepEqual(await page.locator('#map-entry-totals dd').allTextContents(),['2','1','1','0','0','0']);
   assert.deepEqual(api.filter(([path])=>path!==pulse && path!==visit),[[intake+'/session',200],[intake,204],[access,200]]);
   who = {};
-  const practice = page.waitForResponse(r=>r.url()===origin+visit);
-  await page.goto(origin+'/chokepoint.html?map=proving-grounds&variant=practice');
-  await page.waitForFunction(()=>window.__ready || window.__fatal);
-  assert.equal(await page.evaluate(()=>window.__fatal),null);
-  assert.equal((await practice).status(),200);
-  const started = page.waitForResponse(r=>r.url()===origin+pulse);
+  await openTitle(origin+'/chokepoint.html?map=proving-grounds&variant=practice',
+    [matches,entry('proving-grounds',1,{pending:1})]);
+  const started = nextPulse(body=>body.active && !body.menu && !body.spectator);
   await page.click('[data-s="title"] [data-act="deploy"]');
   assert.equal((await started).status(),204);
-  assert.deepEqual((await read()).audience.liveMaps,[{map:'proving-grounds',liveGames:1,livePlayers:1}]);
+  assert.deepEqual((await read()).audience.liveMaps,
+    [{map:'proving-grounds',liveGames:1,livePlayers:1,liveSpectators:0,liveInMenu:0}]);
   await page.waitForFunction(()=>window.__G.game.run.time>1);
-  const paused = page.waitForResponse(r=>r.url()===origin+pulse && !r.request().postDataJSON().active);
+  const paused = nextPulse(body=>!body.active);
   await page.evaluate(()=>window.__G.game.pause());
   assert.equal((await paused).status(),204);
   assert.deepEqual((await read()).audience,
     {uniqueVisitors:1,returningVisitors:0,visits:1,uniquePlayers:1,...noLive});
+  const drills = entry('proving-grounds',1,{played:1});
+  await openTitle(match,[{...matches,entered:3,pending:1},drills]);
+  await page.click('[data-s="title"] [data-team="spectator"]');
+  assert.deepEqual((await read()).audience.liveMaps,[menuMap('frontenac')]);
+  const backToLauncher = page.waitForResponse(r=>r.url()===origin+visit && !r.request().postDataJSON().game);
+  await page.click('[data-s="title"] .cz-return');
+  await page.waitForURL(url=>url.pathname==='/index.html');
+  assert.equal((await backToLauncher).status(),204);
+  assert.deepEqual((await read()).mapEntries,[{...matches,entered:3,left:1},drills]);
+  assert.deepEqual((await read()).audience.liveMaps,[]);
   assert.equal(api.filter(([path])=>path===intake+'/session').length,1);
   who = identity;
   const before = api.length;
@@ -496,7 +718,7 @@ if (packaged && process.env.CHOKEPOINT_ASSET_PACKS) test('isolated official-orig
   await page.waitForFunction(()=>window.__G.game.state==='playing' && window.__G.game.run.time>1);
   await page.goto(origin+'/#options');
   assert.equal(await page.isChecked('#share-analytics'),false);
-  assert.equal(api.length,before);
+  assert.deepEqual(api.slice(before),[]);
   who = guest;
   const denied = await page.evaluate(async()=> {
     const response = await fetch('/admin',{cache:'no-store'});
