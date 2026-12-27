@@ -246,10 +246,10 @@ async function inspect(browser) {
   assert.equal(checked,729);
   assert.deepEqual(propRequests,[],'The sound inspector must not load world pickup artwork');
   await choose('moretti_auto12');
-  await page.locator('.inspector-link').click();
+  await page.getByRole('link',{name:'Animation inspector'}).click();
   await page.waitForSelector('#workspace[aria-busy=false] #weapon[data-frame]');
   assert.equal(await el('item').inputValue(),'moretti_auto12');
-  await page.locator('.inspector-link').click();
+  await page.getByRole('link',{name:'Sound inspector'}).click();
   await loaded();
   assert.equal(await current(),'mix/moretti_auto12/shot/1');
   assert.deepEqual(errors,[]);

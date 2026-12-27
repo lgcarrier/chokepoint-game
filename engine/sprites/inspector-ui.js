@@ -213,7 +213,7 @@ async function openAction(next, start, aspect) {
   const item = view.id === 'defuse' ? 'defusal_kit' : view.id;
   const suppressed = action.id.endsWith('Suppressed') || action.id === 'attach' || action.id === 'detach';
   CPCombatUI.putIcon($('prop'),item,'buy',{suppressed});
-  document.querySelector('.inspector-link').href = 'sound-inspector.html?item='+encodeURIComponent(item);
+  document.querySelector('a[href^="sound-inspector.html"]').href = 'sound-inspector.html?item='+encodeURIComponent(item);
   const record = review.get(action.key);
   setRatio(aspect || record.ratio || ratio);
   const requested = start ?? record.frame ?? 0;

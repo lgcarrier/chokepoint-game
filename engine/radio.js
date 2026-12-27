@@ -929,6 +929,32 @@ export function radioZone(level, map, position) {
   return best || '';
 }
 
+// The match and the radio inspector use the same signal before the voice bus.
+export function prepareRadioClip(ctx, raw) {
+  const pad = Math.round(raw.sampleRate * .055);
+  const clip = ctx.createBuffer(1, raw.length + 2 * pad, raw.sampleRate);
+  const data = clip.getChannelData(0);
+  data.set(raw.getChannelData(0), pad);
+  for (let i = 0; i < pad; i++) {
+    const noise = (Math.random() * 2 - 1) * .06 * Math.sin(Math.PI * i / pad);
+    data[i] = data[data.length - pad + i] = noise;
+  }
+  return clip;
+}
+
+export function connectRadioFilters(ctx, output) {
+  const input = ctx.createBiquadFilter();
+  input.type = 'highpass';
+  input.frequency.value = 450;
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 2800;
+  const shape = ctx.createWaveShaper();
+  shape.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 1.3));
+  input.connect(low).connect(shape).connect(output);
+  return {input, low, shape};
+}
+
 // The manifest and the native dry audio bus are supplied by the match host.
 function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, map, bots} = {}) {
   const { ctx, radioOutput, buses } = G.audio || {};
@@ -941,19 +967,9 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
   let active = null, source = null, clock = 0, lastRoger = false, lastReceiver = null;
   let muted = false, network = false, networkTeam = null;
   let decoded = 0, failures = 0;
-  let input, low, shape, disposed = false;
+  let disposed = false;
   const controller = globalThis.AbortController ? new AbortController() : null;
-  if (ctx && output) {
-    input = ctx.createBiquadFilter();
-    input.type = 'highpass';
-    input.frequency.value = 450;
-    low = ctx.createBiquadFilter();
-    low.type = 'lowpass';
-    low.frequency.value = 2800;
-    shape = ctx.createWaveShaper();
-    shape.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 1.3));
-    input.connect(low).connect(shape).connect(output);
-  }
+  const {input, low, shape} = ctx && output ? connectRadioFilters(ctx, output) : {};
 
   function localized(line) {
     return globalThis.CZMapLanguage?.language === 'fr' && line.fr ? line.fr : line;
@@ -968,14 +984,7 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
       const url = new URL('assets/radio/' + file, document.baseURI);
       const promise = loadSound(ctx, url, controller?.signal).then(raw => {
         if (disposed) return null;
-        const pad = Math.round(raw.sampleRate * .055);
-        const clip = ctx.createBuffer(1, raw.length + 2 * pad, raw.sampleRate);
-        const data = clip.getChannelData(0);
-        data.set(raw.getChannelData(0), pad);
-        for (let i = 0; i < pad; i++) {
-          const noise = (Math.random() * 2 - 1) * .06 * Math.sin(Math.PI * i / pad);
-          data[i] = data[data.length - pad + i] = noise;
-        }
+        const clip = prepareRadioClip(ctx, raw);
         decoded++;
         return clip;
       }).catch(() => { buffers.delete(file); if (!disposed) failures++; return null; });

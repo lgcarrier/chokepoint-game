@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { createCandidatePreview } from './inspector-candidates.mjs';
 
 const reference = process.argv.includes('--furnace-reference');
-const startInspector = !reference && (process.argv.includes('--sound-inspector') ? '/sound-inspector.html' :
+const startInspector = !reference && (process.argv.includes('--radio-inspector') ? '/radio-inspector.html' :
+  process.argv.includes('--sound-inspector') ? '/sound-inspector.html' :
   process.argv.includes('--inspector') && '/inspector.html');
 const folder = reference ? '../.cache/furnace-reference/' : '../dist/';
 const root = await realpath(fileURLToPath(new URL(folder,import.meta.url)));
@@ -23,7 +24,9 @@ createServer(async (req,res) => {
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
   try {
     const url = new URL(req.url,'http://localhost');
-    const path = decodeURIComponent(url.pathname);
+    // The two listening tools share a page, transport and review dialogs.
+    const path = !reference && url.pathname === '/radio-inspector.html' ?
+      '/sound-inspector.html' : decodeURIComponent(url.pathname);
     if (path.startsWith('/__candidate/')) {
       if (!candidate) return res.writeHead(404).end();
       return await candidate(req,res,path,url.searchParams);
