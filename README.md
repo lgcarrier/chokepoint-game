@@ -41,6 +41,8 @@ Choose **Learn to Play** to try every weapon for free at Proving Grounds. To jum
 
 The **[player manual](docs/player-manual.md)** covers [gameplay](docs/player-manual.md#gameplay), [controls](docs/player-manual.md#controls), [operators](docs/player-manual.md#operators), [weapons](docs/player-manual.md#weapons), [equipment](docs/player-manual.md#equipment) and [radio commands](docs/player-manual.md#radio-commands).
 
+[Appendix A — Weapons and equipment](docs/weapon-reference.md) compares every gun’s damage by distance, spread, recoil, sights and firing modes. It also lists equipment effects and timings. [Download the data as CSV](docs/weapon-reference.csv).
+
 ## Why I built Chokepoint
 
 As a teenager, I played Valve’s [Counter-Strike 1.6](https://store.steampowered.com/app/10/CounterStrike/). Years later, [Felix Rieseberg](https://claude.ai/u/felix) shared [Saltline](https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp), a first-person shooter that runs in a browser. His demo inspired me to build a game that captured what I loved about those Counter-Strike matches.
@@ -151,6 +153,8 @@ Install your file through **Additional maps**. For team modes, play on both side
 The images and animation data are source files. To change an animation, edit the sprite sheets and their metadata together, keeping the layers aligned. The build copies these files unchanged. Scenery remains in 3D.
 
 ## Test a change
+
+After changing weapon or equipment rules, run `node tools/weapon-reference.mjs` to refresh the marked tables in [Appendix A](docs/weapon-reference.md) and the CSV. Use `node tools/weapon-reference.mjs --check` to check for stale data without rewriting files. Review the recommendations, control descriptions and HUD behavior separately.
 
 `npm test` checks the official catalog, sprite data, replay identifiers and community map loader. Browser tests require Google Chrome and Playwright. Leave `npm start` running and open a second terminal in the repository root.
 

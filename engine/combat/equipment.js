@@ -17,6 +17,7 @@ function installCPEquipment(G){
   const flashWorld = window.createFlashbangWorld(G);
   let active=null,busy=false,menuOpen=false,menuIndex=0,epoch=0,disposed=false,counts={},cooldown=0,lastSlash=-99,elapsed=0,prevFire=false,prevAds=false,heldE=false,plantT=0,bomb=null,nvg=false,ballisticShieldRaised=false,error=null;
   let zone=null,zoneRing=null,nvgLight=null,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
+  let grenadeDraw=null;
   const isGrenade=id=>id==='frag_grenade'||id==='stun_grenade'||id==='smoke_grenade';
   const PULLPIN_DURATION=R.pullPinSeconds,THROW_DURATION=R.throwSeconds,DRAW_DURATION=.75;
   let ballisticShieldCompanion='kron_p28';
@@ -107,7 +108,7 @@ function installCPEquipment(G){
     if(id==='defusal_kit'){G.player.hasDefusalKit=!G.player.hasDefusalKit;message(itemLabel(id)+(G.player.hasDefusalKit?' equipped':' removed · defuse takes 10 s'));paint();return true;}
     if(counts[id]===0&&!(id==='c4'&&nativeBomb())&&!(id==='ballistic_shield'&&G.matchRounds?.canEquip(id))){message('No '+definitions.find(d=>d[0]===id)[1]+' remaining this run');paint();return false;}
     if(G.inventory?.suspend?.()===false)return false;
-    const ticket=epoch;busy=true;paint();
+    const ticket=epoch;busy=true;grenadeDraw=null;paint();
     const previousCompanion=ballisticShieldCompanion;
     if(id==='ballistic_shield'){
       const held=active==='ballistic_shield'?ballisticShieldCompanion:active||G.inventory.state().active;
@@ -120,6 +121,12 @@ function installCPEquipment(G){
       active=id;retire=null;redraw=null;primed=null;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;
       ballisticShieldAccuracy=id==='ballistic_shield'&&ballisticShieldProfile()?CPWeaponRules.createAccuracy(ballisticShieldProfile()):null;
       cooldown=.15;prevFire=!!G.input.fire;prevAds=!!G.input.ads;plantT=0;roundPlanting=false;
+      // A press already present when this item arrives belongs to the previous item.
+      if(isGrenade(id)){
+        grenadeDraw={queued:false,skipFire:!!G.input.pressed?.('fire'),skipAds:!!G.input.pressed?.('ads')};
+        prevFire ||= !!G.input.down?.('fire');
+        prevAds ||= !!G.input.down?.('ads');
+      }
       equipped=true;event('select',{id});return true;
     }catch(e){error=e.message;message('Equipment could not load');return false;}
     finally{
@@ -129,7 +136,7 @@ function installCPEquipment(G){
       }
     }
   }
-  function deactivate(){if(busy)return false;active=null;retire=null;redraw=null;primed=null;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;plantT=0;roundPlanting=false;menuOpen=false;prevFire=!!G.input.fire;prevAds=!!G.input.ads;paint();return true;}
+  function deactivate(){if(busy)return false;active=null;retire=null;redraw=null;primed=null;grenadeDraw=null;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;plantT=0;roundPlanting=false;menuOpen=false;prevFire=!!G.input.fire;prevAds=!!G.input.ads;paint();return true;}
   function setRoundBombPose(seconds){
     if(!nativeBomb()||active!=='c4'||retire)return;
     const planting=seconds>0;
@@ -345,10 +352,12 @@ function installCPEquipment(G){
   }
   function removeBomb(reason){if(!bomb)return;const current=bomb;bomb=null;current.root.removeFromParent();current.instance.dispose();if(practiceSite)counts.c4=1;event(reason,{position:current.position.clone(),practice:true});}
   function ballisticShieldFire(){
-    if(ballisticShieldRaised||ballisticShieldPoseT>0||ballisticShieldReloadT>0||cooldown>0)return false;
+    if(ballisticShieldRaised||ballisticShieldPoseT>0||ballisticShieldReloadT>0||cooldown>1e-9)return false;
     if(ballisticShieldCompanion==='combat_knife')return melee(false);
     const profile=ballisticShieldProfile();
+    if(!G.weapon.cycleReady(profile.id))return false;
     if(!G.inventory.takeAmmoFor?.(ballisticShieldCompanion,1)){message(profile.name+' empty or not carried · R reloads');event('dry',{weapon:ballisticShieldCompanion});cooldown=.25;return false;}
+    G.weapon.startCycle(profile);
     const origin=G.player.eye.clone(),direction=new T.Vector3(),rng=G.cpModes.random;
     const spread=CPWeaponRules.prepareAccuracy(profile,G.player,ballisticShieldAccuracy,elapsed,{silenced:!!profile.silenced});
     const hit=CPWeaponRules.firePellets({profile,spread,damage:profile.damage},origin,G.camera.quaternion,T.Vector3,rng,G.combat,direction);
@@ -358,7 +367,7 @@ function installCPEquipment(G){
     else G.fx?.tracer?.(muzzle,end,{includeStart:true,trail:false});
     if(!profile.silenced)G.render?.lightPool?.flash?.(muzzle,0xffb457,25,5,.04);
     const punch=G.cpModes?.utilityFired?.(profile,ballisticShieldAccuracy);
-    animate(['shoot','shoot1']);cooldown=profile.cycleTime;
+    animate(['shoot','shoot1']);
     event('ballisticShieldFire',{origin,weapon:ballisticShieldCompanion,silenced:!!profile.silenced,damage:profile.damage,rangeModifier:profile.rangeModifier,ammo:ballisticShieldAmmo(),spread,punch,accuracy:{...ballisticShieldAccuracy}});return true;
   }
 
@@ -383,27 +392,46 @@ function installCPEquipment(G){
     if(Math.abs(offset.dot(right))>.46||Math.abs(offset.y)>.65)return false;return {point:hit,normal,dist:distance,surface:'ballistic_shield',enemy:null};
   }
   function enemyBlinded(enemy){return (enemy?.cpBlindRemaining||enemy?.enemy?.cpBlindRemaining||enemy?.owner?.cpBlindRemaining||0)>0;}
-  function update(dt){
-    if(disposed)return;if(!G.matchRounds)initZone();if(!playing()&&!(G.matchRounds&&G.game?.state==='playing')){paint();return;}dt=Math.max(0,Math.min(dt,.1));elapsed+=dt;cooldown=Math.max(0,cooldown-dt);
-    const fire=!!G.input.fire,ads=!!G.input.ads,firePressed=!!G.input.pressed?.('fire'),adsPressed=!!G.input.pressed?.('ads');
-    if(!menuOpen&&!busy&&active&&(!G.matchRounds||G.matchRounds.canFight)){if(active==='c4'){if(!G.matchRounds&&fire&&counts.c4&&!bomb&&G.player.onGround!==false&&inPracticeZone()){if(plantT===0){animate(['arm'],{duration:R.plantSeconds});event('plantStart',{practice:true,position:G.player.pos.clone()});}plantT+=dt;if(plantT>=R.plantSeconds)plant();}else plantT=0;}
+  function update(dt,substep=0){
+    if(disposed)return;
+    if(!G.matchRounds)initZone();
+    const canAct=playing()&&!menuOpen&&!busy&&active&&(!G.matchRounds||G.matchRounds.canFight);
+    if(!canAct){
+      grenadeDraw=null;
+      if(primed){primed=null;animate(['idle'],{once:false});}
+    }
+    if(!playing()&&!(G.matchRounds&&G.game?.state==='playing')){paint();return;}
+    dt=Math.max(0,Math.min(dt,.1));elapsed+=dt;cooldown=Math.max(0,cooldown-dt);
+    if(cooldown<1e-9)cooldown=0;
+    const fire=!!G.input.fire,ads=!!G.input.ads;
+    const firePressed=substep===0&&!!G.input.pressed?.('fire'),adsPressed=substep===0&&!!G.input.pressed?.('ads');
+    if(canAct){if(active==='c4'){if(!G.matchRounds&&fire&&counts.c4&&!bomb&&G.player.onGround!==false&&inPracticeZone()){if(plantT===0){animate(['arm'],{duration:R.plantSeconds});event('plantStart',{practice:true,position:G.player.pos.clone()});}plantT+=dt;if(plantT>=R.plantSeconds)plant();}else plantT=0;}
       else if(active==='combat_knife'){if(ads||adsPressed)secondary();else if(fire||firePressed)primary();}
       else if(isGrenade(active)){
         if(primed&&primed.id===active){
           primed.t+=dt;
           const held=fire||ads;
-          if(primed.phase==='pullpin'&&primed.t>=primed.duration){
+          if(primed.phase==='pullpin'&&primed.t+1e-9>=primed.duration){
             if(held){primed.phase='hold';animate(['hold'],{once:false});paint();}
             else releaseGrenade();
           }else if(primed.phase==='hold'&&!held){
             releaseGrenade();
           }
-        }else if(!primed&&(firePressed||fire&&!prevFire||adsPressed||ads&&!prevAds)){
-          primeGrenade(active);
+        }else if(!primed){
+          const pressed=firePressed&&!grenadeDraw?.skipFire || fire&&!prevFire ||
+            adsPressed&&!grenadeDraw?.skipAds || ads&&!prevAds;
+          // Buffer one tap or hold during selection only, never during throw recovery.
+          if(grenadeDraw&&cooldown>0){
+            grenadeDraw.queued ||= pressed;
+            grenadeDraw.skipFire=grenadeDraw.skipAds=false;
+          }else{
+            const requested=pressed||grenadeDraw?.queued;
+            grenadeDraw=null;
+            if(requested)primeGrenade(active);
+          }
         }
       }
       else{if(firePressed||fire&&!prevFire)primary();if(adsPressed||ads&&!prevAds)secondary();}}
-    else if(primed){primed=null;animate(['idle'],{once:false});}
     else if(active==='ballistic_shield'&&ballisticShieldRaised&&G.matchRounds?.state.phase==='roundEnd'&&G.matchRounds.canReload&&(adsPressed||ads&&!prevAds))secondary();
     prevFire=fire;prevAds=ads;
     if(retire){retire.t-=dt;if(retire.t<=0&&(retire.round||!fire&&!ads)&&!busy){const id=retire.id;retire=null;if(active===id&&playing())returnToCarried();}}
@@ -411,7 +439,7 @@ function installCPEquipment(G){
     if(active==='ballistic_shield'){
       if(ballisticShieldAccuracy)CPWeaponRules.recoverAccuracy(ballisticShieldAccuracy,ballisticShieldProfile(),elapsed,fire);
       const rounds=G.matchRounds;
-      if(playing()&&!menuOpen&&!busy&&(!rounds||rounds.canReload||rounds.state.phase==='freeze')&&G.input.pressed?.('reload'))ballisticShieldReload();
+      if(substep===0&&playing()&&!menuOpen&&!busy&&(!rounds||rounds.canReload||rounds.state.phase==='freeze')&&G.input.pressed?.('reload'))ballisticShieldReload();
       if(ballisticShieldReloadT>0){
         const previous=ballisticShieldReloadT, duration=ballisticShieldProfile().reloadTime;
         ballisticShieldReloadT=Math.max(0,ballisticShieldReloadT-dt);
@@ -431,7 +459,7 @@ function installCPEquipment(G){
     }paint();
   }
   function reset(){ballisticShieldCompanion='kron_p28';++epoch;busy=false;active=null;menuOpen=false;error=null;counts={frag_grenade:1,stun_grenade:2,smoke_grenade:1,c4:1,ballistic_vest:1,vest_helmet:1};cooldown=0;elapsed=0;lastSlash=-99;prevFire=false;prevAds=false;heldE=false;plantT=0;roundPlanting=false;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;retire=null;redraw=null;primed=null;nvg=false;if(nvgLight)nvgLight.intensity=0;flash.reset();botFlashes.clear();flashWorld.reset();
-    grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
+    grenadeDraw=null;grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
     if(G.matchRounds){counts={frag_grenade:0,stun_grenade:0,smoke_grenade:0,c4:0,ballistic_shield:0};}
     else if(G.player){G.player.armor=100;G.player.helmet=true;G.player.hasDefusalKit=true;}paint();
   }
@@ -444,10 +472,10 @@ function installCPEquipment(G){
     if(e.code==='KeyE'&&nearBomb()){e.preventDefault();e.stopImmediatePropagation();heldE=true;}
   }
   function keyup(e){if(e.code==='KeyE')heldE=false;}
-  function blur(){heldE=false;plantT=0;prevFire=false;prevAds=false;if(primed){primed=null;animate(['idle'],{once:false});}}
+  function blur(){heldE=false;plantT=0;prevFire=!!G.input.fire;prevAds=!!G.input.ads;grenadeDraw=null;if(primed){primed=null;animate(['idle'],{once:false});}}
   opener.addEventListener('mousedown',e=>e.stopPropagation());opener.addEventListener('click',()=>{menuOpen=!menuOpen;paint();});
   window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);
-  const offState=G.events.on('game:state',()=>{if(!playing()){heldE=false;menuOpen=false;plantT=0;primed=null;redraw=null;}paint();});
+  const offState=G.events.on('game:state',()=>{if(!playing()){heldE=false;menuOpen=false;plantT=0;primed=null;grenadeDraw=null;redraw=null;}paint();});
   const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen;},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
     throwRoundGrenade,flashWorld,previewTrajectory,
     adoptOperator(actor){

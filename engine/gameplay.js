@@ -1,4 +1,5 @@
 import { createGameplayClearance } from './simulation/clearance.js';
+import { runCombatFrame } from './combat/timing.js';
 
 
 // Sample the last presented view, before the next human command is applied.
@@ -235,7 +236,7 @@ function installGameplayRecorder(G, rounds, host) {
     commands = [];
     return a;
   }
-  function begin(dt) {
+  function begin(dt, combatDt) {
     if (failed) return;
     try {
       if (meta && (meta.matchId !== rounds.matchId || meta.round !== rounds.state.round)) finish('reset');
@@ -249,6 +250,7 @@ function installGameplayRecorder(G, rounds, host) {
       // radio command was handled asynchronously between two animation frames.
       frame = {i:sequence, t:elapsed, dt, wall:performance.now(), gap:!pendingObs,
         obs:pendingObs || observation(0), action:action(), events:pendingEvents, replay:{item:item()}};
+      if (combatDt > dt) frame.replay.combatDt = combatDt;
       if (frame.obs.self.weapon !== frame.replay.item) frame.replay.equipped = selfState();
       pendingEvents = [];
     } catch (error) { fail(error); }
@@ -465,7 +467,7 @@ function createGameplayReplay(G, rounds, host, slug, id) {
     player.yaw=pose.yaw;
     player.pitch=pose.pitch;
   }
-  async function equip(item, self) {
+  async function equip(item, self, reset) {
     const human=rounds.human;
     const guns=self.inventory.filter(id=>G.cp.firearms.includes(id));
     if (G.cp.firearms.includes(item) && !guns.includes(item)) guns.push(item);
@@ -473,7 +475,7 @@ function createGameplayReplay(G, rounds, host, slug, id) {
     const selected=guns.includes(item) ? item : guns[0];
     const ammo = selected ? {[selected]:{ammo:self.ammo,reserve:self.reserve,silenced:self.silenced===true}} : {};
     G.cpEquipment.deactivate();
-    await G.inventory.setRoundLoadout(guns,selected,ammo,true);
+    await G.inventory.setRoundLoadout(guns,selected,ammo,reset);
     if (item===self.weapon) G.cpModes.restoreReplay(self);
     if (['combat_knife','ballistic_shield','frag_grenade','stun_grenade','smoke_grenade','c4'].includes(item)) {
       if (item==='c4') rounds.state.objective.carrier='human';
@@ -522,7 +524,7 @@ function createGameplayReplay(G, rounds, host, slug, id) {
       G.cpEquipment.reset();
     }
     if (reset || f.gap || r.item!==(G.cpEquipment.active || G.inventory.active || null))
-      await equip(r.item,self);
+      await equip(r.item,self,reset || f.gap);
     world(i);
     player.health=self.health;
     player.armor=self.armor;
@@ -537,10 +539,8 @@ function createGameplayReplay(G, rounds, host, slug, id) {
     try {
       G.input=format.input(action);
       if (action.commands.some(c=>c.kind==='mode')) G.cpModes.extra();
-      G.cpModes.update(dt);
-      player.update(dt);
-      G.cpEquipment.update(dt);
-      G.weapon.update(dt);
+      runCombatFrame(r.combatDt ?? dt, (key, seconds, index) => G[key].update(seconds, index),
+        () => player.update(dt));
       G.level.update?.(dt);
     } finally { G.input=real; }
     const error=format.difference(player,f,shots);

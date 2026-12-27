@@ -239,7 +239,9 @@ For a field test, use ten players across at least three networks. Try a full 30-
 
 ## Reproduce the offline reference
 
-Capture from the original game first. The reference for this branch came from commit `31c1fa5`, build `9398e27f1fc05ba9939b`. In a separate directory with that revision, run `npm start`. From this working tree, after installing the browser test dependencies, point the capture tool at the original server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
+The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `e43aa2cf47dddc39556e` after the [accuracy recovery changes](weapon-reference.md#accuracy-recovery). These affect the shared simulation. For example, scripted seed 17 now ends by elimination after the A plant. Seed 7 exercises the full 35-second fuse at B. The historical results below used commit `31c1fa5`, build `9398e27f1fc05ba9939b`.
+
+To compare two builds, run `npm start` in a separate checkout of the reference revision. From this working tree, after installing the browser test dependencies, point the capture tool at the reference server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
 
 ```sh
 ref=output/playwright/frimas/reference
@@ -276,6 +278,10 @@ Both browser matches reproduced the original event streams and halftime exactly.
 `npm test` includes isolated rooms, both sites, stance-dependent shot volumes, economy, interrupted planting, stationary defuse, an exact fuse tie, layered hearing, grenades, smoke, flash, V3-B inference and collision. The browser suite exercised launcher localization, community map handling, recording and replay, and all 65 official missions. After sharing the Frimas ground material lookup, all four Frimas missions and the four round-transition cases were rerun. A pre-existing downward ray near the top of a crate at X 23, Z 26.55 can still reject placement against its cap. Floor planting and defusing passed at both sites. This branch retains the original collision behavior.
 
 ### Runtime sensitivity of V3-B
+
+With the updated accuracy rules, Node 25.6.0 and Chrome 159.0.8154.113 agree on all 30 scripted openings, the complete scripted match and V3-B openings 1 and 2. V3-B seed 18 still diverges. Chrome finished 16–7 for Spec-Ops after 76,068 ticks. Node finished 16–14 for Mercs after 102,648 ticks. The optional check compares the full traces and reports this difference.
+
+#### Earlier reference
 
 Node 25.6.0 reproduced every scripted opening and the full scripted match against the Chrome 159 reference. The optional V3-B check for seed 18 is sensitive to the JavaScript runtime.
 

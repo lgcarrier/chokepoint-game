@@ -38,8 +38,6 @@ async function installMatchRounds(G, config, {
   let takeover = !localMatch && !query.has('playback') && ['manual','auto'].includes(query.get('takeover'))
     ? query.get('takeover') : 'off';
   let autoAt = Infinity;
-  const activeClock = CZ.createActiveClock();
-  const syncClock = () => activeClock.setRunning(G.game.state === 'playing' && !document.hidden && !G.matchQA?.manual);
   mapName = window.__CHOKEPOINT_MAP?.name || mapName;
   const defaultBots = window.__CHOKEPOINT_MAP?.defaultBots ?? 'classic';
   const tactical = (query.get('bots') || defaultBots) === 'tactical';
@@ -361,7 +359,7 @@ async function installMatchRounds(G, config, {
   }
 
   function reset(newTeam) {
-    activeClock.take();
+    G.activeClock.take();
     dropSwitch = null;
     if (teamChoices.includes(newTeam)) selection = newTeam;
     booted = false;
@@ -514,8 +512,7 @@ async function installMatchRounds(G, config, {
 
   function update(dt) {
     if (G.game.state !== 'playing' || document.hidden) return;
-    const measured = activeClock.take();
-    const seconds = G.matchQA?.manual ? dt : measured;
+    const seconds = G.time.activeDt;
     syncHumanPose();
     readNativeLoadout();
     const hostage = objective ? null : canUseHostage();
@@ -773,12 +770,8 @@ async function installMatchRounds(G, config, {
     if (activePhase() && sender?.alive && grenadeIds.has(event.type)) radio.grenade(sender);
   });
   G.events.on('game:state', () => {
-    syncClock();
     if (G.game.state !== 'playing') radio.reset({pause:G.game.state === 'paused'});
   });
-  G.events.on('round:clockMode', () => { syncClock(); activeClock.take(); });
-  document.addEventListener('visibilitychange', syncClock);
-  syncClock();
   booted = true;
   await resetRound();
   if (!query.has('playback')) G.botPolicy = installBotPolicy(G, api, {

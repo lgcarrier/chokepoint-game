@@ -71,7 +71,6 @@ function installCPInventory(G) {
       else delete item.silenced;
     }
   }
-  function cancelAction(){const ammo=weapon.ammo,reserve=weapon.reserve;weapon.reset();weapon.ammo=ammo;weapon.reserve=reserve;}
   function paint(){
     panel.hidden=!playable();prompt.hidden=!playable()||busy||!target;
     if(!canSwitch())hidePicker();
@@ -102,7 +101,7 @@ function installCPInventory(G) {
   async function select(id){
     if(disposed||busy||G.cpEquipment?.busy||!owned.has(id))return false;
     if(active===id&&!suspended&&!G.cpEquipment?.active&&lib.weapon?.entry.name===id){paint();return true;}
-    const ticket=epoch;remember();G.cpEquipment?.deactivate();cancelAction();busy=true;error=null;paint();
+    const ticket=epoch;remember();G.cpEquipment?.deactivate();weapon.cancelAction();busy=true;error=null;paint();
     try{
       const instance=await lib.equipWeapon(id);
       if(ticket!==epoch||disposed||!instance)return false;
@@ -129,7 +128,7 @@ function installCPInventory(G) {
   async function drop(){
     if(!playable()||busy||suspended||G.cpEquipment?.active||!active)return false;
     const position=safeDropPosition();if(!position){message('Move to clear, level ground to drop');return false;}
-    const id=active,ticket=epoch;remember();cancelAction();busy=true;error=null;paint();let instance;
+    const id=active,ticket=epoch;remember();weapon.cancelAction();busy=true;error=null;paint();let instance;
     try{
       instance=G.vintageAssets.createWorldProp(id, owned.get(id)?.silenced);
       await instance.ready;
@@ -167,7 +166,7 @@ function installCPInventory(G) {
     const item=nearest();if(!item)return false;
     if(dropSwitch){dropSwitch.pickup=item;return true;}
     if(busy||G.cpEquipment?.busy)return false;
-    const ticket=epoch;remember();G.cpEquipment?.deactivate();cancelAction();busy=true;error=null;paint();
+    const ticket=epoch;remember();G.cpEquipment?.deactivate();weapon.cancelAction();busy=true;error=null;paint();
     try{
       const instance=await lib.equipWeapon(item.weapon);
       if(ticket!==epoch||disposed||!instance)return false;
@@ -180,6 +179,7 @@ function installCPInventory(G) {
   }
   function update(){target=nearest();paint();equipQueued();}
   async function reset(){
+    weapon.reset();
     queuedItem=null;picker.reset();
     const ticket=++epoch;busy=false;suspended=false;error=null;consumeInteract=false;target=null;dropSwitch=null;
     for(const item of [...drops])removeDrop(item);
@@ -194,7 +194,8 @@ function installCPInventory(G) {
   async function setRoundLoadout(ids, selected, ammo, roundReset=false){
     if(roundReset){queuedItem=null;picker.reset();++epoch;busy=false;suspended=false;error=null;G.cpModes?.reset();}
     if(busy)return false;
-    cancelAction();
+    if(roundReset)weapon.reset();
+    else weapon.cancelAction();
     for(const id of owned.keys())if(!ids.includes(id))owned.delete(id);
     for(const id of ids)if(all.includes(id))owned.set(id,ammo[id]?{...ammo[id]}:defaultAmmo(id));
     active=null;
@@ -233,7 +234,7 @@ function installCPInventory(G) {
   const offState=G.events.on('game:state',()=>{if(!playable())consumeInteract=false;paint();});
   const inventory=G.inventory={select,hidePicker,drop,pickup,reset,update,setRoundLoadout,
     get active(){return active;},
-    suspend(){if(disposed||busy)return false;remember();cancelAction();suspended=true;G.cpModes?.cancel();return true;},
+    suspend(){if(disposed||busy)return false;remember();weapon.cancelAction();suspended=true;G.cpModes?.cancel();return true;},
     ammoFor(id){remember();const item=owned.get(id);return item?{...item}:null;},
     setReserveFor(id,reserve){remember();const item=owned.get(id);if(!item)return;shareReserve(id,reserve);if(active&&!suspended)weapon.reserve=owned.get(active)?.reserve??0;},
     takeAmmoFor(id,count=1){remember();const item=owned.get(id);if(!item||!Number.isInteger(count)||count<1||item.ammo<count)return false;item.ammo-=count;if(active===id&&!suspended)applyAmmo(id);return true;},

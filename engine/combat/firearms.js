@@ -126,8 +126,15 @@ const CP_KICK = {"m10_micro":{"standing":[0.775,0.425,0.2,0.03,3.0,2.75,9.0],"du
 const CP_AUTO_ACCURACY={m10_micro:[3,200,.6,1.65,.15],bauer_s9:[3,200,.55,1.4,.2],rh_sub5:[2,220.1,.45,.75,0],rh_u45:[2,210,.5,1,0],arden_r90:[2,175,.45,1,.2],sentinel_556:[3,200,.35,1.25,.2],rafale_556:[3,215,.3,1,.2],kz_47:[3,200,.35,1.25,.2],kestrel_m4:[3,220,.3,1,.2],kron_552:[3,220,.3,1,.2],bauer_a77:[3,215,.3,1,.2],arden_saw249:[3,175,.4,.9,.2]};
 // [initial/max, min, time window, loss factor, stand, crouch, moving, airborne].
 const CP_PISTOL_ACCURACY={volk_9x19:[.9,.6,.325,.275,.1,.075,.165,1],rh_45_covert:[.92,.6,.3,.275,.1,.08,.225,1.2],kron_p28:[.9,.6,.325,.3,.15,.075,.255,1.5],falcon_50:[.9,.55,.4,.35,.13,.115,.25,1.5],moretti_twin_40:[.88,.55,.325,.275,.1,.08,.175,1.3],arden_57:[.92,.725,.275,.25,.15,.075,.255,1.5]};
+function automaticAccuracy([power,divisor,additive,maximum,initial],shots){
+  return shots===0?initial:Math.min(maximum,Math.pow(shots,power)/divisor+additive);
+}
 Object.assign(CPWeaponRules,{
-  createAccuracy(profile){return {accuracy:CP_AUTO_ACCURACY[profile.id]?.[4]??CP_PISTOL_ACCURACY[profile.id]?.[0]??(profile.id==='rh_308_auto'?.2:0),shots:0,lastShot:null,direction:0,releaseAt:null,nextDecrease:0};},
+  createAccuracy({id}){
+    const autoSniper=id==='rh_308_auto'||id==='kron_550_dmr';
+    const accuracy=CP_AUTO_ACCURACY[id]?.[4]??CP_PISTOL_ACCURACY[id]?.[0]??(autoSniper ? .98 : 0);
+    return {accuracy,shots:0,lastShot:null,direction:0,releaseAt:null,nextDecrease:0};
+  },
   reloadedAccuracy(profile,previous){
     if (profile.id==='kron_550_dmr' && previous) return previous;
     const state=CPWeaponRules.createAccuracy(profile);
@@ -136,12 +143,35 @@ Object.assign(CPWeaponRules,{
   },
   decayPunch(punch,dt){const length=Math.hypot(punch.x,punch.y),remaining=Math.max(0,length-(10+length*.5)*dt);if(!remaining){punch.x=punch.y=0;}else if(length){punch.x*=remaining/length;punch.y*=remaining/length;}},
   recoverAccuracy(state,profile,time,held){
-    if(held){state.releaseAt=null;return;}
-    if(state.releaseAt===null){state.releaseAt=time;state.shots=Math.min(15,state.shots);state.nextDecrease=time+.4;}
-    if(CP_PISTOL_ACCURACY[profile.id])state.shots=0;
-    else if(time>state.nextDecrease&&state.shots>0){state.shots--;state.nextDecrease=time+.0225;}
+    // Finish the released interval even if the next update is a trigger press.
+    if(state.releaseAt===null){
+      if(held)return;
+      state.releaseAt=time;
+      state.shots=Math.min(15,state.shots);
+      state.nextDecrease=time+.4;
+    }
+    const pistol=CP_PISTOL_ACCURACY[profile.id];
+    if(pistol){
+      state.shots=0;
+      // Always start from the last shot so preview and simulation ticks cannot
+      // credit the same time twice.
+      if(state.lastShot!==null){
+        state.accuracyAfterShot??=state.accuracy;
+        const gain=Math.max(0,time-state.lastShot-pistol[2])*pistol[3];
+        state.accuracy=Math.min(pistol[0],state.accuracyAfterShot+gain);
+      }
+    }else if(state.shots>0&&time+1e-9>=state.nextDecrease){
+      // Catch up every elapsed step without moving the schedule to this frame.
+      const steps=Math.min(state.shots,1+Math.floor((time-state.nextDecrease+1e-9)/.0225));
+      state.shots-=steps;
+      state.nextDecrease+=steps*.0225;
+      const automatic=CP_AUTO_ACCURACY[profile.id];
+      if(automatic)state.accuracy=automaticAccuracy(automatic,state.shots);
+    }
+    if(held)state.releaseAt=null;
   },
   prepareAccuracy(profile,player,state,time,mode={}){
+    if(state.releaseAt!==null)CPWeaponRules.recoverAccuracy(state,profile,time,true);
     const id=profile.id,air=player.onGround===false,speed=(player.speed??Math.hypot(player.vel?.x||0,player.vel?.z||0))/.0254,crouch=!!player.crouching;
     let accuracy=state.accuracy,spread=0;const pistol=CP_PISTOL_ACCURACY[id],automatic=CP_AUTO_ACCURACY[id];
     if(pistol){
@@ -149,7 +179,13 @@ Object.assign(CPWeaponRules,{
       if(id==='volk_9x19'&&mode.burst)factors=[.3,.095,.185,1.2];
       if(id==='rh_45_covert'&&mode.silenced)factors=[.15,.125,.25,1.3];
       spread=factors[air?3:speed>0?2:crouch?1:0]*(1-accuracy);
-      if(state.lastShot!==null)state.accuracy=Math.max(pistol[1],Math.min(pistol[0],accuracy-(pistol[2]-(time-state.lastShot))*pistol[3]));
+      // Rapid taps still penalize the following shot. Recovery was applied
+      // before this shot only if the trigger had actually been released.
+      if(state.lastShot!==null){
+        const loss=Math.max(0,pistol[2]-(time-state.lastShot))*pistol[3];
+        state.accuracy=Math.max(pistol[1],accuracy-loss);
+      }
+      state.accuracyAfterShot=state.accuracy;
     }else if(automatic){
       if(['m10_micro','bauer_s9','rh_sub5','rh_u45'].includes(id))spread=(air?({m10_micro:.375,bauer_s9:.25,rh_sub5:.2,rh_u45:.24}[id]):({m10_micro:.03,bauer_s9:.03,rh_sub5:.04,rh_u45:.04}[id]))*accuracy;
       else if(id==='arden_r90')spread=(air?.3:speed>170?.115:.045)*accuracy;
@@ -158,14 +194,13 @@ Object.assign(CPWeaponRules,{
         spread=air?config[0]+config[1]*accuracy:speed>140?config[0]+config[2]*accuracy:config[3]*accuracy;
         if(id==='rafale_556'&&!mode.burst)spread+=.01;
       }
-      state.accuracy=Math.min(automatic[3],Math.pow(state.shots+1,automatic[0])/automatic[1]+automatic[2]);
+      state.accuracy=automaticAccuracy(automatic,state.shots+1);
     }else if(id==='apex_338')spread=(air?.85:speed>140?.25:speed>10?.1:crouch?0:.001)+(mode.scope?0:.08);
     else if(id==='bauer_recon')spread=(air?.2:speed>170?.075:crouch?0:.007)+(mode.scope?0:.025);
     else if(id==='rh_308_auto'||id==='kron_550_dmr'){
       const elapsed=state.lastShot===null?null:time-state.lastShot;
-      if(id==='rh_308_auto')state.accuracy=elapsed===null?.98:Math.min(.98,.55+.3*elapsed);
-      else if(elapsed!==null)state.accuracy=Math.min(.98,.65+.35*elapsed);
-      accuracy=id==='rh_308_auto'?state.accuracy:accuracy;
+      accuracy=elapsed===null?.98:Math.min(.98,id==='rh_308_auto'?.55+.3*elapsed:.65+.35*elapsed);
+      state.accuracy=accuracy;
       if(id==='rh_308_auto')spread=((air?.45:speed>0?.15:crouch?.035:.055)+(mode.scope?0:.025))*(1-accuracy);
       else spread=(air?.45*(1-accuracy):speed>0?.15:(crouch?.04:.05)*(1-accuracy))+(mode.scope?0:.025);
     }else spread=profile.shotgunSpread||0;
@@ -426,7 +461,7 @@ function installCPFireModes(G){
     sync();
     const prepareAtSpawn = G.matchRounds?.state?.phase === 'freeze' &&
       !G.matchRounds.modalOpen && G.inventory?.canHandle;
-    if(disposed||!current||!supported(current)||transition||time<secondaryAt||weapon.state==='reloading'||queue.length||G.cpEquipment?.active||!G.player?.alive||G.game?.state!=='playing'||G.inventory&&!G.inventory.canFire&&!prepareAtSpawn)return false;
+    if(disposed||!current||!supported(current)||transition||time+1e-9<secondaryAt||weapon.state==='reloading'||queue.length||G.cpEquipment?.active||!G.player?.alive||G.game?.state!=='playing'||G.inventory&&!G.inventory.canFire&&!prepareAtSpawn)return false;
     // The open rifle scopes remain visible: zoom only while the player is
     // actually looking through one. Rejected hip presses consume no cooldown.
     if(requiresAimedScope(current)&&!aimingThroughScope())return false;
@@ -442,7 +477,7 @@ function installCPFireModes(G){
   }
   function secondary(){return isSniper(weapon.profile?.id) && changeMode();}
   function extra(){G.gameplay?.command?.('mode',weapon.profile?.id);return changeMode();}
-  function update(dt){
+  function update(dt, substep=0){
     if(disposed)return;time+=Math.max(0,dt);sync();
     if(!G.player?.alive||G.game?.state==='title'){cancel();punch.x=punch.y=0;return;}
     CPWeaponRules.decayPunch(punch,dt);
@@ -451,8 +486,8 @@ function installCPFireModes(G){
     if(requiresAimedScope(current)&&record().scope&&!aimingThroughScope()){record().scope=0;resume=null;scopeEvent();}
     if(accuracy)CPWeaponRules.recoverAccuracy(accuracy,weapon.profile,time,!!G.input?.fire||queue.length>0);
     if(transition&&time+1e-9>=transition.until){const completed=transition;transition=null;record(completed.id).silenced=completed.enabled;G.events.emit('weapon:mode',{phase:'done',mode:'silencer',enabled:completed.enabled,duration:0});}
-    if(resume&&time>=resume.at){record().scope=resume.scope;resume=null;scopeEvent();}
-    const pressed=!!G.input?.ads,edge=!!G.input?.pressed?.('ads');if((pressed&&!wasSecondary||edge)&&!G.cpEquipment?.active)secondary();wasSecondary=pressed;
+    if(resume&&time+1e-9>=resume.at){record().scope=resume.scope;resume=null;scopeEvent();}
+    const pressed=!!G.input?.ads,edge=substep===0&&!!G.input?.pressed?.('ads');if((pressed&&!wasSecondary||edge)&&!G.cpEquipment?.active)secondary();wasSecondary=pressed;
     weapon.cpEffectiveProfile=effectiveProfile();
     if(accuracy)weapon.spread=CPWeaponRules.previewSpread?.(weapon.profile,G.player,accuracy,time,record())??weapon.spread;
   }
@@ -488,6 +523,7 @@ function installCPFireModes(G){
     G.camera.updateMatrixWorld(true);
   }
   const modes=G.cpModes={random:rng,secondary,extra,update,effectiveProfile,prepareShot,fired,flushBurst,camera,cancel,
+    get time(){return time;},
     get silenced(){return !!records.get(weapon.profile?.id)?.silenced;},
     get burst(){return !!records.get(weapon.profile?.id)?.burst;},
     get silencerProgress(){return transition ? Math.max(0, Math.min(1,1-(transition.until-time)/transition.duration)) : null;},

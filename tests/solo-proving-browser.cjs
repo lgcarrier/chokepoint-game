@@ -4,6 +4,47 @@ const { chromium } = require('playwright');
 const fs = require('node:fs/promises');
 const base = process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/';
 
+async function combatTiming(page) {
+  await page.evaluate(() => {
+    __G.matchQA.manual = true;
+    __G.matchQA.skipRender = true;
+  });
+  const select = id => page.evaluate(id => __G.inventory.select(id), id);
+  const frames = (count, hz = 60) => page.evaluate(([count, hz]) => {
+    for (let n = 0; n < count; n++) __G.matchQA.step(1/hz);
+    return {ammo:__G.weapon.ammo, silenced:__G.cpModes.silenced, pin:__G.cpEquipment.grenadePrimed};
+  }, [count, hz]);
+
+  assert.ok(await select('kestrel_m4'));
+  await page.keyboard.press('t');
+  assert.equal((await frames(29,15)).silenced, false);
+  assert.equal((await frames(1,15)).silenced, true);
+  assert.equal(await page.evaluate(() => __G.time.dt), .05, 'movement still has a bounded step');
+
+  assert.ok(await select('apex_338'));
+  await page.mouse.click(540,340); // A complete press and release between frames.
+  assert.equal((await frames(1)).ammo, 9);
+  assert.ok(await select('rh_45_covert'));
+  await frames(17);
+  assert.ok(await select('apex_338'));
+  await page.mouse.down();
+  assert.equal((await frames(1)).ammo, 9, 'switching cannot bypass the bolt cycle');
+  assert.equal((await frames(68)).ammo, 9);
+  assert.equal((await frames(1)).ammo, 8);
+  await page.mouse.up();
+  await frames(1);
+
+  assert.ok(await page.evaluate(() => __G.cpEquipment.select('smoke_grenade')));
+  await frames(3);
+  await page.mouse.click(540,340);
+  assert.equal((await frames(5)).pin, false);
+  assert.equal((await frames(1)).pin, true);
+  await frames(59);
+  assert.equal(await page.evaluate(() => __G.cpEquipment.state().projectiles.length), 1);
+  assert.deepEqual(await page.evaluate(() => __G.matchQA.errors), {});
+  console.log('15 FPS suppressor, Apex switch, quick tap and buffered smoke throw OK');
+}
+
 async function play(browser, kind, settings) {
   const page = await browser.newPage({ viewport:{ width:1080, height:680 } });
   const errors = [];
@@ -55,6 +96,7 @@ async function play(browser, kind, settings) {
       assert.equal(await draw('4'),'frag_grenade');
       assert.equal(await draw('5'),'c4');
       assert.equal(await draw('q'),'frag_grenade');
+      await combatTiming(page);
     } else {
       assert.equal(state.mode, 'defusal');
       assert.equal(state.sites, 'A');
@@ -117,6 +159,6 @@ async function play(browser, kind, settings) {
   try {
     await play(browser, 'human', { scrimmage:1, ops:2, mrc:5, team:'OPS' });
     await play(browser, 'bots', { scrimmage:1, dbg:1, spectator:1, manual:1, cam:'fpv' });
-    await play(browser, 'practice', {});
+    await play(browser, 'practice', {dbg:1});
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

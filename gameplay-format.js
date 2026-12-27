@@ -50,6 +50,7 @@ globalThis.CPGameplayFormat = (() => {
           !list(a.commands,32) || !a.commands.every(c=>['mode','radio','switch','drop','radar','drone','nvg'].includes(c?.kind)) ||
           !list(f.events,512) || !f.events.every(e=>typeof e?.type==='string') ||
           !vector(r?.view,7) || r.view[6]<=0 || r.view[6]>=180 || !item(r.item) ||
+          (r.combatDt!==undefined && (!finite(r.combatDt,.25) || r.combatDt<f.dt)) ||
           (r.equipped!=null && (!selfState(r.equipped) || r.equipped.weapon!==r.item)) ||
           ((!i || f.gap || r.actors) && !(list(r.actors,16) && r.actors.every(actor)))) {
         throw Error('Invalid recording frame '+i);

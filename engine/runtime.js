@@ -41,6 +41,7 @@ import { VintageAssets } from './sprites/atlas.js';
 import { installCPInventory } from './combat/inventory.js';
 import { installCPCombat, installCPFireModes, installCPWeaponAudio } from './combat/firearms.js';
 import { installCPEquipment } from './combat/equipment.js';
+import { combatInterval, installActiveClock, runCombatFrame } from './combat/timing.js';
 import { installMatchRoundShadows } from './shadows.js';
 import { installVintageWhiskers } from './sprites/visitor.js';
 import { installPerformanceMeter, matchPerformance, matchPrewarm } from './performance.js';
@@ -1241,6 +1242,7 @@ async function QC() {
       installCPEquipment(t),
       await r('hud', 'hud', () => hM(t)),
       (t.game = solo ? solo.createSoloGame(t, pM) : mM(t)));
+    t.activeClock = installActiveClock(t);
     if (practice) {
       t.practice = practice.installPractice(t, t.practiceLayout);
       t.practiceContacts = practice.installContacts(t, t.practiceLayout);
@@ -1294,11 +1296,11 @@ async function QC() {
     }, 700));
   let l = performance.now(),
     c = 1,
-    u = (h, f) => {
+    u = (h, f, substep) => {
       let p = t[h];
       if (p && p.update)
         try {
-          p.update(f);
+          p.update(f, substep);
         } catch (d) {
           u.err[h] || ((u.err[h] = 1), console.error(`[loop] ${h}.update threw: ${(d && d.stack) || d}`));
         }
@@ -1410,14 +1412,16 @@ async function QC() {
     let h = performance.now(),
       f = manualDt ?? (h - l) / 1e3;
     ((l = h), (a = a ? a * 0.95 + f * 0.05 : f));
-    let p = Math.min(f, 0.05);
-    (i.dt && (p = +i.dt),
-      (t.time.dt = p),
+    const active = manualDt ?? (t.game.state === 'playing' ? t.activeClock.take() : f);
+    const combatDt = combatInterval(i.dt ? +i.dt : active);
+    const p = Math.min(combatDt, .05);
+    ((t.time.dt = p),
+      (t.time.activeDt = active),
       (t.time.t += p),
       (t.time.real = h / 1e3),
       t.time.frame++,
       u('input', p),
-      t.gameplay?.begin?.(p),
+      t.gameplay?.begin?.(p, combatDt),
       u('inventory', p));
     let d = !1;
     try {
@@ -1436,13 +1440,12 @@ async function QC() {
           u.err.sc || ((u.err.sc = 1), console.error('[loop] showcase update threw: ' + ((v && v.stack) || v)));
         }
     } else if (d) {
-      u('cpModes', p);
-      if (!t.spectator?.active) u('player', p);
-      u('practice', p);
-      u('practiceContacts', p);
-      u('provingDrills', p);
-      u('cpEquipment', p);
-      u('weapon', p);
+      runCombatFrame(combatDt, u, () => {
+        if (!t.spectator?.active) u('player', p);
+        u('practice', p);
+        u('practiceContacts', p);
+        u('provingDrills', p);
+      });
       // The tactical bot counters reset each round. Non-round solo missions
       // run a separate robot update, while practice has no bot controller.
       const before = meter && (t.matchRounds?.botCpuMs ?? (t.level.solo ? performance.now() : null));
@@ -1470,7 +1473,7 @@ async function QC() {
       t.vintageRobots?.update();
       t.whiskers?.update(p);
       if (t.vintageAssets) {
-        t.vintageAssets.draw(p);
+        t.vintageAssets.draw(combatDt);
         t.vintageAssets.flushTracers();
         if (t.game.state !== 'paused') u('fx', p);
       }
@@ -1498,8 +1501,8 @@ async function QC() {
       },
       skipRender: false,
       step(dt = 1 / 60) {
-        if (!this.manual || !Number.isFinite(dt) || dt <= 0 || dt > 0.05)
-          throw Error('QA step requires manual clock and 0<dt<=0.05');
+        if (!this.manual || !Number.isFinite(dt) || dt <= 0 || dt > 0.25)
+          throw Error('QA step requires manual clock and 0<dt<=0.25');
         matchFrame(performance.now(), dt);
       },
       errors: u.err,

@@ -11,6 +11,8 @@ async function dm(i) {
   const muzzle = new Vector3(), eject = new Vector3(), velocity = new Vector3();
   const random = i.rng?.fork?.() || Math.random;
   const state = { t: 0, bobPhase: 0, bobAmt: 0, wasGround: true, lastVy: 0 };
+  // A holstered gun finishes its cycle while another gun can fire independently.
+  const nextShotAt = new Map();
   const spring = (k, c) => ({k, c, x: 0, v: 0});
   const yaw = spring(110, 15), pitch = spring(110, 15);
   const lift = spring(140, 13), tilt = spring(140, 13), roll = spring(300, 20);
@@ -21,7 +23,7 @@ async function dm(i) {
   const weapon = {
     root, name: '', magSize: 30, damage: 26, rpm: 720, spread: .0125,
     debug: {noFire: false, freeze: false},
-    reset, update, muzzleWorld, reloadNow, cpFireRound: fire,
+    reset, cancelAction, cycleReady, startCycle, update, muzzleWorld, reloadNow, cpFireRound: fire,
     get reloadProgress() { return state.reload ? state.reload.t / state.reload.T : null; },
     get reloadElapsed() { return state.reload?.t || 0; },
     get secondsSinceShot() { return state.t - state.lastShot; },
@@ -43,13 +45,33 @@ async function dm(i) {
   }
 
   function reset() {
+    nextShotAt.clear();
+    Object.assign(weapon, {ammo:30, reserve:150});
+    cancelAction();
+  }
+
+  function cancelAction() {
     i.cpModes?.resetAction();
-    Object.assign(weapon, {ammo:30, reserve:150, state:'idle', ads:0});
+    Object.assign(weapon, {state:'idle', ads:0});
     Object.assign(state, {
-      cooldown:0, soloBurst:false, prevFire:false, dryDone:false, autoReload:-1, reload:null,
+      soloBurst:false, prevFire:false, dryDone:false, autoReload:-1, reload:null,
       lastShot:-9, adsLin:0, sprintT:0, reloadW:0, idleT:0, inspect:-1
     });
     resetSprings();
+  }
+
+  // Fire modes advance before both the shield and the ordinary weapon.
+  // A sidearm therefore uses the same clock with or without the shield.
+  function cycleReady(id) {
+    return i.cpModes.time + 1e-9 >= (nextShotAt.get(id) ?? -Infinity);
+  }
+
+  function startCycle(profile, heldDt = 0) {
+    const now = i.cpModes.time, due = nextShotAt.get(profile.id);
+    // Carry only the fractional tick of a held trigger. A fresh press
+    // or a long interruption cannot turn idle time into extra rounds.
+    const start = heldDt > 0 && due > now - heldDt ? due : now;
+    nextShotAt.set(profile.id, start + profile.cycleTime);
   }
 
   function anchor(out, x, y, z) {
@@ -110,36 +132,35 @@ async function dm(i) {
     }
   }
 
-  function update(dt) {
+  function update(dt, substep = 0) {
     const {input, player, cpModes:modes} = i;
+    state.t += dt;
     modes?.flushBurst();
     if (!player?.alive || !input || !weapon.profile) {
       state.prevFire = false;
       return;
     }
-    state.t += dt;
-    const trigger = !!input.fire && (!i.matchRounds || i.matchRounds.canFight) &&
+    // Press and release can both land between two samples, in either order.
+    const pressed = substep === 0 && !!input.pressed?.('fire');
+    const trigger = (pressed || !!input.fire) && (!i.matchRounds || i.matchRounds.canFight) &&
       root.visible && !weapon.debug.noFire && (!i.inventory || i.inventory.canFire);
-    const edge = trigger && !state.prevFire;
-    state.prevFire = trigger;
+    const edge = trigger && (pressed || !state.prevFire);
+    state.prevFire = trigger && !!input.fire;
     if (!trigger) state.dryDone = false;
     const sprinting = player.sprinting && !trigger && !input.ads && !state.reload;
     state.sprintT = damp(state.sprintT, sprinting ? 1 : 0, 9, dt);
-    if (input.pressed?.('reload')) reloadNow();
+    if (substep === 0 && input.pressed?.('reload')) reloadNow();
     if (state.autoReload >= 0) {
       state.autoReload -= dt;
       if (state.autoReload < 0) reloadNow();
     }
     const requested = trigger && (profile().trigger !== 'semi' || edge);
     CPWeaponRules.updateReload(weapon, state, i.events, dt, requested);
-    // Carry sub-frame time only while holding the trigger. A fresh press
-    // cannot turn idle time into extra rounds.
-    state.cooldown = Math.max(trigger && !edge ? -dt : 0, state.cooldown - dt);
     if (requested && !state.reload && state.sprintT < .45) {
       if (weapon.ammo > 0) {
-        if (state.cooldown <= 0) {
+        if (cycleReady(weapon.profile.id)) {
           fire();
-          state.cooldown += profile().cycleTime;
+          startCycle(profile(), edge ? 0 : dt);
         }
       } else if (!state.dryDone) {
         state.dryDone = true;
@@ -147,7 +168,6 @@ async function dm(i) {
         if (weapon.reserve > 0) state.autoReload = .32;
       }
     }
-    state.cooldown = Math.max(state.cooldown, -.001);
     if (state.soloBurst && state.t-state.lastShot>.24) {
       random(); // end-of-burst recoil phase on the same cosmetic stream
       state.soloBurst=false;
@@ -170,7 +190,7 @@ async function dm(i) {
     }
     weapon.state = state.reload ? 'reloading' : state.inspect >= 0 ? 'inspect' :
       state.sprintT > .5 ? 'sprinting' : weapon.secondsSinceShot < .14 ? 'firing' : 'idle';
-    if (!weapon.debug.freeze) moveAnchors(dt, player, input, speed);
+    if (!weapon.debug.freeze) moveAnchors(dt, player, input, speed, substep);
   }
 
   function step(s, target, dt) {
@@ -182,7 +202,7 @@ async function dm(i) {
     }
   }
 
-  function moveAnchors(dt, player, input, speed) {
+  function moveAnchors(dt, player, input, speed, substep) {
     const grounded = player.onGround !== false, vy = player.vel?.y || 0;
     const aim = weapon.ads, free = 1-aim, sprint = state.sprintT;
     const t = state.t, bob = mix(1,.3,aim);
@@ -191,8 +211,10 @@ async function dm(i) {
     const phase = state.bobPhase, weight = state.bobAmt * mix(1,.12,aim) * (1+sprint*1.4);
     const strideX = Math.sin(phase)*.006*weight;
     const strideY = (Math.sin(2*phase)*.0042-Math.pow(.5+.5*Math.cos(2*phase+.6),4)*.0048)*weight;
-    yaw.v += clamp(input.look?.dx || 0,-.2,.2)*3.2*mix(1,.4,aim);
-    pitch.v += clamp(input.look?.dy || 0,-.2,.2)*2.6*mix(1,.4,aim);
+    if (substep === 0) {
+      yaw.v += clamp(input.look?.dx || 0,-.2,.2)*3.2*mix(1,.4,aim);
+      pitch.v += clamp(input.look?.dy || 0,-.2,.2)*2.6*mix(1,.4,aim);
+    }
     step(yaw,0,dt);
     step(pitch,0,dt);
     yaw.x = clamp(yaw.x,-.09,.09);

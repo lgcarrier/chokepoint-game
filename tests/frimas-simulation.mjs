@@ -50,10 +50,18 @@ test('Seed 1 preserves opening movement, first shot, interrupted plant and B kit
   ]);
 });
 
-test('Seed 17 preserves a three-second A plant and 35-second fuse', () => {
-  const {events} = round(17);
-  const times = ['plantStarted','planted','bombExploded'].map(type=>events.find(e=>e.type===type && e.site==='A').tick);
-  assert.deepEqual(times,[2203,2203+3*TICK_RATE,2203+38*TICK_RATE]);
+test('Seed 17 preserves a three-second A plant before elimination', () => {
+  const {events,reason} = round(17);
+  const times = ['plantStarted','planted'].map(type=>events.find(e=>e.type===type && e.site==='A').tick);
+  assert.deepEqual(times,[2203,2203+3*TICK_RATE]);
+  assert.equal(reason,'elimination');
+  assert.ok(!events.some(e=>e.type==='bombExploded'));
+});
+
+test('Seed 7 preserves a three-second B plant and 35-second fuse despite a defuse attempt', () => {
+  const {events} = round(7);
+  const times = ['plantStarted','planted','defuseStarted','bombExploded'].map(type=>events.find(e=>e.type===type && e.site==='B').tick);
+  assert.deepEqual(times,[1989,1989+3*TICK_RATE,3335,1989+38*TICK_RATE]);
 });
 
 test('V3-B runs all ten seats from the packaged weights and matches the seed 2 browser round', () => {

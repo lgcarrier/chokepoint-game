@@ -7,6 +7,7 @@
 | I want to… | Choose |
 |---|---|
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
+| Compare damage, zoom, recoil and equipment timers | [Appendix A — Weapons and equipment](weapon-reference.md) · [Sortable data (CSV)](weapon-reference.csv) |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
 | Play online on Frimas | **Play Multiplayer** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
@@ -212,6 +213,8 @@ Health returns to 100 each round. Survivors keep their gear. After a death you g
 
 ## Weapons
 
+For strengths, firing distances, ammunition and handling, see [Appendix A — Weapons and equipment](weapon-reference.md). The [sight guide](weapon-reference.md#zoom-and-crosshairs) lists crosshairs and zoom levels.
+
 Open the shop with **B**, then enter the two numbers in your team’s **buy** column. A dash means that side can only get the gun from a pickup. **Loaded** shows how many rounds the gun holds. With menus closed, **1** draws your primary weapon and **2** draws your pistol, including heavy and dual pistols.
 
 For example, Spec-Ops buy the Kestrel M4 with **B → 4 → 3**. Close the shop and try **2** to draw your pistol, then **Q** to return to the rifle.
@@ -256,6 +259,8 @@ Tap left-click for each pistol shot in normal mode. With an automatic weapon, tr
 
 ## Equipment
 
+See [Appendix A](weapon-reference.md#equipment) for knife reach, shield coverage, grenade effects and C4 timings.
+
 Open Equipment with **O** or **B → 8**. Press the listed number to buy the item. Close the menu before using the draw keys.
 
 | Buy | Item | Price | How to use it |
@@ -273,7 +278,7 @@ To **throw a grenade**, tap **4** to cycle through frag, stun (flash) and smoke,
 
 Press **3** to draw the **Combat Knife**. The original **V** shortcut also works in solo play. Left-click for a quick slash with longer reach. Right-click for a stronger, shorter stab. A stab from behind does triple damage.
 
-If you carry the **C4**, press **5** to draw it and **G** or **Backspace** to drop it for a teammate. At a valid plant spot, hold **E** to plant even if your gun is out. In multiplayer, you can also hold fire with the C4 drawn.
+If you carry the **C4**, press **5** to draw it and **G** or **Backspace** to drop it for a teammate. At a valid plant spot, hold **E** to plant even if your gun is out. With the C4 drawn, you can also hold fire to plant.
 
 ## Radio commands
 
