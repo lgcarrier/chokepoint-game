@@ -1,5 +1,8 @@
+import { combatInterval } from '../combat/timing.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
-import { CPWeaponRules } from '../combat/firearms.js';
+import { CPWeaponRules, weaponModeProfile } from '../combat/firearms.js';
+import { knifeArmorRatio, knifeHitgroup, knifeRange, knifeSwing } from '../combat/knife.js';
+import { resolveRoundDamage } from '../simulation/round.js';
 
 // Match-local buying and weapon selection for the tactical game controller.
 (function (CZ) {
@@ -310,6 +313,7 @@ import { CPWeaponRules } from '../combat/firearms.js';
         s.phase === "matchEnd" ||
         !profile ||
         p.reload ||
+        p.primedGrenade || p.grenadeRecoveryUntil > s.elapsed ||
         a.ammo >= profile.magSize ||
         a.reserve <= 0
       )
@@ -345,30 +349,65 @@ import { CPWeaponRules } from '../combat/firearms.js';
       p.scopeReadyAt = s.elapsed + (p.resumeScope ? 0 : .2);
       p.resumeScope = false;
     };
+    function fireKnife(p, targetId, options) {
+      const weapon = 'combat_knife', stab = options.secondaryKnife === true;
+      const resolved = options.bot && m.hooks.resolveBotShot?.(p, {
+        profile:null, spread:0, pellets:1, targetId, direction:options.direction, secondaryKnife:stab,
+      });
+      const direction = resolved?.direction ?? options.direction ??
+        {x:Math.sin(p.yaw || 0), y:0, z:Math.cos(p.yaw || 0)};
+      const hit = (resolved?.hits ?? options.hits ?? [{targetId, headshot:options.headshot}])[0];
+      const actor = hit && m.getCombatant(hit.targetId);
+      // An actual ray measures the first body surface. The rules-only
+      // controller has no body volumes and falls back to actor positions.
+      const range = knifeRange(stab);
+      const distance = actor && (Number.isFinite(hit.distance) ? hit.distance : CZ.distance(p.position,actor.position));
+      const target = actor?.alive && distance <= range && (resolved || hooksLOS(m, p, actor)) ? actor : null;
+      const swing = knifeSwing(stab, s.elapsed, p.lastSlash, direction, target);
+      if (!stab) p.lastSlash = s.elapsed;
+      p.cooldown = swing.cooldown;
+      m.emit('shot', {player:p.id, weapon, target:target?.id ?? null, secondaryKnife:stab,
+        direction:{...direction}, distance:target ? distance : resolved?.distance ?? range,
+        contact:target ? 'hit' : resolved?.contact ?? 'miss'});
+      if (target) {
+        const info = {weapon, hitgroup:knifeHitgroup(hit.headshot ? 'head' : hit.hitgroup),
+          backstab:swing.backstab, blind:p.blindedUntil > s.elapsed};
+        if (options.bot && m.hooks.weaponDamage) m.hooks.weaponDamage(target,swing.damage,p,info);
+        else resolveRoundDamage(m,target,swing.damage,p.id,{...info,type:weapon,armorRatio:knifeArmorRatio});
+      }
+      return true;
+    }
     m.fire = (id, targetId, options = {}) => {
       const p = m.getPlayer(id);
       if (
         !p?.alive ||
         !p.weapon ||
         !["live", "planted"].includes(s.phase) ||
-        p.cooldown > 0 || (p.drawUntil ?? 0) > s.elapsed ||
+        p.cooldown > 1e-9 || (p.drawUntil ?? 0) > s.elapsed ||
         p.reload ||
-        (options.bot && (p.blindedUntil > s.elapsed ||
+        p.primedGrenade || p.grenadeRecoveryUntil > s.elapsed ||
+        (options.bot && (p.visionBlockedUntil > s.elapsed ||
           (c.botMode === "tactical" && p.scoped && p.scopeReadyAt > s.elapsed)))
       )
         return false;
-      const weapon = p.weapon,
-        profile = CZ.weaponProfile(weapon),
-        a = ammo(p);
-      if (profile && a.ammo <= 0) {
+      const weapon = p.weapon;
+      if (weapon === 'combat_knife') return fireKnife(p, targetId, options);
+      const base = CZ.weaponProfile(weapon);
+      if (!base) return false;
+      const a = ammo(p);
+      if (a.ammo <= 0) {
         m.reload(id);
         return false;
       }
-      if (profile) a.ammo--;
+      a.ammo--;
+      // A suppressor travels with the gun. Bots use standard fire even if
+      // a previous owner selected burst, preserving that choice for pickup.
+      const mode = {scope:p.scoped, silenced:!!a.silenced, burst:false};
+      const profile = mode.silenced || mode.scope ? weaponModeProfile(base,mode) : base;
       const blind = p.blindedUntil > s.elapsed;
       const shot = profile && CZ.beginWeaponShot(s.weaponStats[id] ||= {}, profile, p.scoped, a?.silenced, blind);
-      const stab = weapon === "combat_knife" && options.secondaryKnife === true;
-      p.cooldown = profile?.cycleTime || (stab ? 1 : 0.4);
+      const carry = options.bot && profile.trigger === 'auto' ? options.carry || 0 : 0;
+      p.cooldown = profile.cycleTime - Math.min(profile.cycleTime, carry);
       p.muzzleUntil = s.elapsed + c.muzzleRevealTime;
       let spread = 0, accuracy;
       if (options.bot && profile && typeof CPWeaponRules !== "undefined") {
@@ -381,7 +420,7 @@ import { CPWeaponRules } from '../combat/firearms.js';
           p,
           accuracy,
           s.elapsed,
-          {scope:p.scoped, silenced:a?.silenced, burst:a?.burst},
+          mode,
         );
       }
       // Explicit hits are one ray per pellet, including misses. Never multiply one hit by pellet count.
@@ -398,11 +437,11 @@ import { CPWeaponRules } from '../combat/firearms.js';
         p.scoped = false;
         p.resumeScope = true;
       }
-      const suppliedHits = resolved?.hits ?? options.hits;
+      const traced = Array.isArray(resolved?.hits);
+      const suppliedHits = traced ? resolved.hits : options.hits;
       const explicit = Array.isArray(suppliedHits);
       const direction = resolved?.direction ?? options.direction;
       m.emit("shot", { player: id, weapon, target: targetId, silenced: !!a?.silenced,
-        ...(weapon === "combat_knife" && resolved ? { contact: resolved.contact } : {}),
         ...(Number.isFinite(resolved?.distance) ? { distance: resolved.distance } : {}),
         ...(direction ? { direction: { ...direction } } : {}) });
       const hits = explicit
@@ -414,30 +453,20 @@ import { CPWeaponRules } from '../combat/firearms.js';
       for (const hit of hits) {
         const t = m.getCombatant(hit.targetId);
         if (!t?.alive) continue;
-        const distance = CZ.distance(p.position, t.position);
-        if (
-          (!(resolved && explicit) && !hooksLOS(m, p, t)) ||
-          (!profile && distance > c.interactionDistance)
-        )
-          continue;
-        if (
-          options.bot && !(resolved && explicit) &&
-          m.random() > c.bot_difficulty / (1 + spread * distance)
-        )
-          continue;
-        const range = Number.isFinite(hit.distance)
-          ? Math.max(distance, hit.distance)
-          : distance;
-        const backstab = stab && Math.cos((t.yaw || 0) - (p.yaw || 0)) > .8;
-        const n = profile
-          ? typeof CPWeaponRules !== "undefined"
-            ? CPWeaponRules.damageAtDistance(profile, range)
-            : profile.damage
-          : stab ? 65 * (backstab ? 3 : 1) : c.combatKnifeDamage;
+        // Traced pellets include travel to the body surface and material
+        // losses. Input hits and the rules-only controller supply no damage.
+        let n = traced ? hit.damage : undefined;
+        if (!Number.isFinite(n)) {
+          const distance = CZ.distance(p.position,t.position);
+          if (!traced && !hooksLOS(m,p,t)) continue;
+          if (options.bot && !traced && m.random() > c.bot_difficulty / (1 + spread * distance)) continue;
+          const range = Number.isFinite(hit.distance) ? (traced ? hit.distance : Math.max(distance,hit.distance)) : distance;
+          n = CPWeaponRules.damageAtDistance(profile,range);
+        }
         if (options.bot && m.hooks.weaponDamage) {
-          m.hooks.weaponDamage(t, n, p, { weapon, profile, shot, blind, backstab, headshot: !!hit.headshot, hitgroup: hit.hitgroup });
+          m.hooks.weaponDamage(t, n, p, { weapon, profile, shot, blind, wallbang:!!(traced && hit.wallbang), headshot: !!hit.headshot, hitgroup: hit.hitgroup });
         } else {
-          m.damage(t.id, n, id, { weapon, shot, blind, backstab, headshot: !!hit.headshot });
+          m.damage(t.id, n, id, { weapon, shot, blind, headshot: !!hit.headshot });
         }
       }
       return true;
@@ -449,13 +478,15 @@ import { CPWeaponRules } from '../combat/firearms.js';
       if (profile && state) CPWeaponRules.recoverAccuracy(state,profile,s.elapsed,held);
     };
     const tick = m.tick;
-    m.tick = (dt, ...args) => {
+    m.tick = (dt, inputs, activeSeconds, ...rest) => {
+      if (activeSeconds !== undefined && (!Number.isFinite(activeSeconds) || activeSeconds <= 0)) return;
+      const seconds = activeSeconds === undefined ? dt : combatInterval(activeSeconds);
       for (const p of s.players) {
         if (p.reload && p.alive && ["live", "planted", "roundEnd"].includes(s.phase)) {
           const reload = p.reload, profile = CZ.weaponProfile(reload.weapon);
           const previous = reload.duration - reload.remaining;
           const remaining = s.phase === "roundEnd" ? s.endRemaining : Infinity;
-          reload.remaining -= Math.max(0, Math.min(dt, 1, remaining));
+          reload.remaining -= Math.max(0, Math.min(seconds, 1, remaining));
           const elapsed = reload.duration - reload.remaining;
           if (profile && reload.duration > 0) {
             const stage = phase => m.emit("reloadStage", {
@@ -474,7 +505,7 @@ import { CPWeaponRules } from '../combat/firearms.js';
               CPWeaponRules.magazineStages(previous,elapsed,reload.duration,stage);
             }
           }
-          if (p.reload.remaining <= 0) {
+          if (p.reload.remaining <= 1e-9) {
             const a = p.ammo[p.reload.weapon],
               profile = CZ.weaponProfile(p.reload.weapon);
             if (a && profile && reload.nextShell == null) {
@@ -486,7 +517,7 @@ import { CPWeaponRules } from '../combat/firearms.js';
           }
         }
       }
-      return tick(dt, ...args);
+      return tick(dt, inputs, activeSeconds, ...rest);
     };
     return m;
   };

@@ -289,7 +289,7 @@ function observeBotSeat(bot, host, clearance, t) {
   const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
   const bearing = point => wrap(Math.atan2(point.x-p.x,point.z-p.z)-yaw);
   const waypoint = host.nav.status(bot).waypoint;
-  const blind = host.blinded(bot) || bot.blindedUntil > state.elapsed;
+  const blind = host.blinded(bot);
   const height = host.eyeHeight(bot);
   const senses = {blind,visible:[],heard:[],
     ...(blind ? {clearance:Array(9).fill(-1),clearanceAge:-1} : clearance({position:p,yaw},height,t)),

@@ -9,7 +9,8 @@ import {MATCH_ROUND_CONFIG} from '../engine/rules/config.js';
 import {roundAmmoOffer, roundBuyItems} from '../engine/rules/simulation.js';
 import {roundConfig} from '../engine/simulation/round.js';
 import {profile as sound} from '../engine/simulation/sounds.js';
-import {CPEquipmentRules as rules} from '../engine/simulation/equipment.js';
+import {CPEquipmentRules as rules, fragTarget} from '../engine/simulation/equipment.js';
+import {knifeArmorRatio, knifeRange, knifeSwing} from '../engine/combat/knife.js';
 import {FlashbangExposure} from '../engine/simulation/flashbang.js';
 import '../match-rules.js';
 
@@ -63,11 +64,14 @@ const advice = {
 assert.deepEqual(Object.keys(advice).sort(), Object.keys(arsenal.guns).sort());
 
 // Item, draw/use, default reticle, field notes. Shield and C4 are added by the mode.
+const {visionThreshold, impairmentThreshold} = FlashbangExposure;
+const fragHeight = crouching => fragTarget({x:0,y:0,z:0},crouching).y.toFixed(2);
+const knifeSpeed = CZ.movement.speed('combat_knife');
 const gear = [
-  ['combat_knife','3','Yes','Slash for reach or stab for damage. A stab from behind triples base damage.'],
+  ['combat_knife','3','Yes','Run at '+knifeSpeed+' m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage.'],
   ['ballistic_shield','1','Yes','Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack.'],
-  ['frag_grenade','4','Yes','Blast up to 100 damage within 8.89 m. Solid cover stops it.'],
-  ['stun_grenade','4','Yes','Flash out to 38.1 m. Turn away to reduce exposure.'],
+  ['frag_grenade','4','Yes','Cover blocks the blast if it shields a point '+fragHeight(false)+' m above the feet ('+fragHeight(true)+' m crouched).'],
+  ['stun_grenade','4','Yes','Turn away to reduce exposure. Bots lose sight above '+round(visionThreshold*100)+'% opacity. Blind kill credit applies above '+round(impairmentThreshold*100)+'%.'],
   ['smoke_grenade','4','Yes','Screens a crossing for 21 s. Bullets pass through.'],
   ['ballistic_vest','Passive','N/A','Restores armor to 100. Protects chest and stomach.'],
   ['vest_helmet','Passive','N/A','Adds head protection while armor remains.'],
@@ -131,6 +135,27 @@ table('handling', ['Weapon','Trigger','Cycle (ms)','RPM','Run (m/s)','Scoped (m/
   guns.map(p => [p.name,p.trigger === 'semi' ? 'Tap' : 'Hold',round(p.cycleTime*1000),rpm(p),speed(p),
     scopeLevels[p.id] ? speed({...p,scope:1}) : dash,noise(p)]),2);
 
+// Flat 30 m run at 60 Hz. Use the controller's acceleration and count the
+// first completed tick across the line, with the item already selected.
+function runTicks(speed) {
+  const velocity = {x:0,z:0};
+  let distance = 0;
+  for (let tick=1; tick<=1800; tick++) {
+    CZ.movement.approach(velocity,0,speed,CZ.movement.groundAcceleration/60);
+    distance += velocity.z/60;
+    if (distance >= 30) return tick;
+  }
+  throw new Error('Failed to complete the 30 m run');
+}
+const knifeTicks = runTicks(knifeSpeed);
+table('knife-movement', ['Weapon drawn','Run (m/s)','Walk (m/s)','Crouch (m/s)','30 m from rest','Time saved with knife'],
+  ['combat_knife','bauer_recon','rh_45_covert','kestrel_m4','kz_47','apex_338'].map(id => {
+    const run = CZ.movement.speed(id), ticks = runTicks(run);
+    return [arsenal.items[id].display_name, round(run,4), round(CZ.movement.speed(id,true),4),
+      round(CZ.movement.speed(id,false,true),4), (ticks/60).toFixed(2)+' s',
+      id === 'combat_knife' ? dash : ((ticks-knifeTicks)/60).toFixed(2)+' s'];
+  }));
+
 table('ballistics', ['Weapon','Base × pellets','Max (m)','Retained / 12.7 m','HP through armor','Exits','Entry (m)','Power'],
   guns.map(p => [p.name,p.damage+' × '+p.pellets,p.maxDistance,p.rangeModifier ? round(100*p.rangeModifier)+'%' : 'Linear',round(100*p.armorRatio)+'%',
     exits(p),exits(p) ? p.penetrationDistance : dash,exits(p) ? p.penetrationPower : dash]));
@@ -186,11 +211,28 @@ table('materials', ['Material','Power retained','Damage retained','Max thickness
     return [name, round(power*100)+'%', round(damage*100)+'%', thickness.toFixed(2)+' cm'];
   }));
 
-table('flash', ['Distance to flash','Looking at it','Side-on','Looking away'],
-  [10,20].map(d => [d+' m', ...[1,0,-1].map(facing => {
-    const exposure = FlashbangExposure.curve(d,facing);
-    return round(FlashbangExposure.impairedDuration(exposure))+' s';
-  })]));
+table('flash', ['Distance to flash','Effect','Looking at it','Side-on','Looking away'],
+  [10,20].flatMap(d => [[visionThreshold,'Sight blocked'],[impairmentThreshold,'Blind kill credit']].map(
+    ([threshold,effect]) => [d+' m', effect+' (>'+round(threshold*100)+'%)', ...[1,0,-1].map(facing => {
+      const exposure = FlashbangExposure.curve(d,facing);
+      return round(FlashbangExposure.impairedDuration(exposure,threshold))+' s';
+    })])),2);
+
+const melee = [
+  ['Opening slash or more than 0.8 s since the last slash',false,false,false],
+  ['Repeat slash',false,true,false],
+  ['Stab',true,false,false],
+  ['Stab from behind',true,false,true],
+].map(([label,stab,repeat,behind]) => {
+  const swing = target => knifeSwing(stab,1,repeat ? .6 : undefined,{x:0,z:1},target);
+  const hit = swing({yaw:behind ? 0 : Math.PI});
+  const stats = {'Reach (m)':round(knifeRange(stab),4), 'Base damage':hit.damage, 'Recovery (s)':hit.cooldown,
+    'Miss recovery (s)':swing(null).cooldown, 'Armor HP ratio':knifeArmorRatio};
+  return {label,stab,stats};
+});
+table('knife', ['Combat Knife attack','Control','Reach','Base damage','Recovery on hit','Recovery on miss'],
+  melee.map(({label,stab,stats}) => [label,stab ? 'Right-click' : 'Left-click',stats['Reach (m)']+' m',
+    stats['Base damage'], stats['Recovery (s)'].toFixed(2)+' s', stats['Miss recovery (s)'].toFixed(2)+' s']),2);
 
 table('spread', ['Weapon and mode','Stand','Crouch','Run','Air','Up (°)','Side (°)'],
   variants.filter(v => !v.following && (!v.p.scope || isSniper(v.p.id))).map(v => {
@@ -289,8 +331,7 @@ const rows = variants.map(({p,label,following}) => {
 
 const grenade = {'Action (s)':rules.pullPinSeconds, 'Recovery (s)':rules.throwSeconds, 'Fuse (s)':rules.fuse};
 const utility = {
-  combat_knife: {'Equipment action':'Opening slash', 'Reach (m)':round(rules.slashRange,4), 'Base damage':20,
-    'Recovery (s)':.4, 'Miss recovery (s)':.35, 'Armor HP ratio':.85},
+  combat_knife: {'Equipment action':'Opening slash', 'Run (m/s)':knifeSpeed, ...melee[0].stats},
   ballistic_shield: {'Equipment action':'Raise or lower', 'Action (s)':round(1/3,4)},
   frag_grenade: {'Equipment action':'Pull pin', ...grenade, 'Radius (m)':round(rules.heRadius), 'Base damage':rules.heDamage},
   stun_grenade: {'Equipment action':'Pull pin', ...grenade, 'Radius (m)':round(rules.flashRadius)},
@@ -307,10 +348,10 @@ for (const g of equipment) {
   const row = {...common(g.id,g.name,'Equipment','Standard',g.use,g.cross,g.note,g.limit), ...utility[g.id]};
   rows.push(row);
   if (g.id === 'combat_knife') {
-    rows.push({...row, Mode:'Repeat slash', 'Equipment action':'Repeat slash', 'Base damage':15});
-    const stab = {...row, Mode:'Stab', 'Equipment action':'Stab', 'Reach (m)':round(rules.stabRange,4),
-      'Base damage':65, 'Recovery (s)':1.1, 'Miss recovery (s)':1};
-    rows.push(stab, {...stab, Mode:'Backstab', 'Base damage':195});
+    for (const {label,stats} of melee.slice(1)) {
+      const mode = label === 'Stab from behind' ? 'Backstab' : label;
+      rows.push({...row, Mode:mode, 'Equipment action':mode, ...stats});
+    }
   }
   if (g.id === 'c4') {
     rows.push({...row, Mode:'Legacy', 'Fuse (s)':CZMatchRules.settings('defusal','legacy').mp_c4timer},

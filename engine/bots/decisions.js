@@ -23,7 +23,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
   const SIGHT_RANGE = 31;
   const engagementRange = {Sniper:SIGHT_RANGE,Shotgun:7,SMG:11,Pistol:12,Rifle:17,'Machine gun':20};
   const CONTACT_TIME = 4.3;
-  const KNIFE_REACH = 1.25;
+  const KNIFE_APPROACH_DISTANCE = 1.25;
   const TAU = Math.PI * 2;
   const tactical = match.config?.botMode === 'tactical';
   const positioning = map.createBotPositioning?.({match, map, nav, seed});
@@ -620,7 +620,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
     }
     if (visual && visual.seenAt>=r.leftAt) r.engaged=true;
     const blocked=reached && visual && tactics?.barrelBlocker?.(bot.position,visual.aimPoint,
-      {muzzleHeight:aimHeight(bot),allies:match.state.players.filter(a=>a!==bot && a.alive && a.team===bot.team)});
+      {muzzleHeight:eyeHeight(bot),allies:match.state.players.filter(a=>a!==bot && a.alive && a.team===bot.team)});
     const obscured=!r.peekUntil && r.arrivedAt!=null && time-r.arrivedAt>=(probe?.14:.24);
     const reason=brain.damagedAt>=r.leftAt?'damage':unavailable?'unready':shifted?'shifted':r.burstComplete?'burst':
       blocked?'blocked':obscured?'obscured':r.engaged&&!visual?'lost':
@@ -815,7 +815,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
     }
 
     const distance = range(bot.position, contact.position);
-    if (bot.weapon === 'combat_knife' && !loadedGun(bot,brain.travelGun) && brain.visual && distance > KNIFE_REACH) {
+    if (bot.weapon === 'combat_knife' && !loadedGun(bot,brain.travelGun) && brain.visual && distance > KNIFE_APPROACH_DISTANCE) {
       if (brain.reservation) release(brain);
       brain.target = { position: point(contact.position) };
       brain.role = 'close-range';
@@ -1003,14 +1003,14 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
         // several storeys away, so its elevation is a poor travel sightline.
         const from=brain.bot.position,ahead=path.find(p=>horizontal(from,p)>=3);
         if(ahead && Math.abs(ahead.y-from.y)<1.5 && horizontal(from,ahead)<5)
-          brain.navContext.travelPitch=Math.atan2(ahead.y+1.35-from.y-aimHeight(brain.bot),horizontal(from,ahead));
+          brain.navContext.travelPitch=Math.atan2(ahead.y+1.35-from.y-eyeHeight(brain.bot),horizontal(from,ahead));
       }
       // A bot assigned to use an objective still checks visible openings.
       // Predicted corners can otherwise slow or divert a rescue approach.
       if(brain.target.interact && brain.scan?.corner)brain.scan=null;
       if(tactical && !brain.target.interact && tactics?.travelCorner && !brain.contact && !brain.search && !brain.target.scanLookAt) {
         const bot=brain.bot, revision=nav?.mapRevision?.()??0;
-        const heights={eyeHeight:eyeHeight(bot),muzzleHeight:aimHeight(bot)};
+        const heights={eyeHeight:eyeHeight(bot),muzzleHeight:eyeHeight(bot)};
         if(brain.scan?.corner && (brain.scan.revision!==revision || brain.scan.role!==brain.role))brain.scan=null;
         if(!brain.scan && bot.onGround!==false && time>=(brain.nextCorner??0)) {
           const corner=tactics.travelCorner(bot.position,path,brain.travelStyle,brain.checked,heights);
@@ -1106,7 +1106,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
     }
     const allies = match.state.players.filter(a => a !== bot && a.alive && a.team === bot.team &&
       horizontal(a.position,from) < 23 && Math.abs(a.position.y-from.y) < 10);
-    const options = {eyeHeight:eyeHeight(bot), muzzleHeight:aimHeight(bot), allies,
+    const options = {eyeHeight:eyeHeight(bot), muzzleHeight:eyeHeight(bot), allies,
       crouching:!!bot.crouching, hint:target?.lookAt, authored:!!target?.watchOpening, frame:target?.frame,
       approach:map.spawns?.[bot.team === 'OPS' ? 'MRC' : 'OPS']?.[0],
       radius:pinned ? 0 : 2.4, bias:brain.movementBias};
@@ -1572,7 +1572,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
     const lift = defusePoint ? .12 : look === heldOpening || look === aimObservation?.aimPoint ||
       look === brain.scan?.aimPoint ? 0 : tactical && look === brain.scan?.position ? 1.35 : aimHeight(bot);
     const desiredPitch = sightLine
-      ? Math.atan2(look.y + lift - bot.position.y - aimHeight(bot), Math.max(.01, horizontal(bot.position, look)))
+      ? Math.atan2(look.y + lift - bot.position.y - eyeHeight(bot), Math.max(.01, horizontal(bot.position, look)))
       : tactical && !watching ? brain.navContext?.travelPitch??0 : 0;
     if (time >= brain.targetJitter) {
       let error = bot.botMoving ? .044 : .025;
@@ -1634,8 +1634,9 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
     result.aimDirection = aimObservation ? { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) } : null;
     result.enemyId = sight ? visual.id : null;
     result.coverPoint = support ? point(support.aimPoint) : null;
-    const inReach = aimObservation && (bot.weapon !== 'combat_knife' || range(bot.position, aimObservation.position) <= KNIFE_REACH);
-    result.fire = !!inReach && time >= aimObservation.readyAt && time >= brain.nextShot && brain.settle >= .065;
+    // The swing ray measures reach to the first body surface, not the
+    // centre-to-centre distance used to decide when to stop approaching.
+    result.fire = !!aimObservation && time >= aimObservation.readyAt && time >= brain.nextShot && brain.settle >= .065;
     if (tactical && result.fire && sight && profile) {
       const distance=range(bot.position,visual.position);
       const precision=profile.category==='Sniper' || profile.category==='Rifle' || profile.category==='Machine gun';

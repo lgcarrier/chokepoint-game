@@ -49,7 +49,7 @@ export function createRadioChannels(onAutomatic) {
 // Use the same first-body trace, walls, smoke and weather as bot sight.
 // A miss is silent. In particular, a ping cannot spot enemies through cover.
 export function contextualRadio({state, map, bots, sender, eye, direction}) {
-  if (sender.blindedUntil > state.elapsed) return null;
+  if (sender.visionBlockedUntil > state.elapsed) return null;
   const hit = bots.hitVolumes.raycast(eye, direction, Infinity, sender.id);
   if (hit && bots.opticalSegment(eye, hit.point)) {
     if (hit.actor.team && hit.actor.team !== sender.team) return 'enemyspot';

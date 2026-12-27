@@ -3,7 +3,9 @@ export const FlashbangExposure = (() => {
   const radius = 1500 * .0254;
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => value * value * (3 - 2 * value);
-  const impairmentThreshold = .08;
+  // The faint tail counts for scoring. Automated visual acquisition only
+  // stops while the overlay obscures more than half of the view.
+  const impairmentThreshold = .08, visionThreshold = .5;
 
   function curve(distance, facing) {
     const range = smooth(clamp(1 - distance / radius));
@@ -20,9 +22,16 @@ export const FlashbangExposure = (() => {
     return curve(distance, distance > .0001 ? dot / distance : 1);
   }
 
-  function impairedDuration(exposure) {
-    if (!exposure || exposure.alpha <= impairmentThreshold) return 0;
-    return exposure.hold + exposure.fade * (1 - impairmentThreshold / exposure.alpha);
+  function impairedDuration(exposure, threshold = impairmentThreshold) {
+    if (!exposure || exposure.alpha <= threshold) return 0;
+    return exposure.hold + exposure.fade * (1 - threshold / exposure.alpha);
+  }
+
+  function record(actor, now, exposure) {
+    const impaired = impairedDuration(exposure);
+    const blocked = impairedDuration(exposure, visionThreshold);
+    if (impaired) actor.blindedUntil = Math.max(actor.blindedUntil || 0, now + impaired);
+    if (blocked) actor.visionBlockedUntil = Math.max(actor.visionBlockedUntil || 0, now + blocked);
   }
 
   // Each detonation keeps its own expiry. Taking the brightest remaining
@@ -67,5 +76,5 @@ export const FlashbangExposure = (() => {
     };
   }
 
-  return {radius, curve, sample, impairedDuration, impairmentThreshold, envelope};
+  return {radius, curve, sample, impairedDuration, impairmentThreshold, visionThreshold, record, envelope};
 })();

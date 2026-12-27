@@ -4,15 +4,28 @@
 
 | I want to… | Look up |
 |---|---|
+| Check which rules apply to bots | [Players and bots](#players-and-bots) |
 | Pick a weapon for a short or long sightline | [Strengths and sights](#strengths-and-sights) |
 | Check what right-click and T do | [Zoom and crosshairs](#zoom-and-crosshairs) · [Suppressors and bursts](#suppressors-and-bursts) |
 | Plan a purchase or a switch | [Ammunition and reloads](#ammunition-and-reloads) · [Rate of fire and movement](#rate-of-fire-and-movement) |
 | Compare damage and time to eliminate a player | [Damage by distance](#damage-by-distance) · [Hits to eliminate](#hits-to-eliminate) · [One-hit ranges](#one-hit-ranges) |
 | Work out a shot through armor or a wall | [Ballistics](#ballistics) · [Hit zones and armor](#hit-zones-and-armor) · [Cover penetration](#cover-penetration) |
-| Compare movement, follow-up shots and recovery | [Spread and recoil](#spread-and-recoil) · [Follow-up shots](#follow-up-shots) · [Accuracy recovery](#accuracy-recovery) |
+| Compare movement, follow-up shots and recovery | [Running with the knife](#running-with-the-knife) · [Spread and recoil](#spread-and-recoil) · [Follow-up shots](#follow-up-shots) · [Accuracy recovery](#accuracy-recovery) |
 | Check an item or a timer | [Equipment](#equipment) · [Knife and shield](#knife-and-shield) · [Grenades](#grenades) · [C4 and defusal](#c4-and-defusal) |
 
-These figures describe **human-controlled players** in standard solo rounds and Frimas multiplayer. Training exceptions are marked separately. A frame, simulation tick or network delay can affect when you see a result.
+These figures cover standard solo rounds and Frimas multiplayer. Controls and screen indicators describe the player’s view. Training exceptions are marked separately. A frame, simulation tick or network delay can affect when you see a result.
+
+## Players and bots
+
+| Situation | What to expect in solo and Frimas |
+|---|---|
+| Two shooters fire the same gun | Shots start at eye level. The same rules determine spread, recoil, damage at the first body contact, armor and penetration. Bots still have to spot, aim and decide when to fire. The listed RPM is a ceiling. |
+| A bot fires near cover | A bot needs a clear sightline to acquire a target. A fired bullet can still pass through thin cover, for example if spread sends it through the edge of a crate. Smoke blocks sight but lets bullets through. |
+| A bot picks up your gun | A fitted suppressor keeps its damage, range, spread and sound effects. Bots use standard fire on the Volk and Rafale. If you recover the gun, your burst setting is still there. |
+| A bot closes to knife range | Bots can stab at close range and slash farther out. The first body surface determines reach. The same [hit, miss and backstab rules](#knife-and-shield) apply to both sides. |
+| Someone throws a grenade | Pin time, launch physics, fuse and recovery follow the [grenade rules](#grenades). A bot can cancel before release if cover or a nearby teammate makes the throw unsafe. |
+
+**Weapon changes.** Bots in both modes and players in Frimas normally wait 0.32 s after a live weapon change. The previous shot’s recovery can last longer. In solo, your own guns keep [individual firing timers](#rate-of-fire-and-movement).
 
 **Timing in solo play.** Pausing the game or hiding the tab stops the action clock. If a frame takes longer than 50 ms, the game advances weapon and equipment timers in smaller steps. A Kestrel suppressor still takes 2 s at 15 FPS. After a long stall, the game processes at most 250 ms of combat per frame to limit shots fired while the screen was frozen. The round clock continues to count all active play time.
 
@@ -170,6 +183,27 @@ Run speeds are level-ground targets. Walking multiplies speed by 0.52, crouching
 - **Switching in solo.** Each gun keeps its own firing interval while holstered. Fire the Apex, switch to a loaded pistol and you can use the pistol as soon as it is ready. Return to the Apex 0.30 s after that first shot and you still have 1.15 s to wait. A pistol keeps the same timer with or without a shield. An item can be usable before its draw animation ends.
 - **Tapping in solo.** A quick press and release between frames counts as a tap. A tap exactly at the end of the firing interval counts. A tap before the gun is ready expires, so press again to fire.
 - **Switching in multiplayer.** A live weapon change normally takes 0.32 s before you can act. The previous shot’s cooldown can last longer.
+
+### Running with the knife
+
+Press **3** to draw the Combat Knife for the fastest run in solo and Frimas multiplayer. Players and bots reach **6.86 m/s**, about **8% faster** than with a pistol. The speed bonus applies only while the knife is selected. A knife paired with a drawn [Ballistic Shield](#knife-and-shield) uses the shield’s speed.
+
+The comparison starts from rest on level ground with the weapon already drawn. Times include acceleration at 60 ticks per second and exclude weapon changes. All six pistols match the Covert. The Bauer Recon is unscoped.
+
+<!-- knife-movement -->
+
+| Weapon drawn | Run (m/s) | Walk (m/s) | Crouch (m/s) | 30 m from rest | Time saved with knife |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Combat Knife | 6.86 | 3.5672 | 2.2844 | 4.47 s | — |
+| Bauer Recon | 6.604 | 3.4341 | 2.1991 | 4.63 s | 0.17 s |
+| R&H .45 Covert | 6.35 | 3.302 | 2.1145 | 4.82 s | 0.35 s |
+| Kestrel M4 | 5.842 | 3.0378 | 1.9454 | 5.22 s | 0.75 s |
+| KZ-47 | 5.6134 | 2.919 | 1.8693 | 5.43 s | 0.97 s |
+| Apex .338 | 5.334 | 2.7737 | 1.7762 | 5.70 s | 1.23 s |
+
+<!-- /knife-movement -->
+
+On a clear route, draw your gun again before you reach a corner. In Frimas, the 0.32 s draw delay can take up most of the time you saved over a pistol on a 30 m run.
 
 ## Damage by distance
 
@@ -333,12 +367,12 @@ Shots resolve instantly along a line from the player’s eye. There is no bullet
 
 | Zone | Standing height above feet | Width | Damage | Protection |
 |---|---:|---:|---:|---|
-| Head | 1.48–1.82 m | 0.36 m | 4× | Helmet with armor remaining |
+| Head | 1.48–1.8288 m | 0.36 m | 4× | Helmet with armor remaining |
 | Chest | 1.02–1.48 m | 0.58 m | 1× | Vest |
 | Stomach | 0.72–1.02 m | 0.50 m | 1.25× | Vest |
 | Legs | 0.04–0.72 m | 0.46 m | 0.75× | None |
 
-The hit zones are boxes with equal width and depth. The table uses the 1.82 m standing height of a bot. For human players, the game scales those vertical boundaries to 1.8288 m standing. Both crouch to 0.9144 m. The game uses the first zone the shot intersects.
+Players and bots have identical hit zones. Each box is as deep as it is wide. Crouching halves every vertical boundary, putting the top of the head at **0.9144 m**. Widths stay the same. The first box the shot intersects determines the hit. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance.
 
 For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. [Explosions](#grenades) have separate rules.
 
@@ -465,10 +499,10 @@ Open **O** or **B → 8** for [equipment buy keys](player-manual.md#equipment). 
 
 | Item | Sold or issued to | Price | Max | Draw or use | Hip crosshair | Use and limits |
 | --- | --- | --- | --- | --- | --- | --- |
-| Combat Knife | Both | Issued | 1 | 3 | Yes | Slash for reach or stab for damage. A stab from behind triples base damage. |
+| Combat Knife | Both | Issued | 1 | 3 | Yes | Run at 6.86 m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage. |
 | Ballistic Shield | Spec-Ops | $2,200 | 1 | 1 | Yes | Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack. |
-| Frag Grenade | Both | $300 | 1 | 4 | Yes | Blast up to 100 damage within 8.89 m. Solid cover stops it. |
-| Stun Grenade | Both | $200 | 2 | 4 | Yes | Flash out to 38.1 m. Turn away to reduce exposure. |
+| Frag Grenade | Both | $300 | 1 | 4 | Yes | Cover blocks the blast if it shields a point 0.80 m above the feet (0.40 m crouched). |
+| Stun Grenade | Both | $200 | 2 | 4 | Yes | Turn away to reduce exposure. Bots lose sight above 50% opacity. Blind kill credit applies above 8%. |
 | Smoke Grenade | Both | $300 | 1 | 4 | Yes | Screens a crossing for 21 s. Bullets pass through. |
 | Ballistic Vest | Both | $650 | 1 | Passive | N/A | Restores armor to 100. Protects chest and stomach. |
 | Vest + Helmet | Both | $1,000 | 1 | Passive | N/A | Adds head protection while armor remains. |
@@ -484,14 +518,20 @@ Open **O** or **B → 8** for [equipment buy keys](player-manual.md#equipment). 
 
 ### Knife and shield
 
+For running, walking and crouching speeds, see [Running with the knife](#running-with-the-knife).
+
+<!-- knife -->
+
 | Combat Knife attack | Control | Reach | Base damage | Recovery on hit | Recovery on miss |
-|---|---|---:|---:|---:|---:|
+| --- | --- | ---: | ---: | ---: | ---: |
 | Opening slash or more than 0.8 s since the last slash | Left-click | 1.2192 m | 20 | 0.40 s | 0.35 s |
 | Repeat slash | Left-click | 1.2192 m | 15 | 0.40 s | 0.35 s |
 | Stab | Right-click | 0.8128 m | 65 | 1.10 s | 1.00 s |
 | Stab from behind | Right-click | 0.8128 m | 195 | 1.10 s | 1.00 s |
 
-Aim directly at the target. Solid walls stop the attack. For a backstab, your attack and the target’s facing direction must point within about 36.9° of each other horizontally. Knife hits use head (4×) or body (1×). Protected hits pass 85% of the damage to health. In solo, allow 0.15 s after selecting the knife before attacking.
+<!-- /knife -->
+
+Aim directly at the target. Solid walls stop the attack. A miss counts toward the repeat-slash window. Switching away and back keeps the recovery time and slash history. For a backstab, your attack and the target’s facing direction must point within about 36.9° of each other horizontally. Knife hits use head (4×) or body (1×). Protected hits pass 85% of the damage to health. In solo, allow 0.15 s after selecting the knife before attacking.
 
 | Ballistic Shield | What changes |
 |---|---|
@@ -502,7 +542,9 @@ Aim directly at the target. Solid walls stop the attack. For a backstab, your at
 
 ### Grenades
 
-Press **4** to cycle frag → stun → smoke. Hold left-click to pull the pin, then release to throw. A quick tap still waits for the **0.98 s** pin pull. The **1.50 s** fuse starts at launch, however long you hold. Allow **0.77 s** for recovery.
+Press **4** to cycle frag → stun → smoke. Hold left-click to pull the pin, then release to throw. A quick tap still waits for the **0.98 s** pin pull. The **1.50 s** fuse starts at launch, however long you hold. Allow **0.77 s** for recovery before firing, reloading or throwing again. Changing weapons cannot shorten that delay.
+
+At 60 ticks per second, a quick throw takes **59 ticks** from pin to release and **47 more ticks** until a shot is possible. If you take over a bot before release, the grenade stays in its inventory. After release, the grenade stays in flight and you inherit the remaining recovery time.
 
 **Early throws in solo.** Once the grenade is equipped, either mouse button works. A new tap or hold during the first **0.15 s** starts the pin pull as soon as that delay ends. A tap throws automatically after the pin pull. Keep holding to choose the release time. A button held over from the previous weapon does nothing. Switching away, pausing or losing focus cancels a pending throw.
 
@@ -514,16 +556,23 @@ Press **4** to cycle frag → stun → smoke. Hold left-click to pull the pin, t
 
 **Throw arc.** Level aim launches the canister 10° upward at 15.24 m/s. Aim changes launch speed up to 19.05 m/s before adding your own velocity. Gravity is 10.16 m/s². Bounces reverse 45% of the speed perpendicular to the surface. Floor bounces retain 76% of horizontal speed. Use H at Proving Grounds to preview the arc.
 
-**Frag damage.** Multiply 100 by (1 − distance / 8.89) inside the radius. Distance is measured to a human player’s eye or 0.8 m above a bot’s feet. With enough armor, half goes to HP and one quarter is spent as armor. If armor is insufficient, subtract the remaining armor points from raw damage instead. At 4 m, a clear blast costs about **55.01 HP bare or 27.50 HP with full armor**.
+**Frag damage.** Multiply 100 by (1 − distance / 8.89) inside the radius. For every player and bot, measure the straight line from the blast to **0.80 m above the feet when standing** or **0.40 m when crouched**. The game checks stance at detonation. Solid cover crossing that line stops the damage, even if you can see the blast over it. With enough armor, half goes to HP and one quarter is spent as armor. If armor is insufficient, subtract the remaining armor points from raw damage instead. At 4 m, a clear blast costs about **55.01 HP bare or 27.50 HP with full armor**.
 
-**Flash exposure.** Facing matters even with a clear view. These are seconds above the game’s 8% impairment threshold, including the fading tail. Overlapping flashes use the brightest current effect.
+**Flash exposure.** A clear path to the eyes, distance and view direction determine brightness. Looking up or down matters. Overlapping flashes use the brightest current effect. You can still fire while flashed.
+
+- **Above 50% opacity**, bots lose visual targeting and automatic spotting stops. As the flash fades past that threshold, bots can see targets again.
+- **Above 8% opacity**, a kill can still count as a blind kill. A faint flash at 20 m can qualify for this credit without interrupting a bot’s aim.
+
+Each row gives the time above the indicated threshold.
 
 <!-- flash -->
 
-| Distance to flash | Looking at it | Side-on | Looking away |
-| --- | ---: | ---: | ---: |
-| 10 m | 10.83 s | 5.19 s | 0.26 s |
-| 20 m | 5.16 s | 2.33 s | 0 s |
+| Distance to flash | Effect | Looking at it | Side-on | Looking away |
+| --- | --- | ---: | ---: | ---: |
+| 10 m | Sight blocked (>50%) | 5.79 s | 0 s | 0 s |
+| 10 m | Blind kill credit (>8%) | 10.83 s | 5.19 s | 0.26 s |
+| 20 m | Sight blocked (>50%) | 0 s | 0 s | 0 s |
+| 20 m | Blind kill credit (>8%) | 5.16 s | 2.33 s | 0 s |
 
 <!-- /flash -->
 

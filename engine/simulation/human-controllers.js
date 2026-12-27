@@ -1,6 +1,6 @@
 import { Vector3 } from '../../vendor/three/three.module.min.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
-import { CPEquipmentRules, grenadeIds } from './equipment.js';
+import { CPEquipmentRules, grenadeIds, startGrenadeRecovery } from './equipment.js';
 import { createHumanMovement } from './human-movement.js';
 import { createHumanCombat } from './human-combat.js';
 import { validRadio } from './radio.js';
@@ -52,6 +52,7 @@ export function humanAim(actor, out = new Vector3()) {
 
 export function createHumanControllers({match, seats, physics, bots, equipment, hearing, onGrenade, onRadio}) {
   const {state, config} = match;
+  let tickSeconds = 0;
   const movement = createHumanMovement({physics,match,onSound:hearing.emit});
   const {eyeHeight} = movement;
   const combat = createHumanCombat({match,physics,bots,equipment,eyeHeight,onImpact:hearing.impact});
@@ -120,6 +121,13 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     const yaw = actor.yaw ?? 0, pitch = actor.pitch ?? 0;
     match.mode.cancelInteraction(actor);
     cancelActions(actor);
+    // Humans act before the match clock advances and bots act just after.
+    // Translate an active deadline so a handoff cannot add or skip a tick.
+    const recovery = actor.grenadeRecoveryUntil;
+    if (recovery > 0 && recovery > state.elapsed - tickSeconds) {
+      actor.grenadeRecoveryUntil = recovery + (human ? -tickSeconds : tickSeconds);
+      if (actor.drawUntil === recovery) actor.drawUntil = actor.grenadeRecoveryUntil;
+    }
     actor.botTriggerHeld = false;
     actor.human = human;
     if (human) {
@@ -163,7 +171,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
         actor.primedGrenade = null;
         if (equipment.release(actor,primed.type,eye(actor))) {
           if (actor.weapon === primed.type && !actor.grenades[primed.type]) stow(actor);
-          actor.drawUntil = state.elapsed+CPEquipmentRules.throwSeconds;
+          startGrenadeRecovery(actor, state.elapsed);
           onGrenade(actor);
         }
       }
@@ -179,7 +187,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
   function activeActions(actor, input, moving, dt) {
     const id = actor.id, o = state.objective;
     const blocked = () => combat.update(actor,{interact:true},dt);
-    if (grenade(actor,input,dt)) {
+    if (actor.grenadeRecoveryUntil > state.elapsed || grenade(actor,input,dt)) {
       blocked();
       return;
     }
@@ -214,6 +222,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
   }
 
   function update(commands, dt) {
+    tickSeconds = dt;
     const inputs = {};
     if (!seats.size) return inputs;
     const active = state.phase==='live' || state.phase==='planted';

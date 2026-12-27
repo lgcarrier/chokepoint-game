@@ -4,10 +4,12 @@ import { createMatchBotTactics } from '../bots/tactics.js';
 import { createMatchBotCombat } from '../bots/combat.js';
 import { createMatchBotAI } from '../bots/decisions.js';
 import { resolveRoundDamage } from './round.js';
-import { CPEquipmentRules, grenadeIds } from './equipment.js';
+import { CPEquipmentRules, grenadeIds, startGrenadeRecovery } from './equipment.js';
+import { knifeArmorRatio } from '../combat/knife.js';
 
 export function actorEyeHeight(actor) {
-  return 1.62 - (1.62-.762) * (actor.crouchBlend ?? Number(!!actor.crouching));
+  const { standingEye, crouchedEye } = CZ.movement;
+  return standingEye - (standingEye-crouchedEye) * (actor.crouchBlend ?? Number(!!actor.crouching));
 }
 
 // Shared runtime for a single match world. UI, playback, audio and camera
@@ -23,7 +25,7 @@ export function createRoundBots(G, {
   G.level?.connector?.navigation(nav,tactical);
   const tactics = createMatchBotTactics(G, map, nav);
   const hitVolumes = CZ.createRoundHitVolumes(G.THREE, () => match);
-  const botCombat = createMatchBotCombat(G, { getMatch: () => match, raycastActors: hitVolumes.raycast });
+  const botCombat = createMatchBotCombat(G, { getMatch: () => match, raycastActors: hitVolumes.raycast, eyeHeight });
   const cpu = { cognitionMs: 0, movementMs: 0, combatMs: 0 };
   const hostages = () => match.state.objective.hostages || [];
   const activePhase = () => match.state.phase === 'live' || match.state.phase === 'planted';
@@ -71,18 +73,51 @@ export function createRoundBots(G, {
       onRadioContact });
   }
 
-  function attemptGrenade(bot, request) {
-    const type = grenadeIds.has(request.item) && request.item;
-    if (!type || !bot.alive || !activePhase() || !bot.grenades[request.item] ||
-        !request.position || match.state.objective.actor === bot.id) return;
-    const point = vec(request.position, .65);
-    if (!G.physics.lineOfSight(vec(bot.position, 1.35), point)) return;
-    if (request.item !== 'smoke_grenade' && match.state.players.some(p => p.alive && p.team === bot.team &&
-        CZ.distance(p.position, request.position) < CPEquipmentRules.heRadius)) return;
-    if (G.cpEquipment.throwRoundGrenade(type, bot, point)) {
-      onGrenade?.(bot);
-      ai?.noteGrenade?.(bot.id, request);
+  function safeThrow(bot, type, position, origin) {
+    if (!position || !bot.grenades[type] || match.state.objective.actor === bot.id ||
+        !G.physics.lineOfSight(origin, vec(position,.65))) return false;
+    return type === 'smoke_grenade' || !match.state.players.some(p => p.alive && p.team === bot.team &&
+      CZ.distance(p.position, position) < CPEquipmentRules.heRadius);
+  }
+
+  function grenadeControl(bot, control, dt) {
+    const now = match.state.elapsed;
+    let pin = bot.primedGrenade;
+    if (pin) {
+      pin.remaining = Math.max(0, pin.remaining - dt);
+      if (pin.remaining <= 1e-9) {
+        bot.primedGrenade = null;
+        // Keep the observed target, but re-check cover and nearby allies at
+        // release. Movement changes both the launch point and the trajectory.
+        const eye = vec(bot.position, eyeHeight(bot));
+        const aim = vec(pin.position,.65).sub(eye);
+        if (aim.lengthSq() < .01 || !safeThrow(bot, pin.type, pin.position, eye) ||
+            !G.cpEquipment.release(bot, pin.type, eye, aim, nav.velocity(bot))) return control;
+        startGrenadeRecovery(bot, now);
+        onGrenade?.(bot);
+        ai?.noteGrenade?.(bot.id, {item:pin.type, position:pin.position});
+      }
+    } else if (!(bot.grenadeRecoveryUntil > now)) {
+      const request = control?.grenade;
+      if (!request || !grenadeIds.has(request.item) || bot.reload || bot.cooldown > 0 ||
+          bot.drawUntil > now || !bot.alive || !activePhase()) return control;
+      const eye = vec(bot.position, eyeHeight(bot));
+      if (!safeThrow(bot, request.item, request.position, eye) ||
+          !G.cpEquipment.pin(bot, request.item, eye)) return control;
+      pin = bot.primedGrenade = {type:request.item, position:{...request.position}, remaining:CPEquipmentRules.pullPinSeconds};
     }
+
+    // Preserve locomotion and the AI's next decision. Only this tick's hands
+    // are occupied, including the recovery after the canister leaves them.
+    const target = control?.target;
+    const result = {...control, grenade:null, fire:false, scoped:false, reload:false,
+      switchTo:null, pickupDrop:null, target:target && {...target, interact:false, drop:null}};
+    if (pin) {
+      const aim = vec(pin.position,.65).sub(vec(bot.position,eyeHeight(bot)));
+      result.yaw = Math.atan2(aim.x,aim.z);
+      result.pitch = Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+    }
+    return result;
   }
   const hooks = {
     lineOfSight: visible,
@@ -99,37 +134,43 @@ export function createRoundBots(G, {
       G.botPolicy?.begin(dt);
       cpu.cognitionMs += performance.now() - began;
     },
-    botControl(bot, dt) {
+    botControl(bot, dt, combatSeconds = dt) {
       const native = ai?.control(bot);
       const control = G.botPolicy?.control(bot,native,dt) ?? native;
       if (bot.onGround) {
         bot.crouching = CZ.movement.crouchInput(bot, !!control?.crouching, dt) ||
           (bot.crouching && !G.physics.canStand(vec(bot.position), CZ.movement.standHeight, .32));
       }
-      if (control?.grenade) attemptGrenade(bot, control.grenade);
-      return control;
+      return grenadeControl(bot, control, combatSeconds);
     },
     canRecoverWeapon: bot => ai?.canRecoverWeapon(bot) ?? false,
     canTarget: (bot) => !blinded(bot),
-    botFire(bot, enemy, control) {
+    botFire(bot, enemy, control, carry) {
       const began = performance.now();
       try {
         if (!control.aimDirection) return false;
-        const clear = enemy ? hitVolumes.seesSample(bot,enemy,eyeHeight,opticalSegment,control.aimPoint) &&
-          botCombat.canFire(bot, enemy, control.aimPoint) :
-          tactical && botCombat.canFireAt(bot, control.coverPoint, control.aimDirection, CZ.weaponProfile(bot.weapon));
-        if (!clear) return false;
-        const fired = match.fire(bot.id, enemy?.id ?? null, { bot: true, direction: control.aimDirection });
+        let stab = control.secondaryKnife;
+        if (enemy) {
+          if (!hitVolumes.seesSample(bot,enemy,eyeHeight,opticalSegment,control.aimPoint)) return false;
+          // Choose a stab at close range. The actual swing still follows the
+          // bot's view direction, which can miss the visible sample.
+          if (bot.weapon === 'combat_knife' && stab == null) {
+            stab = botCombat.canFire(bot, enemy, control.aimPoint, true);
+            if (!stab && !botCombat.canFire(bot, enemy, control.aimPoint)) return false;
+          } else if (!botCombat.canFire(bot, enemy, control.aimPoint, stab)) return false;
+        } else if (!tactical || !botCombat.canFireAt(bot, control.coverPoint, control.aimDirection, CZ.weaponProfile(bot.weapon))) return false;
+        const fired = match.fire(bot.id, enemy?.id ?? null, { bot: true, direction: control.aimDirection, carry,
+          secondaryKnife:stab });
         if (fired) ai.noteShot(bot.id);
         return fired;
       } finally { cpu.combatMs += performance.now() - began; }
     },
     resolveBotShot: (bot, shot) => botCombat.resolveShot(bot, shot),
-    weaponDamage(target, amount, attacker, { weapon, profile, headshot, hitgroup, shot, blind, backstab }) {
+    weaponDamage(target, amount, attacker, { weapon, profile, headshot, hitgroup, shot, blind, wallbang, backstab }) {
       return resolveRoundDamage(match, target, amount, attacker.id, {
-        armorRatio: profile?.armorRatio ?? .5,
+        armorRatio: weapon === 'combat_knife' ? knifeArmorRatio : profile?.armorRatio ?? .5,
         hitgroup: hitgroup || (headshot ? 'head' : 'chest'),
-        type: profile ? 'bullet' : 'combat_knife', shot, blind, backstab,
+        type: profile ? 'bullet' : 'combat_knife', shot, blind, wallbang, backstab,
         weapon,
       });
     },
@@ -157,6 +198,9 @@ export function createRoundBots(G, {
 
   function afterTick(dt) {
     hitVolumes.update(dt);
+    for (const p of match.state.players) {
+      if (p.primedGrenade && (!p.alive || !activePhase())) p.primedGrenade = null;
+    }
     if (activePhase()) {
       const o = match.state.objective;
       const anchoredDefusalKit = match.hooks.stationaryDefuse && o.action === 'defuse' ? o.actor : null;

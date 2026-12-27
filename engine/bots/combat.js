@@ -1,6 +1,7 @@
-import { CPWeaponRules } from '../combat/firearms.js';
+import { CPWeaponRules, tracePlayerPellet } from '../combat/firearms.js';
+import { knifeRange } from '../combat/knife.js';
 
-function createMatchBotCombat(G,{getMatch,raycastActors}) {
+function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
   const V=G.THREE.Vector3;
   let counters;
   function reset(){counters={shots:0,pellets:0,hits:0,misses:0,blockedFriendly:0,blockedWorld:0,blockedBallisticShield:0,headshots:0};}
@@ -19,38 +20,58 @@ function createMatchBotCombat(G,{getMatch,raycastActors}) {
     return normalized({x:base.x+x*right.x+y*up.x,y:base.y+x*right.y+y*up.y,z:base.z+x*right.z+y*up.z});
   }
   function trace(bot,direction,range){
-    const origin=new V(bot.position.x,bot.position.y+aimHeight(bot),bot.position.z),dir=vec(direction);
+    const origin=new V(bot.position.x,bot.position.y+eyeHeight(bot),bot.position.z),dir=vec(direction);
     const wall=G.physics.raycast(origin,dir,range),limit=wall?Math.min(range,wall.dist):range;
     const hit=raycastActors(origin,dir,limit,bot.id);
-    if(!hit || !hit.actor || hit.dist>=limit){return {kind:wall?'world':'miss',dist:limit,wall};}
+    if(!hit?.actor || hit.dist>limit)return {kind:wall?'world':'miss',dist:limit,wall};
+    return bodyContact(bot,origin,dir,hit);
+  }
+  function bodyContact(bot,origin,dir,hit){
     const target=hit.actor;
     const ballistic_shield=target.human && G.cpEquipment?.blocksShot?.(origin,dir,hit.point);
     if(ballistic_shield) return {kind:'ballistic_shield',shield:ballistic_shield,dist:Number.isFinite(ballistic_shield.dist)?ballistic_shield.dist:hit.dist};
     if(target.team===bot.team || !target.team) return {kind:'friendly',dist:hit.dist};
     return {kind:'hit',target,hit,dist:hit.dist};
   }
-  function canFire(bot,enemy,aimPoint){
+  // Probes and knife swings stop at cover. Only a fired round can verify
+  // an exit and continue, using the same travel and damage as a human shot.
+  function pellet(bot,direction,profile,impactGroup){
+    const origin=vec(bot.position),dir=vec(direction);
+    origin.y+=eyeHeight(bot);
+    const result=tracePlayerPellet(G.physics,origin,dir,profile,{impactGroup},{
+      raycastActors:(from,ray,limit)=>raycastActors(from,ray,limit,bot.id),
+      worldHit:hit=>G.events?.emit?.('impact',{...hit,from:'enemy',source:bot}),
+      actorHit(hit,damage,dist,wallbang){
+        const contact=bodyContact(bot,origin,dir,hit);
+        // Shield intersections are already measured from the firing eye.
+        if (contact.shield) return contact;
+        return {...contact,dist,damage,wallbang};
+      },
+    });
+    if(!result)return {kind:'miss',dist:profile.maxDistance};
+    return result.kind ? result : {kind:'world',dist:result.dist};
+  }
+  function canFire(bot,enemy,aimPoint,secondaryKnife=false){
     if(!bot?.position||!enemy?.position)return false;
-    if(bot.weapon==='combat_knife'&&Math.hypot(enemy.position.x-bot.position.x,enemy.position.y-bot.position.y,enemy.position.z-bot.position.z)>1.25)return false;
     const point=aimPoint ?? {x:enemy.position.x,y:enemy.position.y+aimHeight(enemy),z:enemy.position.z};
-    const offset={x:point.x-bot.position.x,y:point.y-bot.position.y-aimHeight(bot),z:point.z-bot.position.z};
+    const offset={x:point.x-bot.position.x,y:point.y-bot.position.y-eyeHeight(bot),z:point.z-bot.position.z};
     const aim=normalized(offset);
     if(!aim)return false;
-    const range=Math.hypot(offset.x,offset.y,offset.z)+.5;
+    const range=bot.weapon==='combat_knife'?knifeRange(secondaryKnife):Math.hypot(offset.x,offset.y,offset.z)+.5;
     const result=trace(bot,aim,range);
     return result.kind==='hit'&&result.target.id===enemy.id;
   }
   function inspectRay(bot,direction) {
     const dir=normalized(direction);
     if (!dir || !bot?.position) return null;
-    const origin={...bot.position,y:bot.position.y+aimHeight(bot)};
+    const origin={...bot.position,y:bot.position.y+eyeHeight(bot)};
     const hit=trace(bot,dir,120);
     return {origin,kind:hit.kind,distance:hit.dist,
       end:{x:origin.x+dir.x*hit.dist,y:origin.y+dir.y*hit.dist,z:origin.z+dir.z*hit.dist}};
   }
   function canFireAt(bot, point, direction, profile) {
     if (!bot?.position || !point || !['Rifle','SMG','Machine gun'].includes(profile?.category)) return false;
-    const origin = new V(bot.position.x, bot.position.y + aimHeight(bot), bot.position.z);
+    const origin = new V(bot.position.x, bot.position.y + eyeHeight(bot), bot.position.z);
     const offset = {x:point.x-origin.x, y:point.y-origin.y, z:point.z-origin.z};
     const intended = normalized(offset), actual = normalized(direction);
     const distance = Math.hypot(offset.x, offset.y, offset.z);
@@ -69,26 +90,27 @@ function createMatchBotCombat(G,{getMatch,raycastActors}) {
     return {x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:Math.cos(yaw)*Math.cos(pitch)};
   }
   function resolveShot(bot,options={}){
-    const base=aimWithRecoil(normalized(options.direction),bot?.punch),hits=[];
+    const base=options.profile?aimWithRecoil(normalized(options.direction),bot?.punch):normalized(options.direction),hits=[];
     if(!base||!bot?.position)return {hits,direction:base};
     const profile=options.profile||{},pellets=Math.max(1,Math.min(32,Math.floor(options.pellets||profile.pellets||1)));
-    const spread=Math.max(0,Number(profile.shotgunSpread??options.spread)||0),range=options.profile?(profile.maxDistance||300):1.25,random=getMatch().random;
+    const spread=Math.max(0,Number(profile.shotgunSpread??options.spread)||0),range=options.profile?(profile.maxDistance||300):knifeRange(options.secondaryKnife),random=getMatch().random;
     const impactGroup=pellets>1?{}:undefined;
     counters.shots++;let first=null,firstDistance=range,contact='miss';
     for(let i=0;i<pellets;i++){
       const offset=options.profile ? CPWeaponRules.sampleSpread(pellets,spread,random) : {x:0,y:0};
       const dir=directionWithSpread(base,offset.x,offset.y);if(!first)first=dir;
-      const result=trace(bot,dir,range);
+      const result=options.profile ? pellet(bot,dir,profile,impactGroup) : trace(bot,dir,range);
       if(i===0){firstDistance=result.dist;contact=result.kind;}
       counters.pellets++;
       // Only resolveShot represents a discharge. Aim and visibility probes also call trace.
-      const contactHit=result.wall||result.shield;
+      const contactHit=result.shield;
       if (options.profile && contactHit?.point) {
         G.events?.emit?.('impact',{...contactHit,dir:vec(dir),from:'enemy',source:bot,enemy:null,impactGroup});
       }
       if(result.kind==='hit'){
         const {hit,target}=result,part=hit.part||'chest',hitgroup=part==='leg'?'legs':part;
-        hits.push({targetId:target.id,distance:hit.dist,hitgroup,headshot:hitgroup==='head'});
+        hits.push({targetId:target.id,distance:result.dist,hitgroup,headshot:hitgroup==='head',
+          ...(options.profile && {damage:result.damage,wallbang:result.wallbang})});
         counters.hits++;if(hitgroup==='head')counters.headshots++;
       }else{
         counters.misses++;

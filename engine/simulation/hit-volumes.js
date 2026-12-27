@@ -6,8 +6,8 @@ export const MAX_REWIND_TICKS = 15;
 // stance and expose the same hit group regardless of presentation.
 (function (root) {
   const CZ = root.CZ = root.CZ || {};
-  CZ.standingHitHeight = 1.82;
-  CZ.crouchingHitHeight = 36 * .0254;
+  CZ.standingHitHeight = CZ.movement.standHeight;
+  CZ.crouchingHitHeight = CZ.movement.crouchHeight;
   const groups = [
     ['head', 1.48, CZ.standingHitHeight, .18],
     ['chest', 1.02, 1.48, .29],
@@ -15,7 +15,7 @@ export const MAX_REWIND_TICKS = 15;
     ['leg', .04, .72, .23],
   ];
   const scaleOf = actor => actor.hitboxScale ?? (actor.crouching ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1);
-  // Intersect the same animated volumes for projectiles, sight and occupied posts.
+  // Intersect the same stance volumes for projectiles, sight and occupied posts.
   CZ.firstBodyOnRay = function (origin, direction, limit, actors, ignoreId, ignoreHuman = false) {
     const {x, y, z} = direction;
     let closest = null;
@@ -63,7 +63,8 @@ export const MAX_REWIND_TICKS = 15;
           actor.crouching || (working && objective.action === 'defuse');
         const progress = actor.crouchBlend || 0;
         actor.crouchBlend = actor.alive && kneeling ? Math.min(1, progress + delta) : Math.max(0, progress - delta);
-        actor.hitboxScale = 1 + (CZ.crouchingHitHeight / CZ.standingHitHeight - 1) * actor.crouchBlend;
+        // The hull changes with the stance. Only the view and sprite ease.
+        actor.hitboxScale = kneeling ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1;
       }
     }
     function raycast(origin, direction, maxDistance = Infinity, ignoreId = null, bodies = targets) {

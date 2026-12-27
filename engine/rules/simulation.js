@@ -1,3 +1,4 @@
+import { combatInterval } from '../combat/timing.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 
 // The armory can quote a local snapshot. Only the live match charges money.
@@ -198,6 +199,8 @@ function installRefunds(m, rememberBuy) {
   const CZ = (root.CZ = root.CZ || {});
   // simulation distances in this project are metres (one unit is 0.0254 m).
   CZ.movement = {
+    standingEye: 1.68,
+    crouchedEye: .762,
     standHeight: 72 * .0254,
     crouchHeight: 36 * .0254,
     tuck: 18 * .0254,
@@ -220,8 +223,9 @@ function installRefunds(m, rememberBuy) {
     get jumpImpulse() { return Math.sqrt(2 * this.gravity * this.jumpHeight); },
     speed(weapon, walking, crouching, scoped, ballisticShieldRaised) {
       const profile = typeof CP_WEAPON_DATA === 'undefined' ? null : CP_WEAPON_DATA.guns[weapon];
-      const run = weapon === 'ballistic_shield' && ballisticShieldRaised ? 180 * .0254 :
-        (scoped && profile?.moveSpeedZoomed) || profile?.moveSpeed || 250 * .0254;
+      let run = (scoped && profile?.moveSpeedZoomed) || profile?.moveSpeed || 250 * .0254;
+      if (weapon === 'combat_knife') run = 6.86;
+      if (weapon === 'ballistic_shield' && ballisticShieldRaised) run = 180 * .0254;
       return run * (walking ? .52 : 1) * (crouching ? .333 : 1);
     },
   };
@@ -389,7 +393,7 @@ function installRefunds(m, rememberBuy) {
       CZ.distance(p.position, pos) <= c.interactionDistance &&
       (!hooks.lineOfSight || hooks.lineOfSight(p.position, pos));
     m.speed = (p) => {
-      let speed = CZ.movement.speed(p.weapon, p.walking, p.ducking || p.crouching, p.scoped, p.ballisticShieldRaised);
+      let speed = CZ.movement.speed(p.primedGrenade?.type ?? p.weapon, p.walking, p.ducking || p.crouching, p.scoped, p.ballisticShieldRaised);
       speed *= m.mode?.speedMultiplier?.(p) ?? 1;
       speed *= env?.speedMultiplier?.(p.position) ?? 1;
       return speed;
@@ -852,6 +856,11 @@ function installRefunds(m, rememberBuy) {
         p.drawUntil = 0;
         m.resetBotScope(p);
         p.cooldown = 0;
+        p.primedGrenade = null;
+        p.grenadeRecoveryUntil = 0;
+        p.blindedUntil = p.visionBlockedUntil = 0;
+        p.botTriggerHeld = false;
+        delete p.lastSlash;
         p.speed = 0;
         p.punch = null;
         p.accuracy = null;
@@ -881,7 +890,7 @@ function installRefunds(m, rememberBuy) {
         layer: env?.announce?.() || "Clear",
       });
     };
-    function advance(dt, inputs, seconds, continuingActor) {
+    function advance(dt, inputs, seconds, continuingActor, combatSeconds = dt) {
       s.elapsed += seconds;
       env?.update?.(dt, {
         players: s.players,
@@ -927,15 +936,16 @@ function installRefunds(m, rememberBuy) {
       hooks.beforeBots?.(dt);
       for (const p of s.players) {
         if (!p.alive) continue;
-        p.cooldown = Math.max(0, (p.cooldown || 0) - dt);
+        const cooldown = (p.cooldown || 0) - combatSeconds;
+        p.cooldown = cooldown > 1e-9 ? cooldown : 0;
         if (env?.isLethal?.(p.position)) {
           m.damage(p.id, c.health + c.armor, null, { cause: "world" });
           continue;
         }
         if (p.human) continue;
-        const control = hooks.botControl?.(p, dt);
+        const control = hooks.botControl?.(p, dt, combatSeconds);
         if (c.botMode === "tactical" && control) m.updateBotReadiness?.(p, control);
-        m.updateBotAccuracy?.(p,dt,!!control?.fire);
+        m.updateBotAccuracy?.(p,combatSeconds,!!control?.fire);
         p.walking = !!control?.walking;
         const defaultTarget = control ? null : m.mode.botTarget?.(p);
         const target = control ? control.target : hooks.botTarget?.(p, defaultTarget) ?? defaultTarget;
@@ -969,6 +979,10 @@ function installRefunds(m, rememberBuy) {
         all[p.id] = { interact: !!target?.interact, hostageId: target?.hostageId, moving, ...inputs[p.id] };
         if (control) {
           if (pickedUp) { p.botTriggerHeld = false; continue; }
+          // Carry only the fraction of this tick past an automatic shot's
+          // deadline. A release, a missed firing opportunity or a switch
+          // must never bank time for the next trigger press.
+          const carry = p.botTriggerHeld && cooldown < 0 && cooldown > -combatSeconds ? -cooldown : 0;
           p.botTriggerHeld = !!control.fire;
           if (control.switchTo) m.selectWeapon(p.id, control.switchTo);
           else if (control.reload) m.reload(p.id);
@@ -976,11 +990,11 @@ function installRefunds(m, rememberBuy) {
           if (control.fire && enemy?.alive && enemy.team !== p.team && p.cooldown <= 0 &&
               (!hooks.canTarget || hooks.canTarget(p, enemy)) &&
               (hooks.botFire || !hooks.lineOfSight || hooks.lineOfSight(p.position, enemy.position, p, enemy))) {
-            if (hooks.botFire) hooks.botFire(p, enemy, control);
+            if (hooks.botFire) hooks.botFire(p, enemy, control, carry);
             else m.fire(p.id, enemy.id, { bot: true });
           } else if (control.fire && !control.enemyId && control.coverPoint && c.botMode === "tactical" &&
               p.cooldown <= 0 && !p.reload && (!hooks.canTarget || hooks.canTarget(p))) {
-            hooks.botFire?.(p, null, control);
+            hooks.botFire?.(p, null, control, carry);
           }
           continue;
         }
@@ -1030,7 +1044,7 @@ function installRefunds(m, rememberBuy) {
         if (frameActor && objective?.actor === frameActor && objective.required > objective.progress)
           deadline = Math.min(deadline, objective.required - objective.progress);
         const seconds = Math.min(remaining, Math.max(0, deadline));
-        advance(dt * (seconds / activeSeconds), inputs, seconds, frameActor);
+        advance(dt * (seconds / activeSeconds), inputs, seconds, frameActor, combatInterval(activeSeconds) * (seconds / activeSeconds));
         remaining -= seconds;
         if (seconds === 0 && phase === s.phase) break;
       }

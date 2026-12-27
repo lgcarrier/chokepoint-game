@@ -5,7 +5,7 @@ import './hit-volumes.js';
 
 // Native player.js tuning, in metres. Match yaw faces +Z at zero.
 const radius = .32, clearance = .58;
-const standingEye = 1.68, crouchedEye = .762;
+const { standingEye, crouchedEye } = CZ.movement;
 const rules = CZ.movement;
 const height = actor => actor.crouching ? rules.crouchHeight : rules.standHeight;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));

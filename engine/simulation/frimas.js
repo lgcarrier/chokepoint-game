@@ -58,7 +58,7 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
     const {x,y,z} = sender.position;
     match.emit('radio',{player:sender.id,team:sender.team,command,auto:true,origin:{x,y,z}});
   });
-  const blinded = bot => host.cpEquipment.enemyBlinded(bot);
+  const blinded = bot => bot.visionBlockedUntil > state.elapsed;
   const bots = createRoundBots(host, {
     map, tactical:true, createBotObjective:createDefusalBotObjectives, eyeHeight,
     sampleFootsteps:seconds => hearing.sampleFootsteps(seconds),
@@ -79,7 +79,7 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
   const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', humanSeats:seats, teamSizes, seed, hooks });
   const { state } = match;
   const getAI = () => bots.ai;
-  hearing = createRoundHearing({ match, map, physics, getAI, aimHeight:bots.botCombat.aimHeight });
+  hearing = createRoundHearing({ match, map, physics, getAI, aimHeight:eyeHeight });
   host.events = { emit(type, event) { if (type === 'impact') hearing.impact(event); } };
   host.cpEquipment = createRoundEquipment({ match, physics, getAI, eyeHeight, humanAim, hearing,
     onEquipment: onEquipment && ((name, event) => onEquipment(tick + 1, name, event)),

@@ -74,7 +74,7 @@ async function installMatchRounds(G, config, {
   let selection = teamChoices.includes(requestedTeam) ? requestedTeam : teamChoices[0];
   let match, actors, ai, ui, radio, human, objective, round = 0, loadoutError = null;
   const bots = createRoundBots(G, {map, tactical, createBotObjective, eyeHeight, sampleFootsteps,
-    blinded:bot => G.cpEquipment.enemyBlinded(actorProxy(bot)),
+    blinded:bot => bot.visionBlockedUntil > match.state.elapsed,
     onRadioContact:(sender, enemy) => radio.contact(sender, enemy)});
   const { nav, tactics, botCombat, hitVolumes, visible, visiblePoint, cpu } = bots;
   const emitFootfall = event => G.audio?.emitGameplaySound?.(event);
@@ -140,7 +140,7 @@ async function installMatchRounds(G, config, {
     spectator.event(event);
     radio.event(event);
     const who = match.getPlayer(event.player);
-    const cue = roundSound(event, who, botCombat.aimHeight);
+    const cue = roundSound(event, who, eyeHeight);
     // Firearms reach the mixer through match:botShot after positioning the tracer.
     if (cue && cue.type !== 'shot') {
       if (cue.type === 'fall' && who?.human && fallContact) {
@@ -776,7 +776,7 @@ async function installMatchRounds(G, config, {
   await resetRound();
   if (!query.has('playback')) G.botPolicy = installBotPolicy(G, api, {
     nav, getAI:() => ai, getMatch:() => match, eyeHeight, seed:() => seed, bots:matchConfig.botMode,
-    blinded:bot => G.cpEquipment.enemyBlinded(actorProxy(bot)),
+    blinded:bot => bot.visionBlockedUntil > match.state.elapsed,
   });
   if (G.botPolicy?.ready) await G.botPolicy.ready;
   G.gameplay = installGameplayRecorder(G, api, {

@@ -213,7 +213,7 @@ Health returns to 100 each round. Survivors keep their gear. After a death you g
 
 ## Weapons
 
-For strengths, firing distances, ammunition and handling, see [Appendix A — Weapons and equipment](weapon-reference.md). The [sight guide](weapon-reference.md#zoom-and-crosshairs) lists crosshairs and zoom levels.
+For strengths, firing distances, ammunition and handling, see [Appendix A — Weapons and equipment](weapon-reference.md). The [sight guide](weapon-reference.md#zoom-and-crosshairs) lists crosshairs and zoom levels. See [Players and bots](weapon-reference.md#players-and-bots) for the combat rules they share in solo and Frimas.
 
 Open the shop with **B**, then enter the two numbers in your team’s **buy** column. A dash means that side can only get the gun from a pickup. **Loaded** shows how many rounds the gun holds. With menus closed, **1** draws your primary weapon and **2** draws your pistol, including heavy and dual pistols.
 
@@ -259,7 +259,7 @@ Tap left-click for each pistol shot in normal mode. With an automatic weapon, tr
 
 ## Equipment
 
-See [Appendix A](weapon-reference.md#equipment) for knife reach, shield coverage, grenade effects and C4 timings.
+Draw the knife with **3** for the fastest run. [Appendix A](weapon-reference.md#running-with-the-knife) compares travel times over 30 m. The [equipment tables](weapon-reference.md#equipment) cover knife reach, shield coverage, grenade effects and C4 timings.
 
 Open Equipment with **O** or **B → 8**. Press the listed number to buy the item. Close the menu before using the draw keys.
 

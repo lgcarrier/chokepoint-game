@@ -90,10 +90,10 @@ test('host validates radio IDs, limits each seat, and resolves visible targets a
   game.step({[sender.id]:ping});
   assert.equal(calls().length,0,'teammate blocks hostile ping');
   ally.position.x = 45;
-  sender.blindedUntil = 10;
+  sender.visionBlockedUntil = 10;
   game.step({[sender.id]:ping});
   assert.equal(calls().length,0,'blind players cannot spot a target');
-  sender.blindedUntil = 0;
+  sender.visionBlockedUntil = 0;
   game.step({[sender.id]:ping,[ally.id]:{radio:'report'}});
   game.step({[sender.id]:{radio:'go'},[ally.id]:{radio:'enemyspot'}});
   assert.deepEqual(calls().map(e=>[e.player,e.command]),[[sender.id,'enemyspot'],[ally.id,'report']]);

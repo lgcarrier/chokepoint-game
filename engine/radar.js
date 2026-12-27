@@ -88,7 +88,7 @@ function createTacticalRadar(G, rounds, map, visiblePoint, eyeHeight) {
 
   function sees(observer, target) {
     const a = observer.position, b = target.position;
-    if (observer.blindedUntil > rounds.state.elapsed ||
+    if (observer.visionBlockedUntil > rounds.state.elapsed ||
         Math.hypot(b.x-a.x, b.y-a.y, b.z-a.z) > (observer.human ? 38 : 30)) return false;
     const inView = matchSightFrustum(observer, eyeHeight(observer), observer.yaw, observer.pitch || 0,
       observer.human ? 45 : 40);

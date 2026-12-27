@@ -3,7 +3,8 @@ import { FlashbangExposure } from './flashbang.js';
 import { itemLabel } from '../audio/scene.js';
 import { CP_WEAPON_DATA } from './arsenal.js';
 import { CPWeaponRules } from './firearms.js';
-import { CPEquipmentRules, createGrenadeSimulation, blastAt, flashTarget, updateBlindness } from '../simulation/equipment.js';
+import { knifeArmorRatio, knifeHitgroup, knifeRange, knifeSwing } from './knife.js';
+import { CPEquipmentRules, createGrenadeSimulation, blastAt, fragTarget, flashTarget, updateBlindness } from '../simulation/equipment.js';
 
 function installCPEquipment(G){
   if(!G.cp?.equipEquipment||!G.inventory||G.cp.diagnostics?.fallback||G.cp.diagnostics?.disabled)return;
@@ -17,7 +18,8 @@ function installCPEquipment(G){
   const flashWorld = window.createFlashbangWorld(G);
   let active=null,busy=false,menuOpen=false,menuIndex=0,epoch=0,disposed=false,counts={},cooldown=0,lastSlash=-99,elapsed=0,prevFire=false,prevAds=false,heldE=false,plantT=0,bomb=null,nvg=false,ballisticShieldRaised=false,error=null;
   let zone=null,zoneRing=null,nvgLight=null,ballisticShieldReloadT=0,ballisticShieldPoseT=0,ballisticShieldAccuracy=null,retire=null,redraw=null,primed=null,roundPlanting=false;
-  let grenadeDraw=null;
+  let grenadeDraw=null,grenadeReadyAt=0;
+  const recoveringGrenade=()=>elapsed+1e-9<grenadeReadyAt;
   const isGrenade=id=>id==='frag_grenade'||id==='stun_grenade'||id==='smoke_grenade';
   const PULLPIN_DURATION=R.pullPinSeconds,THROW_DURATION=R.throwSeconds,DRAW_DURATION=.75;
   let ballisticShieldCompanion='kron_p28';
@@ -159,17 +161,21 @@ function installCPEquipment(G){
     else{lib.holsterWeapon();returnToCarried();}
   }
   function toggleNVG(){nvg=!nvg;G.gameplay?.command?.('nvg',nvg?'on':'off');nvgLight.intensity=nvg?1.5:0;event('nvg',{enabled:nvg});}
+  // Drawing another item changes its own delay, not the knife's recovery.
+  let knifeReadyAt=0;
   function melee(stab){
-    if(cooldown>0||busy||!playing()||G.matchRounds&&!G.matchRounds.canFight)return false;
-    const origin=G.player.eye.clone(),direction=new T.Vector3();G.camera.getWorldDirection(direction);const range=stab?R.stabRange:R.slashRange;
+    if(cooldown>1e-9||elapsed+1e-9<knifeReadyAt||busy||!playing()||G.matchRounds&&!G.matchRounds.canFight)return false;
+    const origin=G.player.eye.clone(),direction=new T.Vector3();G.camera.getWorldDirection(direction);const range=knifeRange(stab);
     const wall=G.physics.raycast(origin,direction,range),hit=G.enemies.raycast(origin,direction,wall?Math.min(range,wall.dist):range);
-    let damage=stab?65:elapsed-lastSlash>.8?20:15,backstab=false;
-    if(hit){if(stab){const enemyForward=hit.enemy.forward?.clone?.()||new T.Vector3(Math.sin(hit.enemy.yaw||0),0,Math.cos(hit.enemy.yaw||0));const attack=direction.clone().setY(0).normalize();backstab=enemyForward.setY(0).normalize().dot(attack)>.8;if(backstab)damage*=3;}
-      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(hit.enemy,damage,hit.point,direction,hit.part==='weak'?'head':hit.part==='body'?'chest':hit.part||'chest',{armorRatio:.85,type:'combat_knife',backstab,blind:personallyImpaired()});else hit.enemy.damage(damage,hit.point,direction,'body');
+    const swing=knifeSwing(stab,elapsed,lastSlash,direction,hit?.enemy);
+    const {damage,backstab}=swing;
+    if(hit){
+      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(hit.enemy,damage,hit.point,direction,knifeHitgroup(hit.part),{armorRatio:knifeArmorRatio,type:'combat_knife',backstab,blind:personallyImpaired()});else hit.enemy.damage(damage,hit.point,direction,'body');
       G.events.emit('impact',{point:hit.point,normal:hit.normal||direction.clone().negate(),surface:'enemy',enemy:hit.enemy,part:hit.part,from:'player',dir:direction,melee:true});
     }else if(wall)G.fx?.sparks?.(wall.point,wall.normal,4);
-    cooldown=stab?(hit?1.1:1):(hit?.4:.35);
-    const slash=elapsed-lastSlash>.8?'slash1':'slash2';
+    cooldown=swing.cooldown;
+    knifeReadyAt=elapsed+cooldown;
+    const slash=swing.opening?'slash1':'slash2';
     if(!stab)lastSlash=elapsed;
     const hasPaintedSlashes=lib.weapon?.entry.clips.some(clip=>clip.name==='slash2_hit');
     const paintedClip=stab?'stab':slash;
@@ -245,6 +251,8 @@ function installCPEquipment(G){
     const id = primed.id;
     primed = null;
     if (!counts[id] || G.matchRounds && !G.matchRounds.canFight) return false;
+    // Recovery belongs to the operator, even after changing slots.
+    grenadeReadyAt = elapsed + THROW_DURATION;
     cooldown = THROW_DURATION;
     const ownerId = G.matchRounds?.human?.id;
     const direction = new T.Vector3();
@@ -258,33 +266,18 @@ function installCPEquipment(G){
     paint();
     return true;
   }
-  function throwGrenade(id) {
-    if (cooldown > 0 || !counts[id] || !playing() || G.matchRounds && !G.matchRounds.canFight) return false;
-    primed = null; redraw = null;
-    cooldown = THROW_DURATION;
-    const ownerId = G.matchRounds?.human?.id;
-    const direction = new T.Vector3();
-    G.camera.getWorldDirection(direction);
-    event('pin',{type:id,ownerId,position:G.player.eye.clone()});
-    if(!G.provingDrills?.infiniteUtility)counts[id]--;
-    G.matchRounds?.consumeEquipment(id);
-    if (counts[id] === 0) retire = {id, t: THROW_DURATION};
-    else redraw = {id, t: THROW_DURATION};
-    animate(['throw'],{duration: THROW_DURATION});
-    spawnGrenade(id, G.player.eye, direction, G.player.vel, ownerId);
-    paint();
-    return true;
-  }
   function blast(position,damage,radius,type,ownerId,blind=false,humanThrow){
     for(const enemy of G.enemies.list||[]){
       if(!enemy.alive)continue;
-      const point=enemy.pos.clone().add(new T.Vector3(0,.8,0));
+      const point=type==='frag_grenade' ? fragTarget(enemy.pos,enemy.roundActor?.crouching??enemy.crouching)
+        : enemy.pos.clone().add(new T.Vector3(0,.8,0));
       const amount=blastAt(G.physics,position,point,damage,radius,type);
       if(!amount)continue;
       const direction=point.clone().sub(position).normalize();
       if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind,humanThrow});else enemy.damage(amount,point,direction,'body');
     }
-    const amount=blastAt(G.physics,position,G.player.eye.clone(),damage,radius,type);
+    const point=type==='frag_grenade' ? fragTarget(G.player.pos,G.player.crouching) : G.player.eye.clone();
+    const amount=blastAt(G.physics,position,point,damage,radius,type);
     if(amount){
       if(G.cpCombat?.damagePlayer)G.cpCombat.damagePlayer(amount,position,{armorRatio:.5,hitgroup:'generic',type,ownerId,blind,humanThrow});
       else G.player.damage(amount,position);
@@ -302,8 +295,7 @@ function installCPEquipment(G){
       casters.push({position:G.player.pos, yaw:G.player.yaw + Math.PI, crouching:G.player.crouching});
       exposure = exposureRules.sample(position, G.player.eye, G.camera.getWorldDirection(forward), clear);
       dominant = flash.add(exposure, elapsed);
-      const duration = exposureRules.impairedDuration(exposure);
-      if (rounds && duration > 0) rounds.human.blindedUntil = Math.max(rounds.human.blindedUntil || 0, rounds.state.elapsed + duration);
+      if (rounds) exposureRules.record(rounds.human, rounds.state.elapsed, exposure);
     }
     for (const enemy of G.enemies.list || []) {
       if (!enemy.alive || !enemy.pos) continue;
@@ -311,10 +303,9 @@ function installCPEquipment(G){
       if (actor) casters.push(actor);
       // Round operators look along +Z.
       const yaw = (enemy.yaw || 0) + (enemy.gy || 0);
-      const pitch = actor ? 0 : -(enemy.gp || 0);
-      const aim = actor && rounds?.ai?.control(actor)?.aimDirection;
+      const pitch = actor ? actor.pitch || 0 : -(enemy.gp || 0);
       const eye = enemy.flashEye || enemy.sensor || enemy.headPos || enemy.pos.clone().add(new T.Vector3(0,1,0));
-      const seen = flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state: rounds?.state });
+      const seen = flashTarget({ position, eye, yaw, pitch, clear, enemy, actor, state: rounds?.state });
       if (seen && actor && rounds?.lineup?.takeover !== 'off') {
         if (!botFlashes.has(actor)) botFlashes.set(actor, exposureRules.envelope());
         botFlashes.get(actor).add(seen,elapsed);
@@ -373,15 +364,15 @@ function installCPEquipment(G){
 
   let ballisticShieldReloadEmpty=false;
   function ballisticShieldReload(){
-    if(active!=='ballistic_shield'||ballisticShieldRaised||ballisticShieldPoseT>0||ballisticShieldReloadT>0)return false;
+    if(active!=='ballistic_shield'||recoveringGrenade()||ballisticShieldRaised||ballisticShieldPoseT>0||ballisticShieldReloadT>0)return false;
     const ammo=ballisticShieldAmmo(),profile=ballisticShieldProfile();
     if(!ammo||ammo.ammo>=profile.magSize||ammo.reserve<=0)return false;
     ballisticShieldReloadEmpty=ammo.ammo<=0;
     ballisticShieldReloadT=profile.reloadTime;
     animate(['reload'],{duration:ballisticShieldReloadT});return true;
   }
-  function primary(){if(!playing()||menuOpen||busy)return false;if(active==='combat_knife')return melee(false);if(['frag_grenade','stun_grenade','smoke_grenade'].includes(active))return throwGrenade(active);if(active==='ballistic_shield')return ballisticShieldFire();if(active==='c4'&&!G.matchRounds){message('Hold fire for 3 seconds in the marked PRACTICE zone');return true;}return false;}
-  function secondary(){if(!playing()||menuOpen||busy)return false;if(active==='combat_knife')return melee(true);if(active==='ballistic_shield'){if(ballisticShieldReloadT>0||ballisticShieldPoseT>0)return false;ballisticShieldRaised=!ballisticShieldRaised;ballisticShieldPoseT=1/3;animate(ballisticShieldRaised?['ballistic_shield_up']:['ballistic_shield_down']);event('ballisticShieldToggle',{raised:ballisticShieldRaised});return true;}if(['frag_grenade','stun_grenade','smoke_grenade'].includes(active))return throwGrenade(active);return false;}
+  function primary(){if(!playing()||menuOpen||busy||recoveringGrenade())return false;if(active==='combat_knife')return melee(false);if(isGrenade(active))return primeGrenade(active);if(active==='ballistic_shield')return ballisticShieldFire();if(active==='c4'&&!G.matchRounds){message('Hold fire for 3 seconds in the marked PRACTICE zone');return true;}return false;}
+  function secondary(){if(!playing()||menuOpen||busy||recoveringGrenade())return false;if(active==='combat_knife')return melee(true);if(active==='ballistic_shield'){if(ballisticShieldReloadT>0||ballisticShieldPoseT>0)return false;ballisticShieldRaised=!ballisticShieldRaised;ballisticShieldPoseT=1/3;animate(ballisticShieldRaised?['ballistic_shield_up']:['ballistic_shield_down']);event('ballisticShieldToggle',{raised:ballisticShieldRaised});return true;}if(isGrenade(active))return primeGrenade(active);return false;}
   function blocksShot(origin,dir,point){
     if(active!=='ballistic_shield'||!ballisticShieldRaised||!G.player.alive)return false;
     const normal=new T.Vector3();G.camera.getWorldDirection(normal);normal.y=0;if(normal.lengthSq()<.01)return false;normal.normalize();
@@ -395,17 +386,23 @@ function installCPEquipment(G){
   function update(dt,substep=0){
     if(disposed)return;
     if(!G.matchRounds)initZone();
+    const running=playing()||G.matchRounds&&G.game?.state==='playing';
+    if(running){
+      dt=Math.max(0,Math.min(dt,.1));elapsed+=dt;cooldown=Math.max(0,cooldown-dt);
+      if(cooldown<1e-9)cooldown=0;
+      // As in Frimas, a grenade launched on this tick starts with its full fuse.
+      updateBlindness(G.enemies.list||[], dt);
+      grenades.update(dt);
+    }
     const canAct=playing()&&!menuOpen&&!busy&&active&&(!G.matchRounds||G.matchRounds.canFight);
     if(!canAct){
       grenadeDraw=null;
       if(primed){primed=null;animate(['idle'],{once:false});}
     }
-    if(!playing()&&!(G.matchRounds&&G.game?.state==='playing')){paint();return;}
-    dt=Math.max(0,Math.min(dt,.1));elapsed+=dt;cooldown=Math.max(0,cooldown-dt);
-    if(cooldown<1e-9)cooldown=0;
+    if(!running){paint();return;}
     const fire=!!G.input.fire,ads=!!G.input.ads;
     const firePressed=substep===0&&!!G.input.pressed?.('fire'),adsPressed=substep===0&&!!G.input.pressed?.('ads');
-    if(canAct){if(active==='c4'){if(!G.matchRounds&&fire&&counts.c4&&!bomb&&G.player.onGround!==false&&inPracticeZone()){if(plantT===0){animate(['arm'],{duration:R.plantSeconds});event('plantStart',{practice:true,position:G.player.pos.clone()});}plantT+=dt;if(plantT>=R.plantSeconds)plant();}else plantT=0;}
+    if(canAct&&!recoveringGrenade()){if(active==='c4'){if(!G.matchRounds&&fire&&counts.c4&&!bomb&&G.player.onGround!==false&&inPracticeZone()){if(plantT===0){animate(['arm'],{duration:R.plantSeconds});event('plantStart',{practice:true,position:G.player.pos.clone()});}plantT+=dt;if(plantT>=R.plantSeconds)plant();}else plantT=0;}
       else if(active==='combat_knife'){if(ads||adsPressed)secondary();else if(fire||firePressed)primary();}
       else if(isGrenade(active)){
         if(primed&&primed.id===active){
@@ -434,8 +431,8 @@ function installCPEquipment(G){
       else{if(firePressed||fire&&!prevFire)primary();if(adsPressed||ads&&!prevAds)secondary();}}
     else if(active==='ballistic_shield'&&ballisticShieldRaised&&G.matchRounds?.state.phase==='roundEnd'&&G.matchRounds.canReload&&(adsPressed||ads&&!prevAds))secondary();
     prevFire=fire;prevAds=ads;
-    if(retire){retire.t-=dt;if(retire.t<=0&&(retire.round||!fire&&!ads)&&!busy){const id=retire.id;retire=null;if(active===id&&playing())returnToCarried();}}
-    if(redraw){redraw.t-=dt;if(redraw.t<=0){const id=redraw.id;redraw=null;if(active===id&&counts[id]>0&&playing())animate(['draw'],{duration:DRAW_DURATION});}}
+    if(retire){retire.t-=dt;if(retire.t<=0&&!recoveringGrenade()&&(retire.round||!fire&&!ads)&&!busy){const id=retire.id;retire=null;if(active===id&&playing())returnToCarried();}}
+    if(redraw){redraw.t-=dt;if(redraw.t<=0&&!recoveringGrenade()){const id=redraw.id;redraw=null;if(active===id&&counts[id]>0&&playing())animate(['draw'],{duration:DRAW_DURATION});}}
     if(active==='ballistic_shield'){
       if(ballisticShieldAccuracy)CPWeaponRules.recoverAccuracy(ballisticShieldAccuracy,ballisticShieldProfile(),elapsed,fire);
       const rounds=G.matchRounds;
@@ -448,8 +445,6 @@ function installCPEquipment(G){
       }
       if(ballisticShieldPoseT>0){ballisticShieldPoseT=Math.max(0,ballisticShieldPoseT-dt);if(ballisticShieldPoseT===0)animate(ballisticShieldRaised?['ballistic_shield_idle']:['idle'],{once:false});}
     }
-    updateBlindness(G.enemies.list||[], dt);
-    grenades.update(dt);
     flashWorld.update(elapsed);
     if(bomb){bomb.remaining-=dt;bomb.beep-=dt;if(bomb.beep<=1e-8){const interval=Math.max(.15,bomb.remaining/R.bombSeconds);
       bomb.beep+=interval;if(bomb.beep<=1e-8)bomb.beep=interval;event('beep',{practice:true,position:bomb.position.clone()});}
@@ -459,7 +454,9 @@ function installCPEquipment(G){
     }paint();
   }
   function reset(){ballisticShieldCompanion='kron_p28';++epoch;busy=false;active=null;menuOpen=false;error=null;counts={frag_grenade:1,stun_grenade:2,smoke_grenade:1,c4:1,ballistic_vest:1,vest_helmet:1};cooldown=0;elapsed=0;lastSlash=-99;prevFire=false;prevAds=false;heldE=false;plantT=0;roundPlanting=false;ballisticShieldRaised=false;ballisticShieldReloadT=0;ballisticShieldPoseT=0;ballisticShieldAccuracy=null;retire=null;redraw=null;primed=null;nvg=false;if(nvgLight)nvgLight.intensity=0;flash.reset();botFlashes.clear();flashWorld.reset();
-    grenadeDraw=null;grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=0;}
+    knifeReadyAt=0;
+    grenadeReadyAt=0;
+    grenadeDraw=null;grenades.reset();removeBomb('reset');for(const enemy of G.enemies?.list||[]){enemy.cpBlindRemaining=0;if(enemy.roundActor)enemy.roundActor.blindedUntil=enemy.roundActor.visionBlockedUntil=0;}
     if(G.matchRounds){counts={frag_grenade:0,stun_grenade:0,smoke_grenade:0,c4:0,ballistic_shield:0};}
     else if(G.player){G.player.armor=100;G.player.helmet=true;G.player.hasDefusalKit=true;}paint();
   }
@@ -476,14 +473,18 @@ function installCPEquipment(G){
   opener.addEventListener('mousedown',e=>e.stopPropagation());opener.addEventListener('click',()=>{menuOpen=!menuOpen;paint();});
   window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',keyup,true);window.addEventListener('blur',blur);
   const offState=G.events.on('game:state',()=>{if(!playing()){heldE=false;menuOpen=false;plantT=0;primed=null;grenadeDraw=null;redraw=null;}paint();});
-  const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen;},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
-    throwRoundGrenade,flashWorld,previewTrajectory,
+  const api=G.cpEquipment={get active(){return active;},get busy(){return busy;},get menuOpen(){return menuOpen;},get canFirearms(){return !disposed&&!active&&!busy&&!menuOpen&&!recoveringGrenade();},get blocksInteract(){return heldE||!!bomb&&!!nearBomb();},select,deactivate,primary,secondary,update,reset,blocksShot,occludes,enemyBlinded,isEnemyBlinded:enemyBlinded,setRoundBombPose,releaseRoundBomb,
+    pin:grenades.pin,release:grenades.release,throwRoundGrenade,flashWorld,previewTrajectory,
     adoptOperator(actor){
       ++epoch;
       busy=false;
       deactivate();
       heldE=false;
       cooldown=0;
+      actor.primedGrenade=null;
+      grenadeReadyAt=elapsed+Math.max(0,(actor.grenadeRecoveryUntil||0)-(G.matchRounds?.state?.elapsed||0));
+      knifeReadyAt=elapsed+(actor.weapon==='combat_knife'?actor.cooldown||0:0);
+      lastSlash=actor.lastSlash == null ? -Infinity : elapsed-(G.matchRounds.state.elapsed-actor.lastSlash);
       nvg=false;
       if(nvgLight)nvgLight.intensity=0;
       // The local clock is shared, so a flash keeps fading from its original peak.

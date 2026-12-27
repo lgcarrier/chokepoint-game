@@ -28,7 +28,7 @@ test('Co-op seats are reserved before purchases and only accept valid player int
   assert.equal(game.diagnostics().policy,null);
   const initial = structuredClone(state);
   assert.equal(game.eyeHeight(ops),1.68);
-  assert.equal(game.eyeHeight(merc),1.62);
+  assert.equal(game.eyeHeight(merc),game.eyeHeight(ops));
   assert.doesNotThrow(()=>game.validateInput(ops,{forward:1,fire:true,ads:true}));
   assert.throws(()=>game.validateInput(merc,{forward:1}),RangeError);
   assert.throws(()=>game.validateInput(second,{damage:1}),TypeError);

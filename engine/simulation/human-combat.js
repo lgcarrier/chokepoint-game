@@ -2,7 +2,7 @@ import { Euler, Quaternion, Vector3 } from '../../vendor/three/three.module.min.
 import { CPWeaponRules, scopeLevels, tracePlayerPellet, weaponModeProfile,
   aimWeight, isSniper, requiresAimedScope, stepAim, suppressorDuration } from '../combat/firearms.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
-import { CPEquipmentRules } from './equipment.js';
+import { knifeArmorRatio, knifeHitgroup, knifeRange, knifeSwing } from '../combat/knife.js';
 import { resolveRoundDamage } from './round.js';
 
 const radians = Math.PI / 180;
@@ -38,21 +38,20 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     scope(actor);
   }
 
-  function swing(actor, slot, stab) {
+  function swing(actor, stab) {
     const origin = eye(actor), pitch = actor.pitch || 0, yaw = actor.yaw || 0;
     const direction = new Vector3(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch));
-    const range = stab ? CPEquipmentRules.stabRange : CPEquipmentRules.slashRange;
+    const range = knifeRange(stab);
     const wall = physics.raycast(origin, direction, range);
     const hit = ray(actor, origin, direction, wall?.dist ?? range);
     const target = hit?.actor;
-    const backstab = !!target && stab && Math.cos((target.yaw || 0) - yaw) > .8;
-    const damage = stab ? 65 * (backstab ? 3 : 1) : state.elapsed - slot.lastSlash > .8 ? 20 : 15;
-    if (!stab) slot.lastSlash = state.elapsed;
-    actor.cooldown = stab ? (hit ? 1.1 : 1) : (hit ? .4 : .35);
+    const { damage, backstab, cooldown } = knifeSwing(stab, state.elapsed, actor.lastSlash, direction, target);
+    if (!stab) actor.lastSlash = state.elapsed;
+    actor.cooldown = cooldown;
     match.emit('shot', { player:actor.id, weapon:knife, target:target?.id ?? null, secondaryKnife:stab,
       origin, direction, distance:hit?.dist ?? wall?.dist ?? range, contact:hit ? 'hit' : wall ? 'world' : 'miss' });
     if (hit) resolveRoundDamage(match, target, damage, actor.id, { weapon:knife, type:knife,
-      hitgroup:hit.part === 'head' ? 'head' : 'chest', armorRatio:.85, backstab, blind:blind(actor) });
+      hitgroup:knifeHitgroup(hit.part), armorRatio:knifeArmorRatio, backstab, blind:blind(actor) });
     return true;
   }
 
@@ -141,7 +140,7 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
     }
     if (!slot || changed) {
       actor.silencerUntil = 0;
-      slot = { id, magazine, lastSlash:-Infinity, queue:[], modeReadyAt:0, nextShot:0 };
+      slot = { id, magazine, queue:[], modeReadyAt:0, nextShot:0 };
       controls.set(actor, slot);
     }
     actor.aiming = false;
@@ -164,7 +163,7 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
       return false;
     }
     if (!actor.inventory.includes(id)) return false;
-    if (id === knife) return (held || secondary) && !(actor.cooldown > 1e-9) && swing(actor, slot, secondary);
+    if (id === knife) return (held || secondary) && !(actor.cooldown > 1e-9) && swing(actor, secondary);
     const base = gun(id);
     if (!base || !magazine) return false;
     if (actor.silencerUntil && ready(now, actor.silencerUntil)) {

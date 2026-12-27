@@ -36,39 +36,54 @@ test('Two rooms share no roster, controller, navigation or clock state', () => {
   assert.deepEqual(b.state.events,a.state.events);
 });
 
-test('Seed 1 preserves opening movement, first shot, interrupted plant and B kit defuse', () => {
+test('Seed 1 preserves the opening knife run, first shot and ten-second B defuse', () => {
   const {events,snapshots} = round(1);
+  const runner = snapshots.find(s=>s.tick===420).players.find(p=>p.id==='MRC-0');
+  assert.deepEqual([runner.weapon,runner.position],['combat_knife',[47.123,-7,98.875]]);
   const spawn = snapshots.find(s=>s.tick===600).players[0];
   assert.deepEqual([spawn.position,spawn.money,spawn.ammo],[[27.728,6.5,21.747],150,12]);
   const shot = events.find(e=>e.type==='shot');
   assert.deepEqual([shot.tick,shot.player,shot.weapon,shot.target,shot.distance],
-    [1079,'OPS-1','rh_45_covert','MRC-2',2.38]);
+    [1137,'MRC-1','volk_9x19','OPS-1',208.077]);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1963,'plantStarted','B','MRC-1'],[2680,'plantStarted','B','MRC-3'],
-    [2860,'planted','B','MRC-3'],[4200,'defuseStarted','B','OPS-4'],[4500,'defused','B','OPS-4'],
+    [1960,'plantStarted','B','MRC-1'],[1960+3*TICK_RATE,'planted','B','MRC-1'],
+    [2255,'defuseStarted','B','OPS-3'],[2255+10*TICK_RATE,'defused','B','OPS-3'],
   ]);
 });
 
-test('Seed 17 preserves a three-second A plant before elimination', () => {
-  const {events,reason} = round(17);
-  const times = ['plantStarted','planted'].map(type=>events.find(e=>e.type===type && e.site==='A').tick);
-  assert.deepEqual(times,[2203,2203+3*TICK_RATE]);
+test('Seed 4 interrupts two A plants and completes a third before elimination', () => {
+  const {events,reason} = round(4);
+  const actions = events.filter(e=>e.type==='plantStarted'||e.type==='planted');
+  assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
+    [1751,'plantStarted','A','MRC-2'],[1935,'plantStarted','A','MRC-3'],
+    [2093,'plantStarted','A','MRC-0'],[2093+3*TICK_RATE,'planted','A','MRC-0'],
+  ]);
   assert.equal(reason,'elimination');
   assert.ok(!events.some(e=>e.type==='bombExploded'));
 });
 
-test('Seed 7 preserves a three-second B plant and 35-second fuse despite a defuse attempt', () => {
-  const {events} = round(7);
-  const times = ['plantStarted','planted','defuseStarted','bombExploded'].map(type=>events.find(e=>e.type===type && e.site==='B').tick);
-  assert.deepEqual(times,[1989,1989+3*TICK_RATE,3335,1989+38*TICK_RATE]);
+test('Seed 21 completes a three-second B plant and a five-second kit defuse', () => {
+  const {events} = round(21);
+  const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
+  assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
+    [1962,'plantStarted','B','MRC-1'],[1962+3*TICK_RATE,'planted','B','MRC-1'],
+    [3061,'defuseStarted','B','OPS-4'],[3061+5*TICK_RATE,'defused','B','OPS-4'],
+  ]);
+});
+
+test('Seed 22 lets the 35-second B fuse expire after a defuse attempt', () => {
+  const {events,reason} = round(22);
+  const times = ['planted','defuseStarted','bombExploded'].map(type=>events.find(e=>e.type===type && e.site==='B').tick);
+  assert.deepEqual(times,[1625,2839,1625+35*TICK_RATE]);
+  assert.equal(reason,'bomb exploded');
 });
 
 test('V3-B runs all ten seats from the packaged weights and matches the seed 2 browser round', () => {
   round(2,'ml');
 });
 
-test('Shot traces follow the animated stance and stop at the first exposed actor', () => {
+test('Shot traces follow the physical stance and stop at the first exposed actor', () => {
   const actors = [0,5,10].map(z=>({id:String(z),alive:true,position:{x:0,y:0,z}}));
   const state = {players:actors,objective:{}};
   const volumes = CZ.createRoundHitVolumes({Vector3},()=>({state}));
@@ -87,16 +102,20 @@ test('Shot traces follow the animated stance and stop at the first exposed actor
   assert.equal(trace(.85).part,'head');
 });
 
-test('Frimas cancels a displaced defuse and explosion wins an exact fuse tie', () => {
+test('Frimas cancels a displaced defuse and explosion wins an exact 35-second fuse tie', () => {
   const {map} = createFrimasWorld();
   const match = CZ.createMatch({config:MATCH_ROUND_CONFIG, mode:'defusal', map, seed:1,
     playerTeam:'spectator', hooks:{stationaryDefuse:true}});
   const {state,mode} = match, o = state.objective;
-  const player = match.alive('OPS')[0];
+  const carrier = match.getPlayer(o.carrier), player = match.alive('OPS')[0];
+  carrier.position = {...map.siteGoals.A};
+  state.phase = 'live';
+  const plant = {[carrier.id]:{interact:true}};
+  for (let i=0;i<3*TICK_RATE;i++) mode.update(1/TICK_RATE,plant);
+  assert.equal(state.phase,'planted');
+  assert.equal(o.fuse,35);
   player.position = {...map.siteGoals.A};
   player.hasDefusalKit = false;
-  Object.assign(o,{site:'A',planted:true,carrier:null,position:{...player.position},fuse:35});
-  state.phase = 'planted';
   const use = {[player.id]:{interact:true}};
   mode.update(1/TICK_RATE,use);
   assert.equal(o.required,10);
@@ -104,9 +123,15 @@ test('Frimas cancels a displaced defuse and explosion wins an exact fuse tie', (
   mode.update(1/TICK_RATE,use);
   assert.equal(o.actor,null);
   assert.equal(o.progress,0);
-  o.fuse=10;
-  for (let i=0;i<10*TICK_RATE;i++) mode.update(1/TICK_RATE,use);
+  // Two ticks have elapsed since planting. Start the final attempt with
+  // exactly the ten seconds a defender without a kit would need.
+  for (let i=2;i<25*TICK_RATE;i++) mode.update(1/TICK_RATE,{});
+  assert.ok(Math.abs(o.fuse-10)<1e-9);
+  for (let i=0;i<10*TICK_RATE-1;i++) mode.update(1/TICK_RATE,use);
+  assert.equal(o.resolution,null);
+  mode.update(1/TICK_RATE,use);
   assert.equal(o.resolution,'exploded');
+  assert.equal(state.events.filter(e=>e.type==='bombExploded').length,1);
   assert.equal(state.score.MRC,1);
   assert.equal(state.events.some(e=>e.type==='defused'),false);
 });

@@ -171,9 +171,9 @@ async function play(browser,base,seed,policy,fullMatch) {
 async function capture(browser,base,args) {
   const {page,errors,initial,url} = await load(browser,base,1,'scripted','visual');
   try {
-    // Fixed ticks from the original seed-1 game. No teleports or forced outcomes.
+    // Fixed ticks from the current seed-1 combat reference. No teleports or forced outcomes.
     const samples = [[180,'OPS-0','spawn'],[600,'MRC-2','approach'],[840,'OPS-1','boardwalk'],
-      [1079,'OPS-1','shot'],[1840,'MRC-1','ballroom'],[2820,'MRC-3','plant']];
+      [1137,'MRC-1','shot'],[1840,'MRC-1','ballroom'],[2100,'MRC-1','plant']];
     const frames = [];
     for (const [tick,id,name] of samples) {
       const {png,...frame} = await page.evaluate(async ({tick,id})=>{

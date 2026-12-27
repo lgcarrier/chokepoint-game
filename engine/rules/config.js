@@ -220,8 +220,7 @@ const MATCH_ROUND_CONFIG = {
   },
   "botMinLight": 0.22,
   "botDarkRange": 5,
-  "muzzleRevealTime": 0.15,
-  "combatKnifeDamage": 25
+  "muzzleRevealTime": 0.15
 };
 const hasRoundRadio = globalThis.__CHOKEPOINT_MAP?.mode !== 'practice';
 

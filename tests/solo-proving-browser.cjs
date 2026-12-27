@@ -15,6 +15,18 @@ async function combatTiming(page) {
     return {ammo:__G.weapon.ammo, silenced:__G.cpModes.silenced, pin:__G.cpEquipment.grenadePrimed};
   }, [count, hz]);
 
+  // Exercise the real movement controller while switching at full stride.
+  assert.ok(await page.evaluate(() => __G.cpEquipment.select('combat_knife')));
+  await page.keyboard.down('w');
+  await frames(16);
+  assert.ok(Math.abs(await page.evaluate(() => __G.player.speed) - 6.86) < 1e-6);
+  assert.ok(await select('rh_45_covert'));
+  await frames(3);
+  assert.ok(Math.abs(await page.evaluate(() => __G.player.speed) - 6.35) < 1e-6);
+  await page.keyboard.up('w');
+  await frames(16);
+  console.log('Running with the knife and switching to the pistol OK');
+
   assert.ok(await select('kestrel_m4'));
   await page.keyboard.press('t');
   assert.equal((await frames(29,15)).silenced, false);

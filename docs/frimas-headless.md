@@ -54,7 +54,7 @@ game.setController('MRC-1', 'human');
 
 Only the host may choose the seat. The simulation rejects invalid input fields, non-finite or out-of-range controls and commands for bots before any state advances. A future network adapter should validate each sender separately and discard malformed commands before assembling a frame so an invalid packet cannot stall the room. Never serialize the full simulation state to a player.
 
-Call `setController(id, 'bot')` on disconnect and `setController(id, 'human')` on an authorized return, between steps. The same player keeps position, velocity, inventory, cooldown, reload, money, health, deaths, score and C4 ownership. A change clears pending input, priming, aim modes and active objective progress. A dead player remains dead until the next round. A returning bot replans from its current position. Seat IDs survive halftime, so read the actor's current `team` for buy and objective rules. A missing command alone does not signal a disconnect.
+Call `setController(id, 'bot')` on disconnect and `setController(id, 'human')` on an authorized return, between steps. The same player keeps position, velocity, inventory, cooldown, reload, money, health, deaths, score and C4 ownership. A change clears pending input, priming, aim modes and active objective progress. An unthrown grenade stays in inventory. A released grenade stays in flight and its owner keeps the remaining recovery time. A dead player remains dead until the next round. A returning bot replans from its current position. Seat IDs survive halftime, so read the actor's current `team` for buy and objective rules. A missing command alone does not signal a disconnect.
 
 The pilot uses a 0.32-second draw lock. Clients predict the 0.18-second sight raise locally. Ordinary sights leave the shot rules unchanged. The Bauer A-77 and Kron 552 require at least 95% aim to enable their optics and release them when aim ends. Older clients that omit `ads` retain direct secondary toggles. The server reports `aiming` and the suppressor deadline `silencerUntil` to the owner and authorized observers. Camera shake, bob and the rendered viewmodel stay local. The host reconstructs fall duration from vertical velocity when taking over an airborne bot. The browser retains its native player controller and all offline equipment. Headless shield purchases are unavailable.
 
@@ -62,7 +62,7 @@ The pilot uses a 0.32-second draw lock. Clients predict the 0.18-second sight ra
 
 `engine/simulation/frimas.js` exposes `createFrimasSimulation({seed, humans, model, onEquipment})`. The Node adapter in `tools/frimas-headless.mjs` loads optional weights and exposes `createNodeMatch({seed, humans, policy, onEquipment})`. Each instance owns its state, world, navigation caches, equipment, AI, sensor histories and round clock. The existing shared rule definitions still use the game's CZ namespace. The engine uses the vendored Three.js vector math without creating a renderer.
 
-Each `step()` validates the frame, updates active equipment, moves all humans, resolves their actions in roster order and advances the match. It then resets round state if needed, updates animated hit volumes, separates actors and applies planter movement. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
+Each `step()` validates the frame, updates active equipment, moves all humans, resolves their actions in roster order and advances the match. It then resets round state if needed, updates stance and hit volumes, separates actors and applies planter movement. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
 
 | Responsibility | Shared code |
 | --- | --- |
@@ -70,7 +70,7 @@ Each `step()` validates the frame, updates active equipment, moves all humans, r
 | Headless seat ownership, movement, weapons and interaction | `engine/simulation/human-{controllers,movement,combat}.js` |
 | World bounds, collision, layered navigation and plant surfaces | `engine/simulation/{collision,defusal}.js`, `engine/physics.js`, `maps/official/frontenac/frontenac-gameplay.js` |
 | Bot movement, senses, radio admission and policy decisions | `engine/simulation/{round-bots,radio,hearing,sounds,clearance}.js`, `engine/bots/` |
-| Damage, armor, shot volumes, grenade motion, smoke and flash | `engine/simulation/{round,hit-volumes,equipment,flashbang}.js`, `engine/combat/firearms.js` |
+| Damage, armor, shot volumes, grenade motion, smoke and flash | `engine/simulation/{round,hit-volumes,equipment,flashbang}.js`, `engine/combat/{firearms,knife,timing}.js` |
 
 The headless host has direct access to every position and decision. Treat that state as private to the server. The offline host still controls rendering, audio playback, menus, browser visibility, cameras, practice and recordings. No legacy, ML training or private map repository is needed to run this pilot.
 
@@ -239,7 +239,9 @@ For a field test, use ten players across at least three networks. Try a full 30-
 
 ## Reproduce the offline reference
 
-The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `e43aa2cf47dddc39556e` after the [accuracy recovery changes](weapon-reference.md#accuracy-recovery). These affect the shared simulation. For example, scripted seed 17 now ends by elimination after the A plant. Seed 7 exercises the full 35-second fuse at B. The historical results below used commit `31c1fa5`, build `9398e27f1fc05ba9939b`.
+The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `7f1da2d3e6226e46a27c` with [knife movement at 6.86 m/s](weapon-reference.md#running-with-the-knife). Of the 30 scripted openings, 22 ended by elimination, seven by defusal and one by explosion. Seed 1 covers a knife run and a ten-second defuse at B. Seed 4 interrupts two plants at A. Seed 21 covers the five-second kit defuse and seed 22 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
+
+The historical results below used commit `31c1fa5`, build `9398e27f1fc05ba9939b`.
 
 To compare two builds, run `npm start` in a separate checkout of the reference revision. From this working tree, after installing the browser test dependencies, point the capture tool at the reference server. The default URL is `http://127.0.0.1:8768/`. Set `CHOKEPOINT_URL` for another port. The default browser is installed Chrome. The optional `CHROME_EXECUTABLE` selects a specific local binary.
 
@@ -279,7 +281,11 @@ Both browser matches reproduced the original event streams and halftime exactly.
 
 ### Runtime sensitivity of V3-B
 
-With the updated accuracy rules, Node 25.6.0 and Chrome 159.0.8154.113 agree on all 30 scripted openings, the complete scripted match and V3-B openings 1 and 2. V3-B seed 18 still diverges. Chrome finished 16–7 for Spec-Ops after 76,068 ticks. Node finished 16–14 for Mercs after 102,648 ticks. The optional check compares the full traces and reports this difference.
+Node 25.6.0 and Chrome 159.0.8154.113 agreed on all 30 scripted openings and the complete scripted match, including equipment events. Spec-Ops won 16–5 after 70,761 ticks. Frimas matches with human seats use these scripted bots.
+
+The optional V3-B comparisons use the same strict checks. Openings 2 and 18 matched. Opening 1 differed in one event at tick 1,344. Node recorded a shot distance of 12.595 m and Chrome recorded 12.596 m. All 68 snapshots and the Mercs’ win at tick 3,881 agreed.
+
+The full V3-B match for seed 18 first differed at tick 23,212. Round outcomes agreed through round 17. Chrome ended in a 15–15 tie after 95,772 ticks. Node ended in a 16–8 Spec-Ops win after 77,322 ticks.
 
 #### Earlier reference
 

@@ -21,6 +21,17 @@ export const CPEquipmentRules={
 const R = CPEquipmentRules;
 export const grenadeIds = new Set(['frag_grenade', 'stun_grenade', 'smoke_grenade']);
 
+export function startGrenadeRecovery(actor, now) {
+  actor.grenadeRecoveryUntil = now + R.throwSeconds;
+  actor.drawUntil = Math.max(actor.drawUntil || 0, actor.grenadeRecoveryUntil);
+}
+
+// Sample the same body point for range and cover. The crouched hull is half
+// as tall as the standing hull. Camera and animation easing do not move it.
+export function fragTarget(feet, crouching) {
+  return new Vector3(feet.x, feet.y + (crouching ? .4 : .8), feet.z);
+}
+
 export function blastAt(physics, position, point, damage, radius, type) {
   const distance = point.distanceTo(position);
   if (distance >= radius || !R.blastVisible(type, type === 'c4' || physics.lineOfSight(position, point))) return 0;
@@ -29,14 +40,16 @@ export function blastAt(physics, position, point, damage, radius, type) {
 
 // The native browser tracks temporary impairment on its enemy proxy and
 // records an absolute match time on the actor. Headless seats own both.
-export function flashTarget({ position, eye, yaw, pitch, aim, clear, enemy, actor, state }) {
+export function flashTarget({ position, eye, yaw, pitch, clear, enemy, actor, state }) {
+  // Use the current view, including recoil, even without an acquired target.
+  yaw += (actor?.punch?.y || 0) * Math.PI / 180;
+  pitch -= (actor?.punch?.x || 0) * Math.PI / 180;
   const forward = new Vector3(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch));
-  if (aim) forward.copy(aim).normalize();
   const exposure = FlashbangExposure.sample(position, eye, forward, clear);
   const duration = FlashbangExposure.impairedDuration(exposure);
   if (duration > 0) {
     enemy.cpBlindRemaining = Math.max(enemy.cpBlindRemaining || 0, duration);
-    if (actor && state) actor.blindedUntil = Math.max(actor.blindedUntil || 0, state.elapsed + duration);
+    if (actor && state) FlashbangExposure.record(actor, state.elapsed, exposure);
   }
   return exposure;
 }
@@ -81,15 +94,27 @@ export function createGrenadeSimulation({ physics, canThrow, ownerBlind, humanTh
     return p;
   }
 
-  function throwRoundGrenade(type, owner, target) {
+  function pin(owner, type, origin) {
     if (!grenadeIds.has(type) || !owner?.alive || !(owner.grenades?.[type] > 0) || !canThrow()) return false;
+    event('pin', { type, ownerId: owner.id, position: origin.clone() });
+    return true;
+  }
+
+  function release(owner, type, origin, direction, velocity = owner.vel) {
+    if (!grenadeIds.has(type) || !owner?.alive || !(owner.grenades?.[type] > 0) || !canThrow()) return false;
+    owner.grenades[type]--;
+    spawnGrenade(type, origin, direction, velocity, owner.id);
+    return true;
+  }
+
+  // A complete, already timed throw for isolated trajectory simulations.
+  // Live controllers call pin and release separately, on different ticks.
+  function throwRoundGrenade(type, owner, target) {
+    if (!owner?.alive) return false;
     const origin = new Vector3(owner.position.x, owner.position.y + 1.35, owner.position.z);
     const direction = target.clone().sub(origin);
     if (direction.lengthSq() < .01) return false;
-    owner.grenades[type]--;
-    event('pin', { type, ownerId: owner.id, position: origin.clone() });
-    spawnGrenade(type, origin, direction, null, owner.id);
-    return true;
+    return pin(owner, type, origin) && release(owner, type, origin, direction);
   }
 
   function bounce(p, surface) {
@@ -194,7 +219,7 @@ export function createGrenadeSimulation({ physics, canThrow, ownerBlind, humanTh
     for (const c of [...clouds]) removeCloud(c);
   }
 
-  return { projectiles, clouds, grenadeLaunch, moveProjectile, spawnGrenade, throwRoundGrenade, occludes, update, reset };
+  return { projectiles, clouds, grenadeLaunch, moveProjectile, spawnGrenade, pin, release, throwRoundGrenade, occludes, update, reset };
 }
 
 // Tactical match adapter. The offline host also has a local eye, practice
@@ -216,8 +241,8 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
   function blast(position, damage, radius, type, ownerId, blind) {
     for (const actor of state.players) {
       if (!actor.alive) continue;
-      const { x, y, z } = actor.position;
-      const amount = blastAt(physics, position, new Vector3(x, y + (actor.human ? eyeHeight(actor) : .8), z), damage, radius, type);
+      const point = fragTarget(actor.position, actor.crouching);
+      const amount = blastAt(physics, position, point, damage, radius, type);
       if (amount > 0) resolveDamage(actor, amount, ownerId, { armorRatio: .5, hitgroup: 'generic', type, ownerId, blind });
     }
     event('detonate', { type, ownerId, position, damage, radius });
@@ -228,7 +253,7 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
       if (!actor.alive) continue;
       const { x, y, z } = actor.position;
       flashTarget({ position, eye: new Vector3(x, y + eyeHeight(actor), z), yaw: actor.yaw || 0,
-        pitch: 0, aim: actor.human ? humanAim(actor) : getAI().control(actor)?.aimDirection, clear, enemy: actor, actor, state });
+        pitch: actor.pitch || 0, clear, enemy: actor, actor, state });
     }
     event('detonate', { type: 'stun_grenade', ownerId, position, radius: R.flashRadius });
   }
@@ -241,14 +266,9 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
   return {
     projectiles: simulation.projectiles, clouds: simulation.clouds,
     throwRoundGrenade: simulation.throwRoundGrenade, occludes: simulation.occludes,
-    pin(actor, type, eye) {
-      event('pin', { type, ownerId:actor.id, position:eye });
-    },
-    release(actor, type, eye) {
-      if (!actor.alive || !grenadeIds.has(type) || !(actor.grenades[type] > 0)) return false;
-      actor.grenades[type]--;
-      simulation.spawnGrenade(type, eye, humanAim(actor), actor.vel, actor.id);
-      return true;
+    pin: simulation.pin,
+    release(actor, type, eye, direction = humanAim(actor), velocity = actor.vel) {
+      return simulation.release(actor, type, eye, direction, velocity);
     },
     enemyBlinded: actor => actor?.cpBlindRemaining > 0,
     update(dt) {
@@ -257,7 +277,7 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
     },
     reset() {
       simulation.reset();
-      for (const actor of state.players) actor.cpBlindRemaining = actor.blindedUntil = 0;
+      for (const actor of state.players) actor.cpBlindRemaining = actor.blindedUntil = actor.visionBlockedUntil = 0;
     },
   };
 }
