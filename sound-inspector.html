@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="assets/hud/items/interface.css">
   <link rel="stylesheet" href="engine/sprites/inspector-ui.css">
   <link rel="stylesheet" href="engine/audio/inspector-ui.css">
+  <link rel="stylesheet" href="engine/audio/inspector-radio-ui.css">
 </head>
 <body>
   <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,12 +30,14 @@
     <symbol id="series" viewBox="0 0 24 24"><path d="M3 5h18M3 11h10M3 17h7"/><path d="M16 11v10l7-5Z" fill="currentColor"/></symbol>
     <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></symbol>
     <symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m4-9v14m4-17v20m4-15v10m4-12v14m4-9v4"/></symbol>
+    <symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="11" r="2"/><path d="M8 7a6 6 0 0 0 0 8m8 0a6 6 0 0 0 0-8M5 4a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14M12 13l-3 8m3-8 3 8"/></symbol>
   </svg>
   <header>
     <div class="brand"><svg viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9m0 8v9h-9m-8 0H3v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></svg>CHOKEPOINT</div>
     <h1>Sound Inspector</h1>
     <div class="spacer"></div>
     <a class="inspector-link" href="inspector.html" aria-label="Animation inspector" title="Animation inspector"><svg><use href="#film"/></svg><span>Animations</span></a>
+    <a class="inspector-link" id="audio-link" href="radio-inspector.html" aria-label="Radio inspector" title="Radio inspector"><svg><use href="#radio"/></svg><span>Radio</span></a>
     <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
     <button id="checklist" disabled><svg><use href="#list"/></svg>Checklist <span id="progress"></span></button>
   </header>
@@ -44,6 +47,8 @@
         <div class="lookup"><svg><use href="#find"/></svg><input type="search" id="query" aria-label="Search library" placeholder="Search items, effects or notes"></div>
         <select id="category" aria-label="Category"><option value="">All categories</option></select>
         <select id="state" aria-label="Filter by status"><option value="">All statuses</option><option value="unreviewed">Unreviewed</option><option value="defect">Defects</option><option value="passed">Passed</option></select>
+        <select id="language" aria-label="Language" hidden><option value="">All languages</option><option value="en">English</option><option value="fr-CA">Français (Québec)</option></select>
+        <select id="team" aria-label="Team" hidden><option value="">Both teams</option><option>OPS</option><option>MRC</option></select>
         <select id="item" aria-label="Weapon or equipment"></select>
       </div>
       <nav id="library" aria-label="Weapons and equipment"></nav>
@@ -57,6 +62,10 @@
             <div id="source"></div>
           </div>
           <span id="art" aria-hidden="true"></span>
+          <div id="monitor" role="group" aria-label="Audio preview" hidden>
+            <button data-mode="source" aria-pressed="true">Original</button>
+            <button data-mode="radio" aria-pressed="false"><svg><use href="#radio"/></svg>In-game radio</button>
+          </div>
         </div>
         <div id="waveform">
           <canvas aria-hidden="true"></canvas>
@@ -121,7 +130,7 @@
   </dialog>
   <dialog id="shortcuts">
     <div class="dialog-head"><h3>Keyboard shortcuts</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
-    <dl><dt>Play / pause</dt><dd>Space</dd><dt>Previous / next take</dt><dd>← &nbsp; →</dd><dt>Previous / next effect</dt><dd>↑ &nbsp; ↓</dd><dt>Loop take</dt><dd>L</dd><dt>Start / stop batch</dt><dd>B</dd><dt>Pass / flag defect</dt><dd>P &nbsp; D</dd><dt>Pass and play next unreviewed</dt><dd>Shift + P</dd><dt>Next unreviewed</dt><dd>N</dd><dt>Search library</dt><dd>/</dd></dl>
+    <dl><dt>Play / pause</dt><dd>Space</dd><dt>Previous / next take</dt><dd>← &nbsp; →</dd><dt id="group-shortcut">Previous / next effect</dt><dd>↑ &nbsp; ↓</dd><dt>Loop take</dt><dd>L</dd><dt>Start / stop batch</dt><dd>B</dd><dt>Pass / flag defect</dt><dd>P &nbsp; D</dd><dt>Pass and play next unreviewed</dt><dd>Shift + P</dd><dt>Next unreviewed</dt><dd>N</dd><dt>Search library</dt><dd>/</dd></dl>
     <p>Choose a take to play it. Click the waveform to seek. A batch plays the matching takes once, starting at the first take in its scope.</p>
     <p>Reviews apply to individual takes. Click the review status to edit notes or clear a decision. Open Checklist to import or export reviews.</p>
   </dialog>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createInspectorReview, createSoundReview } from '../engine/sprites/inspector-review.js';
+import { createInspectorReview, createRadioReview, createSoundReview } from '../engine/sprites/inspector-review.js';
 
 const pistol = 'c_squadron/rh_45_covert/attach';
 const rifle = 'c_squadron/kestrel_m4/attach';
@@ -118,8 +118,36 @@ test('sound decisions survive reload per take, independently of animation review
   assert.deepEqual(createSoundReview(storage).get(first), issue);
 });
 
-test('sound imports validate the entire batch before merging matching decisions', () => {
-  const review = createSoundReview(null);
+test('radio reviews keep each voice separate and reject other inspectors’ backups', () => {
+  const storage = memoryStorage();
+  const ops = 'radio/coverme/fr-CA/OPS', mrc = 'radio/coverme/fr-CA/MRC';
+  const issue = {status:'defect', note:'Début coupé'};
+  const radio = createRadioReview(storage);
+  radio.set(ops, issue);
+  radio.set(mrc, {status:'passed'});
+  radio.set('retired', {note:'Previous voice'});
+  const backup = radio.exportJSON([ops,mrc]);
+  assert.deepEqual(JSON.parse(backup), {format:'chokepoint.radio-review', version:1,
+    entries:[{id:ops,...issue}, {id:mrc,status:'passed',note:''}]});
+  for (const create of [createInspectorReview, createSoundReview]) {
+    const other = create(storage);
+    assert.equal(other.get(ops).status, 'unreviewed');
+    other.set(ops, {status:'passed'});
+    assert.throws(() => other.importJSON(backup));
+    assert.throws(() => radio.importJSON(other.exportJSON()), /Invalid radio review file/);
+  }
+  const restored = createRadioReview(storage);
+  assert.deepEqual(restored.get(ops), issue);
+  assert.deepEqual(restored.totals([ops,mrc]), {total:2, completed:2, remaining:0, passed:1, defect:1});
+  restored.reset(ops);
+  assert.deepEqual(createRadioReview(storage).get(ops), {status:'unreviewed', note:''});
+  assert.equal(restored.importJSON(backup, [ops,mrc]), 2);
+  assert.deepEqual(createRadioReview(storage).get(ops), issue);
+});
+
+for (const [kind, create] of [['sound',createSoundReview], ['radio',createRadioReview]])
+test(kind+' imports validate the entire batch before merging matching decisions', () => {
+  const review = create(null);
   review.set('a', {status:'passed'});
   const before = review.exportJSON();
   const entry = {id:'a', status:'defect', note:'Too quiet'};
@@ -130,5 +158,5 @@ test('sound imports validate the entire batch before merging matching decisions'
     assert.equal(review.exportJSON(), before);
   }
   assert.equal(review.persistent, false);
-  assert.throws(() => review.set('', {status:'passed'}), /Invalid sound review entry/);
+  assert.throws(() => review.set('', {status:'passed'}), {message:'Invalid '+kind+' review entry'});
 });

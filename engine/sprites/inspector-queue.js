@@ -43,7 +43,18 @@ export function setupSoundQueue(takes, review, openTake, changed) {
   });
 }
 
-function bindChecklist(rows, review, open, changed, {kind, ids, title, filename, validate}) {
+export function setupRadioQueue(takes, review, openTake, changed, normalize) {
+  const rows = takes.map(take => ({
+    id:take.id, group:take.speaker+' · '+take.language, item:take.menu, name:take.caption,
+    text:take.text, value:take
+  }));
+  return bindChecklist(rows, review, openTake, changed, {
+    kind:'radio recording', ids:takes.map(take => take.id), normalize,
+    title:'Radio checklist', filename:'chokepoint-radio-reviews.json'
+  });
+}
+
+function bindChecklist(rows, review, open, changed, {kind, ids, title, filename, validate, normalize = s => s.toLowerCase()}) {
   const dialog = $('queue'), results = $('results'), search = $('search'), filter = $('filter');
   let page = 0;
 
@@ -61,11 +72,11 @@ function bindChecklist(rows, review, open, changed, {kind, ids, title, filename,
   }
 
   function render() {
-    const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = normalize(search.value).split(/\s+/).filter(Boolean);
     const matches = rows.filter(({text, id}) => {
       const {status, note} = review.get(id);
       if (filter.value && filter.value !== status) return false;
-      return terms.every(word => text.includes(word) || note.toLowerCase().includes(word));
+      return terms.every(word => text.includes(word) || normalize(note).includes(word));
     });
     const total = matches.length;
     page = Math.max(0, Math.min(page, Math.ceil(total / pageSize) - 1));
@@ -104,7 +115,7 @@ function bindChecklist(rows, review, open, changed, {kind, ids, title, filename,
   $('storage').setAttribute('role','status');
   $('export').onclick = () => {
     const link = document.createElement('a');
-    const text = kind === 'sound' ? review.exportJSON(ids) : review.exportJSON();
+    const text = kind === 'animation' ? review.exportJSON() : review.exportJSON(ids);
     link.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));
     link.download = filename;
     link.click();

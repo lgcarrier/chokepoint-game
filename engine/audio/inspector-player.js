@@ -1,5 +1,3 @@
-import { createTakeLoader } from './inspector-catalog.js';
-
 const $ = id => document.getElementById(id);
 const seconds = n => n.toFixed(3)+' s';
 
@@ -44,9 +42,8 @@ function waveform() {
   return next => { buffer = next; draw(); };
 }
 
-export function createPlayer({ended, failed, interrupt}) {
+export function createPlayer({load, ended, failed, interrupt}) {
   // Browsing and drawing a waveform must not require audio permission.
-  const load = createTakeLoader(new OfflineAudioContext(1,1,48000));
   const draw = waveform();
   let ctx, gain, source, buffer, started, frame, selection, request = 0, offset = 0;
   const looping = () => $('loop').ariaPressed === 'true';
@@ -172,5 +169,5 @@ export function createPlayer({ended, failed, interrupt}) {
       if (request === ticket) failed(error.message);
     }
   };
-  return {select,pause};
+  return {select,pause,get playing() { return !!source || !!selection?.play; }};
 }

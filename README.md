@@ -160,6 +160,10 @@ Run `npm run inspector` and open the [First-Person Animation Inspector](http://1
 
 Run `npm run inspector:sounds` and open the [Sound Inspector](http://127.0.0.1:8768/sound-inspector.html). The animation inspector’s **Sounds** link opens the selected item. Click a take to hear it, or use **Play batch** to listen through an effect, an item or all filtered results. **Shift + P** passes one take and plays the next unreviewed one. **D** flags a defect with notes. See the [sound review guide](docs/sound-inspector.md) for coverage, playback and checklist backups. Both inspectors share the local development server.
 
+### Inspect radio messages
+
+Run `npm run inspector:radio` or open the [Radio Inspector](http://127.0.0.1:8768/radio-inspector.html) from either inspector on a running development server. Compare OPS and MRC recordings in English and Québec French, switch between **Original** and **In-game radio**, and play a batch by message, voice or filtered results. The [radio review guide](docs/radio-inspector.md) covers navigation and separate checklist backups.
+
 ## Test a change
 
 After changing weapon or equipment rules, run `node tools/weapon-reference.mjs` to refresh the marked tables in [Appendix A](docs/weapon-reference.md) and the CSV. Use `node tools/weapon-reference.mjs --check` to check for stale data without rewriting files. Review the recommendations, control descriptions and HUD behavior separately.

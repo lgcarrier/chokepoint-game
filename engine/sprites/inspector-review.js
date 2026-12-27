@@ -14,16 +14,20 @@ export function createSoundReview(storage = browserStorage()) {
   return createReview(storage, {prefix:'chokepoint.sound-review.v1/', kind:'sound', format:'chokepoint.sound-review'});
 }
 
+export function createRadioReview(storage = browserStorage()) {
+  return createReview(storage, {prefix:'chokepoint.radio-review.v1/', kind:'radio', format:'chokepoint.radio-review'});
+}
+
 // Store each clip independently so edits in other tabs survive. Only animation
 // reviews carry a frame and aspect ratio.
 function createReview(storage, {prefix, revision = '', kind, format}) {
-  const empty = Object.freeze(kind === 'sound' ? {status:'unreviewed', note:''}
-    : {status:'unreviewed', note:'', frame:null, ratio:''});
+  const empty = Object.freeze(kind === 'animation' ? {status:'unreviewed', note:'', frame:null, ratio:''}
+    : {status:'unreviewed', note:''});
   function record(id, value) {
     const {status, note, frame, ratio = ''} = value ?? {};
     if (typeof id !== 'string' || !id || !['unreviewed','passed','defect'].includes(status) ||
         typeof note !== 'string') throw Error('Invalid '+kind+' review entry');
-    if (kind === 'sound') return Object.freeze({status, note});
+    if (kind !== 'animation') return Object.freeze({status, note});
     if (typeof ratio !== 'string' || (frame !== null && (!Number.isSafeInteger(frame) || frame < 0)))
       throw Error('Invalid animation review entry');
     return Object.freeze({status, note, frame, ratio});

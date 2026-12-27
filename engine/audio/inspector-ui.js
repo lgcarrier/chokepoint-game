@@ -1,15 +1,22 @@
-import { createSoundReview } from '../sprites/inspector-review.js';
-import { setupSoundQueue } from '../sprites/inspector-queue.js';
-import { soundCatalog } from './inspector-catalog.js';
+import { createSoundReview, createRadioReview } from '../sprites/inspector-review.js';
+import { setupSoundQueue, setupRadioQueue } from '../sprites/inspector-queue.js';
 import { createPlayer } from './inspector-player.js';
 
 const $ = id => document.getElementById(id);
-const review = createSoundReview();
+const isRadio = location.pathname === '/radio-inspector.html';
+const review = isRadio ? createRadioReview() : createSoundReview();
 const statuses = {unreviewed:'Unreviewed', passed:'Passed', defect:'Defect'};
-let catalog, player, refresh, matches, items, current, batch, delay, noticeTimer;
+let radio, catalog, player, refresh, matches, items, current, batch, delay, noticeTimer;
 const takesFor = () => items.get(current.item);
 const effectTakes = () => takesFor().filter(t => t.cue === current.cue);
-const scopes = {effect:effectTakes, item:takesFor, all:() => matches};
+const sameVoice = t => t.speaker === current?.speaker && t.language === current?.language;
+const scopes = {effect:effectTakes, item:takesFor, voice:() => matches.filter(sameVoice), all:() => matches};
+function firstTake(takes) {
+  if (!radio || !current) return takes[0];
+  return takes.find(sameVoice) || takes.find(t => t.language === current.language) ||
+    takes.find(t => t.speaker === current.speaker) || takes[0];
+}
+const normalize = value => radio ? radio.normalizeSearch(value) : value.toLowerCase().trim();
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -38,16 +45,17 @@ function renderLibrary() {
     }
     const row = element('button','');
     row.dataset.item = id;
-    const image = CPCombatUI.icon(first.icon,'buy');
+    const label = radio ? first.menu : first.itemName;
+    const image = radio ? radio.messageIcon(first) : CPCombatUI.icon(first.icon,'buy');
     if (image) row.append(image);
     else row.innerHTML = '<svg aria-hidden="true"><use href="#wave"/></svg>';
     const {total,completed,defect} = review.totals(takes.map(t => t.id));
-    row.title = first.itemName+' · '+completed+' of '+total+' reviewed · '+defect+' defects';
+    row.title = label+' · '+completed+' of '+total+' reviewed · '+defect+' defects';
     row.dataset.status = defect ? 'defect' : completed === total ? 'passed' : 'unreviewed';
-    row.append(element('strong',first.itemName),element('span',completed+' / '+total));
-    row.onclick = () => choose(first);
+    row.append(element('strong',label),element('span',completed+' / '+total));
+    row.onclick = () => choose(firstTake(takes));
     library.append(row);
-    select.add(new Option(first.itemName+' ('+completed+'/'+total+')',id));
+    select.add(new Option(label+' ('+completed+'/'+total+')',id));
   }
   library.scrollTop = scroll;
 }
@@ -56,6 +64,7 @@ function renderEffects() {
   const list = $('effects');
   list.replaceChildren();
   list.scrollTop = 0;
+  if (radio) return radio.recordings(list,takesFor(),take => choose(take,true));
   for (const takes of Map.groupBy(takesFor(),t => t.cue).values()) {
     const row = element('div','');
     row.className = 'effect';
@@ -75,9 +84,8 @@ function renderEffects() {
 // Shared sounds can have more specific artwork than their library group.
 // Keep the take ID and the link to the hand animation independent of the icon.
 const cueArt = {hit_armor:'ballistic_vest',buy_ammo:'primammo',shield_block:'ballistic_shield',c4_planted:'c4'};
-function showSelection() {
+function soundPreview() {
   const {item,itemName,category,icon,name,number,count,event,file,rate,mix} = current;
-  $('player').dataset.id = current.id;
   $('breadcrumb').textContent = category+'  /  '+itemName;
   $('effect').textContent = name;
   $('take').textContent = 'Take '+number+' / '+count;
@@ -90,24 +98,31 @@ function showSelection() {
   $('art').hidden = !$('art').firstElementChild;
   const variant = {defusal_kit:'defuse',ballistic_shield:'ballistic_shield_rh_45_covert'}[icon] || icon;
   const target = icon === 'nvg' ? '?nvg=1' : icon && item !== 'armor' ? '?item='+variant : '';
-  document.querySelector('.inspector-link').href = 'inspector.html'+target;
-  $('item').value = item;
+  document.querySelector('a[href^="inspector.html"]').href = 'inspector.html'+target;
+}
+
+function showSelection() {
+  $('player').dataset.id = current.id;
+  if (radio) radio.preview(current);
+  else soundPreview();
+  $('item').value = current.item;
   for (const b of $('library').querySelectorAll('button')) {
-    b.setAttribute('aria-current',String(b.dataset.item === item));
-    if (b.dataset.item === item) b.scrollIntoView({block:'nearest'});
+    b.setAttribute('aria-current',String(b.dataset.item === current.item));
+    if (b.dataset.item === current.item) b.scrollIntoView({block:'nearest'});
   }
   const takes = takesFor();
-  $('count').textContent = takes.length+(takes.length === 1 ? ' take' : ' takes');
+  $('count').textContent = takes.length+(radio ? ' version' : ' take')+(takes.length === 1 ? '' : 's');
   for (const [i,b] of $('effects').querySelectorAll('button').entries()) {
     const t = takes[i], {status,note} = review.get(t.id);
     b.dataset.status = status;
     b.setAttribute('aria-current',String(t === current));
-    b.ariaLabel = t.name+', take '+t.number+', '+statuses[status];
+    if (radio) b.querySelector('small').textContent = statuses[status];
+    b.ariaLabel = (radio ? radio.describe(t) : t.name+', take '+t.number)+', '+statuses[status];
     b.title = b.ariaLabel+(note ? ' · '+note : '');
-    if (t === current) b.parentElement.scrollIntoView({block:'nearest'});
+    if (t === current) (radio ? b : b.parentElement).scrollIntoView({block:'nearest'});
   }
   for (const o of $('scope').options) {
-    const label = {effect:'This effect',item:'This item',all:'All results'}[o.value];
+    const label = {effect:'This effect',item:radio ? 'This message' : 'This item',voice:'This voice',all:'All results'}[o.value];
     o.textContent = label+' ('+scopes[o.value]().length+')';
   }
   const {status,note} = review.get(current.id);
@@ -117,7 +132,7 @@ function showSelection() {
   $('flag').ariaPressed = String(status === 'defect');
   $('pass').ariaPressed = String(status === 'passed');
   $('advance').disabled = !matches.some(t => t !== current && review.get(t.id).status === 'unreviewed');
-  history.replaceState(null,'','?take='+current.id);
+  history.replaceState(null,'','?take='+current.id+(radio?.mode === 'radio' ? '&mode=radio' : ''));
 }
 
 // A decision may remove the active take from the filtered list.
@@ -125,13 +140,16 @@ function showSelection() {
 function filterLibrary(preferred = current, play = false) {
   stop();
   const previous = current && takesFor();
-  const terms = $('query').value.toLowerCase().trim().split(/\s+/);
+  const terms = normalize($('query').value).split(/\s+/);
   const category = $('category').value, state = $('state').value;
+  const language = $('language').value, team = $('team').value;
   matches = catalog.filter(t => {
     if (category && category !== t.category) return false;
+    if (radio && language && language !== t.language) return false;
+    if (radio && team && team !== t.speaker) return false;
     const {status,note} = review.get(t.id);
     if (state && status !== state) return false;
-    return terms.every(term => t.text.includes(term) || note.toLowerCase().includes(term));
+    return terms.every(term => t.text.includes(term) || normalize(note).includes(term));
   });
   items = Map.groupBy(matches,t => t.item);
   renderLibrary();
@@ -139,12 +157,13 @@ function filterLibrary(preferred = current, play = false) {
   $('empty').hidden = !!matches.length;
   $('item').disabled = !matches.length;
   if (!matches.length) {
-    $('empty').querySelector('p').textContent = 'No sounds match these filters.';
+    $('empty').querySelector('p').textContent = radio ? 'No radio messages match these filters.' : 'No sounds match these filters.';
     $('empty').querySelector('button').hidden = false;
     current = null;
     return;
   }
   const next = matches.includes(preferred) ? preferred :
+    radio && items.has(preferred?.item) ? firstTake(items.get(preferred.item)) :
     matches.find(t => catalog.indexOf(t) > catalog.indexOf(preferred)) || matches[0];
   const changed = current !== next;
   current = next;
@@ -156,6 +175,7 @@ function filterLibrary(preferred = current, play = false) {
 
 function clearFilters(take) {
   $('query').value = $('category').value = $('state').value = '';
+  $('language').value = $('team').value = '';
   filterLibrary(take);
 }
 
@@ -208,6 +228,11 @@ function ended() {
 }
 
 function move(delta, effect = false) {
+  if (radio && effect) {
+    const ids = [...items.keys()];
+    const index = (ids.indexOf(current.item)+delta+ids.length)%ids.length;
+    return choose(firstTake(items.get(ids[index])),true);
+  }
   let i = matches.indexOf(current);
   const sameEffect = t => t.item === current.item && t.cue === current.cue;
   for (let n=0; n<matches.length; n++) {
@@ -226,7 +251,7 @@ function nextUnreviewed() {
 function editReview(flag) {
   stop();
   const record = review.get(current.id);
-  $('review-label').textContent = current.itemName+' · '+current.name+' · Take '+current.number;
+  $('review-label').textContent = radio ? radio.describe(current) : current.itemName+' · '+current.name+' · Take '+current.number;
   $('status').value = flag ? 'defect' : record.status;
   $('status').querySelector('[value=passed]').disabled = $('pass').disabled && record.status !== 'passed';
   $('note').value = record.note;
@@ -245,8 +270,9 @@ function decide(patch, advance = false) {
 }
 
 function bindings() {
-  $('query').oninput = $('state').onchange = $('category').onchange = () => filterLibrary();
-  $('item').onchange = () => choose(items.get($('item').value)[0]);
+  $('query').oninput = () => filterLibrary();
+  for (const id of ['state','category','language','team']) $(id).onchange = () => filterLibrary();
+  $('item').onchange = () => choose(firstTake(items.get($('item').value)));
   $('empty').querySelector('button').onclick = () => clearFilters(catalog[0]);
   $('prev').onclick = () => move(-1);
   $('next').onclick = () => move(1);
@@ -267,8 +293,8 @@ function bindings() {
   };
   $('share').onclick = async () => {
     stop();
-    try { await navigator.clipboard.writeText(location.href); notify('Sound link copied.'); }
-    catch { window.prompt('Copy sound link',location.href); }
+    try { await navigator.clipboard.writeText(location.href); notify(radio ? 'Radio link copied.' : 'Sound link copied.'); }
+    catch { window.prompt($('share').title,location.href); }
   };
   $('checklist').addEventListener('click',stop,true);
   $('help').onclick = () => { stop(); $('shortcuts').showModal(); };
@@ -306,20 +332,31 @@ function bindings() {
 }
 
 async function init() {
-  catalog = await soundCatalog();
-  player = createPlayer({ended,interrupt:stopBatch,failed:message => {
+  const ctx = new OfflineAudioContext(1,1,48000);
+  let load;
+  if (isRadio) {
+    radio = await import('./inspector-radio-ui.js');
+    catalog = radio.radioCatalog();
+    load = radio.setup(ctx,() => choose(current,player.playing));
+  } else {
+    const {soundCatalog,createTakeLoader} = await import('./inspector-catalog.js');
+    catalog = await soundCatalog();
+    load = createTakeLoader(ctx);
+  }
+  player = createPlayer({load,ended,interrupt:stopBatch,failed:message => {
     stopBatch();
     if (message) notify(message);
   }});
   for (const category of new Set(catalog.map(t => t.category)))
     $('category').add(new Option(category,category));
-  refresh = setupSoundQueue(catalog,review,t => clearFilters(t),() => filterLibrary());
+  const setup = radio ? setupRadioQueue : setupSoundQueue;
+  refresh = setup(catalog,review,clearFilters,() => filterLibrary(),normalize);
   bindings();
   const query = new URLSearchParams(location.search);
   const id = query.get('take');
   const take = catalog.find(t => id ? t.id === id : t.item === query.get('item'));
   filterLibrary(take);
-  if (id && !take) notify('Unknown take. Showing the first sound.');
+  if (id && !take) notify('Unknown take. Showing the first recording.');
 }
 
 init().catch(error => {
