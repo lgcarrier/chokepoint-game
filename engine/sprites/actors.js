@@ -29,45 +29,6 @@ function advanceOperatorStride(stride, distance, dt, grounded, walking, crouched
   return stride.running ? 'run' : 'walk';
 }
 
-function vintageHostagePool(roster, placed) {
-  const guests = Object.keys(roster.vintageNPCs).filter(skin => skin !== 'mr_whiskers' && !placed.includes(skin));
-  return [...new Set([...roster.hostages, ...guests])];
-}
-
-// Draw from a separate shuffled pool so the presentation never advances match.random.
-// Replay by round number: title previews, spectating and repeated resets must agree.
-function vintageHostageSkins(roster, mapId, seed, round, count, placed, cast) {
-  const theme = new Set(cast?.theme ?? roster.vintageHostageThemes?.[mapId]);
-  const pool = vintageHostagePool(roster, placed);
-  for (const code of cast?.salt ?? Array.from(mapId,c=>c.charCodeAt(0))) seed = Math.imul(seed ^ code, 16777619);
-  function pick(list) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return list[Math.floor(seed / 4294967296 * list.length)];
-  }
-  let bag = [], selected = [];
-  for (let n = 1; n <= round; ++n) {
-    const previous = selected;
-    const slots = Math.min(count, bag.length || pool.length);
-    selected = [];
-    while (selected.length < count) {
-      if (!bag.length) bag = pool.slice();
-      // The pool can refill partway through a round. Exclude the current
-      // lineup and, whenever possible, the previous round's cast as well.
-      const available = bag.filter(skin => !selected.includes(skin));
-      const fresh = available.filter(skin => !previous.includes(skin));
-      const choices = fresh.length ? fresh : available;
-      const preferred = selected.length ? [] : choices.filter(skin => theme.has(skin));
-      const skin = pick(preferred.length ? preferred : choices);
-      bag.splice(bag.indexOf(skin), 1);
-      selected.push(skin);
-    }
-    // Vary the themed guest's position without crossing a refill boundary.
-    const slot = selected.indexOf(pick(selected.slice(0, slots)));
-    [selected[0], selected[slot]] = [selected[slot], selected[0]];
-  }
-  return selected;
-}
-
 // Character sprites consume the same feet, yaw, action events and hit volumes as the native match.
 async function createVintageActors(G, {match, localOnly = false}) {
   const T = G.THREE;
@@ -77,11 +38,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
   const rotate = isRescue && !localOnly;
   const placed = npcs.map(npc => npc.skin);
   const roster = await VintageAssets.getRoster();
-  function lineup(round) {
-    return vintageHostageSkins(roster, window.__CHOKEPOINT_MAP?.id || 'range', match.initialSeed,
-      round, match.state.objective.hostages.length, placed, G.level?.hostageCast);
-  }
-  const initial = rotate ? lineup(match.state.round).filter(skin => roster.vintageNPCs[skin]) : [];
+  const initial = rotate ? match.state.objective.hostages.map(h=>h.skin).filter(skin => roster.vintageNPCs[skin]) : [];
   const {atlases} = await VintageAssets.loadRoster(T, isRescue, true, [...placed, ...initial]);
   if (match.state.objective.kind === 'vip') {
     await Promise.all(roster.special.map(async id => {
@@ -303,6 +260,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (!mode) continue;
       const player = event.player?.id ?? event.player ?? event.id;
       const rec = records.get(player);
+      if (rec?.hostage && rec.actor.hostagePose) continue;
       if (rec?.actor.human && !localOnly) continue;
       if (mode === 'fire' && event.weapon === 'moretti_twin_40' && heldItems[rec?.skin]?.includes('moretti_twin_40') &&
           rec.actor.ammo?.moretti_twin_40?.ammo % 2) mode = 'fireLeft';
@@ -352,7 +310,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       rec.mesh.visible = rec.shadow.visible = !!pos && !player.rescued && !firstPerson && player.id !== hiddenId;
       if (!pos || player.rescued || firstPerson) { diagnostics.poses[player.id].visible = false; continue; }
       if (rec.pendingSkin && atlases[rec.pendingSkin]) {
-        rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
+        player.skin = rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
         rec.pendingSkin = null;
       }
       // Network actors reuse the spectator's meshes, even across seat and side swaps.
@@ -381,13 +339,15 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (!rec.previous) rec.previous = {x: pos.x, z: pos.z};
       else if (dt > 0 || !rec.stride) { rec.previous.x = pos.x; rec.previous.z = pos.z; }
       const alive = rec.npc || (rec.hostage ? player.health > 0 : player.alive);
+      const hostagePose = rec.hostage && !player.isVip && alive ? player.hostagePose : null;
       // Match the collision stance even while the camera is still easing.
       const crouched = !rec.hostage && !rec.npc && alive && (player.human && !(objectiveAction && objective.stance)
         ? G.player.crouching : isKneeling(player, objective));
       if (item !== rec.impulseItem) rec.shotAge = Infinity;
       const rearShot = rec.shotAge < .26 && direction === baseGrid.directions / 2;
       let locomotion = crouched ? 'crouch' : moving ? 'walk' : rec.hostage && player.leader ? 'follow' : 'idle';
-      if (rec.stride) {
+      if (hostagePose) locomotion = hostagePose.gait;
+      else if (rec.stride) {
         const mover = player.human ? G.player : player;
         locomotion = advanceOperatorStride(rec.stride, distance, sampleSeconds,
           mover.onGround !== false, mover.walking ?? player.walking, crouched);
@@ -395,6 +355,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       let mode = locomotion, crouchAction = null;
       if (rec.npc) mode = player.action || locomotion;
       else if (!alive) mode = 'death';
+      else if (hostagePose) mode = hostagePose.mode;
       else if (approaching) mode = rec.stride ? locomotion : crouched ? 'crouch' : 'walk';
       else if (objectiveAction === 'plant' || objectiveAction === 'defuse') {
         mode = 'objective';
@@ -448,7 +409,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
         (crouched && (grid.actions[locomotion] || grid.actions.crouch)) || grid.actions.idle;
       const step = Math.floor(rec.age * clip.fps);
       let frame = mode === 'death' ? Math.min(clip.count - 1, step) : step % clip.count;
-      if (rec.stride && rec.stride.speed > .12 && gaitFrame)
+      if (hostagePose) frame = hostagePose.frame;
+      else if (rec.stride && rec.stride.speed > .12 && gaitFrame)
         frame = Math.floor(rec.stride.phase * clip.count);
       else if (crouchAction)
         frame = crouchAction === 'prime' || rec.age < .07 ? clip.count - 1 : 0;
@@ -517,22 +479,22 @@ async function createVintageActors(G, {match, localOnly = false}) {
     // Keep the objective's IDs, spawns and hit volumes. Stream only the next
     // round's guests, with distinct resident skins for a slow load or rematch.
     const first = (match.state.round - 1) * civilians.length;
-    const cast = rotate ? lineup(match.state.round) : [];
-    const reserves = rotate ? vintageHostagePool(roster, placed)
+    const cast = rotate ? match.hostageSkins(match.state.round) : [];
+    const reserves = rotate ? match.hostagePool
       .filter(skin => atlases[skin] && !cast.includes(skin))
       .sort((a,b) => previous.has(a) - previous.has(b)) : [];
     if (rotate) {
       diagnostics.hostageSkins = cast;
       const last = match.config.mp_maxrounds;
       if (!last || match.state.round < last) {
-        for (const skin of lineup(match.state.round + 1)) requestAtlas(skin, VintageAssets.loadVintageNPC);
+        for (const skin of match.hostageSkins(match.state.round + 1)) requestAtlas(skin, VintageAssets.loadVintageNPC);
       }
     }
     civilians.forEach((civilian, index) => {
       const skin = civilian.isVip ? vipSkin(civilian) : cast[index] || roster.hostages[(first + index) % roster.hostages.length];
-      // Collisions follow the seeded cast even while a temporary sheet is drawn.
-      if (rotate && !civilian.isVip) civilian.skin = skin;
       const rec = spawn(civilian, rotate && !atlases[skin] ? reserves.shift() : skin, true);
+      // Use the reserve's silhouette until the requested sheet is visible.
+      if (!civilian.isVip) civilian.skin = rec.skin;
       if (rec.skin !== skin) {
         rec.pendingSkin = skin;
         requestAtlas(skin, VintageAssets.loadVintageNPC);

@@ -1,4 +1,36 @@
 import '../rules/simulation.js';
+import { hostageClips, hostageFrames, contours } from './hostage-frames.js';
+
+// All rescue sheets use these clip timings. Choose the image once per
+// simulation tick, including on a headless host and between camera redraws.
+function resetHostagePose(actor) {
+  if (actor.isVip) return;
+  if (!actor.position || actor.rescued || actor.health <= 0) {
+    actor.hostagePose = null;
+    return;
+  }
+  const gait = actor.leader ? 'follow' : 'idle';
+  const {x,z} = actor.position;
+  actor.hostagePose = {mode:gait, gait, frame:0, age:0, x, z, health:actor.health};
+}
+
+function advanceHostagePose(actor, dt) {
+  const pose = actor.hostagePose;
+  if (!pose || !actor.position || actor.rescued || actor.health <= 0) return resetHostagePose(actor);
+  if (!(dt > 0)) return;
+  const {x,z} = actor.position;
+  const moving = actor.botMoving || Math.hypot(x-pose.x,z-pose.z) > .12 * dt;
+  const gait = moving ? 'walk' : actor.leader ? 'follow' : 'idle';
+  // A new impact restarts the reaction, even during another hit. Pellets
+  // from one discharge all resolve against the same preceding image.
+  const hit = actor.health < pose.health;
+  const reacting = pose.mode === 'hit' && pose.age + dt + 1e-9 < hostageClips.hit.count / hostageClips.hit.fps;
+  const mode = hit || reacting ? 'hit' : gait;
+  const age = hit || mode !== pose.mode ? 0 : pose.age + dt;
+  const clip = hostageClips[mode];
+  const frame = Math.floor((age + 1e-9) * clip.fps) % clip.count;
+  Object.assign(pose, {mode, gait, frame, age, x, z, health:actor.health});
+}
 
 export const MAX_REWIND_TICKS = 15;
 
@@ -16,7 +48,9 @@ export function isKneeling(actor, objective) {
   return !!actor.crouching;
 }
 const scaleOf = actor => actor.hitboxScale ?? hitScale(actor.crouching);
-export function hitBounds(actor) {
+export function hitBounds(actor, viewYaw = 0) {
+  const row=hostageRow(actor);
+  if (row) return hostageShape(row[spriteDirection(viewYaw,actor.yaw ?? 0)]).bounds;
   return actor.rewoundBounds ?? (scaleOf(actor) < 1 ? crouched : standing);
 }
 
@@ -79,43 +113,90 @@ const crouchedVip = [
   [-30, 0, -52,26, -53,30, -34,33, -36,37, -34,34, -38,45, -47, 3],
   [-11,15, -39,42, -43,47, -26,28, -30,31, -30,33, -33,33, -24,27],
 ];
-const civilians = [
-  [-14,12, -26,25, -32,30, -30,28, -28,28, -23,22, -27,25],
-  [-13,15, -20,24, -25,26, -26,20, -26,19, -20,23, -25,25],
-  [-15,15, -17,17, -20,18, -19,15, -18,14, -14,17, -16,18],
-  [-14,16, -18,22, -23,23, -25,19, -25,18, -19,22, -22,23],
-  [-14,12, -27,26, -31,30, -30,28, -28,26, -23,22, -27,26],
-];
-// Torso widths from the seven classic hostages and the civilian cast.
-const builds = new Map();
-for (const [factor, names] of [
-  [.86, 'miss_petals vera_vesper dr_nakamura jessica sleep_deprived_technician luna sofia diane quebec_guide lifeguard yoga_instructor rockstar runaway_bride librarian cowboy courier mime janitor leila priest marina'],
-  [1.14, 'hostageA hostageB hostageC hostageD hostage scientist old_joe heidi big_hank maple_producer jean_guy retired_wrestler chef brother_matteo'],
-  [1.32, 'silver_fox sea_captain bubba'],
-]) {
-  const profile = civilians.map(row=>row.map((x,i)=>i>=2 && i<10 ? x*factor : x));
-  for (const name of names.split(' ')) builds.set(name,profile);
+// A live hostage has a separate sheet row for every animation frame. Keep
+// only this immutable row (eight contour IDs) in the rewind ring. Never
+// retain a reference to the advancing clock or interpolate two silhouettes.
+function hostageRow(actor) {
+  if (actor.hostageRow) return actor.hostageRow;
+  if (actor.team || actor.isVip || actor.skin==='vip' ||
+      !(actor.id?.startsWith?.('hostage-') || (actor.health!=null && actor.alive==null))) return;
+  const sheet = hostageFrames[actor.skin] ?? hostageFrames.hostage;
+  const pose = actor.hostagePose;
+  const clip = sheet[pose?.mode] ?? (actor.leader ? sheet.follow : sheet.idle);
+  return clip[pose?.frame ?? 0] ?? clip[0];
 }
-// A few civilians lean noticeably forward or back even at rest. The courier's
-// backpack also displaces the entire body in side view. Leave the pack out.
-for (const [names,shift] of [
-  ['hostageA scientist foil_hat magician',-6], ['farid fiddler sunburned_tourist janitor',7], ['courier',-8],
-]) for (const name of names.split(' ')) {
-  const rows=(builds.get(name) || civilians).map(row=>row.slice());
-  for (const i of [1,2,3]) {
-    const offset=i===2 ? shift : shift*.75;
-    rows[i][0]+=offset;
-    rows[i][1]+=offset;
+
+// Decode only the views used by the current cast. A negative ID refers to
+// a verified reflection of another contour. Strips rise from the feet and
+// retain disjoint runs (e.g. two feet with empty space in between).
+const decoded = new Map();
+function hostageShape(id) {
+  let shape = decoded.get(id);
+  if (shape) return shape;
+  const mirror=id<0;
+  const data=atob(contours[mirror ? ~id : id]);
+  let cursor=0;
+  const byte=()=>data.charCodeAt(cursor++);
+  const neck=byte(), headX=(byte()-128)*(mirror?-1:1), waistX=(byte()-128)*(mirror?-1:1);
+  const chest=Math.round(neck*.70), hip=Math.round(neck*.54);
+  const bands=[], first=[], samples=[];
+  let y=0;
+  while (cursor<data.length) {
+    const header=byte(), n=header&15, end=y+1+(header>>4);
+    const edges=[];
+    for (let i=0;i<n*2;i++) edges.push(byte()-128);
+    if (mirror) edges.reverse();
+    while (y<end) {
+      const head=y>=neck, waist=y>=hip && y<chest;
+      const top=Math.min(end,head ? end : y>=chest ? neck : waist ? chest : hip);
+      const part=head ? 'head' : y>=chest ? 'chest' : waist ? 'stomach' : 'leg';
+      const depth=head ? .18 : waist ? .25 : part==='leg' ? .23 : .29;
+      for (let i=y;i<top;i++) first[i]=bands.length;
+      for (let i=0;i<edges.length;i+=2) {
+        const left=mirror ? -edges[i] : edges[i], right=mirror ? -edges[i+1] : edges[i+1];
+        // A raised hand beside a face or an arm at the waist stays chest.
+        const center=head ? headX : waistX, half=head ? 17 : 25;
+        function add(l,r,group) {
+          if (l<r) bands.push({part:group,left:l/100,right:r/100,bottom:y/100,top:top/100,depth});
+        }
+        // Ignore small natural contour changes (nose, hair, bent thigh)
+        // at the edge of a continuous run. Keep a detached hand separate.
+        if (head || waist) {
+          const lo=left>=center-half-4 ? left : center-half;
+          const hi=right<=center+half+4 ? right : center+half;
+          const side=waist && y<hip+5 ? 'leg' : 'chest';
+          add(left,Math.min(right,lo),side);
+          add(Math.max(left,lo),Math.min(right,hi),part);
+          add(Math.max(left,hi),right,side);
+        } else if (part==='leg' && y>=hip-12 && n>1 && right-left<=16 &&
+            (right<waistX-12 || left>waistX+12)) {
+          add(left,right,'chest');
+        } else add(left,right,part);
+      }
+      y=top;
+    }
   }
-  if (name==='courier') rows[2]=[-25,-2, -24,0, -26,0, -24,0, -20,0, -14,0, -17,4];
-  builds.set(name,rows);
+  first[y]=bands.length;
+  const bounds={top:y/100,head:neck/100,chest:chest/100,stomach:hip/100,leg:0};
+  // Pick actual points inside the visible arms, head and separated legs.
+  for (const height of [(chest+neck)/2,neck+14,neck-8,hip*.68,hip*.22,y-3]) {
+    const row=Math.floor(height);
+    for (let i=first[row];i<bands.length && bands[i].bottom<=row/100;i++) {
+      const {left,right}=bands[i], inset=Math.min(.02,(right-left)/2);
+      samples.push([(row+.5)/100,left+inset],[(row+.5)/100,right-inset]);
+    }
+  }
+  shape={bounds,bands,first,samples};
+  if (decoded.size>=256) decoded.delete(decoded.keys().next().value);
+  decoded.set(id,shape);
+  return shape;
 }
 
 // Expand the tables once. Splitting a group horizontally never changes its
 // front-to-back reach. An outer arm or tucked knee keeps its own hit group.
 const parts = ['head','chest','chest','stomach','stomach','leg','leg'];
 const depths = [.18,.29,.29,.25,.25,.23,.23];
-function profiles(rows, low, civilian = false) {
+function profiles(rows, low) {
   const b = low ? crouched : standing;
   const heights = [b.top,b.head,low ? .79 : 1.28,b.chest,low ? .56 : .87,b.stomach,low ? .23 : .36,b.leg];
   return Array.from({length:8},(_,view)=>{
@@ -134,21 +215,14 @@ function profiles(rows, low, civilian = false) {
     add('chest',row[1],handR,b.head,b.head+.24,.18);
     const waist=bands[3], hip=bands[4];
     waist.side='chest';
-    hip.side=low && !civilian ? 'leg' : 'chest';
+    hip.side=low ? 'leg' : 'chest';
     return bands;
   });
 }
 const playerShapes = [profiles(operators,false),profiles(crouchedOperators,true)];
 const vipShapes = [profiles(vip,false),profiles(crouchedVip,true)];
-const hostageShapes = new Map();
 function bodyShapes(actor) {
-  if (actor.isVip || actor.skin === 'vip') return vipShapes;
-  if (actor.id?.startsWith?.('hostage-') || (!actor.team && actor.health!=null && actor.alive==null)) {
-    const rows = builds.get(actor.skin) || civilians;
-    if (!hostageShapes.has(rows)) hostageShapes.set(rows,[profiles(rows,false,true),profiles(rows,true,true)]);
-    return hostageShapes.get(rows);
-  }
-  return playerShapes;
+  return actor.isVip || actor.skin === 'vip' ? vipShapes : playerShapes;
 }
 function viewBands(actor, viewYaw, objective) {
   const view = spriteDirection(viewYaw,poseYaw(actor,objective));
@@ -179,8 +253,8 @@ function viewBands(actor, viewYaw, objective) {
       const p = actor.position;
       const dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
       const lateral = dx*z - dz*x;
-      // Largest outer extent is the VIP's elbow (.56 m plus .29 m depth).
-      if (lateral*lateral > (.56**2+.29**2)*(x*x+z*z)) continue;
+      // The longest open stride reaches beyond the VIP's elbows.
+      if (lateral*lateral > (.80**2+.29**2)*(x*x+z*z)) continue;
       // After a wall exit the segment starts at the wall. Keep the same
       // orientation and lateral origin as the original firing eye.
       const ex=p.x-eye.x, ez=p.z-eye.z, range=Math.sqrt(ex*ex+ez*ez);
@@ -190,8 +264,24 @@ function viewBands(actor, viewYaw, objective) {
       // Local X is the horizontal screen axis, local Z points into the sprite.
       const u=nx*z-nz*x, v=nx*x+nz*z;
       if ((v<=0 && flat>.29) || (v>=0 && flat<-.29)) continue;
-      const bands=viewBands(actor,range ? Math.atan2(-ex,-ez) : 0,objective);
-      for (const band of bands) {
+      const viewYaw=range ? Math.atan2(-ex,-ez) : 0;
+      const row=hostageRow(actor);
+      const shape=row && hostageShape(row[spriteDirection(viewYaw,actor.yaw ?? 0)]);
+      const bands=shape ? shape.bands : viewBands(actor,viewYaw,objective);
+      let start=0, end=bands.length;
+      if (shape && v) {
+        // Only visit strips crossed within the greatest body depth. A
+        // horizontal ray typically tests one or two spans, even in motion.
+        const height=100*(y*flat/v-dy), extent=29*Math.abs(y/v);
+        const low=Math.floor(height-extent-1e-8), high=Math.floor(height+extent+1e-8);
+        if (high<0 || low>=shape.first.length-1) continue;
+        start=shape.first[Math.max(0,low)];
+        end=shape.first[high+1] ?? end;
+        // high+1 can still be part of the same vertically merged strip.
+        while (end<bands.length && bands[end].bottom*100<=high+1e-8) end++;
+      }
+      for (let i=start;i<end;i++) {
+        const band=bands[i];
         const {left,right,bottom,top,depth} = band;
         if (left===right) continue;
         const low = dy+bottom, high = dy+top;
@@ -217,6 +307,7 @@ function viewBands(actor, viewYaw, objective) {
       history = latest = shotTicks = undefined;
       const {players, objective} = getMatch().state;
       targets = players.concat(objective.hostages || []);
+      for (const actor of objective.hostages || []) resetHostagePose(actor);
       for (const actor of players) {
         if (actor.human) continue;
         actor.crouchBlend = 0;
@@ -225,6 +316,7 @@ function viewBands(actor, viewYaw, objective) {
     }
     function update(dt) {
       const {players, objective} = getMatch().state;
+      for (const actor of objective.hostages || []) advanceHostagePose(actor,dt);
       const delta = Math.min(1, Math.max(0, dt) / .1);
       for (const actor of players) {
         if (actor.human) continue;
@@ -260,9 +352,12 @@ function viewBands(actor, viewYaw, objective) {
         pose.x = x;
         pose.y = y;
         pose.z = z;
-        pose.bounds = hitBounds(actor);
         pose.yaw = poseYaw(actor,getMatch().state.objective);
-        pose.shapes = bodyShapes(actor);
+        pose.hostageRow = hostageRow(actor);
+        if (!pose.hostageRow) {
+          pose.bounds = hitBounds(actor);
+          pose.shapes = bodyShapes(actor);
+        }
       }
     }
 
@@ -282,6 +377,7 @@ function viewBands(actor, viewYaw, objective) {
         const actor = targets[i], a = from[i], b = to[i];
         if (actor.id === id || !a.alive || !b.alive) continue;
         // Interpolate each landmark once per shot, including for buckshot.
+        const pose = fraction<.5 ? a : b;
         const lo = a.bounds, hi = b.bounds;
         const rewoundBounds = lo === hi ? lo : {
           top:lerp(lo.top,hi.top), head:lerp(lo.head,hi.head), chest:lerp(lo.chest,hi.chest),
@@ -292,7 +388,7 @@ function viewBands(actor, viewYaw, objective) {
           id:actor.id, source:actor,
           position:{x:lerp(a.x,b.x),y:lerp(a.y,b.y),z:lerp(a.z,b.z)},
           yaw:a.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*fraction,
-          shapes:fraction<.5 ? a.shapes : b.shapes, rewoundBounds,
+          shapes:pose.shapes, hostageRow:pose.hostageRow, rewoundBounds,
           // A previous shooter or pellet may already have killed this actor.
           get alive() { return !actor.rescued && (actor.alive ?? actor.health > 0); },
         });
@@ -321,7 +417,6 @@ function viewBands(actor, viewYaw, objective) {
       if (!observer?.position || !target?.position || target.rescued ||
           !(target.alive ?? target.health > 0) || observer === target) return null;
       const a=observer.position, b=target.position;
-      const marks=hitBounds(target)===crouched ? crouchedSight : standingSight;
       const from=new T.Vector3(a.x,a.y+eyeHeight(observer),a.z);
       const dx=b.x-a.x, dz=b.z-a.z, flat=Math.hypot(dx,dz) || 1;
       const sample=new T.Vector3(), dir=new T.Vector3();
@@ -329,6 +424,15 @@ function viewBands(actor, viewYaw, objective) {
         sample.set(b.x+side*dz/flat,b.y+height,b.z-side*dx/flat);
         return (!inView || inView(sample)) && sampleClear(observer,target,from,sample,dir,clearSegment);
       }
+      const row=hostageRow(target);
+      if (row) {
+        const view=spriteDirection(Math.atan2(-dx,-dz),target.yaw ?? 0);
+        const shape=hostageShape(row[view]);
+        if (exposed((shape.bounds.chest+shape.bounds.head)/2)) return sample;
+        for (const [height,x] of shape.samples) if (exposed(height,-x)) return sample;
+        return null;
+      }
+      const marks=hitBounds(target)===crouched ? crouchedSight : standingSight;
       if (exposed(marks.chest) || exposed(marks.head) ||
           exposed(marks.shoulder,-.23) || exposed(marks.shoulder,.23) || exposed(marks.leg) ||
           (marks.crown && exposed(marks.crown))) return sample;

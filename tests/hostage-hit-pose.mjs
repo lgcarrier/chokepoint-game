@@ -36,24 +36,28 @@ async function fixture(t,match) {
   const extra = {id:'extra', skin:'old_joe', position:point(2), health:100};
   const camera = new THREE.PerspectiveCamera();
   camera.position.z = 10;
-  const G = {THREE,camera,scene:new THREE.Scene(),level:{hostageCast:{theme:['bubba']},vintageNPCs:[extra]},
+  const G = {THREE,camera,scene:new THREE.Scene(),level:{vintageNPCs:[extra]},
     physics:{groundHeight:()=>0,raycast:()=>null}};
   const actors = await createVintageActors(G,{match});
   t.after(()=>actors.dispose());
   const volumes = CZ.createRoundHitVolumes(THREE,()=>match);
   volumes.reset();
   const first = () => volumes.raycast(camera.position.clone().setY(1.2),new THREE.Vector3(0,0,-1));
-  return {actors, first, pending, sheet};
+  return {actors, volumes, first, pending, sheet};
 }
 
-test('Hostage collision identity follows the seeded cast while replacement artwork loads', async t => {
+test('Hostage collision identity tracks the visible reserve until the seeded skin loads', async t => {
   const match = {initialSeed:7, state:{players:[],events:[],round:1},
+    hooks:{hostageRoster:{cast:{theme:['bubba']},placed:['old_joe']}},
     map:{hostages:[point(0)]}, config:{hostageHealth:100,mp_maxrounds:1}};
   CZ.modeFactories.hostage(match);
   const [hostage] = match.state.objective.hostages;
+  assert.equal(hostage.skin,'bubba');
+  assert.ok(!match.hostagePool.includes('old_joe'));
   const {actors,first,pending,sheet} = await fixture(t,match);
   const poses = actors.diagnostics.poses;
-  assert.equal(hostage.skin,'bubba');
+  assert.equal(actors.diagnostics.hostageSkins[0],'bubba');
+  assert.equal(hostage.skin,'hostageA');
   assert.equal(hostage.yaw,0);
   assert.equal(poses[hostage.id].skin,'hostageA');
   assert.equal(poses[hostage.id].direction,0);
@@ -63,10 +67,45 @@ test('Hostage collision identity follows the seeded cast while replacement artwo
   hostage.yaw = Math.PI/2;
   actors.update(.016);
   assert.equal(poses[hostage.id].direction,6);
+  assert.equal(hostage.skin,'bubba');
   assert.equal(poses[hostage.id].skin,hostage.skin);
   assert.equal(poses.extra.skin,'old_joe');
   hostage.rescued = true;
   assert.equal(first(),null);
+});
+
+test('Simulation and drawing share a single rescue clock through steps, hits and camera redraws', async t => {
+  const match={initialSeed:7, state:{players:[],events:[],round:1},
+    map:{hostages:[point(0)]}, config:{hostageHealth:100,mp_maxrounds:1}};
+  CZ.modeFactories.hostage(match);
+  const [h]=match.state.objective.hostages;
+  const {actors,volumes}=await fixture(t,match);
+  const drawn=actors.diagnostics.poses[h.id];
+  function check(dt,mode,frame) {
+    volumes.update(dt);
+    actors.update(dt);
+    actors.update(0);
+    assert.deepEqual([drawn.action,drawn.frame],[mode,frame]);
+    if (h.health>0) assert.deepEqual([h.hostagePose.mode,h.hostagePose.frame],[mode,frame]);
+  }
+  check(0,'idle',0);
+  check(1/2.4,'idle',1);
+  h.leader='OPS-0';
+  check(.01,'follow',0);
+  check(1/2.4,'follow',1);
+  for (let frame=0;frame<4;frame++) {
+    h.position.x+=.3;
+    check(1/6,'walk',frame);
+  }
+  h.health-=10;
+  check(.01,'hit',0);
+  check(.125,'hit',1);
+  h.health-=10;
+  check(.01,'hit',0);
+  check(.25,'follow',0);
+  h.health=0;
+  check(.01,'death',0);
+  assert.equal(h.hostagePose,null);
 });
 
 test('A VIP companion keeps the VIP silhouette despite sharing the hostage target list', async t => {

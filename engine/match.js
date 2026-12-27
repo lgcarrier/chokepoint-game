@@ -6,7 +6,6 @@ import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
 import { grenadeIds } from './simulation/equipment.js';
 import { createSnapshotCues, createSpectatorWeapon } from './spectator.js';
-import { CPCombatRules } from './combat/firearms.js';
 import { createRoundRadio } from './radio.js';
 import { createTacticalRadar } from './radar.js';
 import { installMatchRoundUI } from './interface.js';
@@ -221,6 +220,10 @@ async function installMatchRounds(G, config, {
   }
 
   const hooks = { ...bots.hooks, onEvent,
+    hostageRoster: mode === 'hostage' ? {
+      mapId:window.__CHOKEPOINT_MAP?.id, cast:G.level?.hostageCast,
+      placed:(G.level?.vintageNPCs || []).map(npc=>npc.skin),
+    } : undefined,
     // A borrowed body keeps its score and gear. Only shots made while
     // controlled by the player should contribute to the local career.
     statsOwner: (actor, {humanThrow}) => (humanThrow ?? actor.human) ? 'human' : actor.id,
@@ -556,11 +559,8 @@ async function installMatchRounds(G, config, {
 
   function damageActor(actor, amount, options) {
     if (G.gameplay?.playback) return false;
-    if (actor.id.startsWith('hostage-')) {
-      const group = options?.hitgroup === 'leg' ? 'legs' : options?.hitgroup;
-      const accepted = match.damageHostage(actor.id, amount * CPCombatRules.hitgroupScale(group), options?.ownerId ?? human?.id);
-      return accepted && actor.health <= 0;
-    }
+    if (actor.id.startsWith('hostage-'))
+      return resolveDamage(actor, amount, options?.ownerId ?? human?.id, options) && actor.health <= 0;
     return resolveDamage(actor, amount, options?.type === 'c4' ? null : options?.ownerId ?? human?.id, options) && !actor.alive;
   }
 
@@ -786,8 +786,8 @@ async function installMatchRounds(G, config, {
     seed: () => seed, bots: matchConfig.botMode,
     present(dt) {
       syncHumanPose();
-      actors.update(dt, match);
       hitVolumes.update(dt);
+      actors.update(dt, match);
     },
   });
   // Only the match host injects the private-client marker into its HTML.

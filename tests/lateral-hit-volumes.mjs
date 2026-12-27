@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from '../vendor/three/three.module.min.js';
 import { CPCombatRules } from '../engine/combat/firearms.js';
-import { spriteDirection } from '../engine/simulation/hit-volumes.js';
+import { hitBounds, spriteDirection } from '../engine/simulation/hit-volumes.js';
+import { hostageFrames } from '../engine/simulation/hostage-frames.js';
 
 const roster = JSON.parse(readFileSync(new URL('../assets/vintage/roster.json',import.meta.url)));
 const operator = {id:'OPS-0', team:'OPS', position:new Vector3(), alive:true, yaw:0};
@@ -65,14 +66,83 @@ test('VIP hands intercept shots beside the head without producing a headshot',()
   }
 });
 
-test('Hostages use their cast and orientation, including the courier leaning past the backpack',()=>{
+test('Every live rescue frame follows its atlas crown and exposes the four damage groups',()=>{
+  const skins=[...roster.hostages,...Object.keys(roster.vintageNPCs).filter(k=>k!=='mr_whiskers')];
+  assert.deepEqual(Object.keys(hostageFrames).sort(),skins.sort());
+  let active=0, fallen=0;
+  for (const skin of skins) {
+    const {grid,frames}=JSON.parse(readFileSync(new URL('../assets/vintage/roster/'+skin+'.json',import.meta.url)));
+    const actor={id:'hostage-0',skin,position:new Vector3(),yaw:0};
+    const state={players:[],objective:{hostages:[actor]}};
+    const volumes=CZ.createRoundHitVolumes({Vector3},()=>({state}));
+    volumes.reset();
+    for (const [mode,clip] of Object.entries(grid.actions)) {
+      actor.health=mode==='death' ? 0 : 100;
+      for (let frame=0;frame<clip.count;frame++) for (let view=0;view<grid.directions;view++) {
+        actor.hostagePose={mode,frame};
+        const angle=view*Math.PI/4;
+        const tick=active+fallen;
+        volumes.record(tick,4);
+        volumes.setShotTicks({shooter:tick});
+        const past=volumes.rewindShot('shooter');
+        const eye=new Vector3(15*Math.sin(angle),.85,15*Math.cos(angle));
+        if (!actor.health) {
+          assert.equal(shoot(actor,0,.85,angle),undefined);
+          assert.equal(past.raycast(eye,new Vector3(0,.85,0).sub(eye).normalize(),16),null);
+          fallen++;
+          continue;
+        }
+        const key=[skin,mode,frame,view].join('/');
+        const [,left,top,right]=frames[(clip.row+frame)*grid.columns+view];
+        const crown=(grid.cellHeight*grid.footY-top)*grid.worldHeight/grid.cellHeight;
+        const bounds=hitBounds(actor,angle);
+        assert.ok(Math.abs(bounds.top-crown)<=.005,key);
+        const sx=grid.worldWidth/grid.cellWidth;
+        for (const [y,part] of [[bounds.head+.14,'head'],[(bounds.head+bounds.chest)/2,'chest'],
+          [(bounds.chest+bounds.stomach)/2,'stomach'],[.235,'leg']]) {
+          let found=false;
+          for (let x=(left-grid.cellWidth/2)*sx;x<(right-grid.cellWidth/2)*sx;x+=.02) {
+            if (shoot(actor,x,y,angle)!==part) continue;
+            eye.y=y;
+            const dir=new Vector3(x*Math.cos(angle),y,-x*Math.sin(angle)).sub(eye).normalize();
+            assert.equal(past.raycast(eye,dir,16)?.part,part,key);
+            found=true;
+            break;
+          }
+          assert.ok(found,key+' '+part);
+        }
+        assert.equal(shoot(actor,0,crown+.01,angle),undefined,key);
+        active++;
+      }
+    }
+  }
+  assert.deepEqual([active,fallen],[4720,1416]);
+});
+
+test('Rescue profiles track the face and both shins without filling gaps or the delivery pack',()=>{
   const hostage={id:'hostage-0',position:new Vector3(),health:100,yaw:0};
-  for(const skin of [...roster.hostages,...Object.keys(roster.vintageNPCs).filter(k=>k!=='mr_whiskers')]){
-    const actor={...hostage,skin};
-    assert.equal(shoot(actor,.10,1.34),'chest',skin);
-    assert.equal(shoot(actor,.20,.52),'leg',skin);
-    assert.equal(shoot(actor,.20,.52,Math.PI/2),undefined,skin);
-    assert.equal(shoot({...actor,rescued:true},0,1.12),undefined);
+  const rosa={...hostage,skin:'nonna_rosa',leader:'OPS-0'};
+  assert.equal(shoot(rosa,0,1.16),'head');
+  assert.equal(shoot(rosa,0,.99),'head');
+  assert.equal(shoot(rosa,0,1.65),undefined);
+  assert.equal(shoot({...rosa,rescued:true},0,1.16),undefined);
+  const fox={...hostage,skin:'silver_fox'};
+  for (const sign of [-1,1]) {
+    const view=-sign*Math.PI/2;
+    fox.hostagePose={mode:'idle',frame:1};
+    assert.equal(shoot(fox,sign*.24,1.15,view),undefined);
+    assert.equal(shoot(fox,sign*.04,1.15,view),'chest');
+    fox.hostagePose={mode:'follow',frame:0};
+    assert.equal(shoot(fox,sign*.23,1.56,view),'head');
+    assert.equal(shoot(fox,-sign*.12,1.56,view),undefined);
+    fox.hostagePose={mode:'walk',frame:0};
+    assert.equal(shoot(fox,0,.23,view),undefined);
+    assert.equal(shoot(fox,sign*.39,.23,view),'leg');
+    assert.equal(shoot(fox,-sign*.32,.71,view),'chest');
+    fox.hostagePose.frame=1;
+    assert.equal(shoot(fox,0,.23,view),'leg');
+    fox.hostagePose={mode:'hit',frame:0};
+    assert.notEqual(shoot(fox,sign*.12,1.56,view),'head');
   }
   assert.equal(shoot({...hostage,skin:'bubba'},.38,1.12),'chest');
   assert.equal(shoot({...hostage,skin:'yoga_instructor'},.38,1.12),undefined);
