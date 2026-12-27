@@ -45,6 +45,7 @@ export function viewMiB(id) {
   if (id === 'c4') return 32;
   if (id === 'apex_338') return 112;
   if (id === 'kestrel_m4') return 96;
+  if (id === 'arden_57') return 81; // VIP arms and the shared pistol decode to 80.6 MiB.
   if (id === 'moretti_twin_40' || id === 'rh_45_covert') return Infinity;
   return 80;
 }
