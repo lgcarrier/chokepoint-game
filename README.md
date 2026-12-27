@@ -156,6 +156,10 @@ The images and animation data are source files. To change an animation, edit the
 
 Run `npm run inspector` and open the [First-Person Animation Inspector](http://127.0.0.1:8768/inspector.html). The same page is available with `npm start`. Pick an operator and item, step through the animation, and use **Guides** to locate possible cuts. Use [Comparison](http://127.0.0.1:8768/inspector.html?mode=comparison) to play the game build and the latest local art bake side by side. See the [review guide](docs/animation-inspector.md) for setup, keyboard controls and checklist backups. The inspector runs on the local development server and stays out of the static release.
 
+### Inspect weapon and equipment sounds
+
+Run `npm run inspector:sounds` and open the [Sound Inspector](http://127.0.0.1:8768/sound-inspector.html). The animation inspector’s **Sounds** link opens the selected item. Click a take to hear it, or use **Play batch** to listen through an effect, an item or all filtered results. **Shift + P** passes one take and plays the next unreviewed one. **D** flags a defect with notes. See the [sound review guide](docs/sound-inspector.md) for coverage, playback and checklist backups. Both inspectors share the local development server.
+
 ## Test a change
 
 After changing weapon or equipment rules, run `node tools/weapon-reference.mjs` to refresh the marked tables in [Appendix A](docs/weapon-reference.md) and the CSV. Use `node tools/weapon-reference.mjs --check` to check for stale data without rewriting files. Review the recommendations, control descriptions and HUD behavior separately.

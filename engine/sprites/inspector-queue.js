@@ -10,34 +10,60 @@ function element(tag, text) {
 }
 
 export function setupQueue(catalog, review, openAction, changed) {
-  const dialog = $('queue'), results = $('results'), search = $('search'), filter = $('filter');
   const names = new Map(catalog.operators.map(op => [op.id, op.name]));
   const rows = catalog.views.filter(view => !view.problem).flatMap(view => view.actions.map(action => {
     const operator = names.get(view.skin);
     const text = [operator, view.name, action.name, action.key].join(' ').toLowerCase();
-    return {operator, view, action, text};
+    return {id:action.key, group:operator, item:view.name, name:action.name, text, value:action};
   }));
   const counts = new Map(catalog.actions.map(action => [action.key, action.count]));
   const ratios = new Set(Array.from(document.querySelectorAll('[data-ratio]'), b => b.dataset.ratio));
+  return bindChecklist(rows, review, openAction, changed, {
+    kind:'animation', ids:[...counts.keys()],
+    title:review.revision ? 'Candidate checklist · '+review.revision.slice(0,8) : 'Production checklist',
+    filename:review.revision ? 'chokepoint-candidate-'+review.revision+'.json' : 'chokepoint-animation-reviews.json',
+    validate(text) {
+      // Check catalog-specific playback coordinates before merging decisions.
+      for (const entry of JSON.parse(text)?.entries ?? []) {
+        if (entry.frame >= counts.get(entry.id) || (entry.ratio && !ratios.has(entry.ratio)))
+          throw Error('Unknown frame or aspect ratio.');
+      }
+    }
+  });
+}
+
+export function setupSoundQueue(takes, review, openTake, changed) {
+  const rows = takes.map(take => ({
+    id:take.id, group:take.category, item:take.itemName, name:take.name+' · Take '+take.number,
+    text:take.text, value:take
+  }));
+  return bindChecklist(rows, review, openTake, changed, {
+    kind:'sound', ids:takes.map(take => take.id),
+    title:'Sound checklist', filename:'chokepoint-sound-reviews.json'
+  });
+}
+
+function bindChecklist(rows, review, open, changed, {kind, ids, title, filename, validate}) {
+  const dialog = $('queue'), results = $('results'), search = $('search'), filter = $('filter');
   let page = 0;
 
-  function button({operator, view, action}) {
-    const {status, frame, note, ratio} = review.get(action.key);
+  function button({id, group, item, name, value}) {
+    const {status, frame = null, note, ratio} = review.get(id);
     const row = document.createElement('button');
     row.dataset.status = status;
     const detail = frame === null ? '' : ' · ' + String(frame + 1).padStart(2, '0');
-    row.append(element('span', operator), element('strong', view.name),
-      element('span', action.name), element('small', labels[status] + detail));
+    row.append(element('span', group), element('strong', item),
+      element('span', name), element('small', labels[status] + detail));
     if (note) row.append(element('em', note));
-    row.title = [operator, view.name, action.name, ratio, note].filter(Boolean).join(' · ');
-    row.onclick = () => { dialog.close(); openAction(action); };
+    row.title = [group, item, name, ratio, note].filter(Boolean).join(' · ');
+    row.onclick = () => { dialog.close(); open(value); };
     return row;
   }
 
   function render() {
     const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = rows.filter(({text, action}) => {
-      const {status, note} = review.get(action.key);
+    const matches = rows.filter(({text, id}) => {
+      const {status, note} = review.get(id);
       if (filter.value && filter.value !== status) return false;
       return terms.every(word => text.includes(word) || note.toLowerCase().includes(word));
     });
@@ -45,7 +71,7 @@ export function setupQueue(catalog, review, openAction, changed) {
     page = Math.max(0, Math.min(page, Math.ceil(total / pageSize) - 1));
     const start = page * pageSize, end = Math.min(total, start + pageSize);
     results.replaceChildren(...matches.slice(start, end).map(button));
-    if (!total) results.append(element('p', 'No animations match this search and status.'));
+    if (!total) results.append(element('p', 'No '+kind+'s match this search and status.'));
     results.scrollTop = 0;
     $('page').textContent = total ? format(start+1) + '–' + format(end) + ' of ' + format(total) : '0 results';
     $('page-back').disabled = page === 0;
@@ -58,14 +84,14 @@ export function setupQueue(catalog, review, openAction, changed) {
     $('storage').textContent = message ? message + ' ' + hint : hint;
   }
   function refresh() {
-    const {completed, total, passed, defect, remaining} = review.totals(counts.keys());
+    const {completed, total, passed, defect, remaining} = review.totals(ids);
     $('progress').textContent = format(completed) + ' / ' + format(total);
     $('summary').textContent = format(passed) + ' passed · ' + format(defect) +
       (defect === 1 ? ' defect · ' : ' defects · ') + format(remaining) + ' unreviewed';
     if (dialog.open) render();
   }
   $('checklist').disabled = false;
-  dialog.querySelector('h3').textContent = review.revision ? 'Candidate checklist · '+review.revision.slice(0,8) : 'Production checklist';
+  dialog.querySelector('h3').textContent = title;
   $('checklist').onclick = () => {
     feedback();
     render();
@@ -78,8 +104,9 @@ export function setupQueue(catalog, review, openAction, changed) {
   $('storage').setAttribute('role','status');
   $('export').onclick = () => {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([review.exportJSON()], {type:'application/json'}));
-    link.download = review.revision ? 'chokepoint-candidate-'+review.revision+'.json' : 'chokepoint-animation-reviews.json';
+    const text = kind === 'sound' ? review.exportJSON(ids) : review.exportJSON();
+    link.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     feedback('JSON download requested.');
@@ -93,16 +120,11 @@ export function setupQueue(catalog, review, openAction, changed) {
     let count;
     try {
       const text = await file.text();
-      // The model validates the file format. Check catalog-specific playback
-      // coordinates here before merging any decisions into the current review.
-      for (const entry of JSON.parse(text)?.entries ?? []) {
-        if (entry.frame >= counts.get(entry.id) || (entry.ratio && !ratios.has(entry.ratio)))
-          throw Error('Unknown frame or aspect ratio.');
-      }
-      count = review.importJSON(text, counts.keys());
+      validate?.(text);
+      count = review.importJSON(text, ids);
     } catch (error) {
       feedback('Import failed. ' + (error instanceof SyntaxError || error instanceof TypeError ?
-        'Choose a valid animation review file.' : error.message));
+        'Choose a valid '+kind+' review file.' : error.message));
       return;
     }
     refresh();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createInspectorReview } from '../engine/sprites/inspector-review.js';
+import { createInspectorReview, createSoundReview } from '../engine/sprites/inspector-review.js';
 
 const pistol = 'c_squadron/rh_45_covert/attach';
 const rifle = 'c_squadron/kestrel_m4/attach';
@@ -89,4 +89,46 @@ test('corrupt browser data is isolated and invalid imports never silently replac
     assert.throws(() => review.importJSON(JSON.stringify(file)));
     assert.equal(review.exportJSON(), clean);
   }
+});
+
+test('sound decisions survive reload per take, independently of animation reviews', () => {
+  const storage = memoryStorage();
+  const animations = createInspectorReview(storage);
+  const sounds = createSoundReview(storage);
+  const first = 'kestrel_m4/shot/1', second = 'kestrel_m4/shot/2';
+  const issue = {status:'defect', note:'Click in the tail'};
+  animations.set(first, defect);
+  sounds.set(first, issue);
+  sounds.set(second, {status:'passed'});
+  sounds.set('retired', {note:'Old take'});
+  const restored = createSoundReview(storage);
+  assert.deepEqual(restored.get(first), issue);
+  assert.deepEqual(createInspectorReview(storage).get(first), defect);
+  assert.deepEqual(restored.totals([first,second]),
+    {total:2, completed:2, remaining:0, passed:1, defect:1});
+  const backup = restored.exportJSON([first,second].values());
+  assert.deepEqual(JSON.parse(backup), {format:'chokepoint.sound-review', version:1,
+    entries:[{id:first,...issue}, {id:second,status:'passed',note:''}]});
+  assert.equal(JSON.parse(restored.exportJSON()).entries.length, 3);
+  assert.throws(() => animations.importJSON(backup), /Invalid animation review file/);
+  assert.throws(() => sounds.importJSON(animations.exportJSON()), /Invalid sound review file/);
+  restored.reset(first);
+  assert.deepEqual(createSoundReview(storage).get(first), {status:'unreviewed', note:''});
+  assert.equal(restored.importJSON(backup, [first,second]), 2);
+  assert.deepEqual(createSoundReview(storage).get(first), issue);
+});
+
+test('sound imports validate the entire batch before merging matching decisions', () => {
+  const review = createSoundReview(null);
+  review.set('a', {status:'passed'});
+  const before = review.exportJSON();
+  const entry = {id:'a', status:'defect', note:'Too quiet'};
+  for (const invalid of [{id:'a'}, {id:'unknown'}, {id:''}, {id:null}, {status:'pass'}, {note:0}]) {
+    const entries = [entry, {...entry, id:'b', ...invalid}];
+    const backup = JSON.stringify({...JSON.parse(before), entries});
+    assert.throws(() => review.importJSON(backup, ['a','b']));
+    assert.equal(review.exportJSON(), before);
+  }
+  assert.equal(review.persistent, false);
+  assert.throws(() => review.set('', {status:'passed'}), /Invalid sound review entry/);
 });

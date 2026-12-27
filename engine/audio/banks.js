@@ -205,6 +205,20 @@ globalThis.createCPHandlingBank = function createCPHandlingBank(ctx, base) {
   };
 };
 
+// The Auto-12 recording is just the port and slide. Blend it with the
+// pressure wave without modifying the shared shotgun waveform.
+export function mixAutoReport(ctx, layer, variant) {
+  const core = CPAudioSFX.buffer(ctx,{type:'shot',weapon:'moretti_auto12'},variant);
+  const result = ctx.createBuffer(1,core.length,core.sampleRate);
+  result.copyToChannel(core.getChannelData(0),0);
+  const out = result.getChannelData(0), extra = layer.getChannelData(0);
+  for (let n=0;n<out.length;n++) {
+    const v = .91*out[n]+(extra[n]||0);
+    out[n] = Math.abs(v) <= .82 ? v : Math.sign(v)*(.82+.15*Math.tanh((Math.abs(v)-.82)/.15));
+  }
+  return result;
+}
+
 // One decoded copy per mixer. Each shooter has independent takes and actions.
 globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
   // Follow the range rack, keeping the two 5.56 reference rifles adjacent.
@@ -253,19 +267,6 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
   function shotgun(weapon, variant) {
     return CPAudioSFX.buffer(ctx,{type:'shot',weapon},variant);
   }
-  // Keep the approved pressure wave. Blend the Auto-12 port and slide into
-  // the same voice at load time, leaving the cached 12G waveform untouched.
-  function autoReport(layer, variant) {
-    const core = shotgun('moretti_auto12',variant);
-    const result = ctx.createBuffer(1,core.length,core.sampleRate);
-    result.copyToChannel(core.getChannelData(0),0);
-    const out = result.getChannelData(0), extra = layer.getChannelData(0);
-    for (let n=0;n<out.length;n++) {
-      const v = .91*out[n]+(extra[n]||0);
-      out[n] = Math.abs(v) <= .82 ? v : Math.sign(v)*(.82+.15*Math.tanh((Math.abs(v)-.82)/.15));
-    }
-    return result;
-  }
   async function preloadPilots() {
     const [manifest, source] = await Promise.all([
       loadManifest(asset('weapons.json'),controller.signal),
@@ -303,7 +304,7 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
           const groups = decode(source,entry.frames,entry.clips,8000+ids.indexOf(id)*32);
           if (id==='moretti_auto12') {
             const shots = groups.get('shot');
-            shots.takes = shots.takes.map(autoReport);
+            shots.takes = shots.takes.map((layer,i) => mixAutoReport(ctx,layer,i));
           }
           for (const [cue,data] of groups) additions.set(id+'/'+cue,data);
         } catch (error) {
