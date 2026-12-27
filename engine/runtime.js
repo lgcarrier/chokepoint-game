@@ -1,5 +1,6 @@
 import { mountSwitchSettings } from './combat/slots.js';
-import { crosshairGap, lowAmmoLimit, showAimDot, showHipCrosshair } from './combat/firearms.js';
+import { lowAmmoLimit, reticleType, showAimDot, showHipCrosshair } from './combat/firearms.js';
+import { createHipReticle, objectiveItem } from './sprites/gear-renderer.js';
 import * as lt from '../vendor/three/three.module.min.js';
 import { Vector3 as W, PlaneGeometry as rn, Vector2 as Ae } from '../vendor/three/three.module.min.js';
 import {
@@ -100,12 +101,7 @@ function hM(i) {
     ),
     u = c.querySelector('.h-obj-t'),
     d = li('div', 'h-warn'),
-    v = li(
-      'div',
-      'h-cross',
-      '<i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-dot"></i>',
-    ),
-    g = v.querySelectorAll('i'),
+    reticle = createHipReticle(),
     aimDot = li('div', 'cp-aim-dot'),
     x = li('div', 'h-hit', '<i></i><i></i><i></i><i></i>'),
     y = li('div', 'h-arcs'),
@@ -149,7 +145,7 @@ function hM(i) {
     C = O.querySelector('.h-cue'),
     G = li('div', 'h-marks');
   aimDot.hidden = true;
-  (t.append(G, n, c, d, y, v, aimDot, x, m, E, w, S, O), e.appendChild(t));
+  (t.append(G, n, c, d, y, reticle.element, aimDot, x, m, E, w, S, O), e.appendChild(t));
   let j = li('div', 'comms', '<span class="comms-who">Control</span><span class="comms-t"></span>');
   (j.setAttribute('role', 'status'), j.setAttribute('aria-live', 'polite'));
   let N = j.querySelector('.comms-t');
@@ -170,8 +166,6 @@ function hM(i) {
       hurt: null,
       head: -1,
       tapeX: 1e9,
-      gap: -1,
-      crossOn: null,
       promptOn: null,
       promptText: null,
       promptT: -1,
@@ -200,8 +194,7 @@ function hM(i) {
     ((ie = innerWidth),
       (F = innerHeight),
       (K = n.clientWidth || Math.min(420, ie * 0.6)),
-      (X.tapeX = 1e9),
-      (X.gap = -1));
+      (X.tapeX = 1e9));
     for (let k of J) ((k.lastC = 1e9), (k.lastW = ''));
   }
   (addEventListener('resize', R),
@@ -394,27 +387,17 @@ function hM(i) {
           be.wEl.classList.toggle('dim', ho));
       }
     }
-    const equipment = i.cpEquipment;
-    const showSight = ce.alive && !i.matchRounds?.modalOpen && !equipment?.menuOpen &&
+    const equipment = i.cpEquipment, rounds = i.matchRounds;
+    const held = objectiveItem(rounds?.human, rounds?.state.objective) ??
+      (equipment?.practiceDefuseElapsed > 0 ? 'defuse' : equipment?.active);
+    const showSight = ce.alive && !rounds?.modalOpen && !equipment?.menuOpen &&
       ve.state !== 'reloading_hidden';
-    const showCross = showSight && showHipCrosshair(ve.ads ?? Te, i.cpModes?.scoped);
-    const dot = showSight && !equipment?.active && showAimDot(ve.profile?.id, ve.ads ?? Te, i.cpModes?.scoped);
+    const type = showSight && (held || showHipCrosshair(ve.ads ?? Te, i.cpModes?.scoped))
+      ? reticleType(held ?? ve.profile?.id, equipment?.ballisticShieldCompanion) : 'none';
+    const spread = held === 'ballistic_shield' ? equipment.crosshairSpread : ve.spread;
+    reticle.update(type, spread, _e.fov, F, ce.sprinting);
+    const dot = showSight && !held && showAimDot(ve.profile?.id, ve.ads ?? Te, i.cpModes?.scoped);
     if (aimDot.hidden === dot) aimDot.hidden = !dot;
-    if (showCross !== X.crossOn) {
-      X.crossOn = showCross;
-      v.classList.toggle('off', !showCross);
-    }
-    if (showCross) {
-      const spread = equipment?.active ? equipment.crosshairSpread : ve.spread;
-      const gap = crosshairGap(spread, _e.fov, F, ce.sprinting);
-      if (gap !== X.gap) {
-        X.gap = gap;
-        g[0].style.transform = `translate3d(-50%,${-gap}px,0) translateY(-100%)`;
-        g[1].style.transform = `translate3d(-50%,${gap}px,0)`;
-        g[2].style.transform = `translate3d(${-gap}px,-50%,0) translateX(-100%)`;
-        g[3].style.transform = `translate3d(${gap}px,-50%,0)`;
-      }
-    }
     const shield = equipment?.active === 'ballistic_shield' ? equipment : null;
     const name = shield ? shield.ballisticShieldName : ve.name;
     const reloading = shield ? shield.ballisticShieldReloading : ve.state === 'reloading';

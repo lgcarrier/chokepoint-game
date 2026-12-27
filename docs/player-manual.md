@@ -160,6 +160,8 @@ Pause again and use **Options → Save local report** to download the last 10 se
 
 In this first round on Frimas, **Defend A + B** is your current task. The gold markers show A is 32 m to the right and B is 47 m to the left. The score and clock sit at the top. At bottom left, **Kit** confirms you can defuse in 5 seconds. **$300 · B Buy** means you can still shop. At bottom right, **12 / 24** means 12 rounds loaded and 24 in reserve.
 
+The [aiming mark](weapon-reference.md#zoom-and-crosshairs) changes with the item in hand. The knife shows a single dot. Grenades show four short marks around an open center. When you draw the C4, plant or defuse, the reticle disappears. Follow the objective prompts and progress bar.
+
 Press **M** to switch between **Hybrid** and **Retro** radar. Hybrid shows terrain and enemy contacts. While playing Spec-Ops, press **U** on Hybrid radar after the round starts to sweep for nearby enemies.
 
 | Hybrid radar mark | Meaning |

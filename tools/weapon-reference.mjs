@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {CP_WEAPON_DATA as arsenal} from '../engine/combat/arsenal.js';
-import {CPCombatRules, CPWeaponRules, typedArmor, aimFov, aimSensitivity, isSniper, lowAmmoLimit,
+import {CPCombatRules, CPWeaponRules, typedArmor, aimFov, aimSensitivity, isSniper, lowAmmoLimit, reticleType,
   scopeFov, scopeLevels, scopeZoomLabel, showAimDot, sightLookScale, suppressorDuration, weaponModeProfile} from '../engine/combat/firearms.js';
 import {MATCH_ROUND_CONFIG} from '../engine/rules/config.js';
 import {roundAmmoOffer, roundBuyItems} from '../engine/rules/simulation.js';
@@ -63,21 +63,21 @@ const advice = {
 };
 assert.deepEqual(Object.keys(advice).sort(), Object.keys(arsenal.guns).sort());
 
-// Item, draw/use, default reticle, field notes. Shield and C4 are added by the mode.
+// Item, draw/use, field notes. Shield and C4 are added by the mode.
 const {visionThreshold, impairmentThreshold} = FlashbangExposure;
 const fragHeight = crouching => fragTarget({x:0,y:0,z:0},crouching).y.toFixed(2);
 const knifeSpeed = CZ.movement.speed('combat_knife');
 const gear = [
-  ['combat_knife','3','Yes','Run at '+knifeSpeed+' m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage.'],
-  ['ballistic_shield','1','Yes','Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack.'],
-  ['frag_grenade','4','Yes','Cover blocks the blast if it shields a point '+fragHeight(false)+' m above the feet ('+fragHeight(true)+' m crouched).'],
-  ['stun_grenade','4','Yes','Turn away to reduce exposure. Bots lose sight above '+round(visionThreshold*100)+'% opacity. Blind kill credit applies above '+round(impairmentThreshold*100)+'%.'],
-  ['smoke_grenade','4','Yes','Screens a crossing for 21 s. Bullets pass through.'],
-  ['ballistic_vest','Passive','N/A','Restores armor to 100. Protects chest and stomach.'],
-  ['vest_helmet','Passive','N/A','Adds head protection while armor remains.'],
-  ['nvg','N','N/A','Solo only. Toggle night vision without putting your weapon away.'],
-  ['c4','5 or E','Yes','Bomb defusal. Plant in 3 s. Standard fuse 35 s, Legacy 45 s.'],
-  ['defusal_kit','E','N/A','Bomb defusal. Cuts defuse time from 10 s to 5 s.'],
+  ['combat_knife','3','Run at '+knifeSpeed+' m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage.'],
+  ['ballistic_shield','1','Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack.'],
+  ['frag_grenade','4','Cover blocks the blast if it shields a point '+fragHeight(false)+' m above the feet ('+fragHeight(true)+' m crouched).'],
+  ['stun_grenade','4','Turn away to reduce exposure. Bots lose sight above '+round(visionThreshold*100)+'% opacity. Blind kill credit applies above '+round(impairmentThreshold*100)+'%.'],
+  ['smoke_grenade','4','Screens a crossing for 21 s. Bullets pass through.'],
+  ['ballistic_vest','Passive','Restores armor to 100. Protects chest and stomach.'],
+  ['vest_helmet','Passive','Adds head protection while armor remains.'],
+  ['nvg','N','Solo only. Toggle night vision without putting your weapon away.'],
+  ['c4','5 or E','Bomb defusal. Plant in 3 s. Standard fuse 35 s, Legacy 45 s.'],
+  ['defusal_kit','E','Bomb defusal. Cuts defuse time from 10 s to 5 s. No reticle while defusing.'],
 ];
 const gearIds = gear.map(([id]) => id);
 assert.deepEqual([...Object.keys(arsenal.guns), ...gearIds].sort(), [...Object.keys(arsenal.items),'c4'].sort());
@@ -125,8 +125,16 @@ const damage = (p,d,armored) => {
   return CPCombatRules.applyArmor(raw, armored ? config.armor : 0, p.armorRatio).healthDamage;
 };
 
+// Keep the CSV's Yes/No filter and describe the actual aiming mark in the manual.
+const reticles = {
+  dynamic: {label:'Dynamic', cross:'Yes', gap:'Spread'},
+  dot: {label:'Dot only', cross:'Yes', gap:'Fixed 2 × 2 px dot only'},
+  grenade: {label:'Four fixed marks', cross:'Yes', gap:'Fixed 6 px, four 5 × 2 px marks around an open center'},
+  none: {label:'None', cross:'No', gap:''},
+  passive: {label:'N/A', cross:'N/A', gap:''},
+};
 table('selection', ['Weapon','Suggested range','Hip crosshair','ADS','Scope steps','T','Strength and trade-off'],
-  guns.map(({id,name}) => [name,advice[id][0],'Yes',isSniper(id) ? 'No' : ads+'× · '+adsSight(id),
+  guns.map(({id,name}) => [name,advice[id][0],reticles[reticleType(id)].cross,isSniper(id) ? 'No' : ads+'× · '+adsSight(id),
     steps(id).map(x => x+'×').join(' / ') || dash, action(id) || dash,advice[id][1]]),7);
 
 function optic(title,control,id,level) {
@@ -290,22 +298,30 @@ table('series', ['Weapon and mode',...samples.map(n => 'Shot '+n),'Reset after 5
     return [labelFor(v),...samples.map(n => values[n-1] ?? dash),resetMs];
   }));
 
-const equipment = gear.map(([id,use,cross,note]) => ({
-  id, use, cross, note, name:arsenal.items[id]?.display_name ?? 'C4',
+function equipmentSight(id) {
+  if (['ballistic_vest','vest_helmet','nvg','defusal_kit'].includes(id)) return reticles.passive;
+  if (id === 'ballistic_shield') {
+    const pistol = reticles[reticleType(id,'rh_45_covert')], knife = reticles[reticleType(id,'combat_knife')];
+    return {label:pistol.label+' with pistol, '+knife.label.toLowerCase()+' with knife',
+      cross:pistol.cross, gap:pistol.gap+' with pistol, '+knife.gap.toLowerCase()+' with knife'};
+  }
+  return reticles[reticleType(id)];
+}
+const equipment = gear.map(([id,use,note]) => ({
+  id, use, sight:equipmentSight(id), note, name:arsenal.items[id]?.display_name ?? 'C4',
   cost:config.items[id]?.price ?? 0, limit:config.grenadeLimits[id] ?? 1,
 }));
 table('equipment', ['Item','Sold or issued to','Price','Max','Draw or use','Hip crosshair','Use and limits'],
-  equipment.map(g => [g.name,team(g.id),g.cost ? price(g.cost) : 'Issued',g.limit,g.use,g.cross,g.note]),7);
+  equipment.map(g => [g.name,team(g.id),g.cost ? price(g.cost) : 'Issued',g.limit,g.use,g.sight.label,g.note]),7);
 
 // Burst rows describe a shot's damage. Cycle and sustained RPM describe the whole repeating burst.
-function common(id,name,family,mode,key,cross,note,limit=1) {
+function common(id,name,family,mode,key,sight,note,limit=1) {
   const zoom = steps(id), duration = suppressorDuration(id) || '';
   const gun = arsenal.guns[id], hasAds = gun && !isSniper(id);
   return {
     Item:name, Class:family, Mode:mode, 'Buy or issue':team(id),
     'Spec-Ops keys':buy(id,'OPS'), 'Mercs keys':buy(id,'MRC'), 'Price ($)':config.items[id]?.price ?? 0,
-    'Draw or use':key, 'Hip crosshair':cross,
-    'Crosshair gap':gun ? 'Spread' : id==='ballistic_shield' ? 'Pistol spread or fixed with knife' : cross==='Yes' ? 'Fixed' : '',
+    'Draw or use':key, 'Hip crosshair':sight.cross, 'Crosshair gap':sight.gap,
     'ADS (x)':hasAds ? ads : '', 'ADS sight':hasAds ? adsSight(id) : '', 'ADS look (%)':hasAds ? aimSensitivity*100 : '',
     'Scope steps':zoom.length, 'Scope 1 (x)':zoom[0], 'Scope 2 (x)':zoom[1],
     'Scope 1 look (%)':zoom[0] && sensitivity(id,1), 'Scope 2 look (%)':zoom[1] && sensitivity(id,2),
@@ -319,7 +335,7 @@ const rows = variants.map(({p,label,following}) => {
   const [stand,crouch,run,air] = following && id === 'volk_9x19' ? [50,50,50,50] : stances(p);
   const [low,high,side] = following ? [0,0,0] : kick(p);
   const row = {
-    ...common(id,p.name,p.category,label,key,'Yes',advice[id][1]),
+    ...common(id,p.name,p.category,label,key,reticles[reticleType(id)],advice[id][1]),
     'Ammo pool':p.ammoType, 'Pack rounds':pack.count, 'Pack ($)':pack.price, Loaded:p.magSize,
     'Low ammo (rounds)':lowAmmoLimit(p.magSize), 'Reserve cap':p.reserveMax, 'Full reload (s)':fullReload(p), Trigger:p.trigger === 'semi' ? 'Tap' : 'Hold',
     'Cycle (ms)':round(p.cycleTime*1000), RPM:rpm(p), 'Run (m/s)':speed(p), 'Shot sound (m)':noise(p),
@@ -373,7 +389,7 @@ const utility = {
 };
 for (const g of equipment) {
   assert.ok(utility[g.id]);
-  const row = {...common(g.id,g.name,'Equipment','Standard',g.use,g.cross,g.note,g.limit), ...utility[g.id]};
+  const row = {...common(g.id,g.name,'Equipment','Standard',g.use,g.sight,g.note,g.limit), ...utility[g.id]};
   if (g.id === 'frag_grenade' || g.id === 'c4') {
     row['Armor HP ratio'] = blast(g.id,100,config.armor).healthDamage / 100;
   }

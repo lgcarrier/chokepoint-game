@@ -1,6 +1,42 @@
 import { VintageAssets } from './atlas.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
-import { showHipCrosshair } from '../combat/firearms.js';
+import { crosshairGap, showHipCrosshair } from '../combat/firearms.js';
+
+// Drawing a firearm while carrying the bomb still shows the gun's sight.
+// Only the operator actually planting or defusing has occupied hands.
+export function objectiveItem(actor, objective) {
+  if (!actor || !objective || objective.actor !== actor.id) return null;
+  if (objective.action === 'plant') return 'c4';
+  if (objective.action === 'defuse') return 'defuse';
+  return null;
+}
+
+// One layout for the local HUD, first-person observers and Frimas.
+export function createHipReticle() {
+  const element = document.createElement('div');
+  element.className = 'h-cross';
+  element.hidden = true;
+  for (const part of ['t','b','l','r','dot']) {
+    const mark = document.createElement('i');
+    mark.className = 'c-' + part;
+    element.append(mark);
+  }
+  let previous, gap;
+  function update(type, spread, fov, height, sprinting) {
+    if (previous !== type) {
+      previous = type;
+      element.dataset.reticle = type;
+      element.hidden = type === 'none';
+    }
+    if (type !== 'dynamic') return;
+    const next = crosshairGap(spread, fov, height, sprinting);
+    if (next !== gap) {
+      gap = next;
+      element.style.setProperty('--spread-gap', gap + 'px');
+    }
+  }
+  return {element, update};
+}
 
 export function configureScope(scope, selected, baked) {
   scope.toggleAttribute('data-moretti_twin_40-apex_338', baked && selected === 'apex_338');

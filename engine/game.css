@@ -76,17 +76,25 @@ body { background: var(--ink); color: var(--bone); overflow: hidden; font-family
 .h-warn.on { animation: warn 3.4s linear both; }
 
 /* crosshair + hit marker */
-.h-cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .1s; }
-.h-cross.off { opacity: 0; visibility: hidden; }
+.h-cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --gap: var(--spread-gap, 8px); --bar: 9px; }
+.h-cross[hidden] { visibility: hidden; }
 .cp-aim-dot {
   position:absolute; left:50%; top:50%; width:4px; height:4px;
   transform:translate(-50%,-50%); border-radius:50%; background:#93fb77;
   box-shadow:0 0 0 1px #10230cc9, 0 0 4px #70e35b80; pointer-events:none;
 }
-.h-cross i { position: absolute; left: 0; top: 0; background: var(--bone); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: transform .06s linear; }
-.h-cross .c-t, .h-cross .c-b { width: 2px; height: 9px; transform: translate3d(-50%, 0, 0); }
-.h-cross .c-l, .h-cross .c-r { width: 9px; height: 2px; transform: translate3d(0, -50%, 0); }
+.h-cross i { position: absolute; left: 0; top: 0; background: var(--bone); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); }
+.h-cross[data-reticle="dynamic"] i { transition: transform .06s linear; }
+.h-cross .c-t, .h-cross .c-b { width: 2px; height: var(--bar); }
+.h-cross .c-l, .h-cross .c-r { width: var(--bar); height: 2px; }
+.h-cross .c-t { transform: translate(-50%, calc(-100% - var(--gap))); }
+.h-cross .c-b { transform: translate(-50%, var(--gap)); }
+.h-cross .c-l { transform: translate(calc(-100% - var(--gap)), -50%); }
+.h-cross .c-r { transform: translate(var(--gap), -50%); }
 .h-cross .c-dot { width: 2px; height: 2px; margin: -1px 0 0 -1px; opacity: .85; }
+.h-cross[data-reticle="dot"] i:not(.c-dot),
+.h-cross[data-reticle="grenade"] .c-dot { display: none; }
+.h-cross[data-reticle="grenade"] { --gap: 6px; --bar: 5px; }
 .h-hit { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); opacity: 0; }
 .h-hit i { position: absolute; width: 2px; height: 11px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .h-hit i:nth-child(1) { left: 3px; top: 0; transform: rotate(-45deg); } .h-hit i:nth-child(2) { right: 3px; top: 0; transform: rotate(45deg); }
@@ -727,10 +735,6 @@ html.cz-capture-clean body [data-spectator-world] * { visibility: visible !impor
 .sp-dock, .sp-dock * { box-sizing: border-box; }
 .sp-dock[hidden], .sp-dock [hidden] { display: none !important; }
 .sp-fpv { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
-.sp-fpv .c-t { transform: translate(-50%, calc(-100% - var(--gap))); }
-.sp-fpv .c-b { transform: translate(-50%, var(--gap)); }
-.sp-fpv .c-l { transform: translate(calc(-100% - var(--gap)), -50%); }
-.sp-fpv .c-r { transform: translate(var(--gap), -50%); }
 .sp-dock {
   position: fixed; z-index: 10000; inset: auto max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; pointer-events: none; color: #f2f4ed;

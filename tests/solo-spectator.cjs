@@ -83,6 +83,55 @@ async function flight(page) {
   await cdp.detach();
 }
 
+async function equipmentReticles(page) {
+  const marks = await page.evaluate(() => {
+    const view = __spectator, {players,objective} = __G.matchRounds.state;
+    const original = view.state().target;
+    const carrier = players.find(p => p.id === objective.carrier);
+    const defender = players.find(p => p.team === 'OPS');
+    const {weapon,scoped,primedGrenade} = carrier;
+    const {actor,action} = objective;
+    // Switch cameras without advancing the round. A bot keeps its gun in
+    // weapon while pulling a pin or interacting with the objective.
+    function inspect(player) {
+      if (!view.follow(player.id)) throw Error('Cannot follow '+player.id);
+      return [...document.querySelectorAll('.sp-fpv .h-cross i, .sp-fpv .cp-aim-dot')]
+        .filter(el => el.checkVisibility({visibilityProperty:true,opacityProperty:true}))
+        .map(el => [el.className,el.offsetWidth,el.offsetHeight]);
+    }
+    try {
+      carrier.weapon = 'combat_knife';
+      const knife = inspect(carrier);
+      carrier.weapon = 'apex_338';
+      carrier.scoped = true;
+      carrier.primedGrenade = {type:'frag_grenade',remaining:.5};
+      const grenade = inspect(carrier);
+      carrier.primedGrenade = null;
+      carrier.scoped = false;
+      carrier.weapon = 'c4';
+      const bomb = inspect(carrier);
+      carrier.weapon = 'volk_9x19';
+      objective.actor = carrier.id;
+      objective.action = 'plant';
+      const plant = inspect(carrier), watchingOther = inspect(defender);
+      objective.actor = defender.id;
+      objective.action = 'defuse';
+      const defuse = inspect(defender), backToGun = inspect(carrier);
+      return {knife,grenade,bomb,plant,watchingOther,defuse,backToGun};
+    } finally {
+      Object.assign(carrier,{weapon,scoped,primedGrenade});
+      Object.assign(objective,{actor,action});
+      view.follow(original);
+    }
+  });
+  const dot = ['c-dot',2,2];
+  const bars = length => [['c-t',2,length],['c-b',2,length],['c-l',length,2],['c-r',length,2]];
+  assert.deepEqual(marks.knife,[dot]);
+  assert.deepEqual(marks.grenade,bars(5));
+  for (const key of ['bomb','plant','defuse']) assert.deepEqual(marks[key],[],key);
+  for (const key of ['watchingOther','backToGun']) assert.deepEqual(marks[key],[...bars(9),dot],key);
+}
+
 async function neutral(page) {
   const spec = key => control(page,key);
   assert.equal(await spec('mode').getAttribute('aria-label'),'Caméra');
@@ -117,8 +166,10 @@ async function neutral(page) {
     } finally { Object.assign(p,before); view.draw(); }
   });
   assert.deepEqual(sights,[3054,true,true,true,true]);
+  await equipmentReticles(page);
   await spec('mode').selectOption('ghost');
   await draw(page,'flight');
+  assert.ok(await page.locator('.sp-fpv').isHidden());
   await flight(page);
   await spec('hud').tap();
   assert.equal((await state(page)).hud,false);
@@ -156,6 +207,7 @@ async function neutral(page) {
   assert.equal((await state(page)).target,id);
   assert.equal((await state(page)).mode,'third');
   assert.equal(await page.locator('.sp-board').isVisible(),false);
+  assert.ok(await page.locator('.sp-fpv').isHidden());
   await spec('mode').selectOption('ghost');
   await draw(page,'flight-landscape');
   await spec('side').selectOption('OPS');

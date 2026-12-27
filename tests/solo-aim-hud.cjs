@@ -28,7 +28,7 @@ async function check(page) {
     return {
       cross:getComputedStyle(cross).visibility==='visible',
       dot:!find('.hud .cp-aim-dot').hidden,
-      gap:parseFloat(cross.querySelector('.c-b').style.transform.split(',')[1]),
+      gap:parseFloat(getComputedStyle(cross).getPropertyValue('--gap')),
       label:mask.hidden ? '' : mask.textContent, scope:cpModes.state().scope,
       fov:camera.fov, scale:player.lookScale, ads:weapon.ads, ammo:weapon.ammo,
       spread:weapon.spread, grounded:player.onGround,
@@ -50,6 +50,14 @@ async function check(page) {
     await page.keyboard.press(name);
     return frames(count);
   };
+  const marks = () => page.evaluate(()=> {
+    const visible = el=>el.checkVisibility({opacityProperty:true,visibilityProperty:true});
+    const parts = document.querySelectorAll('.hud .h-cross i, .hud .cp-aim-dot');
+    return [...parts].filter(visible).map(el=>{
+      const r = el.getBoundingClientRect();
+      return [el.className, r.width, r.height, r.x-innerWidth/2, r.y-innerHeight/2];
+    });
+  });
   // Check every settled ADS pose, including both styles of centered mark.
   // Read the actual weapon layer so a housing over the aim line fails even
   // when the HUD and the camera both report the right state.
@@ -159,15 +167,37 @@ async function check(page) {
   close((await key('t')).fov,86);
   await page.evaluate(()=>{delete __G.params.fov;});
 
+  // Switch straight from a scope, then check the actual centered geometry.
+  const knife = [['c-dot',2,2,-1,-1]];
+  const grenade = [['c-t',2,5,-1,-11],['c-b',2,5,-1,6],['c-l',5,2,-11,-1],['c-r',5,2,6,-1]];
   await draw('apex_338');
-  for (const id of ['combat_knife','frag_grenade','smoke_grenade','stun_grenade','c4']) {
+  await key('t');
+  await draw('combat_knife');
+  assert.deepEqual(await marks(),knife);
+  await capture('knife');
+  await draw('ballistic_shield');
+  assert.equal(await page.evaluate(()=>__G.cpEquipment.ballisticShieldCompanion),'combat_knife');
+  assert.deepEqual(await marks(),knife);
+  await page.mouse.click(480,300,{button:'right'});
+  await frames(25);
+  assert.deepEqual(await marks(),knife);
+  for (const id of ['frag_grenade','smoke_grenade','stun_grenade']) {
     state = await draw(id);
-    assert.ok(state.cross,id);
-    assert.equal(state.gap,8,id);
+    assert.deepEqual(await marks(),grenade,id);
     assert.equal(await page.locator('.h-ammo').isVisible(),false,id);
   }
+  await page.keyboard.down('w');
+  await frames(12);
+  assert.deepEqual(await marks(),grenade);
+  await page.keyboard.up('w');
+  await capture('grenade');
+  await draw('c4');
+  assert.deepEqual(await marks(),[]);
+  assert.ok(await page.locator('.cp-practice-prompt').isVisible());
+  await capture('c4');
   state = await draw('ballistic_shield');
   assert.equal(state.name,'Kron P-28');
+  assert.equal((await marks()).length,5);
   assert.equal(state.gap,11); // 0.015 projected onto a 680 px, 74° view.
   await page.mouse.click(480,300);
   await frames(15);
@@ -183,6 +213,41 @@ async function check(page) {
   state = await frames();
   assert.equal(state.markers,20);
   assert.equal(state.cue,'Low ammo');
+
+  // Exercise a real plant and defuse at the practice site. After the plant,
+  // returning to a gun must restore the sight until USE is held.
+  await page.evaluate(()=>__G.player.pos.fromArray(__G.cpEquipment.state().practiceZone));
+  await draw('c4');
+  const prompt = page.locator('.cp-practice-prompt');
+  await page.mouse.down();
+  await frames(60);
+  assert.deepEqual(await marks(),[]);
+  assert.match(await prompt.innerText(),/plant [1-9]\d?%/i);
+  await frames(130);
+  await page.mouse.up();
+  await frames(45);
+  await page.waitForFunction(()=>!__G.cpEquipment.active && !__G.inventory.state().busy);
+  await frames(10);
+  assert.equal((await marks()).length,5);
+  await page.keyboard.down('e');
+  await frames(30);
+  assert.match(await prompt.innerText(),/defuse [1-9]\d?%/i);
+  assert.deepEqual(await marks(),[]);
+  await page.keyboard.up('e');
+  await frames(3);
+  assert.equal((await marks()).length,5);
+  await draw('apex_338');
+  assert.equal((await key('t')).scope,1);
+  await page.keyboard.down('e');
+  const defusing = await frames(30);
+  assert.match(await prompt.innerText(),/defuse [1-9]\d?%/i);
+  assert.equal(defusing.label,'');
+  assert.equal(defusing.scope,0);
+  close(defusing.fov,74);
+  assert.deepEqual(await marks(),[]);
+  assert.equal((await key('t',1)).scope,0);
+  await page.keyboard.up('e');
+  assert.ok((await frames(3)).cross);
 
   // Switch to touch controls, including the button inside the scoped inventory.
   await page.touchscreen.tap(450,270);

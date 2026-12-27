@@ -81,7 +81,7 @@ test('Confirmed modes do not replay on repeated packets, respawn, rejoin, reveal
 
 test('Damage remains visible while aimed, with direction only for a known attacker',t=>{
   const element=()=>({
-    style:{setProperty(key,value){ this[key]=value; }}, children:[],
+    style:{setProperty(key,value){ this[key]=value; }}, dataset:{}, children:[],
     setAttribute(){},append(...nodes){this.children.push(...nodes);},prepend(node){this.children.unshift(node);},
   });
   const dock=element(), arcs=element(), arc=element();
@@ -118,6 +118,28 @@ test('Damage remains visible while aimed, with direction only for a known attack
   p.weapon='combat_knife';
   feedback.update(match,p);
   assert.ok(!cross.hidden && dot.hidden);
+  assert.equal(cross.dataset.reticle,'dot');
+  p.weapon='moretti_twin_40';
+  p.scopeLevel=0;
+  p.primedGrenade={type:'frag_grenade'};
+  feedback.update(match,p);
+  assert.equal(cross.dataset.reticle,'grenade');
+  p.primedGrenade=null;
+  p.networkEquipment={item:'frag_grenade',clip:'throw'};
+  feedback.update(match,p);
+  assert.equal(cross.dataset.reticle,'grenade');
+  p.networkEquipment=null;
+  match.state.objective={actor:p.id,action:'defuse'};
+  feedback.update(match,p,false);
+  assert.ok(cross.hidden && dot.hidden,'no ADS dot while defusing');
+  feedback.update(match,p);
+  assert.ok(cross.hidden && dot.hidden);
+  match.state.objective.actor=other.id;
+  feedback.update(match,p);
+  assert.equal(cross.dataset.reticle,'dynamic');
+  assert.ok(!cross.hidden && dot.hidden);
+  feedback.update(match,null);
+  assert.ok(layer.hidden);
 });
 
 function renderer(t,actor) {
@@ -146,6 +168,16 @@ function renderer(t,actor) {
     assert.equal(canvas.dataset.frame.split('/')[0],expected);
   };
 }
+
+test('A primed bot grenade replaces its gun in both local and network first-person views',async t=>{
+  const {actor}=fixture(), draw=renderer(t,actor);
+  Object.assign(actor,{weapon:'kz_47',primedGrenade:{type:'frag_grenade',remaining:.5}});
+  await draw(1,'frag_grenade','pullpin');
+  actor.primedGrenade={type:'smoke_grenade'};
+  await draw(2,'smoke_grenade','hold');
+  actor.primedGrenade=null;
+  await draw(3,'kz_47','idle');
+});
 
 test('First-person spectator renders the owner’s confirmed knife, grenade, shell and empty-magazine strips',async t=>{
   const {actor,send}=fixture(), draw=renderer(t,actor);

@@ -70,13 +70,17 @@ Use **close** for roughly 0–10 m, **mid** for 10–25 m and **long** for 25 m 
 
 All 24 guns show a center dot and four bars at the hip, including unscoped snipers. The dot marks the aim line. The bars open as [spread](#spread-and-recoil) increases and close as accuracy recovers. The weapon sights take over once the gun is more than 65% raised. An active scope replaces the hip crosshair.
 
-| Drawn item | What the bars show |
-|---|---|
-| Firearm | The current spread estimate for your stance, movement, weapon mode and recent shots. In Frimas, your view and authorized first-person observers receive the server estimate. |
-| Ballistic Shield with a pistol | The companion pistol’s spread, including the Covert’s suppressor setting. Lower the shield to fire. |
-| Knife, shield with knife, grenade or C4 | A fixed 8 px gap. Use the center dot to line up a throw or a stab. The gap tells you nothing about throw distance or melee reach. |
+In solo and Frimas, first-person spectators see the reticle for the operator and item they are watching.
 
-**Reading the gap.** The distance from center to each bar includes 4 px of padding. The game projects spread onto the current view, rounds to half a screen pixel and limits the gap to 4–70 px. At 1080 px high with the default view, a stationary KZ-47 starts at 8 px and opens to 28.5 px under sustained fire. The bars are a guide. A shot can land anywhere within the weapon’s spread pattern.
+| Item or action | What you see at the center of the screen |
+|---|---|
+| Firearm at the hip | A dot and four bars. The gap reflects stance, movement, fire mode and recent shots. In Frimas, the server supplies the spread estimate. |
+| Ballistic Shield with a pistol | The pistol’s crosshair, including the effect of the Covert’s suppressor. Lower the shield to fire. |
+| Combat Knife, alone or with a shield | A fixed 2 × 2 px dot. Use it to line up a strike. It stays the same size at any distance. |
+| Frag, stun or smoke grenade | Four fixed marks surround an open center. Each mark starts 6 px from center and measures 5 px long by 2 px thick. Line up a landmark in the opening. Your aim angle and movement affect the [throw arc](#grenades). |
+| C4 drawn, planting or defusing | No reticle. Follow the objective prompt and progress bar. Starting a defuse also cancels scope zoom. Carrying C4 or a kit leaves the reticle of your drawn weapon in place. |
+
+**Reading firearm spread.** The distance from center to each bar includes 4 px of padding. The game projects spread onto the current view, rounds to half a screen pixel and limits the gap to 4–70 px. At 1080 px high with the default view, a stationary KZ-47 starts at 8 px and opens to 28.5 px under sustained fire. The bars are a guide. A shot can land anywhere within the weapon’s spread pattern.
 
 **Aiming down sights.** Place the target just above the tip of the front post. Four weapons use a green dot instead. On the Bauer S-9 and Moretti Twin .40, put the dot on the target. On the Bauer A-77 and Kron 552, the dot sits inside the open optic until you zoom. The zoomed reticle has four green bars with a clear center.
 
@@ -541,28 +545,28 @@ Compare **standing spread in cm at 10 m** at the fastest regular cadence. Start 
 
 ## Equipment
 
-Open **O** or **B → 8** for [equipment buy keys](player-manual.md#equipment). Max is the carry limit per player. Drawn items have the normal crosshair and no ADS or scope. **N/A** means the item has no independent aiming view. The weapon already in hand determines the crosshair.
+Open **O** or **B → 8** for [equipment buy keys](player-manual.md#equipment). Max is the carry limit per player. Equipment has no ADS or scope. See [Zoom and crosshairs](#zoom-and-crosshairs) for each reticle. **N/A** means the item has no independent aiming view.
 
 <!-- equipment -->
 
 | Item | Sold or issued to | Price | Max | Draw or use | Hip crosshair | Use and limits |
 | --- | --- | --- | --- | --- | --- | --- |
-| Combat Knife | Both | Issued | 1 | 3 | Yes | Run at 6.86 m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage. |
-| Ballistic Shield | Spec-Ops | $2,200 | 1 | 1 | Yes | Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack. |
-| Frag Grenade | Both | $300 | 1 | 4 | Yes | Cover blocks the blast if it shields a point 0.80 m above the feet (0.40 m crouched). |
-| Stun Grenade | Both | $200 | 2 | 4 | Yes | Turn away to reduce exposure. Bots lose sight above 50% opacity. Blind kill credit applies above 8%. |
-| Smoke Grenade | Both | $300 | 1 | 4 | Yes | Screens a crossing for 21 s. Bullets pass through. |
+| Combat Knife | Both | Issued | 1 | 3 | Dot only | Run at 6.86 m/s with the knife drawn. Slash for reach or stab for damage. A stab from behind triples base damage. |
+| Ballistic Shield | Spec-Ops | $2,200 | 1 | 1 | Dynamic with pistol, dot only with knife | Solo only. Right-click to raise or lower. The pose takes ⅓ s. Lower to attack. |
+| Frag Grenade | Both | $300 | 1 | 4 | Four fixed marks | Cover blocks the blast if it shields a point 0.80 m above the feet (0.40 m crouched). |
+| Stun Grenade | Both | $200 | 2 | 4 | Four fixed marks | Turn away to reduce exposure. Bots lose sight above 50% opacity. Blind kill credit applies above 8%. |
+| Smoke Grenade | Both | $300 | 1 | 4 | Four fixed marks | Screens a crossing for 21 s. Bullets pass through. |
 | Ballistic Vest | Both | $650 | 1 | Passive | N/A | Restores armor to 100. Protects chest and stomach. |
 | Vest + Helmet | Both | $1,000 | 1 | Passive | N/A | Adds head protection while armor remains. |
 | NVG | Both | $1,250 | 1 | N | N/A | Solo only. Toggle night vision without putting your weapon away. |
-| C4 | Mercs | Issued | 1 | 5 or E | Yes | Bomb defusal. Plant in 3 s. Standard fuse 35 s, Legacy 45 s. |
-| Defusal Kit | Spec-Ops | $200 | 1 | E | N/A | Bomb defusal. Cuts defuse time from 10 s to 5 s. |
+| C4 | Mercs | Issued | 1 | 5 or E | None | Bomb defusal. Plant in 3 s. Standard fuse 35 s, Legacy 45 s. |
+| Defusal Kit | Spec-Ops | $200 | 1 | E | N/A | Bomb defusal. Cuts defuse time from 10 s to 5 s. No reticle while defusing. |
 
 <!-- /equipment -->
 
 **Armor shopping.** Players and bots pay the same prices. A helmet costs $350 if your vest is full. If you still have a helmet, $650 restores damaged armor. Once armor reaches zero the full set costs $1,000 again. The shop blocks duplicate purchases of intact armor.
 
-**Defusal Kit.** The kit activates automatically. Pressing 5 with the kit shows its prompt and leaves your current item equipped.
+**Defusal Kit.** The kit activates automatically. Pressing 5 with the kit shows its prompt and leaves your current item equipped. The reticle disappears during a defuse, with or without a kit.
 
 **Built-in tools.** Night vision has no battery timer. On the [Hybrid radar](player-manual.md#radar-and-hud), Spec-Ops can press U during play for a sweep from their current position. The ring travels at 38 m/s out to 68 m and lasts about 1.79 s. The radar retains a last known contact for 2 s. Online, the sweep can only show positions available to the client.
 

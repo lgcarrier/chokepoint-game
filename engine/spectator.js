@@ -1,10 +1,17 @@
 import './simulation/hit-volumes.js';
-import { actorCrosshairSpread, crosshairGap, isSniper, scopeFov, scopeZoomLabel, showAimDot, showHipCrosshair } from './combat/firearms.js';
-import { alignSight, configureScope } from './sprites/gear-renderer.js';
+import { actorCrosshairSpread, isSniper, reticleType, scopeFov, scopeZoomLabel, showAimDot, showHipCrosshair } from './combat/firearms.js';
+import { alignSight, configureScope, createHipReticle, objectiveItem } from './sprites/gear-renderer.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
 
 const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
+
+// Bots keep their gun selected while pulling a pin. During a network
+// throw the animation can also outlast the last grenade in the inventory.
+function firstPersonItem(actor, objective) {
+  return objectiveItem(actor,objective) ?? actor?.primedGrenade?.type ??
+    actor?.networkEquipment?.item ?? actor?.weapon;
+}
 
 (function (CZ) {
   'use strict';
@@ -32,17 +39,15 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     const layer = node('div','sp-fpv');
     layer.hidden = true;
     layer.setAttribute('aria-hidden','true');
-    const cross = node('div','h-cross');
-    for (const part of ['t','b','l','r','dot']) cross.append(node('i','c-'+part));
+    const reticle = createHipReticle();
     const dot = node('div','cp-aim-dot');
     dot.hidden = true;
-    layer.append(cross,dot);
+    layer.append(reticle.element,dot);
     // The map HUD has four directional arcs. Keep its SVGs independent of
     // the player:hit listener, which still belongs to the local controller.
     const arcs = document.querySelector('.hud .h-arcs')?.cloneNode(true);
     if (arcs) layer.append(arcs);
     dock.prepend(layer);
-    let lastGap;
 
     // Sample impulses on match time, including across camera changes and
     // paused redraws. Each player owns only their own recent impacts.
@@ -76,9 +81,13 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     function update(m, p, showCross = true) {
       layer.hidden = !p;
       if (!p) { setDamageView(0,0); return; }
-      cross.hidden = !showCross;
-      dot.hidden = showCross || !showAimDot(p.weapon,p.networkWeapon?.aim,p.scopeLevel);
       const now = m.state.elapsed, hit = hits.get(p);
+      const item = firstPersonItem(p,m.state.objective);
+      const type = showCross ? reticleType(item,p.ballisticShieldCompanion) : 'none';
+      // Network views receive only the preview. Solo observers have the actor.
+      const spread = type === 'dynamic' ? p.crosshairSpread ?? actorCrosshairSpread(p,now) : null;
+      reticle.update(type,spread,camera.fov,innerHeight,p.sprinting);
+      dot.hidden = showCross || !showAimDot(item,p.networkWeapon?.aim,p.scopeLevel);
       setDamageView(pulse(hit,now),dim(hit,now,lowHealth(p.health,m.config.health)));
       if (arcs) for (let i=0; i<arcs.children.length; i++) {
         const arc = arcs.children[i], source = hit?.sources[i];
@@ -88,15 +97,6 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
         const angle = Math.atan2(source.x-p.position.x, p.position.z-source.z) + camera.rotation.y;
         arc.style.transform = 'translate(-50%,-50%) rotate('+Math.round(angle*180/Math.PI)+'deg)';
         arc.style.opacity = Math.round(Math.min(1,life/.6)*20)/20;
-      }
-      if (!showCross) return;
-      // Network views receive only the preview. Solo observers have the actor.
-      const handlingItem = p.networkEquipment || m.state.objective?.actor === p.id;
-      const spread = handlingItem ? null : p.crosshairSpread ?? actorCrosshairSpread(p,now);
-      const gap = crosshairGap(spread,camera.fov,innerHeight,p.sprinting);
-      if (gap !== lastGap) {
-        lastGap = gap;
-        cross.style.setProperty('--gap',gap+'px');
       }
     }
     return {update, damage, reset:()=>hits.clear()};
@@ -531,7 +531,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     let botScope;
     function observerFov(p) {
       const scoped = !params.has('localMatch') && hud && mode === 'fpv' &&
-        p?.scoped && isSniper(p.weapon) && !p.reload && match().state.objective?.actor !== p.id;
+        p?.scoped && isSniper(firstPersonItem(p,match().state.objective)) && !p.reload;
       if (!scoped) {
         if (botScope) botScope.hidden = true;
         return fov;
@@ -1070,10 +1070,10 @@ function createSpectatorWeapon(game) {
     }
     const actor = subject, atlas = current, state = matchState;
     const {reload, networkEquipment:equipment} = actor;
-    const weapon = equipment?.item ?? actor.weapon;
+    const weapon = firstPersonItem(actor,state.objective);
     const objective = state.objective?.actor === actor.id && state.objective.action;
     const suppressed = actor.ammo?.[weapon]?.silenced;
-    const action = !objective && !equipment && !(actor.drawUntil > state.elapsed) &&
+    const action = !objective && !equipment && !actor.primedGrenade && !(actor.drawUntil > state.elapsed) &&
       networkAction(actor,atlas,suppressed,state.elapsed);
     const aim = action?.aim || 0;
     if (network && showHipCrosshair(aim) !== showHipCrosshair(previousAim))
@@ -1091,6 +1091,10 @@ function createSpectatorWeapon(game) {
       const duration = atlas.frameEnds[clip]?.at(-1) || 1;
       progress = (state.elapsed-equipment.start)/duration;
       if (clip === 'hold') progress %= 1;
+    } else if (actor.primedGrenade) {
+      const remaining = actor.primedGrenade.remaining;
+      clip = remaining > 0 ? 'pullpin' : 'hold';
+      if (remaining > 0) progress = 1 - remaining / CPEquipmentRules.pullPinSeconds;
     } else if (actor.drawUntil > state.elapsed) {
       clip = suppressed && atlas.frames.drawSuppressed ? 'drawSuppressed' : 'draw';
       progress = 1 - (actor.drawUntil - state.elapsed) / CZ.botDrawSeconds;
@@ -1225,8 +1229,7 @@ function createSpectatorWeapon(game) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     shotImpact = end && VintageAssets.screenImpact(camera,end,
       Math.round(renderer.domElement.clientWidth*dpr),Math.round(renderer.domElement.clientHeight*dpr));
-    const action = actor && state.objective?.actor === actor.id && state.objective.action;
-    const item = action === 'plant' ? 'c4' : action === 'defuse' ? 'defuse' : actor?.networkEquipment?.item ?? actor?.weapon;
+    const item = firstPersonItem(actor,state.objective);
     const skin = actor?.skin || (actor?.team === 'OPS' ? 'gi_7' : 'jackal_crew');
     const view = item && VintageAssets.viewKey(skin,item,actor.team);
     const next = view || item || null;

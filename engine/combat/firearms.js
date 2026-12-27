@@ -1,4 +1,5 @@
 import { CP_WEAPON_DATA } from './arsenal.js';
+import { grenadeIds } from '../simulation/equipment.js';
 
 function cpPlayerStance(host, player, held, dt) {
   // On the ground the eyes start lowering before the hull changes. In the
@@ -445,6 +446,15 @@ export const showAimDot=(id,ads,scope)=>!scope && !showHipCrosshair(ads) &&
   (requiresAimedScope(id) || id==='moretti_twin_40' || id==='bauer_s9');
 export const lowAmmoLimit=magSize=>Math.max(1,Math.floor(magSize*.2));
 
+// The item in hand decides the shape. A zero-spread gun still has four bars.
+export function reticleType(item, companion) {
+  if (item === 'ballistic_shield') item = companion;
+  if (item === 'combat_knife') return 'dot';
+  if (grenadeIds.has(item)) return 'grenade';
+  if (item === 'c4' || item === 'defuse') return 'none';
+  return 'dynamic';
+}
+
 // Use a copy of the current shot history. Inspecting a sight must never
 // advance the actor's accuracy clock or reveal it in a public snapshot.
 export function actorCrosshairSpread(actor,time) {
@@ -457,7 +467,7 @@ export function actorCrosshairSpread(actor,time) {
 }
 
 export function crosshairGap(spread,fov,height,sprinting=false) {
-  if (!Number.isFinite(spread)) return 8; // Fixed reference for non-shooting items.
+  if (!Number.isFinite(spread)) return 8; // Fallback when a gun preview is unavailable.
   // Pellets travel along (x, y, -1), so spread is already a tangent.
   const pixels=spread*height/(2*halfTangent(fov));
   return Math.round(Math.max(4,Math.min(70,pixels+4+(sprinting ? 10 : 0)))*2)/2;
@@ -503,6 +513,7 @@ function installCPFireModes(G){
     const prepareAtSpawn = G.matchRounds?.state?.phase === 'freeze' &&
       !G.matchRounds.modalOpen && G.inventory?.canHandle;
     if(disposed||!current||!supported(current)||transition||time+1e-9<secondaryAt||weapon.state==='reloading'||queue.length||G.cpEquipment?.active||!G.player?.alive||G.game?.state!=='playing'||G.inventory&&!G.inventory.canFire&&!prepareAtSpawn)return false;
+    if(scopeLevels[current] && G.inventory?.canAim===false)return false;
     // The open rifle scopes remain visible: zoom only while the player is
     // actually looking through one. Rejected hip presses consume no cooldown.
     if(requiresAimedScope(current)&&!aimingThroughScope())return false;

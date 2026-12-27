@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CP_WEAPON_DATA} from '../engine/combat/arsenal.js';
 import {actorCrosshairSpread, aimFov, aimSensitivity, CPWeaponRules as rules,
-  crosshairGap, lowAmmoLimit, scopeFov, scopeZoomLabel, showHipCrosshair,
+  crosshairGap, lowAmmoLimit, reticleType, scopeFov, scopeZoomLabel, showHipCrosshair,
   sightLookScale} from '../engine/combat/firearms.js';
 
 test('Rifle optics preserve small screen-space corrections when entering zoom from ADS',()=>{
@@ -34,7 +34,20 @@ test('Both sniper steps replace the hip mark, with slower tracking at higher mag
   }
 });
 
-test('The HUD projects shot offsets directly and keeps gear independent of the last gun',()=>{
+test('Reticles follow the item in hand, including the shield companion and C4 actions',()=>{
+  for (const {id,category} of Object.values(CP_WEAPON_DATA.guns)) {
+    assert.equal(reticleType(id),'dynamic',id);
+    if (category==='Pistol' && id!=='moretti_twin_40')
+      assert.equal(reticleType('ballistic_shield',id),'dynamic',id);
+  }
+  assert.equal(reticleType('combat_knife'),'dot');
+  assert.equal(reticleType('ballistic_shield','combat_knife'),'dot');
+  for (const item of ['frag_grenade','smoke_grenade','stun_grenade'])
+    assert.equal(reticleType(item),'grenade');
+  for (const item of ['c4','defuse']) assert.equal(reticleType(item),'none');
+});
+
+test('The HUD projects shot offsets directly and handles a missing gun preview',()=>{
   assert.equal(crosshairGap(.0055,74,1080),8);
   assert.equal(crosshairGap(.034375,74,1080),28.5);
   // tan(.25) would overstate the projected offset at this resolution.

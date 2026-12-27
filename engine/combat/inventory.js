@@ -280,7 +280,12 @@ function installCPInventory(G) {
     takeAmmoFor(id,count=1){remember();const item=owned.get(id);if(!item||!Number.isInteger(count)||count<1||item.ammo<count)return false;item.ammo-=count;if(active===id&&!suspended)applyAmmo(id);return true;},
     reloadAmmoFor(id){remember();const item=owned.get(id),profile=CP_WEAPON_DATA.guns[id];if(!item||!profile)return false;const count=Math.min(profile.magSize-item.ammo,item.reserve);if(count<=0)return false;item.ammo+=count;item.reserve-=count;if(G.matchRounds)shareReserve(id,item.reserve);if(active===id&&!suspended)applyAmmo(id);return true;},
     get canHandle(){return !disposed&&!!active&&!busy&&!suspended&&owned.has(active)&&(!G.cpEquipment||G.cpEquipment.canFirearms);},
-    get canAim(){const rounds=G.matchRounds;return this.canHandle && G.player.alive && (!rounds || !rounds.modalOpen && (rounds.canFight || rounds.state.phase==='freeze'));},
+    get canAim(){
+      if(!this.canHandle || !G.player.alive)return false;
+      const rounds=G.matchRounds;
+      if(!rounds)return !(G.cpEquipment?.practiceDefuseElapsed>0);
+      return !rounds.modalOpen && (rounds.canFight || rounds.state.phase==='freeze');
+    },
     get canReload(){return this.canHandle&&(!G.matchRounds||G.matchRounds.canReload)&&(!G.cpModes||G.cpModes.canFire);},
     get canFire(){return this.canHandle&&(!G.matchRounds||G.matchRounds.canFight)&&(!G.cpModes||G.cpModes.canFire);},get blocksInteract(){return consumeInteract||!!G.cpEquipment?.blocksInteract;},
     state(){remember();return {active,busy,owned:[...owned.keys()],dropped:drops.map(d=>({id:d.id,weapon:d.weapon,ammo:d.ammo,reserve:d.reserve,position:d.position.toArray()})),error};},
