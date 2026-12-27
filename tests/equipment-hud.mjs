@@ -195,6 +195,27 @@ for(const [action,ids,state] of [
   assert.match(hint.textContent,/Tap AIM to cycle scope/);
 });
 
+test('spent practice C4 stops offering plant on keyboard and touch while fire is held',async t=>{
+  const {G,equipment,inventory,hint,step}=await fixture(t);
+  G.level={solo:true,objectives:[{pos:G.player.pos.clone()}]};
+  assert.ok(await equipment.select('c4'));
+  for(const touch of [false,true]){
+    G.input.touch=touch;
+    inventory.update();
+    assert.match(hint.textContent,touch?/Hold FIRE to plant/:/Hold LMB to plant/);
+  }
+  G.input.fire=true;
+  step(260);
+  assert.equal(equipment.active,'c4');
+  assert.equal(equipment.counts.c4,0);
+  for(const touch of [false,true]){
+    G.input.touch=touch;
+    inventory.update();
+    assert.doesNotMatch(hint.textContent,/plant|reload|aim/i);
+    if(!touch)assert.match(hint.textContent,/E use/);
+  }
+});
+
 test('touch USE can defuse practice C4 after the carried firearm returns',async t=>{
   const {G,equipment,step,log}=await fixture(t);
   G.level={solo:true,objectives:[{pos:G.player.pos.clone()}]};

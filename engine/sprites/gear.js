@@ -358,10 +358,14 @@ async function installVintageGear(G) {
       if (defuse.phase !== 'full' && (defuse.elapsed += dt) >= duration) defuse = null;
     } else if (selected === 'c4') {
       const releasing = animation?.clip === 'release';
-      if (rounds && objective?.carrier !== rounds.human?.id && !releasing) { overlay.hidden = true; diagnostics.frame = null; return; }
+      const practiceState = rounds ? null : G.cpEquipment?.state();
+      // Practice waits for the player to let go of fire before switching
+      // items. Finish the hand release, then keep the spent charge hidden.
+      const spent = rounds ? objective?.carrier !== rounds.human?.id : practiceState?.counts.c4 === 0;
+      if (spent && !releasing) { overlay.hidden = true; diagnostics.frame = null; return; }
       const planting = objective?.action === 'plant' && objective.actor === rounds.human?.id;
       const plantProgress = rounds ? (planting ? objective.progress / objective.required : 0) :
-        G.cpEquipment?.state().plantProgress || 0;
+        practiceState?.plantProgress || 0;
       const arming = planting || plantProgress > 0;
       if (atlas.objectiveOverlay) {
         if (!arming && !releasing && lastPlantProgress > .083) {

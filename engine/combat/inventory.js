@@ -25,7 +25,7 @@ function controlsHint(G, active, mode) {
       if(!knife)controls.push(reload);
     }
   }else if(eq?.active==='c4'){
-    controls.push('Hold '+primary+' to plant');
+    if(G.matchRounds||eq.counts.c4)controls.push('Hold '+primary+' to plant');
     if(G.matchRounds&&!touch)controls.push(drop);
   }else if(eq?.active){
     controls.push('Hold '+primary+' or '+secondary,'Release to throw');

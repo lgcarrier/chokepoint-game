@@ -89,7 +89,7 @@ function installCPEquipment(G){
     const canDefuse=visible&&!!bomb&&nearBomb();
     practicePrompt.classList.toggle('cp-defuse',canDefuse);
     let text='';if(canDefuse)text='PRACTICE C4 · '+Math.ceil(bomb.remaining)+' s · Hold '+useKey()+' to defuse '+Math.round(bomb.defuse/(G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds)*100)+'%';
-    else if(visible&&active==='c4'&&!G.matchRounds)text=inPracticeZone()?'PRACTICE ONLY · Hold fire to plant '+Math.round(plantT/R.plantSeconds*100)+'%':'PRACTICE · Plant on the marked pit floor';
+    else if(visible&&active==='c4'&&!G.matchRounds&&counts.c4)text=inPracticeZone()?'PRACTICE ONLY · Hold fire to plant '+Math.round(plantT/R.plantSeconds*100)+'%':'PRACTICE · Plant on the marked pit floor';
     practicePrompt.hidden=!text;practicePrompt.textContent=text;
   }
   function flashOpacity(){return G.player.alive && (!G.matchRounds || G.matchRounds.human?.alive) ? flash.opacity(elapsed) : 0;}

@@ -55,6 +55,41 @@ async function combatTiming(page) {
   assert.equal(await page.evaluate(() => __G.cpEquipment.state().projectiles.length), 1);
   assert.deepEqual(await page.evaluate(() => __G.matchQA.errors), {});
   console.log('15 FPS suppressor, Apex switch, quick tap and buffered smoke throw OK');
+
+  // Keep fire down past the release. Equipment stays selected until mouseup,
+  // but the first-person charge should already be gone.
+  await frames(60);
+  assert.ok(await page.evaluate(() => {
+    __G.player.pos.fromArray(__G.cpEquipment.state().practiceZone);
+    return __G.cpEquipment.select('c4');
+  }));
+  await frames(60);
+  await page.mouse.down();
+  const planted = await page.evaluate(() => {
+    const {cpEquipment, cp:{diagnostics}, matchQA} = __G;
+    const canvas = document.getElementById('vintage-weapon');
+    const visible = new Set();
+    for (let i = 0; i < 260; i++) {
+      matchQA.step(1/60);
+      if (!canvas.hidden && cpEquipment.state().bomb) visible.add(diagnostics.frame);
+    }
+    return {visible:[...visible], hidden:canvas.hidden, frame:diagnostics.frame, active:cpEquipment.active};
+  });
+  assert.deepEqual(planted, {
+    visible:['c4/release/0','c4/release/1','c4/release/2','c4/release/3'],
+    hidden:true, frame:null, active:'c4'
+  });
+  assert.doesNotMatch(await page.locator('.cp-inventory-hint').textContent(), /to plant/i);
+  const prompt = page.locator('.cp-practice-prompt');
+  assert.match(await prompt.textContent(), /to defuse/i);
+  await page.evaluate(() => { __G.player.pos.x += 4; });
+  await frames(2);
+  assert.equal(await prompt.textContent(), '', 'no prompt to replant after walking away');
+  await page.mouse.up();
+  await frames(2);
+  await page.waitForFunction(() => __G.cpEquipment.active !== 'c4');
+  assert.deepEqual(await page.evaluate(() => __G.matchQA.errors), {});
+  console.log('Practice C4 releases once and stays hidden while fire is held');
 }
 
 async function play(browser, kind, settings) {
@@ -171,6 +206,6 @@ async function play(browser, kind, settings) {
   try {
     await play(browser, 'human', { scrimmage:1, ops:2, mrc:5, team:'OPS' });
     await play(browser, 'bots', { scrimmage:1, dbg:1, spectator:1, manual:1, cam:'fpv' });
-    await play(browser, 'practice', {dbg:1});
+    await play(browser, 'practice', {dbg:1, operator:'red_cell'});
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
