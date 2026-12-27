@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>First-Person Animation Inspector · Chokepoint</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="engine/weapon-overlays.css">
+  <link rel="stylesheet" href="engine/sprites/inspector-ui.css">
+</head>
+<body>
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="list" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></symbol>
+    <symbol id="guide" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></symbol>
+    <symbol id="repeat" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 014-4h13l-3-3m3 3-3 3m4 5v2a4 4 0 01-4 4H4l3-3m-3 3 3 3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="issue" viewBox="0 0 24 24"><path d="M5 21V4c4-4 9 4 15 0v11c-6 4-11-4-15 0"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 017 7l-2 2m-5 5-2 2a5 5 0 01-7-7l2-2"/></symbol>
+    <symbol id="tack" viewBox="0 0 24 24"><path d="M9 3h10v3l-2 1v4l3 3v2H8v-2l3-3V7L9 6ZM14 16v6" transform="rotate(34 12 12)"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20ZM12 9v4m0 3v.2"/></symbol>
+    <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9m0 8v9h-9m-8 0H3v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></svg>CHOKEPOINT</div>
+    <h1>First-Person Animation Inspector</h1>
+    <div class="spacer"></div>
+    <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
+    <button id="checklist" disabled><svg><use href="#list"/></svg>Checklist <span id="progress"></span></button>
+  </header>
+  <main>
+    <aside>
+      <div class="selectors">
+        <label for="operator">Operator</label>
+        <div class="selector"><span id="portrait"></span><select id="operator" disabled></select><svg><use href="#down"/></svg></div>
+        <label for="item">Weapon / equipment</label>
+        <div class="selector"><img id="prop" alt=""><select id="item" disabled></select><svg><use href="#down"/></svg></div>
+      </div>
+      <div class="list-heading"><h2>Animations</h2><span id="action-count"></span><span class="spacer"></span><small>Frames</small></div>
+      <nav aria-label="Animations" id="actions"></nav>
+      <div class="mobile-action"><label for="action">Animation</label><select id="action"></select></div>
+    </aside>
+    <section id="workspace" aria-label="Animation preview" aria-busy="true">
+      <div class="toolbar">
+        <div class="ratios" aria-label="Aspect ratio" role="group">
+          <button data-ratio="4:3">4:3</button><button data-ratio="16:9" aria-pressed="true">16:9</button><button data-ratio="16:10">16:10</button><button data-ratio="21:9">21:9</button>
+        </div>
+        <span id="dimensions"></span>
+        <div class="spacer"></div>
+        <div id="colors" role="group" aria-label="Background">
+          <span>Background</span>
+          <button aria-label="Light blue" data-color="#b2d3db"></button><button aria-label="Warm white" data-color="#f2f0e8"></button>
+          <button aria-label="Charcoal" data-color="#303438"></button><button aria-label="Chroma green" data-color="#65cf79"></button>
+          <button aria-label="Magenta" data-color="#ee70b5"></button>
+          <label class="custom" title="Custom background"><input id="color" type="color" aria-label="Custom background color"></label>
+        </div>
+        <button id="nvg" aria-pressed="false" title="Night vision overlay">NVG</button>
+        <button id="guides" aria-pressed="false" title="Sprite bounds, center and possible cuts (G)"><svg><use href="#guide"/></svg>Guides</button>
+        <button id="focus" class="bare" title="Toggle focus view (F)" aria-label="Focus view" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+      </div>
+      <div id="stage">
+        <div id="pinned" class="surface" hidden></div>
+        <div id="screen" class="surface">
+          <canvas id="weapon" width="1920" height="1080" aria-label="In-game first-person layer"></canvas>
+          <div class="cp-scope" hidden></div><div class="cp-nvg-screen" hidden></div>
+          <canvas id="lines" hidden aria-hidden="true"></canvas>
+        </div>
+        <div id="loading" role="status">Reading animation catalog…</div>
+      </div>
+      <div id="timeline">
+        <div class="transport">
+          <button class="bare" id="prev" title="Previous frame (←)" aria-label="Previous frame"><svg><use href="#back"/></svg></button>
+          <button class="primary" id="play" title="Play or pause (Space)" aria-label="Play"><svg><use href="#start"/></svg></button>
+          <button class="bare" id="next" title="Next frame (→)" aria-label="Next frame"><svg><use href="#forward"/></svg></button>
+          <button class="bare" id="loop" aria-label="Loop" title="Loop (L)" aria-pressed="true"><svg><use href="#repeat"/></svg></button>
+          <select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          <span id="frame"></span><span id="time"></span>
+          <div class="spacer"></div>
+          <button id="cuts" class="bare" title="Jump to the next possible straight cut. A hard edge may be intentional."><svg><use href="#warn"/></svg><span></span></button>
+        </div>
+        <input id="scrub" type="range" min="0" max="1" value="0" aria-label="Scrub animation">
+        <div id="filmstrip" role="group" aria-label="Frame sequence"></div>
+      </div>
+      <footer>
+        <button id="pin" class="bare" aria-label="Pin frame" aria-pressed="false" title="Pin frame for comparison (B)"><svg><use href="#tack"/></svg></button>
+        <button class="bare" id="share" title="Copy frame link" aria-label="Copy frame link"><svg><use href="#link"/></svg></button>
+        <button id="review-status" class="bare" title="Edit review and notes"></button>
+        <div class="spacer"></div>
+        <button id="flag"><svg><use href="#issue"/></svg>Flag defect</button>
+        <button id="pass"><svg><use href="#tick"/></svg>Pass</button>
+        <button class="primary" id="advance" title="Next unreviewed animation (N)">Next unreviewed<svg><use href="#arrow"/></svg></button>
+      </footer>
+    </section>
+  </main>
+  <dialog id="review">
+    <form id="review-form">
+      <div class="dialog-head"><h3>Review animation</h3><button type="button" class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+      <p id="review-label"></p>
+      <label for="status">Decision</label>
+      <select id="status"><option value="unreviewed">Unreviewed</option><option value="passed">Passed</option><option value="defect">Defect</option></select>
+      <label for="note">Notes</label><textarea id="note" rows="4" placeholder="Describe what you see…"></textarea>
+      <div class="row"><button type="button" id="reset">Clear review</button><div class="spacer"></div><button class="primary" type="submit">Save review</button></div>
+    </form>
+  </dialog>
+  <dialog id="queue">
+    <div class="dialog-head"><h3>Review checklist</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p id="summary"></p>
+    <div class="row"><input type="search" id="search" placeholder="Search operator, item, action or note" aria-label="Search checklist">
+      <select id="filter" aria-label="Review status"><option value="">All statuses</option><option value="unreviewed">Unreviewed</option><option value="defect">Defects</option><option value="passed">Passed</option></select>
+    </div>
+    <div id="results"></div>
+    <div class="row"><button id="export">Export JSON</button><button id="import">Import</button><input type="file" id="upload" accept=".json,application/json" hidden><span class="spacer"></span>
+      <button id="page-back" class="bare" aria-label="Previous page">←</button><span id="page"></span><button id="page-next" class="bare" aria-label="Next page">→</button>
+    </div>
+    <small id="storage"></small>
+  </dialog>
+  <dialog id="shortcuts">
+    <div class="dialog-head"><h3>Keyboard shortcuts</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <dl><dt>Play / pause</dt><dd>Space</dd><dt>Step one frame</dt><dd>← &nbsp; →</dd><dt>Change animation</dt><dd>↑ &nbsp; ↓</dd><dt>Loop</dt><dd>L</dd><dt>Toggle guides</dt><dd>G</dd><dt>Focus view</dt><dd>F</dd><dt>Pass / flag defect</dt><dd>P &nbsp; D</dd><dt>Next unreviewed</dt><dd>N</dd></dl>
+    <p>Use <b>B</b> to pin or unpin a reference frame. Use the link button to copy the active frame.</p>
+    <p>Guides show the center, HUD rectangle in purple, trimmed sprite bounds in teal and possible hard cuts in orange. Orange dots identify frames worth checking.</p>
+  </dialog>
+  <output id="notice" role="status" hidden></output>
+  <script type="module" src="engine/sprites/inspector-ui.js"></script>
+</body>
+</html>

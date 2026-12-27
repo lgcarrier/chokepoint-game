@@ -1,0 +1,176 @@
+// Use a fresh browser context. No local player preferences or checklist entries
+// are shared with the developer's profile.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const base = process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/';
+const folder = 'output/playwright/inspector/';
+
+async function inspect(browser) {
+  const page = await browser.newPage({viewport:{width:1440,height:900},locale:'en-CA'});
+  const errors = [];
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const el = id => page.locator('#'+id);
+  const click = id => el(id).click();
+  const current = () => el('weapon').getAttribute('data-frame');
+  const ready = () => page.waitForSelector('#workspace[aria-busy=false] #weapon[data-frame]');
+  const select = async (id,value) => {
+    await el(id).selectOption(value);
+    await ready();
+  };
+  const shot = async name => {
+    await page.waitForSelector('#filmstrip[aria-busy=false]');
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({path:folder+name+'.png',animations:'disabled'});
+  };
+  async function fits(width,height) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    assert.ok(await page.evaluate(() => {
+      const root = document.documentElement;
+      return root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight &&
+        document.getElementById('screen').getBoundingClientRect().width > 100;
+    }), 'Layout overflow at '+width+' × '+height);
+  }
+  await page.goto(new URL('inspector.html',base).href);
+  await ready();
+  assert.equal(await current(),'rh_45_covert/attach/1');
+  assert.equal(await el('operator').locator('option').count(),9);
+  assert.equal(await el('progress').textContent(),'0 / 4,557');
+  await page.waitForSelector('#filmstrip button.cut:nth-child(2)');
+  await page.waitForFunction(() => document.querySelectorAll('#filmstrip .cut').length >= 9);
+  await shot('overview');
+  await click('guides');
+  assert.equal(await el('lines').isVisible(),true);
+  assert.ok(await el('lines').evaluate(c => c.getContext('2d').getImageData(514,1000,1,1).data[3] > 0));
+  await shot('sleeve');
+  await click('cuts');
+  assert.equal(await current(),'rh_45_covert/attach/2');
+  await click('prev');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await current(),'rh_45_covert/attach/0');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await current(),'rh_45_covert/attach/1');
+  await page.locator('[data-color="#65cf79"]').click();
+  assert.equal(await el('screen').evaluate(e => getComputedStyle(e).backgroundColor),'rgb(101, 207, 121)');
+  await el('color').evaluate(input => {
+    input.value = '#122334';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+  });
+  assert.equal(await el('screen').evaluate(e => getComputedStyle(e).backgroundColor),'rgb(18, 35, 52)');
+  await page.locator('[data-color="#b2d3db"]').click();
+  for (const [ratio,width] of [['21:9',2520],['4:3',1440],['16:10',1728],['16:9',1920]]) {
+    await page.locator('[data-ratio="'+ratio+'"]').click();
+    assert.deepEqual(await el('weapon').evaluate(c => [c.width,c.height]),[width,1080]);
+    assert.equal(await current(),'rh_45_covert/attach/1');
+  }
+  await click('nvg');
+  assert.equal(await page.locator('.cp-nvg-screen').isVisible(),true);
+  await click('nvg');
+  await click('guides');
+  await click('pin');
+  await select('operator','red_cell');
+  assert.equal(await current(),'rh_45_covert/attach/1');
+  assert.match(await el('pinned').getAttribute('data-caption'),/C-Squadron/);
+  assert.match(await el('screen').getAttribute('data-caption'),/Red Cell/);
+  await shot('comparison');
+  await click('pin');
+  await select('operator','c_squadron');
+  await click('focus');
+  assert.equal(await page.locator('aside').isVisible(),false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('aside').isVisible(),true);
+  await select('speed','.25');
+  await click('play');
+  await page.waitForFunction(() => document.querySelector('#weapon').dataset.frame !== 'rh_45_covert/attach/1');
+  await page.keyboard.press('Space');
+  assert.equal(await el('play').getAttribute('aria-label'),'Play');
+  await click('loop');
+  await select('speed','2');
+  await click('play');
+  await page.waitForSelector('#play[aria-label=Play]');
+  assert.equal(await current(),'rh_45_covert/attach/12');
+  await click('loop');
+  await el('scrub').evaluate(s => { s.value=140; s.dispatchEvent(new Event('input')); });
+  assert.equal(await current(),'rh_45_covert/attach/1');
+  await page.locator('[data-ratio="4:3"]').click();
+  await click('flag');
+  await el('note').fill('Sleeve edge at left');
+  await page.locator('#review-form button[type=submit]').click();
+  assert.equal(await el('progress').textContent(),'1 / 4,557');
+  await click('advance');
+  await ready();
+  assert.equal(await current(),'rh_45_covert/detach/0');
+  await click('pass');
+  await page.reload();
+  await ready();
+  assert.equal(await el('progress').textContent(),'2 / 4,557');
+  await click('checklist');
+  await el('filter').selectOption('defect');
+  await el('search').fill('sleeve edge');
+  assert.equal(await el('results').locator('button').count(),1);
+  await shot('checklist');
+  const download = page.waitForEvent('download');
+  await click('export');
+  const file = await (await download).path();
+  await el('results').locator('button').click();
+  await ready();
+  assert.equal(await current(),'rh_45_covert/attach/1');
+  assert.equal(await el('weapon').evaluate(c=>c.width),1440);
+  await click('review-status');
+  assert.equal(await el('note').inputValue(),'Sleeve edge at left');
+  await click('reset');
+  await click('checklist');
+  await el('upload').setInputFiles(file);
+  await page.waitForFunction(() => document.getElementById('storage').textContent.includes('Imported 2'));
+  assert.equal(await el('results').locator('button').count(),1);
+  await page.keyboard.press('Escape');
+  await select('operator','cold_front');
+  await select('item','kestrel_m4');
+  assert.equal(await el('filmstrip').locator('button').count(),5);
+  await page.locator('#filmstrip button').nth(1).click();
+  assert.equal(await current(),'kestrel_m4/attach/1');
+  await select('item','ballistic_shield_rh_45_covert_suppressed');
+  await page.locator('#actions button').filter({hasText:'Raise shield'}).click();
+  assert.equal(await current(),'ballistic_shield/ballistic_shield_up/0');
+  await select('item','apex_338');
+  await page.locator('#actions button').filter({hasText:'Scope 2'}).click();
+  assert.equal(await current(),'apex_338/scope/2');
+  assert.equal(await page.locator('#screen .cp-scope').isVisible(),true);
+  await shot('scope');
+  await select('item','c4');
+  await page.locator('#actions button').filter({hasText:'Plant'}).click();
+  await page.locator('#filmstrip button').last().click();
+  assert.match(await current(),/^c4\/plant\//);
+  await select('operator','gi_7');
+  await select('item','defusal_kit');
+  assert.equal(await current(),'defuse/kit_full/0');
+  await select('item','defuse_training');
+  await select('item','vest_helmet');
+  assert.match(await el('notice').textContent(),/no first-person animation/);
+  await select('operator','vip');
+  assert.equal(await el('item').locator('option[value=defuse]').count(),0);
+  await select('item','frag_grenade');
+  await page.locator('#actions button').filter({hasText:'After throw'}).click();
+  assert.equal(await el('play').isDisabled(),true);
+  assert.match(await el('cuts').textContent(),/Empty after throw/);
+  await page.goto(new URL('inspector.html',base).href);
+  await ready();
+  for (const [w,h] of [[1280,720],[810,710],[768,1024],[393,852],[360,740],[320,650]]) {
+    await fits(w,h);
+    if (w===393) {
+      await shot('mobile');
+      await select('action','detach');
+      assert.equal(await current(),'rh_45_covert/detach/0');
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Inspector controls, review persistence, frame links, cut guides, overlays and responsive layout passed.');
+}
+
+(async()=>{
+  const browser = await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome'});
+  try { await inspect(browser); } finally { await browser.close(); }
+})().catch(error => {console.error(error);process.exitCode=1;});

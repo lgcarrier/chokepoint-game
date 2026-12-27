@@ -1,0 +1,21 @@
+.cp-scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,transparent calc(var(--scope-radius, 50vmin) - 1px),#000 var(--scope-radius, 50vmin));contain:paint}
+.cp-scope[hidden]{display:none}
+.cp-scope::before,.cp-scope::after{content:"";position:absolute;left:50%;top:50%;background:#050505;transform:translate(-50%,-50%)}
+.cp-scope::before{width:var(--scope-size, 100vmin);height:1px}
+.cp-scope::after{height:var(--scope-size, 100vmin);width:1px}
+/* bauer_a77/kron_552 use an unobstructed zoomed view, not the sniper aperture. */
+.cp-scope[data-kind="rifle"]{background:none}
+.cp-scope[data-kind="rifle"]::before,.cp-scope[data-kind="rifle"]::after{background:#70e35b;box-shadow:0 0 1px #142a10}
+.cp-scope[data-kind="rifle"]::before{width:18px;height:1px;background:linear-gradient(to right,#70e35b 0 6px,transparent 6px 12px,#70e35b 12px)}
+.cp-scope[data-kind="rifle"]::after{height:18px;width:1px;background:linear-gradient(to bottom,#70e35b 0 6px,transparent 6px 12px,#70e35b 12px)}
+.cp-scope[data-moretti_twin_40-apex_338] {
+  background: url('../assets/vintage/ui/apex_338-scope.png') center / auto 100% no-repeat,
+    radial-gradient(circle at center, transparent var(--scope-inner, 48vmin), black var(--scope-radius, 50vmin));
+}
+.cp-scope[data-painted-sniper] {
+  background: url('../assets/vintage/ui/rifle-scope.png') center / auto 100% no-repeat,
+    radial-gradient(circle at center, transparent var(--scope-inner, 48vmin), black var(--scope-radius, 50vmin));
+}
+.cp-scope:is([data-moretti_twin_40-apex_338],[data-painted-sniper])::before,
+.cp-scope:is([data-moretti_twin_40-apex_338],[data-painted-sniper])::after { display:none; }
+.cp-nvg-screen{position:fixed;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at center,#8aff5926 20%,#00350080 100%);box-shadow:inset 0 0 160px #001800cc;mix-blend-mode:screen}

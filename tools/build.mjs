@@ -54,6 +54,7 @@ const allowed=new Set(['.js','.css','.json','.webp','.jpg','.svg','.png','.wav',
 async function collect(dir) {
   for(const entry of await readdir(join(root,dir),{withFileTypes:true})) {
     if(entry.name.startsWith('.')) continue;
+    if(dir === 'engine/sprites' && entry.name.startsWith('inspector-')) continue;
     const path=join(dir,entry.name);
     if(entry.isDirectory()) await collect(path);
     else if(entry.isFile() && (allowed.has(extname(path))||['LICENSE','LICENSE.txt'].includes(entry.name))) files.push(path);

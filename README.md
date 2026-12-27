@@ -152,6 +152,10 @@ Install your file through **Additional maps**. For team modes, play on both side
 
 The images and animation data are source files. To change an animation, edit the sprite sheets and their metadata together, keeping the layers aligned. The build copies these files unchanged. Scenery remains in 3D.
 
+### Inspect first-person animations
+
+Run `npm run inspector` and open the [First-Person Animation Inspector](http://127.0.0.1:8768/inspector.html). The same page is available with `npm start`. Pick an operator and item, step through the animation, and use **Guides** to locate possible cuts. See the [review guide](docs/animation-inspector.md) for comparisons, keyboard controls and checklist backups. The inspector runs on the local development server and stays out of the static release.
+
 ## Test a change
 
 After changing weapon or equipment rules, run `node tools/weapon-reference.mjs` to refresh the marked tables in [Appendix A](docs/weapon-reference.md) and the CSV. Use `node tools/weapon-reference.mjs --check` to check for stale data without rewriting files. Review the recommendations, control descriptions and HUD behavior separately.

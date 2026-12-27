@@ -387,7 +387,7 @@ const VintageAssets = (() => {
     if (recentViews.size > 2) releaseView(...recentViews.entries().next().value);
     return atlas;
   }
-  return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
+  return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewMetadata:views.metadata, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
     loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer};
 })();
 

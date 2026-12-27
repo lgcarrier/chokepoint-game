@@ -5,8 +5,12 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const reference = process.argv.includes('--furnace-reference');
+const startInspector = process.argv.includes('--inspector') && !reference;
 const folder = reference ? '../.cache/furnace-reference/' : '../dist/';
 const root = await realpath(fileURLToPath(new URL(folder,import.meta.url)));
+// Development UI only. Everything it renders comes from the local game build.
+const source = await realpath(fileURLToPath(new URL('../',import.meta.url)));
+const inspector = /^\/(?:inspector\.html|engine\/sprites\/inspector-[a-z-]+\.(?:js|css))$/;
 const types = {'.js':'text/javascript','.json':'application/json','.cpmap':'application/json','.css':'text/css','.html':'text/html',
   '.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml',
   '.wav':'audio/wav','.mp3':'audio/mpeg','.ogg':'audio/ogg','.woff2':'font/woff2'};
@@ -15,8 +19,12 @@ createServer(async (req,res) => {
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
   try {
     const path = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-    const file = await realpath(resolve(root, '.'+(path==='/'?'/index.html':path)));
-    if (!file.startsWith(root+sep)) return res.writeHead(403).end();
+    if (startInspector && path === '/') return res.writeHead(302,{Location:'/inspector.html'}).end();
+    const local = !reference && inspector.test(path);
+    const base = local ? source : root;
+    const target = resolve(base, '.'+(path==='/'?'/index.html':path));
+    const file = await realpath(target);
+    if (!file.startsWith(base+sep) || (local && target !== file)) return res.writeHead(403).end();
     const info = await stat(file);
     if (!info.isFile()) throw Error('not a file');
     res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream',

@@ -219,4 +219,4 @@ async function createOperator(G) {
   };
 }
 
-export { createOperator };
+export { createOperator, createArmPainter, readOperatorCloth };
