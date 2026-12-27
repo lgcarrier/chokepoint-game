@@ -239,9 +239,9 @@ For a field test, use ten players across at least three networks. Try a full 30-
 
 ## Reproduce the offline reference
 
-The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `ccda19522c70220c4a20` with [knife movement at 6.86 m/s](weapon-reference.md#running-with-the-knife). Of the 30 scripted openings, 22 ended by elimination, seven by defusal and one by explosion. Seed 1 covers a knife run and a ten-second defuse at B. Seed 4 interrupts two plants at A. Seed 21 covers the five-second kit defuse and seed 22 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
+The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `2fac9dc9c035437d6ed7` with [crouched hit zones matching the operator sprites](weapon-reference.md#hit-zones-and-armor). Of the 30 scripted openings, 19 ended by elimination, nine by defusal and two by explosion. Seed 1 covers a knife run and a ten-second defuse at B. Seed 4 interrupts two plants at A and seed 3 completes a plant after an interruption. Seed 6 covers an interrupted defuse followed by a five-second kit defuse and seed 20 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
 
-Compared with build `7f1da2d3e6226e46a27c`, the full scripted match adds one $20 ammunition purchase at tick 67,321 when OPS-1 replaces the Volk with the [Moretti Twin .40](weapon-reference.md#ammunition-and-reloads). The full V3-B match also changes ammunition purchases, cash balances and three [Sub-5 and U-45 shots](weapon-reference.md#spread-and-recoil). Both Chrome matches retain the same round results, end ticks and equipment events.
+In the previous reference, build `ccda19522c70220c4a20` added one $20 ammunition purchase compared with build `7f1da2d3e6226e46a27c` at tick 67,321 when OPS-1 replaced the Volk with the [Moretti Twin .40](weapon-reference.md#ammunition-and-reloads). The full V3-B match also changed ammunition purchases, cash balances and three [Sub-5 and U-45 shots](weapon-reference.md#spread-and-recoil). Both Chrome matches retained the same round results, end ticks and equipment events.
 
 The historical results below used commit `31c1fa5`, build `9398e27f1fc05ba9939b`.
 
@@ -282,6 +282,10 @@ Both browser matches reproduced the original event streams and halftime exactly.
 `npm test` includes isolated rooms, both sites, stance-dependent shot volumes, economy, interrupted planting, stationary defuse, an exact fuse tie, layered hearing, grenades, smoke, flash, V3-B inference and collision. The browser suite exercised launcher localization, community map handling, recording and replay, and all 65 official missions. After sharing the Frimas ground material lookup, all four Frimas missions and the four round-transition cases were rerun. A pre-existing downward ray near the top of a crate at X 23, Z 26.55 can still reject placement against its cap. Floor planting and defusing passed at both sites. This branch retains the original collision behavior.
 
 ### Runtime sensitivity of V3-B
+
+With the updated crouched hit zones, Node 25.6.0 and Chrome 159.0.8154.113 agreed on all 30 scripted openings, all three V3-B openings and the full scripted match, including equipment events. The Mercs won the scripted match 16–4 after 66,363 ticks. The optional full V3-B match still diverges. For seed 18, Chrome ended in a 15–15 tie after 99,212 ticks and Node ended in a 16–13 Mercs win after 98,731 ticks.
+
+#### Before the crouched hit zone update
 
 Node 25.6.0 and Chrome 159.0.8154.113 agreed on all 30 scripted openings and the complete scripted match, including equipment events. Spec-Ops won 16–5 after 70,761 ticks. Frimas matches with human seats use these scripted bots.
 

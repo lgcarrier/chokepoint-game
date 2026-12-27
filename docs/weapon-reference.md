@@ -390,14 +390,14 @@ Shots resolve instantly along a line from the player’s eye. There is no bullet
 
 ### Hit zones and armor
 
-| Zone | Standing height above feet | Width | Damage | Protection |
-|---|---:|---:|---:|---|
-| Head | 1.48–1.8288 m | 0.36 m | 4× | Helmet with armor remaining |
-| Chest | 1.02–1.48 m | 0.58 m | 1× | Vest |
-| Stomach | 0.72–1.02 m | 0.50 m | 1.25× | Vest |
-| Legs | 0.04–0.72 m | 0.46 m | 0.75× | None |
+| Zone | Standing | Crouched | Width | Damage | Protection |
+|---|---:|---:|---:|---:|---|
+| Head | 1.48–1.8288 m | 0.91–1.26 m | 0.36 m | 4× | Helmet with armor remaining |
+| Chest | 1.02–1.48 m | 0.64–0.91 m | 0.58 m | 1× | Vest |
+| Stomach | 0.72–1.02 m | 0.43–0.64 m | 0.50 m | 1.25× | Vest |
+| Legs | 0.04–0.72 m | 0.04–0.43 m | 0.46 m | 0.75× | None |
 
-Players and bots have identical hit zones. Each box is as deep as it is wide. Crouching halves every vertical boundary, putting the top of the head at **0.9144 m**. Widths stay the same. The first box the shot intersects determines the hit. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance.
+Heights are measured from the feet. Players and bots have identical hit zones in solo and multiplayer. Each box is as deep as it is wide. Crouching keeps the head nearly the same size while lowering the torso over bent legs. The first box the shot intersects determines the hit. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance. The separate 0.9144 m movement hull still controls clearance under low obstacles.
 
 For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. The hit that spends the last point still benefits from protection. At zero armor you lose the helmet. Buying a vest alone restores torso protection only.
 

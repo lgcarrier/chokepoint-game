@@ -1,5 +1,6 @@
 import { CP_WEAPON_DATA } from './arsenal.js';
 import { grenadeIds } from '../simulation/equipment.js';
+import '../simulation/hit-volumes.js';
 
 function cpPlayerStance(host, player, held, dt) {
   // On the ground the eyes start lowering before the hull changes. In the
@@ -381,17 +382,30 @@ function installCPCombat(G){
       },
     });
   };
+  function practiceContact(player,start,dir,limit){
+    if(player.crouching){
+      const hit=CZ.firstBodyOnRay(start,dir,limit,[{position:player.pos,alive:true,crouching:true}]);
+      if(!hit)return null;
+      return {distance:hit.dist,group:hit.part==='leg'?'legs':hit.part};
+    }
+    // Keep the standing tolerance of the original practice drills.
+    const centre=player.pos.clone();centre.y+=1;
+    const distance=centre.sub(start).dot(dir),point=start.clone().addScaledVector(dir,distance);
+    const relative=point.y-player.pos.y;
+    if(distance<=0||distance>=limit||Math.hypot(point.x-player.pos.x,point.z-player.pos.z)>=.38||Math.abs(relative-.95)>=.95)return null;
+    return {distance,group:relative>1.55?'head':relative<.55?'legs':relative<1?'stomach':'chest'};
+  }
   combat.enemyShot=function(origin,dir,options={}){
     const profile=CP_WEAPON_DATA.guns.kz_47,player=G.player;
     if(!player?.alive)return originalEnemyShot(origin,dir,options);
     let start=origin.clone(),remaining=options.range??200,total=0,multiplier=1,power=profile.penetrationPower;
     for(let pass=0;pass<profile.penetrationCount&&remaining>0;pass++){
-      const wall=G.physics.raycast(start,dir,remaining),centre=player.pos.clone();centre.y+=1;
-      const distance=centre.sub(start).dot(dir),point=start.clone().addScaledVector(dir,distance);
-      if(distance>0&&distance<(wall?wall.dist:remaining)&&Math.hypot(point.x-player.pos.x,point.z-player.pos.z)<.38&&Math.abs(point.y-(player.pos.y+.95))<.95){
+      const wall=G.physics.raycast(start,dir,remaining);
+      const hit=practiceContact(player,start,dir,wall?wall.dist:remaining);
+      if(hit){
+        const {distance,group}=hit,point=start.clone().addScaledVector(dir,distance);
         const ballistic_shield=G.cpEquipment?.blocksShot?.(origin,dir,point);
         if(ballistic_shield){G.events.emit('impact',{...ballistic_shield,enemy:null,dir,from:'enemy'});return false;}
-        const relative=point.y-player.pos.y,group=relative>1.55?'head':relative<.55?'legs':relative<1?'stomach':'chest';
         const damage=CPWeaponRules.damageAtDistance({...profile,damage:options.damage??profile.damage},total+distance)*multiplier*CPCombatRules.hitgroupScale(group);
         const helmet=!!player.helmet;
         const result=CPCombatRules.applyArmor(damage,player.armor||0,profile.armorRatio,group,helmet);

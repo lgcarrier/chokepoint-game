@@ -2,19 +2,40 @@ import '../rules/simulation.js';
 
 export const MAX_REWIND_TICKS = 15;
 
-// Metres from the actor's feet. Both player and bot traces use the same
-// stance and expose the same hit group regardless of presentation.
+// Metres above the feet. The movement hull controls passage under obstacles.
+// Operators bend their legs when kneeling but their head stays full size.
+const standing = {top:CZ.movement.standHeight, head:1.48, chest:1.02, stomach:.72, leg:.04};
+const crouched = {top:1.26, head:.91, chest:.64, stomach:.43, leg:.04};
+const crouchScale = crouched.top / standing.top;
+export const hitScale = kneeling => kneeling ? crouchScale : 1;
+export function isKneeling(actor, objective) {
+  if (objective?.actor != null && objective.actor === actor.id) {
+    if (objective.stance) return objective.stance === 'kneeling';
+    if (objective.action === 'defuse') return true;
+  }
+  return !!actor.crouching;
+}
+const scaleOf = actor => actor.hitboxScale ?? hitScale(actor.crouching);
+export function hitBounds(actor) {
+  return actor.rewoundBounds ?? (scaleOf(actor) < 1 ? crouched : standing);
+}
+
+const standingSight = {head:1.62, shoulder:1.36, chest:1.22, leg:.52};
+export const crouchedSight = {head:1.10, shoulder:.86, chest:.78, leg:.32, crown:crouched.top-.02};
+// Non-player probes (e.g. dropped items) can supply their own scale.
+export const chestAimHeight = actor => scaleOf(actor) === crouchScale
+  ? crouchedSight.chest : standingSight.chest * scaleOf(actor);
+
 (function (root) {
   const CZ = root.CZ = root.CZ || {};
-  CZ.standingHitHeight = CZ.movement.standHeight;
-  CZ.crouchingHitHeight = CZ.movement.crouchHeight;
+  CZ.standingHitHeight = standing.top;
+  CZ.crouchingHitHeight = crouched.top;
   const groups = [
-    ['head', 1.48, CZ.standingHitHeight, .18],
-    ['chest', 1.02, 1.48, .29],
-    ['stomach', .72, 1.02, .25],
-    ['leg', .04, .72, .23],
+    ['head', 'top', .18],
+    ['chest', 'head', .29],
+    ['stomach', 'chest', .25],
+    ['leg', 'stomach', .23],
   ];
-  const scaleOf = actor => actor.hitboxScale ?? (actor.crouching ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1);
   // Intersect the same stance volumes for projectiles, sight and occupied posts.
   CZ.firstBodyOnRay = function (origin, direction, limit, actors, ignoreId, ignoreHuman = false) {
     const {x, y, z} = direction;
@@ -22,12 +43,13 @@ export const MAX_REWIND_TICKS = 15;
     for (const actor of actors) {
       if (!actor.position || actor.rescued || !(actor.alive ?? actor.health > 0) ||
           (ignoreId != null && actor.id === ignoreId) || (ignoreHuman && actor.human)) continue;
-      const p = actor.position, scale = scaleOf(actor);
+      const p = actor.position;
       const dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
       const lateral = dx*z - dz*x;
       if (lateral*lateral > .17*(x*x+z*z)) continue;
-      for (const [part, lo, hi, radius] of groups) {
-        const low = dy + lo*scale, high = dy + hi*scale;
+      const bounds = hitBounds(actor);
+      for (const [part, above, radius] of groups) {
+        const low = dy + bounds[part], high = dy + bounds[above];
         if ((!x && Math.abs(dx)>radius) || (!z && Math.abs(dz)>radius) || (!y && (low>0 || high<0))) continue;
         const ax = x ? (dx-radius)/x : -Infinity, bx = x ? (dx+radius)/x : Infinity;
         const az = z ? (dz-radius)/z : -Infinity, bz = z ? (dz+radius)/z : Infinity;
@@ -58,13 +80,11 @@ export const MAX_REWIND_TICKS = 15;
       const delta = Math.min(1, Math.max(0, dt) / .1);
       for (const actor of players) {
         if (actor.human) continue;
-        const working = objective.actor === actor.id;
-        const kneeling = working && objective.stance ? objective.stance === 'kneeling' :
-          actor.crouching || (working && objective.action === 'defuse');
+        const kneeling = isKneeling(actor, objective);
         const progress = actor.crouchBlend || 0;
         actor.crouchBlend = actor.alive && kneeling ? Math.min(1, progress + delta) : Math.max(0, progress - delta);
-        // The hull changes with the stance. Only the view and sprite ease.
-        actor.hitboxScale = kneeling ? CZ.crouchingHitHeight / CZ.standingHitHeight : 1;
+        // The view eases independently of the discrete sprite and hit zones.
+        actor.hitboxScale = hitScale(kneeling);
       }
     }
     function raycast(origin, direction, maxDistance = Infinity, ignoreId = null, bodies = targets) {
@@ -91,7 +111,7 @@ export const MAX_REWIND_TICKS = 15;
         pose.x = x;
         pose.y = y;
         pose.z = z;
-        pose.scale = scaleOf(actor);
+        pose.bounds = hitBounds(actor);
       }
     }
 
@@ -110,10 +130,16 @@ export const MAX_REWIND_TICKS = 15;
       for (let i=0; i<targets.length; i++) {
         const actor = targets[i], a = from[i], b = to[i];
         if (actor.id === id || !a.alive || !b.alive) continue;
+        // Interpolate each landmark once per shot, including for buckshot.
+        const lo = a.bounds, hi = b.bounds;
+        const rewoundBounds = lo === hi ? lo : {
+          top:lerp(lo.top,hi.top), head:lerp(lo.head,hi.head), chest:lerp(lo.chest,hi.chest),
+          stomach:lerp(lo.stomach,hi.stomach), leg:lerp(lo.leg,hi.leg),
+        };
         bodies.push({
           id:actor.id, source:actor,
           position:{x:lerp(a.x,b.x),y:lerp(a.y,b.y),z:lerp(a.z,b.z)},
-          hitboxScale:lerp(a.scale,b.scale),
+          rewoundBounds,
           // A previous shooter or pellet may already have killed this actor.
           get alive() { return !actor.rescued && (actor.alive ?? actor.health > 0); },
         });
@@ -141,16 +167,18 @@ export const MAX_REWIND_TICKS = 15;
     function visiblePoint(observer, target, eyeHeight, clearSegment, inView) {
       if (!observer?.position || !target?.position || target.rescued ||
           !(target.alive ?? target.health > 0) || observer === target) return null;
-      const a=observer.position, b=target.position, scale=target.hitboxScale ?? 1;
+      const a=observer.position, b=target.position;
+      const marks=hitBounds(target)===crouched ? crouchedSight : standingSight;
       const from=new T.Vector3(a.x,a.y+eyeHeight(observer),a.z);
       const dx=b.x-a.x, dz=b.z-a.z, flat=Math.hypot(dx,dz) || 1;
       const sample=new T.Vector3(), dir=new T.Vector3();
       function exposed(height, side=0) {
-        sample.set(b.x+side*dz/flat,b.y+height*scale,b.z-side*dx/flat);
+        sample.set(b.x+side*dz/flat,b.y+height,b.z-side*dx/flat);
         return (!inView || inView(sample)) && sampleClear(observer,target,from,sample,dir,clearSegment);
       }
-      return exposed(1.22) || exposed(1.62) || exposed(1.36,-.23) || exposed(1.36,.23) ||
-        exposed(.52) ? sample : null;
+      return exposed(marks.chest) || exposed(marks.head) ||
+        exposed(marks.shoulder,-.23) || exposed(marks.shoulder,.23) || exposed(marks.leg) ||
+        (marks.crown && exposed(marks.crown)) ? sample : null;
     }
     return {reset, update, raycast, visiblePoint, seesSample, record, setShotTicks, rewindShot};
   };

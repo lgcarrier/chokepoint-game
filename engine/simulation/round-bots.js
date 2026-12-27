@@ -31,8 +31,9 @@ export function createRoundBots(G, {
   const activePhase = () => match.state.phase === 'live' || match.state.phase === 'planted';
 
   function visible(a, b, observer, target) {
-    const fromHeight = 1.2 * (observer?.hitboxScale ?? 1);
-    const toHeight = 1.2 * (target?.hitboxScale ?? 1);
+    // Keep interaction probes (e.g. pickups) independent of the sprite height.
+    const fromHeight = observer?.hitboxScale < 1 ? .6 : 1.2;
+    const toHeight = target?.hitboxScale < 1 ? .6 : 1.2;
     if (!nav.lineOfSight(a, b, fromHeight, toHeight)) return false;
     const fromEye = vec(a, fromHeight), toEye = vec(b, toHeight);
     return !G.cpEquipment.occludes(fromEye, toEye) && !G.level?.obscuresSight?.(fromEye, toEye);

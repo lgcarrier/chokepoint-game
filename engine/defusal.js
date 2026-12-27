@@ -6,7 +6,7 @@ import { itemLabel } from './audio/scene.js';
 
 // Local masking is evaluated at the listening actor, even across an exposed lane.
 function createWindHearing(G) {
-  const earY = listener => listener.position.y + 1.6 * (listener.hitboxScale ?? 1);
+  const earY = listener => listener.position.y + (listener.hitboxScale < 1 ? .8 : 1.6);
   return {
     footstepHearingScale(listener) {
       const {x,z} = listener.position;

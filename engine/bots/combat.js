@@ -1,5 +1,6 @@
 import { CPWeaponRules, tracePlayerPellet } from '../combat/firearms.js';
 import { knifeRange } from '../combat/knife.js';
+import { chestAimHeight as aimHeight } from '../simulation/hit-volumes.js';
 
 function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
   const V=G.THREE.Vector3;
@@ -7,7 +8,6 @@ function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
   function reset(){counters={shots:0,pellets:0,hits:0,misses:0,blockedFriendly:0,blockedWorld:0,blockedBallisticShield:0,headshots:0};}
   reset();
   const vec=p=>new V(p.x,p.y,p.z);
-  const aimHeight=actor=>1.22*(actor.hitboxScale ?? 1);
   function normalized(p){
     const length=p&&Math.hypot(p.x,p.y,p.z);
     return Number.isFinite(length)&&length>1e-8?{x:p.x/length,y:p.y/length,z:p.z/length}:null;

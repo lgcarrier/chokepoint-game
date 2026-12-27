@@ -74,7 +74,7 @@ test('Each co-op seat can crouch and stand independently of its teammate', () =>
     const standingScale = p.hitboxScale;
     advance(36,{[id]:{crouch:true}});
     assert.ok(p.onGround && p.crouching);
-    assert.equal(p.hitboxScale,standingScale/2);
+    assert.equal(p.hitboxScale,1.26 / CZ.standingHitHeight);
     assert.ok(Math.abs(game.eyeHeight(id)-.762)<.005);
     assert.equal(actor(other).crouching,false);
     assert.ok(Math.abs(game.eyeHeight(other)-1.68)<.005);

@@ -1,3 +1,4 @@
+import { crouchedSight } from '../../../engine/simulation/hit-volumes.js';
 
 // The caller supplies one bot's copied visual observation. Each accepted
 // destination still goes through the normal round mover and stance controller.
@@ -27,9 +28,8 @@ function createNocturneCoverBots(G, nav) {
   function sheltered(p, cover, eye) {
     const dx = eye.x-p.x, dz = eye.z-p.z, distance = Math.hypot(dx,dz);
     if (distance < 2) return false;
-    // A single spoke can block one ray. Check the head and both sides of
-    // the chest of the game's 0.914 m crouch hull against the local prop.
-    for (const [height,side] of [[.83,0],[.64,-.13],[.64,.13]]) {
+    // A single spoke can block one ray. Check the crouched head and both sides of the chest.
+    for (const [height,side] of [[crouchedSight.crown,0],[crouchedSight.chest,-.13],[crouchedSight.chest,.13]]) {
       const origin = new Vector(p.x-side*dz/distance,p.y+height,p.z+side*dx/distance);
       const direction = vector(eye).sub(origin), length = direction.length();
       const hit = physics.raycast(origin,direction.multiplyScalar(1/length),Math.min(length,4));

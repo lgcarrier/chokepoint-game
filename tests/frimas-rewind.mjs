@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from '../vendor/three/three.module.min.js';
+import { CPWeaponRules } from '../engine/combat/firearms.js';
 import { createFrimasSimulation, MAX_REWIND_TICKS } from '../engine/simulation/frimas.js';
 
 const ops = 'OPS-0', merc = 'MRC-1';
@@ -31,7 +32,9 @@ test('Fractional view ticks interpolate target positions and animated stance wit
   const before = structuredClone(players);
   const half = shot(99.5);
   assert.equal(half.raycast(origin,forward).actor,far);
-  const hit = half.raycast(new Vector3(0,1.2,0),forward);
+  // Halfway between standing and crouching, the head spans 1.195–1.5444 m.
+  assert.equal(half.raycast(new Vector3(0,1.18,0),forward,6)?.part,'chest');
+  const hit = half.raycast(new Vector3(0,1.4,0),forward);
   assert.equal(hit.actor,near);
   assert.equal(hit.part,'head');
   assert.equal(hit.point.z,5-.18);
@@ -117,6 +120,37 @@ test('An authorized historical shot hits a crossing player missed by live and st
     }
   }
 });
+
+for (const {pose,crouch,rewind,group} of [
+  {pose:'crouching',crouch:true,rewind:false,group:'head'},
+  {pose:'standing after crouching, with rewind',crouch:false,rewind:true,group:'head'},
+  {pose:'standing after crouching, without rewind',crouch:false,rewind:false,group:'chest'},
+]) {
+  test(`A Frimas shot aimed at 1.10 m hits the ${group} of a human target (${pose})`,()=>{
+    const opponent = 'MRC-0';
+    const game = createFrimasSimulation({seed:18, humans:[ops,opponent],
+      teamSizes:{OPS:1,MRC:1}, maxRewindTicks:MAX_REWIND_TICKS});
+    while (game.state.phase==='freeze') game.step();
+    const [shooter,target] = game.state.players;
+    Object.assign(shooter.position,{x:53,y:5.5,z:54});
+    Object.assign(target.position,{x:58,y:5.5,z:54});
+    for (let i=0; i<35; i++) game.step({[opponent]:{crouch:true}});
+    assert.equal(target.crouching,true);
+    const observed = game.tick;
+    for (let i=0; i<3; i++) game.step({[opponent]:{crouch}});
+    assert.equal(target.crouching,crouch);
+    const pitch = Math.atan2(1.10-game.eyeHeight(ops),5);
+    game.step({[ops]:{yaw:Math.PI/2,pitch,fire:true}, [opponent]:{crouch}},
+      rewind ? {[ops]:observed} : undefined);
+    const shot = game.state.events.findLast(e=>e.type==='shot' && e.player===ops);
+    assert.equal(shot.rewindTick,rewind ? observed : undefined);
+    assert.equal(shot.target,opponent);
+    const damage = game.state.events.findLast(e=>e.type==='damage' && e.player===opponent);
+    assert.equal(damage.hitgroup,group);
+    const base = CPWeaponRules.damageAtDistance(CZ.weaponProfile(shot.weapon),shot.distance);
+    assert.equal(damage.amount,base*(group==='head' ? 4 : 1));
+  });
+}
 
 test('Rewound hitgroups resolve damage against current armor and positions',()=>{
   const {target,observed,fire} = boardwalk();

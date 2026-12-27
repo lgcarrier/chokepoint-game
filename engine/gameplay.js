@@ -1,4 +1,5 @@
 import { createGameplayClearance } from './simulation/clearance.js';
+import { hitBounds } from './simulation/hit-volumes.js';
 import { runCombatFrame } from './combat/timing.js';
 
 
@@ -65,8 +66,8 @@ function createGameplayPerception(G, rounds) {
       if (actor === human) return;
       const point = !blind && rounds.visiblePoint(human,actor,inView);
       if (point) {
-        const height = (point.y-actor.position.y)/(actor.hitboxScale ?? 1);
-        const part = height > 1.48 ? 'head' : height < .72 ? 'leg' : 'chest';
+        const height = point.y-actor.position.y, bounds = hitBounds(actor);
+        const part = height > bounds.head ? 'head' : height < bounds.stomach ? 'leg' : 'chest';
         const kind = actor.isVip ? 'vip' : !actor.team ? 'hostage' :
           actor.team === human.team ? 'ally' : 'enemy';
         const contact = {slot,kind,part,...relative(point)};
