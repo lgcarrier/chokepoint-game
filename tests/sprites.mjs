@@ -105,7 +105,7 @@ test('All Vintage crops, paired gun layers, timings and actor grids fit the ship
     checkSheet(file);
   }
   assert.deepEqual(counts, {
-    actors:336,gait:276,views:336,layers:328,clips:4533,poses:24888,rectangles:77953
+    actors:336,gait:276,views:341,layers:333,clips:4563,poses:26088,rectangles:78149
   });
 });
 
@@ -158,11 +158,23 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
     const team = roster.OPS.includes(skin) ? 'OPS' : roster.MRC.includes(skin) ? 'MRC' : 'vip';
     const cloth = await art.operatorImage(skin);
     assert.equal(cloth.width,3*cloth.height);
-    for (const id of [...carried,'c4',...(team==='OPS' ? ['defuse'] : [])]) {
+    for (const id of [...carried,'c4','defuse']) {
       const key = art.viewKey(skin,id,team);
       assert.ok(key,skin+' '+id);
       const view = await art.loadView(T,id,key);
       assert.ok(view.frames && view.vintageCells && view.hudSize,key);
+      if (id === 'defuse') {
+        assert.equal(key,'equipment/'+skin+'/defuse-c4');
+        assert.ok(view.gunImage && !view.objectiveOverlay,key);
+        assert.equal(art.viewKey(skin,id,null),key);
+        assert.equal(art.viewKey(skin,'defuse_training',team),skin === 'vip' ? null : 'equipment/'+skin+'/defuse');
+        for (const [prefix,count,seconds] of [['kit',29,5],['nokit',197,10]]) {
+          assert.equal(view.frames[prefix+'_full'].length,count,key);
+          assert.equal(view.frames[prefix+'_abort'].length,4,key);
+          assert.equal(view.frames[prefix+'_done'].length,3,key);
+          assert.ok(Math.abs(view.frameEnds[prefix+'_full'].at(-1) - seconds) < 1e-6,key);
+        }
+      }
       if (id === 'c4') {
         assert.equal(key,'equipment/'+skin+'/c4');
         assert.ok(view.gunImage && view.objectiveOverlay && view.codeEntry.length===5,key);

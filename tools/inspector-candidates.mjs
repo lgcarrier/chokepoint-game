@@ -13,6 +13,10 @@ const types = {'.json':'application/json','.png':'image/png','.webp':'image/webp
 const practiceC4 = ['gi_7','sonder_9','c_squadron','navtac','vip'];
 const c4Files = new Set(practiceC4.flatMap(id =>
   ['json','webp'].map(ext => 'equipment/'+id+'/c4.'+ext)));
+// The original defuse-c4 bake only writes the four OPS pairs.
+const defusePractice = ['jackal_crew','red_cell','free_rifles','cold_front','vip'];
+const defuseFiles = new Set(defusePractice.flatMap(id =>
+  ['json','webp'].map(ext => 'equipment/'+id+'/defuse-c4.'+ext)));
 
 // Enumerate exact first-person paths from the GAME. Neither a private directory
 // listing nor a string in a candidate manifest can add downloadable files.
@@ -62,6 +66,8 @@ async function latest(bake, recipes) {
   const build = {available:items.length>0,items:items.sort(),failed:failed.sort(),revision};
   if (items.includes('c4') && report.items.c4.files === 19)
     build.c4Operators = practiceC4;
+  if (items.includes('defuse-c4') && report.items['defuse-c4'].files === 19)
+    build.defuseOperators = defusePractice;
   return build;
 }
 
@@ -97,6 +103,7 @@ export function createCandidatePreview(game, artRoot) {
     const key = path.slice(prefix.length);
     const recipe = inventory?.get(key);
     if (c4Files.has(key) && !build.c4Operators) return res.writeHead(404).end();
+    if (defuseFiles.has(key) && !build.defuseOperators) return res.writeHead(404).end();
     if (!build.available || (recipe !== null && !build.items.includes(recipe))) return res.writeHead(404).end();
     if (query.has('v') && query.get('v') !== build.revision) return res.writeHead(409).end();
     const file = await checked(join(bake,'assets/vintage',key));

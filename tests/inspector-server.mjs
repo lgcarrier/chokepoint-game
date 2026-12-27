@@ -43,6 +43,28 @@ async function fixture(t) {
   return {request,status,put,assets,report,bakeReport};
 }
 
+test('only a complete nine-operator bake serves the five practice-only defuse pairs', async t => {
+  const {request,status,put,report} = await fixture(t);
+  const practice = ['jackal_crew','red_cell','free_rifles','cold_front','vip'];
+  const files = practice.flatMap(id => ['json','webp'].map(ext => 'equipment/'+id+'/defuse-c4.'+ext));
+  const other = ['equipment/vip/defuse.json','equipment/unknown/defuse-c4.json','equipment/vip/defuse-c4.png'];
+  for (const path of [...files,...other]) await put(path);
+  const bake = (preview,files,differences=[]) => writeFile(report,JSON.stringify({
+    mode:'bake',preview,items:{'defuse-c4':{files,differences}}
+  }));
+  for (const preview of ['defuse',undefined]) {
+    await bake(preview,19);
+    assert.deepEqual((await status()).defuseOperators,practice);
+    for (const path of files) assert.equal((await request(prefix+path)).code,200);
+    for (const path of other) assert.equal((await request(prefix+path)).code,404);
+  }
+  for (const args of [['defuse',9],[undefined,9],['defuse',19,['missing equipment/vip/defuse-c4.json']]]) {
+    await bake(...args);
+    assert.equal((await status()).defuseOperators,undefined);
+    for (const path of files) assert.equal((await request(prefix+path)).code,404);
+  }
+});
+
 test('Only complete nine-operator C4 bakes expose the five additional practice outfit pairs', async t => {
   const {request,status,put,report} = await fixture(t);
   const practice = ['gi_7','sonder_9','c_squadron','navtac','vip'];

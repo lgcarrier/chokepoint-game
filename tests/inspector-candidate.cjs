@@ -131,6 +131,15 @@ async function inspect(browser) {
   await el('item').selectOption('defuse');
   await ready();
   requested('equipment/c_squadron/defuse-c4.webp');
+  for (const skin of ['red_cell','vip']) {
+    await el('operator').selectOption(skin);
+    await ready();
+    requested('equipment/'+skin+'/defuse-c4.webp');
+    await el('actions').locator('button').filter({hasText:'Without kit · full'}).click();
+    await ready();
+    await pair('defuse/nokit_full/0');
+    assert.equal(await pixelKey('weapon'),await pixelKey('candidate-weapon'));
+  }
   // Both the practice and match charges use the live code and LED overlay.
   await el('item').selectOption('c4');
   await ready();

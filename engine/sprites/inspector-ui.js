@@ -233,7 +233,7 @@ async function openAction(next, start, aspect) {
     const loaded = await loadSources(target,next);
     if (ticket !== revision) return;
     if (loaded[0].action.frameMap)
-      describeBuild('Practice C4 matched by elapsed time.');
+      describeBuild((target.id === 'defuse' ? 'Defuse' : 'Practice C4')+' matched by elapsed time.');
     else if (loaded.length === 2 && loaded[0].action.durations.some((ms,i) => ms !== next.durations[i]))
       describeBuild('Timing differs. Using candidate timing.');
     sources = loaded;
@@ -267,7 +267,7 @@ function selectItem() {
   if (worn.variant) {
     const kit = catalog.views.find(v => v.skin === view.skin && v.variant === worn.variant);
     if (kit) return openAction(kit.actions.find(a => a.id === 'kit_full') || kit.actions[0]);
-    return notify('The VIP has no defusing artwork.');
+    return notify('This build has no defusing artwork for this operator.');
   }
   if (worn.overlay) {
     $('nvg').click();
@@ -388,7 +388,9 @@ async function switchMode(next, force = false) {
   const {operators,views} = catalog;
   const op = operators.find(o => o.id === requested.get('operator')) || operators.find(o => o.id === 'c_squadron') || operators[0];
   const choices = views.filter(v => v.skin === op.id);
-  const preferred = choices.find(v => v.variant === (requested.get('item') || 'rh_45_covert'));
+  const variant = requested.get('item') || 'rh_45_covert';
+  const preferred = choices.find(v => v.variant === variant) ||
+    (variant === 'defuse_training' && choices.find(v => v.variant === 'defuse'));
   const item = !requested.has('item') && preferred?.problem ?
     views.find(v => v.skin === op.id && !v.problem) || views.find(v => !v.problem) : preferred || choices[0];
   const initial = !requested.has('action') && item.id === 'rh_45_covert';

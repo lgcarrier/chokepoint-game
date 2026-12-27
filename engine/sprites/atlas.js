@@ -368,7 +368,7 @@ export function createVintageAssets(root, revision) {
   const pistols = new Set(['volk_9x19','rh_45_covert','kron_p28','falcon_50','arden_57','moretti_twin_40']);
   const smgShotguns = new Set(['moretti_12g','moretti_auto12','m10_micro','bauer_s9','rh_sub5','rh_u45','arden_r90']);
   const deliveredRifles = new Set(['sentinel_556','rafale_556','kron_552','bauer_a77','bauer_recon','rh_308_auto','kron_550_dmr','arden_saw249']);
-  const paintedEquipment = new Set(['combat_knife','frag_grenade','stun_grenade','smoke_grenade','defuse']);
+  const paintedEquipment = new Set(['combat_knife','frag_grenade','stun_grenade','smoke_grenade']);
   const ballisticShieldCompanions = new Set(['volk_9x19','rh_45_covert','kron_p28','falcon_50','arden_57','combat_knife']);
   function ballisticShieldView(skin, companion, suppressed = false) {
     if (outfits[skin] && ballisticShieldCompanions.has(companion))
@@ -380,10 +380,13 @@ export function createVintageAssets(root, revision) {
     if (pistols.has(id) && outfits[skin]) return 'pistols/'+outfits[skin]+'/'+id;
     if (smgShotguns.has(id) && outfits[skin]) return 'smg-shotguns/'+outfits[skin]+'/'+id;
     if (outfits[skin] && (deliveredRifles.has(id) || ['kestrel_m4','kz_47','apex_338'].includes(id))) return skin+'/'+id;
-    // Practice supports every uniform. Match rules decide who can plant.
+    // Practice supports every uniform. Match rules decide who can plant or defuse.
     if (id === 'c4' && outfits[skin]) return 'equipment/'+skin+'/c4';
+    // The practice VIP has no team. Only an explicit inspector variant
+    // should select the original eight sheets.
+    if (id === 'defuse' && outfits[skin]) return 'equipment/'+skin+'/defuse-c4';
+    if (id === 'defuse_training' && skin !== 'vip' && outfits[skin]) return 'equipment/'+skin+'/defuse';
     if (skin === 'vip') return ['combat_knife','frag_grenade','stun_grenade','smoke_grenade'].includes(id) ? 'equipment/vip/'+id : null;
-    if (team === 'OPS' && id === 'defuse') return 'equipment/'+skin+'/defuse-c4';
     if (paintedEquipment.has(id) && outfits[skin]) return 'equipment/'+skin+'/'+id;
     return null;
   }

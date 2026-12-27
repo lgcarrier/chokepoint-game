@@ -9,6 +9,34 @@ import {createInspectorCatalog, createCandidateCatalog, matchingAction} from '..
 const root = new URL('../assets/vintage/', import.meta.url);
 const json = url => JSON.parse(readFileSync(url,'utf8'));
 
+test('defuse comparisons use the approved nine views and pair the original MRC sheet by time', async () => {
+  const assets = {async viewMetadata(key) { return json(new URL(key+'.json',root)); }};
+  const views = [
+    {skin:'red_cell',team:'MRC',variant:'defuse',key:'equipment/red_cell/defuse-c4'},
+    {skin:'red_cell',team:'MRC',variant:'defuse_training',key:'equipment/red_cell/defuse'},
+    {skin:'vip',team:'vip',variant:'defuse',key:'equipment/vip/defuse-c4'}
+  ].map(v => ({...v,id:'defuse'}));
+  const active = {items:['defuse-c4'],failed:[],defuseOperators:['red_cell','vip']};
+  const game = await createCandidateCatalog({views},assets,active);
+  assert.equal(game.actions.length,12);
+  const original = {items:['defuse-c4','defuse'],failed:[]};
+  const {views:[mrc,vip],actions} = await createCandidateCatalog(game,assets,original);
+  assert.equal(actions.length,10); // only one copy of the original MRC sheet
+  assert.equal(mrc.key,'equipment/red_cell/defuse');
+  assert.equal(mrc.source.key,'equipment/red_cell/defuse-c4');
+  assert.match(vip.problem,/no defuse view/);
+  const withoutKit = mrc.actions.find(a => a.id === 'nokit_full');
+  const {frameMap} = matchingAction(mrc,withoutKit);
+  assert.equal(frameMap.length,53);
+  assert.ok(frameMap.every((frame,i) => frame >= 0 && frame < 197 && (!i || frame >= frameMap[i-1])));
+  assert.equal(frameMap.at(-1),196);
+  const kit = mrc.actions.find(a => a.id === 'kit_full');
+  assert.equal(matchingAction(mrc,kit).frameMap.length,29); // equal counts, different durations
+  assert.throws(() => matchingAction(mrc,mrc.actions.find(a => a.id === 'kit_in')),/no matching/);
+  const partial = await createCandidateCatalog(game,assets,{items:['defuse-c4'],failed:[]});
+  assert.equal(partial.actions.length,0);
+});
+
 test('painted C4 practice candidates keep the original view and compare by plant progress', async () => {
   const practice = {id:'plant', count:20, duration:3000, durations:Array(20).fill(150)};
   const source = {id:'c4',variant:'c4',skin:'vip',key:null,actions:[practice]};
@@ -117,7 +145,7 @@ test('The animation inspector covers every first-person sheet and clip without d
   for (const {id:skin, team} of operators) {
     const choices = views.filter(view => view.skin === skin);
     assert.deepEqual(new Set([...choices,...passive].map(v => v.id)), new Set([
-      ...guns,...VintageAssets.equipment,'c4',...(team === 'vip' ? [] : ['defuse'])
+      ...guns,...VintageAssets.equipment,'c4','defuse'
     ]));
     const shields = choices.filter(v => v.id === 'ballistic_shield');
     assert.equal(shields.length,7);
@@ -125,7 +153,10 @@ test('The animation inspector covers every first-person sheet and clip without d
     const charge = choices.find(v => v.id === 'c4');
     assert.equal(charge.key,'equipment/'+skin+'/c4');
     assert.equal(charge.actions.reduce((sum, a) => sum+a.count,0),41);
-    assert.equal(choices.some(v => v.variant === 'defuse_training'), team === 'OPS');
+    const defuse = choices.find(v => v.variant === 'defuse');
+    assert.equal(defuse.key,'equipment/'+skin+'/defuse-c4');
+    assert.equal(defuse.actions.reduce((sum,a) => sum+a.count,0),240);
+    assert.equal(choices.some(v => v.variant === 'defuse_training'), team !== 'vip');
   }
   assert.deepEqual(passive.map(p => p.id), ['ballistic_vest','vest_helmet','defusal_kit','nvg']);
   assert.equal(passive.find(p => p.id === 'nvg').overlay, 'cp-nvg-screen');
@@ -133,8 +164,8 @@ test('The animation inspector covers every first-person sheet and clip without d
   const props = new Set(['projectile','dropped','plantedOn','plantedOff','bomb_idle','bomb_defused']);
   for (const view of views) {
     const {skin, variant, team, id, companion, suppressed} = view;
-    const side = variant === 'defuse_training' ? null : team;
-    assert.equal(view.key,VintageAssets.viewKey(skin,id,side,companion,suppressed));
+    const item = variant === 'defuse_training' ? variant : id;
+    assert.equal(view.key,VintageAssets.viewKey(skin,item,team,companion,suppressed));
     const sheet = sheets.get(view.key || 'practice/c4');
     const clips = view.actions.filter(action => !action.scopeLevel);
     assert.deepEqual(new Set(clips.map(a => a.id)), new Set(Object.keys(sheet.clips).filter(k => !props.has(k))));

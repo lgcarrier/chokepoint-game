@@ -26,7 +26,7 @@ function actionName(id) {
 function operatorViews(assets, {id:skin, team}) {
   const views = [];
   function add(id, name, category, companion, suppressed = false, alternate = false) {
-    const key = assets.viewKey(skin, id, alternate ? null : team, companion, suppressed);
+    const key = assets.viewKey(skin, alternate ? 'defuse_training' : id, team, companion, suppressed);
     if (!key && id !== 'c4') throw Error('Missing first-person view for ' + skin + '/' + id);
     const variant = companion ? id + '_' + companion + (suppressed ? '_suppressed' : '') :
       alternate ? 'defuse_training' : id;
@@ -53,10 +53,9 @@ function operatorViews(assets, {id:skin, team}) {
   add('c4', team === 'MRC' ? 'C4' : 'C4 (practice)', 'Objective');
   const defuse = assets.viewKey(skin, 'defuse', team);
   if (defuse) {
-    add('defuse', 'Defuse C4', 'Objective');
-    // OPS also ship the earlier defuse sheet. Keep its distinct poses
-    // inspectable without substituting it for the active defuse-c4 view.
-    const alternate = assets.viewKey(skin, 'defuse', null);
+    add('defuse', team === 'OPS' ? 'Defuse C4' : 'Defuse C4 (practice)', 'Objective');
+    // Preserve the original eight sheets alongside the active defuse-c4 views.
+    const alternate = assets.viewKey(skin, 'defuse_training', team);
     if (alternate && alternate !== defuse)
       add('defuse', 'Defuse C4 (alternate)', 'Objective', undefined, false, true);
   }
@@ -144,12 +143,21 @@ export async function createInspectorCatalog(assets, {onProgress} = {}) {
 // A bake report lists recipes, not the in-game item IDs. For example, the
 // alternate 'defuse_training' view comes from the 'defuse' recipe.
 export async function createCandidateCatalog(production, assets, report, onProgress) {
-  const views = production.views.map(source => {
+  // In the original release MRC used the alternate drawing as its main view.
+  // When comparing that release, list each of those sheets only once.
+  const legacyDefuse = report.items.includes('defuse-c4') && !report.defuseOperators;
+  const legacyMRC = legacyDefuse && report.items.includes('defuse');
+  const views = production.views.filter(v =>
+    !(legacyMRC && v.team === 'MRC' && v.variant === 'defuse_training')).map(source => {
     // The original bake uses a single cloth-tinted sheet for OPS and VIP.
     // Keep each pane's artwork and timing independent when comparing it.
     let key = source.key;
     if (source.id === 'c4' && source.team !== 'MRC' && !report.failed.includes('c4')) {
       key = report.c4Operators?.includes(source.skin) ? 'equipment/'+source.skin+'/c4' : null;
+    }
+    if (legacyDefuse && source.variant === 'defuse' && source.team !== 'OPS') {
+      if (source.team === 'MRC' && legacyMRC) key = 'equipment/'+source.skin+'/defuse';
+      else return {...source, source, problem:'This bake has no defuse view for this operator.'};
     }
     const item = key?.split('/').at(-1) || 'practice';
     const problem = report.failed.includes(item) ? 'Bake failed for '+item+'.' :
@@ -164,9 +172,11 @@ export async function createCandidateCatalog(production, assets, report, onProgr
 export function matchingAction(view, action) {
   const original = view.source.actions.find(a => a.id === action.id);
   if (!original) throw Error('Production has no matching animation. Use Candidate to view this clip.');
-  if (view.id === 'c4' && !!view.key !== !!view.source.key && original.count !== action.count) {
-    // The shared practice drawing has one idle and 20 uniform plant cels.
-    // Compare the same instant in the plant, including long keypad holds.
+  const practice = view.id === 'c4' && !!view.key !== !!view.source.key && original.count !== action.count;
+  const defuse = view.variant === 'defuse' && (original.count !== action.count ||
+    original.durations.some((ms,i) => ms !== action.durations[i]));
+  if (practice || defuse) {
+    // Sample the same instant across the original and painted objective clips.
     let elapsed = 0;
     const frameMap = action.durations.map(ms => {
       const time = (elapsed + ms/2) / action.duration * original.duration;
