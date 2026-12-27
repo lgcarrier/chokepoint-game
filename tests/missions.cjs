@@ -98,7 +98,10 @@ function verify(result, map, variant) {
   assert(result.round >= 1);
   assert(['OPS','MRC'].includes(result.side),'No active player');
   if (variant.side) assert.equal(result.side,variant.side);
-  if (result.mode === 'hostage') assert(result.hostages >= 4 && result.hostages <= 6,'Hostage count');
+  if (result.mode === 'hostage') {
+    if (map.id === 'gorge') assert.equal(result.hostages,2,'Both church hostages');
+    else assert(result.hostages >= 4 && result.hostages <= 6,'Hostage count');
+  }
 }
 
 async function checkMission(context,{map,variant,key}) {
@@ -168,8 +171,8 @@ async function run() {
   assert(response.ok,'Cannot read the official registry');
   assert.deepEqual(await response.json(),registry, 'Served build differs from local registry');
   const missions = registry.flatMap(map=>map.variants.map(variant=>({map,variant,key:map.id+'/'+variant.id})));
-  assert.equal(registry.length,20);
-  assert.equal(missions.length,65);
+  assert.equal(registry.length,23);
+  assert.equal(missions.length,77);
   assert.equal(new Set(missions.map(m=>m.key)).size,missions.length);
   const matches = (mission,filter) => mission.key===filter || mission.map.id===filter;
   for (const filter of filters) assert(missions.some(m=>matches(m,filter)),'Unknown map or variant '+filter);

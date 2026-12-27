@@ -19,12 +19,13 @@ import { MAX_REWIND_TICKS } from './hit-volumes.js';
 export const TICK_RATE = 60;
 // Increment for incompatible controller, simulation or snapshot contracts.
 export const FRIMAS_PROTOCOL = 7;
+export { MULTIPLAYER_MAPS } from './multiplayer-maps.js';
 export { MAX_REWIND_TICKS };
 const dt = 1 / TICK_RATE;
 
-// One isolated frontenac/defusal match. The host assigns controllers and
+// One isolated Bomb Defusal match. The host assigns controllers and
 // advances time. The returned state is privileged and for local use only.
-export function createFrimasSimulation({ seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
+export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
@@ -46,7 +47,7 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
   const { physics, map, surfaces } = createFrimasWorld({
     player:actor => ({eye:controllers.eye(actor),crouching:actor.crouching,tuning:CZ.movement}),
     direction:(out,actor) => humanAim(actor,out),
-  });
+  }, mapId);
   const host = { THREE: { Vector3 }, physics };
   const config = roundConfig(MATCH_ROUND_CONFIG, {
     mode:'defusal', settings:CZMatchRules.settings('defusal','chokepoint'),
@@ -150,7 +151,7 @@ export function createFrimasSimulation({ seed = 18, model = null, humans = [], t
     return state;
   }
 
-  return { step, state, seed, get tick() { return tick; },
+  return { step, state, seed, mapId, get tick() { return tick; },
     canBuy(id) { return !!match.canBuy(id); },
     refunds(id) {
       const refundable = match.refundable(id);

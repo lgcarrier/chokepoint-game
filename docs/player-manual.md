@@ -9,7 +9,7 @@
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
 | Compare damage, zoom, recoil and equipment timers | [Appendix A — Weapons and equipment](weapon-reference.md) · [Sortable data (CSV)](weapon-reference.csv) |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
-| Play online on Frimas | **Play Multiplayer** |
+| Play Bomb Defusal online | **Play Multiplayer** → Frimas, Gorge, Line 42 or Spillway → **Create private match** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
 | Play a single round with a briefing | **Extras → Solo missions** → mission → **Enter match** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |
@@ -215,7 +215,7 @@ Health returns to 100 each round. Survivors keep their gear. After a death you g
 
 ## Weapons
 
-For strengths, firing distances, ammunition and handling, see [Appendix A — Weapons and equipment](weapon-reference.md). The [sight guide](weapon-reference.md#zoom-and-crosshairs) lists crosshairs and zoom levels. See [Players and bots](weapon-reference.md#players-and-bots) for the combat rules they share in solo and Frimas.
+For strengths, firing distances, ammunition and handling, see [Appendix A — Weapons and equipment](weapon-reference.md). The [sight guide](weapon-reference.md#zoom-and-crosshairs) lists crosshairs and zoom levels. See [Players and bots](weapon-reference.md#players-and-bots) for the combat rules they share in solo and multiplayer.
 
 Open the shop with **B**, then enter the two numbers in your team’s **buy** column. A dash means that side can only get the gun from a pickup. **Loaded** shows how many rounds the gun holds. With menus closed, **1** draws your primary weapon and **2** draws your pistol, including heavy and dual pistols.
 

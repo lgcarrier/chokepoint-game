@@ -1,0 +1,644 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1216" viewBox="0 0 1600 1216" role="img" aria-labelledby="title description">
+<title id="title">Line 42 — Chokepoint station plan</title>
+<desc id="description">North is up. Mercs descend from the street to the ticket booth, then turn east to the three open fare gates. To reach Site A from the ticket hall, go around the north end of the locker bank. From the west stairs, pass south of the dividing wall to enter the service tunnel. Site B occupies the sheltered west platform, reached by the central escalators, the east stairs, the service tunnel or the transfer corridor. Spec-Ops start in the southern control room. Numbered markers identify twelve two-way connections. Under the pedestrian bridge, both trains have open doors on three axes.</desc>
+<defs>
+  <style>
+    text { font-family: "Helvetica Neue", Arial, sans-serif; font-weight: 500; fill: #eff5f8 }
+    .title { font-size: 52px; font-weight: 750; letter-spacing: -1.5px }
+    .subtitle { font-size: 30px; font-weight: 500; fill:#b7cada }
+    .caps { font-size: 16px; font-weight: 700; letter-spacing: 2.3px; fill: #b9cfde }
+    .heading { font-size: 26px; font-weight: 700 }
+    .legend { font-size: 20px }
+    .level { font-size: 19px; fill: #b8cfdf; font-variant-numeric: tabular-nums }
+    .index { font-size: 15px; font-weight: 800; fill: #0c1825; font-variant-numeric: tabular-nums }
+    .zone,.note,.squad,.outside,.metric { paint-order:stroke; stroke-linejoin:round; stroke:#0c1825; stroke-width:.38; stroke-opacity:.78 }
+    .zone { font-size: 1.95px; font-weight:700 }
+    .note { font-size: 1.4px; font-weight:600 }
+    .outside { font-size: 1.72px; font-weight:600; fill:#dfebf3 }
+    .metric { font-size: 1.52px; fill:#c6d6e1 }
+    .site { font-size: 2.8px; font-weight:800 }
+    .squad { font-size:1.65px; font-weight:800; letter-spacing:.1px }
+    .leaders { fill:none; stroke:#93afc3; stroke-width:.15; stroke-linejoin:round }
+    .walls { fill:#cfdae1; stroke:#cfdae1; stroke-width:.08; stroke-linejoin:round }
+    .obj { fill:#10283b; stroke:#9bb3c5; stroke-width:.09 }
+    .route { fill:none; stroke:#75dfd2; stroke-width:.3; stroke-linejoin:round; stroke-linecap:round }
+  </style>
+  <pattern id="grid" width="55" height="55" patternUnits="userSpaceOnUse" x="13" y="112">
+    <path d="M0 55V0H55" fill="none" stroke="#26394a" stroke-width="1"/>
+    <circle r="2.4" fill="#426076"/>
+  </pattern>
+  <pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="1.2" height="1.2" fill="#fe8b67" opacity=".105"/>
+    <path d="M0 0V1.2" stroke="#ffc398" stroke-width=".24" opacity=".52"/>
+  </pattern>
+  <pattern id="steps" width="2" height=".63" patternUnits="userSpaceOnUse">
+    <rect width="2" height=".63" fill="#37526a"/>
+    <path d="M0 0H2" stroke="#aac0d4" stroke-width=".17"/>
+  </pattern>
+  <path id="arrow" d="M-1.1 -.36L0 .42 1.1 -.36" fill="none" stroke="#ffdd86" stroke-linejoin="round" stroke-width=".34" stroke-linecap="round"/>
+  <path id="double" d="M-6 0H6M-5.25 -.66L-6 0 -5.25 .66M5.25 -.66L6 0 5.25 .66" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</defs>
+<rect x="0" y="0" width="1600" height="1216" fill="#0c1825"/>
+<rect x="0" y="108" width="1104" height="1108" fill="url(#grid)" opacity=".62"/>
+<rect x="1104" y="108" width="496" height="1108" fill="#132538"/>
+<path d="M0 108H1600M1104 108V1216" stroke="#345064" stroke-width="2" fill="none"/>
+<g id="heading" >
+<circle cx="74" cy="54" r="26" fill="none" stroke="#f37762" stroke-width="9"/>
+<rect x="36" y="49" width="76" height="10" fill="#f5f8fc" rx="1"/>
+<text x="137" y="72" class="title" text-anchor="start" >Line 42</text>
+<path d="M349 31L349 79" stroke="#4c6678" stroke-width="2"/>
+<text x="382" y="65" class="subtitle" text-anchor="start" >Station plan</text>
+<text x="1556" y="46" class="caps" text-anchor="end" >CHOKEPOINT</text>
+<text x="1556" y="76" class="legend" text-anchor="end" >Bomb Defusal   /   Hostage Rescue</text>
+</g>
+<!-- Survey metres from stationLayout(). One metre spans 11 units. North is negative Z. -->
+<g id="survey" transform="translate(13 112) scale(11)">
+<g id="floor-plates" >
+<rect x="30" y="4" width="36" height="16" fill="#745f50"/>
+<rect x="30" y="30" width="34" height="12" fill="#22625f"/>
+<rect x="6" y="26" width="24" height="26" fill="#22625f"/>
+<rect x="16" y="63" width="11" height="13" fill="#274a72"/>
+<rect x="27" y="63" width="29" height="3.4" fill="#274a72"/>
+<rect x="43.75" y="52" width="12.25" height="5" fill="#274a72"/>
+<rect x="51.25" y="43.5" width="4.75" height="8.5" fill="#274a72"/>
+<rect x="64" y="25" width="16" height="16" fill="#22625f"/>
+<rect x="80" y="25" width="6" height="12.8" fill="#22625f"/>
+<rect x="56" y="44" width="8.5" height="34" fill="#274a72"/>
+<rect x="67.5" y="44" width="5.1" height="34" fill="#274a72"/>
+<rect x="64.5" y="44" width="3" height="8.5" fill="#274a72"/>
+<rect x="64.5" y="61" width="3" height="17" fill="#274a72"/>
+<rect x="75.4" y="44" width="1.2" height="34" fill="#274a72"/>
+<rect x="79.4" y="44" width="1.6" height="34" fill="#274a72"/>
+<rect x="87.5" y="44" width="4.5" height="34" fill="#274a72"/>
+<rect x="85" y="44" width="2.5" height="8.5" fill="#274a72"/>
+<rect x="85" y="61" width="2.5" height="17" fill="#274a72"/>
+<rect x="81" y="48.8" width="3.5" height="29.2" fill="#274a72"/>
+<rect x="84.5" y="48.8" width="0.5" height="3.7" fill="#274a72"/>
+<rect x="84.5" y="61" width="0.5" height="17" fill="#274a72"/>
+<rect x="76.6" y="44" width="2.8" height="7" fill="#274a72"/>
+<rect x="76.6" y="73" width="2.8" height="5" fill="#274a72"/>
+<rect x="72.6" y="44" width="2.8" height="6" fill="#274a72"/>
+<rect x="72.6" y="72" width="2.8" height="6" fill="#274a72"/>
+<rect x="27" y="67.5" width="23" height="26.5" fill="#274a72"/>
+<rect x="50" y="81.5" width="10" height="3.8" fill="#274a72"/>
+<rect x="60" y="78" width="4" height="7.3" fill="#274a72"/>
+</g>
+<g id="transitions" >
+<rect x="45" y="20" width="5" height="10" fill="url(#steps)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 22.5) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 25) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 27.5) rotate(0) scale(0.83)"/>
+<rect x="19" y="52" width="5" height="11" fill="url(#steps)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(21.5 54.75) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(21.5 57.5) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(21.5 60.25) rotate(0) scale(0.83)"/>
+<rect x="43.75" y="42" width="7.5" height="10" fill="url(#steps)"/>
+<rect x="46.07" y="42" width="0.36" height="10" fill="#bbcfdf"/>
+<rect x="48.57" y="42" width="0.36" height="10" fill="#bbcfdf"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(45 44.5) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(45 47) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(45 49.5) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 44.5) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 47) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 49.5) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(50 44.5) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(50 47) rotate(0) scale(0.65)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(50 49.5) rotate(0) scale(0.65)"/>
+<rect x="81" y="37.8" width="4" height="11" fill="url(#steps)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(83 40.55) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(83 43.3) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(83 46.05) rotate(0) scale(0.83)"/>
+<rect x="64.5" y="52.5" width="3" height="8.5" fill="url(#steps)"/>
+<rect x="64.5" y="52.5" width="3" height="8.5" fill="#b698ef" opacity=".52" stroke="#f1e7ff" stroke-width=".16"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(66 54.625) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(66 56.75) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(66 58.875) rotate(0) scale(0.83)"/>
+<rect x="84.5" y="52.5" width="3" height="8.5" fill="url(#steps)"/>
+<rect x="84.5" y="52.5" width="3" height="8.5" fill="#b698ef" opacity=".52" stroke="#f1e7ff" stroke-width=".16"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(86 54.625) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(86 56.75) rotate(0) scale(0.83)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(86 58.875) rotate(0) scale(0.83)"/>
+</g>
+<g id="walls" class="walls">
+<rect x="44.75" y="20" width="0.25" height="10" />
+<rect x="50" y="20" width="0.25" height="10" />
+<rect x="30" y="29.75" width="15" height="0.25" />
+<rect x="50" y="29.75" width="14" height="0.25" />
+<rect x="30" y="42" width="13.75" height="0.25" />
+<rect x="51.25" y="42" width="12.75" height="0.25" />
+<rect x="29.75" y="30" width="0.25" height="6.6" />
+<rect x="29.75" y="40.8" width="0.25" height="1.2" />
+<rect x="64" y="30" width="0.25" height="6.6" />
+<rect x="64" y="40.6" width="0.25" height="1.4" />
+<rect x="6" y="25.75" width="24" height="0.25" />
+<rect x="5.75" y="26" width="0.25" height="26" />
+<rect x="30" y="26" width="0.25" height="4" />
+<rect x="30" y="42" width="0.25" height="10" />
+<rect x="6" y="52" width="13" height="0.25" />
+<rect x="24" y="52" width="6" height="0.25" />
+<rect x="23.15" y="48.425" width="0.9" height="3.575" />
+<rect x="18.75" y="52" width="0.25" height="11" />
+<rect x="24" y="52" width="0.25" height="11" />
+<rect x="16" y="62.75" width="3" height="0.25" />
+<rect x="24" y="62.75" width="3" height="0.25" />
+<rect x="15.75" y="63" width="0.25" height="13" />
+<rect x="16" y="76" width="11" height="0.25" />
+<rect x="27" y="66.4" width="0.25" height="1.1" />
+<rect x="24" y="63" width="0.25" height="6.75" />
+<rect x="27" y="62.75" width="29" height="0.25" />
+<rect x="27" y="66.4" width="29" height="0.25" />
+<rect x="43.5" y="42" width="0.25" height="10" />
+<rect x="51.25" y="43.25" width="4.75" height="0.25" />
+<rect x="56" y="43.5" width="0.25" height="0.5" />
+<rect x="43.5" y="52" width="0.25" height="5" />
+<rect x="43.75" y="57" width="12.25" height="0.25" />
+<rect x="64" y="24.75" width="22" height="0.25" />
+<rect x="63.75" y="25" width="0.25" height="5" />
+<rect x="64" y="41" width="16" height="0.25" />
+<rect x="80" y="37.8" width="0.25" height="3.2" />
+<rect x="80" y="37.8" width="0.75" height="0.25" />
+<rect x="85.25" y="37.8" width="0.75" height="0.25" />
+<rect x="86" y="25" width="0.25" height="12.8" />
+<rect x="80.75" y="37.8" width="0.25" height="11" />
+<rect x="85" y="37.8" width="0.25" height="11" />
+<rect x="56" y="43.75" width="24.75" height="0.25" />
+<rect x="85.25" y="43.75" width="6.75" height="0.25" />
+<rect x="92" y="44" width="0.25" height="34" />
+<rect x="55.75" y="44" width="0.25" height="8" />
+<rect x="55.75" y="57" width="0.25" height="6" />
+<rect x="55.75" y="66.4" width="0.25" height="11.6" />
+<rect x="56" y="78" width="4" height="0.25" />
+<rect x="64" y="78" width="28" height="0.25" />
+<rect x="26.75" y="67.5" width="0.25" height="2.2" />
+<rect x="26.75" y="73.3" width="0.25" height="20.7" />
+<rect x="27" y="67.25" width="23" height="0.25" />
+<rect x="27" y="94" width="23" height="0.25" />
+<rect x="50" y="67.5" width="0.25" height="14" />
+<rect x="50" y="85.3" width="0.25" height="8.7" />
+<rect x="50" y="81.25" width="10" height="0.25" />
+<rect x="50" y="85.3" width="14" height="0.25" />
+<rect x="59.75" y="78" width="0.25" height="3.5" />
+<rect x="64" y="78" width="0.25" height="7.3" />
+<rect x="51.25" y="42" width="0.25" height="10" />
+<path d="M45 20H30V4H66V20H50" fill="none" stroke-width=".32"/>
+</g>
+<g id="street" >
+<path d="M30 6.7L66 6.7" stroke="#e8dfcd" stroke-width=".12" opacity=".6"/>
+<path d="M30 14.7L66 14.7" stroke="#e8dfcd" stroke-width=".12" opacity=".6"/>
+<rect x="45.8" y="6.95" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="7.81" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="8.67" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="9.53" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="10.39" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="11.25" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="12.11" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="12.97" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="45.8" y="13.83" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="6.95" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="7.81" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="8.67" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="9.53" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="10.39" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="11.25" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="12.11" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="12.97" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="55.14" y="13.83" width="3.4" height="0.34" fill="#e8e2d3" opacity=".26"/>
+<rect x="35.2" y="7.25" width="5.4" height="2.1" rx=".36" class="obj"/>
+<rect x="38.97" y="7.48" width="0.74" height="1.64" rx=".13" fill="#516e83"/>
+<rect x="37.8" y="11.3" width="5.4" height="2.1" rx=".36" class="obj"/>
+<rect x="41.57" y="11.53" width="0.74" height="1.64" rx=".13" fill="#516e83"/>
+<path d="M44.9 20V15H50.1V20" fill="none" stroke="#c9dbe2" stroke-width=".23"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 16.5) rotate(0) scale(0.94)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(47.5 17.9) rotate(0) scale(0.94)"/>
+</g>
+<g id="plant-zones" >
+<rect x="11" y="32" width="11" height="14" fill="url(#hatch)" stroke="#ffb192" stroke-width=".18" stroke-dasharray=".7 .38"/>
+<rect x="61.5" y="65" width="10.5" height="9" fill="url(#hatch)" stroke="#ffb192" stroke-width=".18" stroke-dasharray=".7 .38"/>
+</g>
+<g id="furniture" >
+<rect x="34.75" y="30.05" width="6.5" height="1.9" class="obj" rx=".11"/>
+<rect x="52.5" y="30.06" width="1" height="0.88" class="obj" rx=".11"/>
+<rect x="53.7" y="30.06" width="1" height="0.88" class="obj" rx=".11"/>
+<rect x="54.9" y="30.06" width="1" height="0.88" class="obj" rx=".11"/>
+<rect x="35.97" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="35.97" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="38.47" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="38.47" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="40.97" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="40.97" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="43.47" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="43.47" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="45.97" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="45.97" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="48.47" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="48.47" y="33.35" width="0.56" height="0.27" fill="#fc9076"/>
+<rect x="53.47" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="53.47" y="33.35" width="0.56" height="0.27" fill="#8dfad3"/>
+<rect x="55.97" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="55.97" y="33.35" width="0.56" height="0.27" fill="#8dfad3"/>
+<rect x="58.47" y="33.27" width="0.56" height="1.46" class="obj" rx=".11"/>
+<rect x="58.47" y="33.35" width="0.56" height="0.27" fill="#8dfad3"/>
+<rect x="8.3" y="26.06" width="5.4" height="0.96" class="obj" rx=".11"/>
+<path d="M9.2 26.06L9.2 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M10.1 26.06L10.1 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M11 26.06L11 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M11.9 26.06L11.9 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M12.8 26.06L12.8 27.02" stroke="#94acbd" stroke-width=".1"/>
+<rect x="14.3" y="26.06" width="5.4" height="0.96" class="obj" rx=".11"/>
+<path d="M15.2 26.06L15.2 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M16.1 26.06L16.1 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M17 26.06L17 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M17.9 26.06L17.9 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M18.8 26.06L18.8 27.02" stroke="#94acbd" stroke-width=".1"/>
+<rect x="20.3" y="26.06" width="5.4" height="0.96" class="obj" rx=".11"/>
+<path d="M21.2 26.06L21.2 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M22.1 26.06L22.1 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M23 26.06L23 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M23.9 26.06L23.9 27.02" stroke="#94acbd" stroke-width=".1"/>
+<path d="M24.8 26.06L24.8 27.02" stroke="#94acbd" stroke-width=".1"/>
+<rect x="8" y="45" width="2" height="2" class="obj" rx=".11"/>
+<path d="M8.2 45.2l1.6 1.6m0 -1.6l-1.6 1.6" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="10.1" y="45" width="2" height="2" class="obj" rx=".11"/>
+<path d="M10.3 45.2l1.6 1.6m0 -1.6l-1.6 1.6" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="24.7" y="31.8" width="2.2" height="1.6" class="obj" rx=".11"/>
+<path d="M24.92 31.96l1.76 1.28m0 -1.28l-1.76 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="14.9" y="34.2" width="2.2" height="1.6" class="obj" rx=".11"/>
+<path d="M15.12 34.36l1.76 1.28m0 -1.28l-1.76 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="25.6" y="44.4" width="2.2" height="1.6" class="obj" rx=".11"/>
+<path d="M25.82 44.56l1.76 1.28m0 -1.28l-1.76 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="7.1" y="29.1" width="1.8" height="1.8" class="obj" rx=".11"/>
+<path d="M7.28 29.28l1.44 1.44m0 -1.44l-1.44 1.44" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="27" y="48.05" width="2" height="1.9" class="obj" rx=".11"/>
+<path d="M27.2 48.24l1.6 1.52m0 -1.52l-1.6 1.52" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="23.04" y="29.825" width="1.12" height="4.65" class="obj" rx=".11"/>
+<path d="M23.04 30.755L24.16 30.755" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 31.685L24.16 31.685" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 32.615L24.16 32.615" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 33.545L24.16 33.545" stroke="#94acbd" stroke-width=".09"/>
+<rect x="23.04" y="34.475" width="1.12" height="4.65" class="obj" rx=".11"/>
+<path d="M23.04 35.405L24.16 35.405" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 36.335L24.16 36.335" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 37.265L24.16 37.265" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 38.195L24.16 38.195" stroke="#94acbd" stroke-width=".09"/>
+<rect x="23.04" y="39.125" width="1.12" height="4.65" class="obj" rx=".11"/>
+<path d="M23.04 40.055L24.16 40.055" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 40.985L24.16 40.985" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 41.915L24.16 41.915" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 42.845L24.16 42.845" stroke="#94acbd" stroke-width=".09"/>
+<rect x="23.04" y="43.775" width="1.12" height="4.65" class="obj" rx=".11"/>
+<path d="M23.04 44.705L24.16 44.705" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 45.635L24.16 45.635" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 46.565L24.16 46.565" stroke="#94acbd" stroke-width=".09"/>
+<path d="M23.04 47.495L24.16 47.495" stroke="#94acbd" stroke-width=".09"/>
+<rect x="8.35" y="45.35" width="1.3" height="1.3" class="obj" rx=".11"/>
+<path d="M8.48 45.48l1.04 1.04m0 -1.04l-1.04 1.04" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="16.85" y="73.1" width="2.3" height="1.6" class="obj" rx=".11"/>
+<path d="M17.08 73.26l1.84 1.28m0 -1.28l-1.84 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="24.5" y="74.25" width="2" height="1.4" class="obj" rx=".11"/>
+<path d="M24.7 74.39l1.6 1.12m0 -1.12l-1.6 1.12" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="72" y="37" width="2" height="2" class="obj" rx=".11"/>
+<path d="M72.2 37.2l1.6 1.6m0 -1.6l-1.6 1.6" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="67.9" y="26.2" width="2.2" height="1.6" class="obj" rx=".11"/>
+<path d="M68.12 26.36l1.76 1.28m0 -1.28l-1.76 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="56.95" y="58.35" width="1.8" height="1.5" class="obj" rx=".11"/>
+<path d="M57.13 58.5l1.44 1.2m0 -1.2l-1.44 1.2" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="57.45" y="59.875" width="1.3" height="1.35" class="obj" rx=".11"/>
+<path d="M57.58 60.01l1.04 1.08m0 -1.08l-1.04 1.08" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="64" y="74.05" width="2" height="1.6" class="obj" rx=".11"/>
+<path d="M64.2 74.21l1.6 1.28m0 -1.28l-1.6 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="82" y="75.5" width="1.5" height="1.5" class="obj" rx=".11"/>
+<path d="M82.15 75.65l1.2 1.2m0 -1.2l-1.2 1.2" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="87.3" y="63" width="2.2" height="1.6" class="obj" rx=".11"/>
+<path d="M87.52 63.16l1.76 1.28m0 -1.28l-1.76 1.28" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="67.65" y="45.75" width="1.7" height="1.7" class="obj" rx=".11"/>
+<path d="M67.82 45.92l1.36 1.36m0 -1.36l-1.36 1.36" stroke="#829bb6" fill="none" stroke-width=".09"/>
+<rect x="32.8" y="74.125" width="4.4" height="1.35" class="obj" rx=".11"/>
+<rect x="42.6" y="74.125" width="4.4" height="1.35" class="obj" rx=".11"/>
+<rect x="32.8" y="86.125" width="4.4" height="1.35" class="obj" rx=".11"/>
+<rect x="42.6" y="86.125" width="4.4" height="1.35" class="obj" rx=".11"/>
+<rect x="28.2" y="92.595" width="4.6" height="1.35" class="obj" rx=".11"/>
+<path d="M28.967 92.595L28.967 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M29.733 92.595L29.733 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M30.5 92.595L30.5 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M31.267 92.595L31.267 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M32.033 92.595L32.033 93.945" stroke="#94acbd" stroke-width=".1"/>
+<rect x="33.7" y="92.595" width="4.6" height="1.35" class="obj" rx=".11"/>
+<path d="M34.467 92.595L34.467 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M35.233 92.595L35.233 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M36 92.595L36 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M36.767 92.595L36.767 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M37.533 92.595L37.533 93.945" stroke="#94acbd" stroke-width=".1"/>
+<rect x="39.2" y="92.595" width="4.6" height="1.35" class="obj" rx=".11"/>
+<path d="M39.967 92.595L39.967 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M40.733 92.595L40.733 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M41.5 92.595L41.5 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M42.267 92.595L42.267 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M43.033 92.595L43.033 93.945" stroke="#94acbd" stroke-width=".1"/>
+<rect x="44.7" y="92.595" width="4.6" height="1.35" class="obj" rx=".11"/>
+<path d="M45.467 92.595L45.467 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M46.233 92.595L46.233 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M47 92.595L47 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M47.767 92.595L47.767 93.945" stroke="#94acbd" stroke-width=".1"/>
+<path d="M48.533 92.595L48.533 93.945" stroke="#94acbd" stroke-width=".1"/>
+<rect x="34.55" y="36.85" width="0.9" height="0.9" class="obj"/>
+<rect x="58.55" y="36.85" width="0.9" height="0.9" class="obj"/>
+<rect x="11.55" y="33.55" width="0.9" height="0.9" class="obj"/>
+<rect x="11.55" y="44.15" width="0.9" height="0.9" class="obj"/>
+<rect x="19.55" y="33.55" width="0.9" height="0.9" class="obj"/>
+<rect x="19.55" y="44.15" width="0.9" height="0.9" class="obj"/>
+<rect x="25.55" y="33.55" width="0.9" height="0.9" class="obj"/>
+<rect x="25.55" y="44.15" width="0.9" height="0.9" class="obj"/>
+<rect x="69.55" y="33.55" width="0.9" height="0.9" class="obj"/>
+<rect x="75.55" y="29.55" width="0.9" height="0.9" class="obj"/>
+<rect x="30" y="33.9" width="6" height="0.2" class="obj"/>
+<rect x="59" y="33.9" width="5" height="0.2" class="obj"/>
+<rect x="36" y="33.91" width="15.25" height="0.18" fill="#f3937d" stroke="#ffc4aa" stroke-width=".075"/>
+<rect x="59.54" y="48.54" width="0.92" height="0.92" class="obj"/>
+<rect x="59.54" y="59.74" width="0.92" height="0.92" class="obj"/>
+<rect x="59.34" y="72.34" width="0.92" height="0.92" class="obj"/>
+<rect x="68.54" y="63.94" width="0.92" height="0.92" class="obj"/>
+<rect x="68.54" y="74.34" width="0.92" height="0.92" class="obj"/>
+<rect x="88.54" y="47.54" width="0.92" height="0.92" class="obj"/>
+<rect x="88.54" y="57.54" width="0.92" height="0.92" class="obj"/>
+<rect x="88.54" y="68.54" width="0.92" height="0.92" class="obj"/>
+<rect x="56.54" y="46" width="0.58" height="3" class="obj"/>
+<rect x="56.54" y="70" width="0.58" height="3" class="obj"/>
+<rect x="90.88" y="50.5" width="0.58" height="3" class="obj"/>
+<rect x="90.88" y="59.5" width="0.58" height="3" class="obj"/>
+<rect x="90.88" y="70.5" width="0.58" height="3" class="obj"/>
+<rect x="60.8" y="63.85" width="9.8" height="0.15" fill="#8acadd" stroke="#c2efff" stroke-width=".12"/>
+<rect x="60.8" y="64" width="0.15" height="8.9" fill="#8acadd" stroke="#c2efff" stroke-width=".12"/>
+<path d="M37.17 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+<path d="M39.67 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+<path d="M42.17 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+<path d="M44.67 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+<path d="M47.17 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+<path d="M49.67 33.67l.66 .66m0 -.66l-.66 .66" stroke="#ffb193" stroke-width=".18" stroke-linecap="round" fill="none"/>
+</g>
+<g id="approaches" >
+<path d="M47.5 30.3V31.1Q47.5 32 48.4 32H56.6Q57.5 32 57.5 32.9V35.2M51.6 32Q52.5 32 52.5 32.9V35.2M54.1 32Q55 32 55 32.9V35.2" stroke="#ffdd86" stroke-width=".2" fill="none"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(52.5 35.05) rotate(0) scale(0.69)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(55 35.05) rotate(0) scale(0.69)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(57.5 35.05) rotate(0) scale(0.69)"/>
+<use href="#arrow" xlink:href="#arrow" transform="translate(49.7 32) rotate(-90) scale(0.64)"/>
+<path d="M21.5 63.9V69.65Q21.5 70.5 22.35 70.5H24.8Q25.65 70.5 25.65 69.65V65.55Q25.65 64.7 26.5 64.7H28.9" stroke="#aacfe6" stroke-width=".22" stroke-dasharray=".42 .42" fill="none" stroke-linecap="round"/>
+<path d="M28 38.7H27.35Q26.75 38.7 26.75 38.1V36.3Q26.75 35.5 25.95 35.5H25.35Q24.55 35.5 24.55 34.7V29.45Q24.55 28.55 23.65 28.55H22.7Q21.8 28.55 21.8 29.45V33.5" stroke="#a7dbd7" stroke-width=".19" stroke-dasharray=".4 .4" fill="none" stroke-linecap="round"/>
+</g>
+<g id="trains" >
+<path d="M73.22 44.3L73.22 77.8" stroke="#7890a6" stroke-width=".17"/>
+<path d="M74.78 44.3L74.78 77.8" stroke="#7890a6" stroke-width=".17"/>
+<rect x="72.6" y="50" width="2.8" height="22" fill="#c7d6e5" stroke="#0c1825" stroke-width=".14" rx=".66"/>
+<rect x="72.8" y="50.22" width="0.45" height="2.58" rx=".19" fill="#31577f"/>
+<rect x="72.8" y="55.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="72.8" y="62.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="72.8" y="69.2" width="0.45" height="2.58" rx=".19" fill="#31577f"/>
+<rect x="74.75" y="50.22" width="0.45" height="2.58" rx=".19" fill="#31577f"/>
+<rect x="74.75" y="55.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="74.75" y="62.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="74.75" y="69.2" width="0.45" height="2.58" rx=".19" fill="#31577f"/>
+<rect x="73.11" y="71.29" width="1.78" height="0.36" fill="#224667" rx=".11"/>
+<path d="M77.22 44.3L77.22 77.8" stroke="#7890a6" stroke-width=".17"/>
+<path d="M78.78 44.3L78.78 77.8" stroke="#7890a6" stroke-width=".17"/>
+<rect x="76.6" y="51" width="2.8" height="22" fill="#c7d6e5" stroke="#0c1825" stroke-width=".14" rx=".66"/>
+<rect x="76.8" y="51.22" width="0.45" height="1.58" rx=".19" fill="#31577f"/>
+<rect x="76.8" y="55.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="76.8" y="62.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="76.8" y="69.2" width="0.45" height="3.58" rx=".19" fill="#31577f"/>
+<rect x="78.75" y="51.22" width="0.45" height="1.58" rx=".19" fill="#31577f"/>
+<rect x="78.75" y="55.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="78.75" y="62.2" width="0.45" height="4.6" rx=".19" fill="#31577f"/>
+<rect x="78.75" y="69.2" width="0.45" height="3.58" rx=".19" fill="#31577f"/>
+<rect x="77.11" y="72.29" width="1.78" height="0.36" fill="#224667" rx=".11"/>
+<use xlink:href="#double" transform="translate(76 54)" stroke="#0c2638" stroke-width=".82"/>
+<use xlink:href="#double" transform="translate(76 54)" stroke="#75dfd2" stroke-width=".33"/>
+<use xlink:href="#double" transform="translate(76 61)" stroke="#0c2638" stroke-width=".82"/>
+<use xlink:href="#double" transform="translate(76 61)" stroke="#75dfd2" stroke-width=".33"/>
+<use xlink:href="#double" transform="translate(76 68)" stroke="#0c2638" stroke-width=".82"/>
+<use xlink:href="#double" transform="translate(76 68)" stroke="#75dfd2" stroke-width=".33"/>
+<rect x="64.5" y="49.5" width="23" height="3" fill="#947acb" stroke="#ede9ff" stroke-width=".16"/>
+</g>
+<g id="zone-labels" >
+<text x="58.3" y="17.47" class="zone" text-anchor="middle" >Pavilion</text>
+<text x="47.5" y="38.57" class="zone" text-anchor="middle" >Ticket hall</text>
+<text x="15.8" y="30.37" class="zone" text-anchor="middle" >Locker hall</text>
+<text x="72" y="32.269999999999996" class="zone" text-anchor="middle" >East arch</text>
+<text x="76" y="47.27" class="zone" text-anchor="middle" >Platforms</text>
+<text x="41.5" y="65.27" class="zone" text-anchor="middle" >Service tunnel</text>
+<text x="38.5" y="81.47" class="zone" text-anchor="middle" >Control room</text>
+<text x="76" y="51.45" class="note" text-anchor="middle" >Footbridge</text>
+<text x="38" y="31.45" class="note" text-anchor="middle" >Booth</text>
+<circle cx="16.5" cy="39" r="1.96" fill="#ea5350" stroke="#ffe9cc" stroke-width=".18"/>
+<text x="16.5" y="39.96" class="site" text-anchor="middle" >A</text>
+<circle cx="66.75" cy="69.5" r="1.96" fill="#ea5350" stroke="#ffe9cc" stroke-width=".18"/>
+<text x="66.75" y="70.46" class="site" text-anchor="middle" >B</text>
+</g>
+<g id="callouts" >
+<path d="M14.5 57.5H18.1" class="leaders"/>
+<circle cx="18.1" cy="57.5" r="0.225" fill="#c3d6e8"/>
+<text x="13.9" y="58" class="outside" text-anchor="end" >West stairs</text>
+<text x="36" y="47" class="outside" text-anchor="middle" >Mid</text>
+<path d="M40.8 48.3H43.85" class="leaders"/>
+<circle cx="43.85" cy="48.3" r="0.225" fill="#c3d6e8"/>
+<text x="36" y="49" class="outside" text-anchor="middle" >escalators</text>
+<path d="M57.1 87.3V84.2" class="leaders"/>
+<circle cx="57.1" cy="84.2" r="0.225" fill="#c3d6e8"/>
+<text x="57.1" y="89.4" class="outside" text-anchor="middle" >Transfer</text>
+<path d="M57.1 26.2V28.1L58.75 30.85V33.08" class="leaders"/>
+<circle cx="58.75" cy="33.08" r="0.225" fill="#c3d6e8"/>
+<text x="57.1" y="25.4" class="outside" text-anchor="middle" >Open gates</text>
+<path d="M26.55 12.1H31.8" class="leaders"/>
+<circle cx="31.8" cy="12.1" r="0.225" fill="#c3d6e8"/>
+<text x="26" y="12.6" class="outside" text-anchor="end" >Street</text>
+</g>
+<g id="teams" >
+<circle cx="30.8" cy="5.55" r="0.556" fill="#ff897b" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="32.2" cy="5.25" r="0.556" fill="#ff897b" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="30.9" cy="7" r="0.556" fill="#ff897b" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="32.15" cy="7.4" r="0.556" fill="#ff897b" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="31.35" cy="8.75" r="0.556" fill="#ff897b" stroke="#0c1825" stroke-width=".19"/>
+<text x="38" y="6.03" class="squad" text-anchor="middle" style="fill:#ff897b">MERCS</text>
+<circle cx="27.85" cy="70.5" r="0.556" fill="#8bdaff" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="27.95" cy="71.75" r="0.556" fill="#8bdaff" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="29.15" cy="69.5" r="0.556" fill="#8bdaff" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="29.05" cy="70.95" r="0.556" fill="#8bdaff" stroke="#0c1825" stroke-width=".19"/>
+<circle cx="28" cy="69.3" r="0.556" fill="#8bdaff" stroke="#0c1825" stroke-width=".19"/>
+<text x="35.5" y="71.5" class="squad" text-anchor="middle" style="fill:#8bdaff">SPEC-OPS</text>
+</g>
+<g id="connections" >
+<g transform="translate(47.5 20) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >01</text>
+</g>
+<g transform="translate(29.875 38.7) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >02</text>
+</g>
+<g transform="translate(47.5 42) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >03</text>
+</g>
+<g transform="translate(64.125 38.6) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >04</text>
+</g>
+<g transform="translate(83 43.875) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >05</text>
+</g>
+<g transform="translate(55.875 54.5) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >06</text>
+</g>
+<g transform="translate(21.5 52) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >07</text>
+</g>
+<g transform="translate(27 64.7) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >08</text>
+</g>
+<g transform="translate(55.875 64.7) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >09</text>
+</g>
+<g transform="translate(25.495 72.25) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >10</text>
+</g>
+<g transform="translate(50.2 83.4) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >11</text>
+</g>
+<g transform="translate(62 78.125) scale(0.091)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >12</text>
+</g>
+</g>
+<g id="orientation" >
+<text x="85" y="7.3" class="outside" text-anchor="middle" >N</text>
+<path d="M85 8.65L83.65 13.25 85 12.5 86.35 13.25Z" fill="#f4f6f9"/>
+<path d="M75 16.05V16.65H95V16.05M85 16V16.65" fill="none" stroke="#c4d6e2" stroke-width=".19"/>
+<rect x="75" y="16.15" width="10" height="0.52" fill="#c4d6e2"/>
+<text x="75" y="18.6" class="metric" text-anchor="middle" >0</text>
+<text x="85" y="18.6" class="metric" text-anchor="middle" >10</text>
+<text x="95" y="18.6" class="metric" text-anchor="middle" >20 m</text>
+</g>
+</g>
+<g id="key" >
+<text x="1141" y="163" class="heading" text-anchor="start" >Two-way connections</text>
+<path d="M1141 184L1565 184" stroke="#355064"/>
+<g transform="translate(1159 207) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >01</text>
+</g>
+<text x="1194" y="214" class="legend" text-anchor="start" >Pavilion</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 207)"/>
+<text x="1405" y="214" class="legend" text-anchor="start" >Ticket hall</text>
+<g transform="translate(1159 252) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >02</text>
+</g>
+<text x="1194" y="259" class="legend" text-anchor="start" >Ticket hall</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 252)"/>
+<text x="1405" y="259" class="legend" text-anchor="start" >Locker hall</text>
+<g transform="translate(1159 297) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >03</text>
+</g>
+<text x="1194" y="304" class="legend" text-anchor="start" >Ticket hall</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 297)"/>
+<text x="1405" y="304" class="legend" text-anchor="start" >Mid escalators</text>
+<path d="M1141 319L1565 319" stroke="#355064"/>
+<g transform="translate(1159 342) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >04</text>
+</g>
+<text x="1194" y="349" class="legend" text-anchor="start" >Ticket hall</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 342)"/>
+<text x="1405" y="349" class="legend" text-anchor="start" >East arch</text>
+<g transform="translate(1159 387) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >05</text>
+</g>
+<text x="1194" y="394" class="legend" text-anchor="start" >East arch</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 387)"/>
+<text x="1405" y="394" class="legend" text-anchor="start" >Platforms</text>
+<g transform="translate(1159 432) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >06</text>
+</g>
+<text x="1194" y="439" class="legend" text-anchor="start" >Mid escalators</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 432)"/>
+<text x="1405" y="439" class="legend" text-anchor="start" >Platforms</text>
+<path d="M1141 454L1565 454" stroke="#355064"/>
+<g transform="translate(1159 477) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >07</text>
+</g>
+<text x="1194" y="484" class="legend" text-anchor="start" >Locker hall</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 477)"/>
+<text x="1405" y="484" class="legend" text-anchor="start" >West stairs</text>
+<g transform="translate(1159 522) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >08</text>
+</g>
+<text x="1194" y="529" class="legend" text-anchor="start" >West stairs</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 522)"/>
+<text x="1405" y="529" class="legend" text-anchor="start" >Service tunnel</text>
+<g transform="translate(1159 567) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >09</text>
+</g>
+<text x="1194" y="574" class="legend" text-anchor="start" >Service tunnel</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 567)"/>
+<text x="1405" y="574" class="legend" text-anchor="start" >Platforms</text>
+<path d="M1141 589L1565 589" stroke="#355064"/>
+<g transform="translate(1159 612) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >10</text>
+</g>
+<text x="1194" y="619" class="legend" text-anchor="start" >Control room</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 612)"/>
+<text x="1405" y="619" class="legend" text-anchor="start" >West stairs</text>
+<g transform="translate(1159 657) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >11</text>
+</g>
+<text x="1194" y="664" class="legend" text-anchor="start" >Control room</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 657)"/>
+<text x="1405" y="664" class="legend" text-anchor="start" >Transfer</text>
+<g transform="translate(1159 702) scale(1)">
+<circle cx="0" cy="0" r="15.2" fill="#ffc454" stroke="#0c1825" stroke-width="2"/>
+<text x="0" y="5.2" class="index" text-anchor="middle" >12</text>
+</g>
+<text x="1194" y="709" class="legend" text-anchor="start" >Transfer</text>
+<path d="M-12 0H12M-7 -5L-12 0 -7 5M7 -5L12 0 7 5" fill="none" stroke="#8dabc3" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="translate(1369 702)"/>
+<text x="1405" y="709" class="legend" text-anchor="start" >Platforms</text>
+<path d="M1141 741L1565 741" stroke="#496276"/>
+<text x="1141" y="789" class="heading" text-anchor="start" >Floor elevations</text>
+<rect x="1141" y="817" width="28" height="19" rx="2" fill="#745f50" stroke="#8ea8bc" stroke-width="1"/>
+<text x="1188" y="834" class="legend" text-anchor="start" >Street</text>
+<text x="1560" y="834" class="level" text-anchor="end" >0 m</text>
+<rect x="1141" y="854" width="28" height="19" rx="2" fill="#22625f" stroke="#8ea8bc" stroke-width="1"/>
+<text x="1188" y="871" class="legend" text-anchor="start" >Ticket hall and A</text>
+<text x="1560" y="871" class="level" text-anchor="end" >−4.00 m</text>
+<rect x="1141" y="891" width="28" height="19" rx="2" fill="#947acb" stroke="#8ea8bc" stroke-width="1"/>
+<text x="1188" y="908" class="legend" text-anchor="start" >Footbridge</text>
+<text x="1560" y="908" class="level" text-anchor="end" >−5.20 m</text>
+<rect x="1141" y="928" width="28" height="19" rx="2" fill="#c7d6e5" stroke="#8ea8bc" stroke-width="1"/>
+<text x="1188" y="945" class="legend" text-anchor="start" >Inside trains</text>
+<text x="1560" y="945" class="level" text-anchor="end" >−8.14 m</text>
+<rect x="1141" y="965" width="28" height="19" rx="2" fill="#274a72" stroke="#8ea8bc" stroke-width="1"/>
+<text x="1188" y="982" class="legend" text-anchor="start" >Platforms and B</text>
+<text x="1560" y="982" class="level" text-anchor="end" >−8.50 m</text>
+<path d="M1141 1011L1565 1011" stroke="#496276"/>
+<rect x="1140" y="1047" width="31" height="20" fill="#304860" stroke="#ffb192" stroke-width="2" stroke-dasharray="5 3"/>
+<path d="M1143 1061l10 -11m0 13l12 -13" stroke="#ffb192" stroke-width="2"/>
+<text x="1188" y="1063" class="legend" text-anchor="start" >Plant area</text>
+<path d="M1141 1103h30M1147 1097l-6 6 6 6M1165 1097l6 6 -6 6" stroke="#75dfd2" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1188" y="1110" class="legend" text-anchor="start" >Open train doors</text>
+<circle cx="1149" cy="1151" r="6" fill="#ff897b"/>
+<circle cx="1165" cy="1151" r="6" fill="#8bdaff"/>
+<text x="1188" y="1158" class="legend" text-anchor="start" >Team starting positions</text>
+</g>
+</svg>
