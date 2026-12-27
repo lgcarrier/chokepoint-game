@@ -1,4 +1,5 @@
 import { CP_WEAPON_DATA } from '../../../engine/combat/arsenal.js';
+import { crouchedSight } from '../../../engine/simulation/hit-volumes.js';
 
 // The steel plates and course cutouts share their silhouette with the hit test.
 // Each pair is a height above the hinge base and a half width in metres.
@@ -292,7 +293,7 @@ function installProvingDrills(G){
   function sentry(t){
     sensor.copy(t.pos);sensor.y+=1.63;
     aim.copy(player.pos).sub(sensor);
-    aim.y+=player.crouching?.54:1.06;
+    aim.y+=player.crouching ? crouchedSight.chest : 1.06;
     t.yaw=Math.atan2(aim.x,aim.z);
     t.normal.set(Math.sin(t.yaw),0,Math.cos(t.yaw));
     if(!player.alive||t.cpBlindRemaining>0||!G.physics.lineOfSight(sensor,player.eye)||

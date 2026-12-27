@@ -1,3 +1,4 @@
+import { crouchedSight } from '../simulation/hit-volumes.js';
 
 function createMatchBotTactics(G,map,nav) {
   const physics=G.physics,V=G.THREE.Vector3;
@@ -123,7 +124,7 @@ function createMatchBotTactics(G,map,nav) {
         if(!p||reserved(p,exclude))continue;const key=p.x+','+p.y+','+p.z;if(seen.has(key))continue;seen.add(key);
         const crouching=visible(threat,p)||visible(threat,p,1.65);
         if(stats.rayChecks-rayStart>=rayBudget)break outer;
-        if(crouching&&(!options.allowLow||visible(threat,p,.9)))continue;
+        if(crouching&&(!options.allowLow||visible(threat,p,crouchedSight.crown)))continue;
         // Peek points are nearby standing positions with a clear capsule link.
         for(let k=0;k<8;k++){
           if(stats.rayChecks-rayStart>=rayBudget)break outer;
@@ -555,7 +556,7 @@ function createMatchBotTactics(G,map,nav) {
       if(threat) {
         if(stats.rayChecks-rayStart>=94)break;
         crouching=visible(threat,pos)||visible(threat,pos,1.65);
-        if(crouching&&(!options.allowLow||visible(threat,pos,.9)))continue;
+        if(crouching&&(!options.allowLow||visible(threat,pos,crouchedSight.crown)))continue;
         for(let i=0;i<8&&stats.rayChecks-rayStart<96;i++) {
           const a=Math.atan2(threat.z-pos.z,threat.x-pos.x)+Math.PI/2+[0,4,1,3,5,7,2,6][i]*Math.PI/4;
           const exit=candidate(pos.x+1.2*Math.cos(a),pos.y,pos.z+1.2*Math.sin(a));

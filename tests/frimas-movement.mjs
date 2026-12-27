@@ -100,7 +100,8 @@ test('Ground duck lowers eyes before resizing the hitbox and respects low ceilin
   near(actor.hitboxScale * CZ.standingHitHeight, CZ.movement.standHeight);
   step({ crouch:true }, 18);
   assert.equal(actor.crouching, true);
-  near(actor.hitboxScale * CZ.standingHitHeight, CZ.movement.crouchHeight);
+  near(actor.hitboxScale * CZ.standingHitHeight, 1.26);
+  near(CZ.movement.crouchHeight, .9144);
   actor.position = { x:28.5, y:6.5, z:32 };
   step({}, 5);
   assert.equal(actor.crouching, true);

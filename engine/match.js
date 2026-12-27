@@ -1,5 +1,6 @@
 import { createVintageActors } from './sprites/actors.js';
 import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
+import { hitScale } from './simulation/hit-volumes.js';
 import { resolveRoundDamage, roundConfig } from './simulation/round.js';
 import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
@@ -303,8 +304,7 @@ async function installMatchRounds(G, config, {
     human.walking = player.walking;
     human.scoped = !G.cpEquipment.active && G.cpModes?.scoped;
     human.ballisticShieldRaised = G.cpEquipment.ballisticShieldRaised;
-    const { crouchHeight, standHeight } = player.tuning;
-    human.hitboxScale = (player.crouching ? crouchHeight : standHeight) / CZ.standingHitHeight;
+    human.hitboxScale = hitScale(player.crouching);
   }
 
   function resetRound() {
@@ -816,6 +816,8 @@ async function installMatchRounds(G, config, {
         for (const event of state.events) onEvent(event);
         syncDrops();
         objective.update(0);
+        // Remote seats carry the stance, not the local spectator's hitbox scale.
+        hitVolumes.update(0);
         sampleFootsteps(dt);
         present(dt);
         state.events.length = 0;

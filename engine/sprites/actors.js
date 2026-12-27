@@ -1,5 +1,6 @@
 import { VintageAssets } from './atlas.js';
 import { createCarrierSatchel } from './carrier.js';
+import { isKneeling } from '../simulation/hit-volumes.js';
 
 // Distance is horizontal travel since the last simulation sample. Camera-only
 // redraws and airborne travel keep the current foot phase.
@@ -381,13 +382,9 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (!rec.previous) rec.previous = {x: pos.x, z: pos.z};
       else if (dt > 0 || !rec.stride) { rec.previous.x = pos.x; rec.previous.z = pos.z; }
       const alive = rec.npc || (rec.hostage ? player.health > 0 : player.alive);
-      // A network player's eye height eases toward standing and can retain
-      // a tiny residual blend. Their collision stance is already discrete.
-      const requestedCrouch = player.human ? G.player.crouching :
-        player.networkHuman ? player.crouching : player.crouchBlend > 0;
-      const objectiveStance = objectiveAction && objective.stance;
-      const crouched = !rec.hostage && alive && (objectiveStance
-        ? objectiveStance === 'kneeling' : requestedCrouch);
+      // Match the collision stance even while the camera is still easing.
+      const crouched = !rec.hostage && !rec.npc && alive && (player.human && !(objectiveAction && objective.stance)
+        ? G.player.crouching : isKneeling(player, objective));
       if (item !== rec.impulseItem) rec.shotAge = Infinity;
       const rearShot = rec.shotAge < .26 && direction === baseGrid.directions / 2;
       let locomotion = crouched ? 'crouch' : moving ? 'walk' : rec.hostage && player.leader ? 'follow' : 'idle';
@@ -396,7 +393,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
         locomotion = advanceOperatorStride(rec.stride, distance, sampleSeconds,
           mover.onGround !== false, mover.walking ?? player.walking, crouched);
       }
-      let mode = locomotion;
+      let mode = locomotion, crouchAction = null;
       if (rec.npc) mode = player.action || locomotion;
       else if (!alive) mode = 'death';
       else if (approaching) mode = rec.stride ? locomotion : crouched ? 'crouch' : 'walk';
@@ -412,13 +409,21 @@ async function createVintageActors(G, {match, localOnly = false}) {
           }
         }
       }
-      else if (player.networkEquipment && grenadeItems.has(item))
-        mode = player.networkEquipment.clip === 'throw' ? 'throw' : 'prime';
-      else if (rec.remaining > 0 && (rec.impulseItem == null || rec.impulseItem === item)) mode = rec.impulse;
-      else if (rearShot && !crouched) mode = rec.impulse;
-      else if (item === 'ballistic_shield' && heldItems[rec.skin]?.includes(item) &&
-          (player.human ? G.cpEquipment.ballisticShieldRaised : rec.stride && player.ballisticShieldRaised))
-        mode = raisedPoses[locomotion];
+      else {
+        if (player.networkEquipment && grenadeItems.has(item))
+          mode = player.networkEquipment.clip === 'throw' ? 'throw' : 'prime';
+        else if (rec.remaining > 0 && (rec.impulseItem == null || rec.impulseItem === item)) mode = rec.impulse;
+        else if (rearShot && !crouched) mode = rec.impulse;
+        // Action sheets only have standing poses. Keep crouched feet on
+        // their stride and use the lower idle frame for a brief reaction.
+        if (crouched && mode !== locomotion) {
+          crouchAction = mode;
+          mode = locomotion;
+        }
+        if (mode === locomotion && item === 'ballistic_shield' && heldItems[rec.skin]?.includes(item) &&
+            (player.human ? G.cpEquipment.ballisticShieldRaised : rec.stride && player.ballisticShieldRaised))
+          mode = raisedPoses[locomotion];
+      }
       const gaitFrame = mode===locomotion || mode===raisedPoses[locomotion];
       // Some sheets store one walking loop per item. Retain that item's
       // artwork while distance drives a distinct cadence for each gait.
@@ -440,11 +445,14 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (mode !== rec.mode || key !== rec.atlas) { rec.mode = mode; rec.age = 0; }
       const readyPose = propNeeded && ['fire','fireLeft','reload'].includes(mode) &&
         grid.actions[crouched ? 'objectiveRaisedKneeling' : 'objectiveShelfStanding'];
-      const clip = grid.actions[mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) || grid.actions.idle;
+      const clip = grid.actions[mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
+        (crouched && (grid.actions[locomotion] || grid.actions.crouch)) || grid.actions.idle;
       const step = Math.floor(rec.age * clip.fps);
       let frame = mode === 'death' ? Math.min(clip.count - 1, step) : step % clip.count;
       if (rec.stride && rec.stride.speed > .12 && gaitFrame)
         frame = Math.floor(rec.stride.phase * clip.count);
+      else if (crouchAction)
+        frame = crouchAction === 'prime' || rec.age < .07 ? clip.count - 1 : 0;
       // From straight behind, the shoulders and recoil carry the animation.
       const showRearFire = rearShot && mode === rec.impulse;
       if (showRearFire)
@@ -457,8 +465,15 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (satchel && player.id !== hiddenId && alive && player.team === 'MRC' && objective.carrier === player.id)
         satchel.fit(rec, atlases[key], direction);
       rec.mesh.rotation.y = facingCamera;
-      rec.mesh.scale.set(grid.worldWidth, grid.worldHeight, 1);
-      rec.mesh.position.set(pos.x, pos.y + (grid.footY-.5) * grid.worldHeight, pos.z);
+      // Match the crouched crown around the foot anchor, retaining the bob.
+      // Only the raised defuse has a taller helmet. Planters can reach
+      // overhead with their hands while their head stays at normal height.
+      const crouchWalk = crouched && (clip === grid.actions.crouchWalk || clip === grid.actions.raisedCrouchWalk);
+      const raisedDefuse = defusing && crouched && clip === grid.actions.objectiveRaisedKneeling;
+      const drawnHeight = crouchWalk ? 1.40 : raisedDefuse ? 1.64 : null;
+      const worldHeight = drawnHeight ? grid.worldHeight * grid.crouchHeight / drawnHeight : grid.worldHeight;
+      rec.mesh.scale.set(grid.worldWidth, worldHeight, 1);
+      rec.mesh.position.set(pos.x, pos.y + (grid.footY-.5) * worldHeight, pos.z);
       // The landing packet can arrive while the feet are still interpolating.
       // Keep the shadow on the map throughout the final descent, too.
       const floor = player.networkHuman && rec.shadow.visible
@@ -468,7 +483,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       rec.remaining = Math.max(0, rec.remaining-dt);
       rec.shotAge += dt;
       if (mode !== 'death' || step < clip.count) diagnostics.animated++;
-      const label = mode.startsWith('objective') ? objectiveAction : mode;
+      const label = mode.startsWith('objective') ? objectiveAction : crouchAction || mode;
       diagnostics.activeClips[label] = (diagnostics.activeClips[label] || 0) + 1;
       const pose = diagnostics.poses[player.id];
       Object.assign(pose, {team: player.team, skin: rec.skin, hostage: rec.hostage, visible: rec.mesh.visible,

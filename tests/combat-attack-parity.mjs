@@ -234,15 +234,53 @@ test('Standing and crouched operators share the same physical hit zones and firi
   assert.equal(d.events('damage')[0].hitgroup,'head');
   attacker.crouching = true;
   bots.hitVolumes.update(dt);
-  assert.equal(attacker.hitboxScale,.5);
+  assert.equal(attacker.hitboxScale,1.26 / CZ.standingHitHeight);
   bots.hitVolumes.update(.1);
   assert.ok(Math.abs(actorEyeHeight(attacker)-.762)<1e-9);
   const ray = height => bots.hitVolumes.raycast(new Vector3(0,height,-3),new Vector3(0,0,1),20,'observer');
-  assert.equal(ray(.913).actor,attacker);
-  assert.equal(ray(.913).part,'head');
-  assert.equal(ray(.916).actor,victim);
+  for (const [height,part] of [[.2,'leg'],[.55,'stomach'],[.82,'chest'],[.913,'head'],[1.10,'head'],[1.259,'head']]) {
+    assert.equal(ray(height).actor,attacker);
+    assert.equal(ray(height).part,part);
+  }
+  assert.equal(ray(1.261).actor,victim);
   assert.equal(ray(1.828).part,'head');
   assert.equal(ray(1.829),null);
+});
+
+test('Human and bot bullets use the same four crouched zones and damage factors', () => {
+  for (const bot of [false,true]) {
+    for (const [height,zone,factor] of [[1.10,'head',4],[.82,'chest',1],[.54,'stomach',1.25],[.28,'legs',.75]]) {
+      const d = duel(bot,10,height);
+      recover(d,'kestrel_m4',{});
+      Object.assign(d.victim,{human:false,crouching:true,health:200});
+      d.bots.hitVolumes.update(dt);
+      assert.ok(d.attack());
+      const [damage] = d.events('damage'), [shot] = d.events('shot');
+      assert.equal(damage.hitgroup,zone);
+      const raw = 32 * .97 ** (shot.distance / 12.7);
+      assert.ok(Math.abs(damage.amount - raw * factor) < 1e-8);
+    }
+  }
+});
+
+test('A crouched face or crown above cover is visible, and a covered head stays hidden', () => {
+  const {attacker,victim,bots,match} = duel(false,10,1.68);
+  victim.human = false;
+  victim.crouching = true;
+  bots.hitVolumes.update(dt);
+  const visible = height => bots.hitVolumes.visiblePoint(attacker,victim,actorEyeHeight,
+    (from,point)=>point.y>height);
+  assert.equal(visible(0).y,bots.botCombat.aimHeight(victim));
+  assert.equal(visible(1).y,1.10);
+  assert.ok(visible(1.20).y > 1.20);
+  assert.equal(visible(1.26),null);
+  victim.crouching = false;
+  Object.assign(match.state.objective,{actor:victim.id,action:'defuse',stance:null});
+  bots.hitVolumes.update(dt);
+  assert.equal(visible(1).y,1.10);
+  match.state.objective.stance = 'standing';
+  bots.hitVolumes.update(dt);
+  assert.equal(visible(1.26).y,1.62);
 });
 
 test('A friendly or a raised shield still intercepts a bot shot after an exit', () => {

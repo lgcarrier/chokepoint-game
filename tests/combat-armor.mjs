@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Vector3 } from '../vendor/three/three.module.min.js';
 import { CPWeaponRules, installCPCombat, typedArmor } from '../engine/combat/firearms.js';
 import { MATCH_ROUND_CONFIG } from '../engine/rules/config.js';
 import { createFrimasSimulation } from '../engine/simulation/frimas.js';
@@ -46,6 +47,22 @@ test('Practice frags and C4 spend the last armor the same way for the player and
     assert.deepEqual([player.loss,player.armor,player.helmet],[loss,left,left>0]);
     assert.deepEqual([target.loss,target.cpArmor,target.cpHelmet],[loss,left,left>0]);
   }
+});
+
+test('Practice shots use the crouched silhouette and bypass armor on leg hits', () => {
+  const noop = () => {};
+  const player = {alive:true, pos:new Vector3(), crouching:true, armor:100, helmet:true,
+    damage(n) { this.loss = n; }};
+  const host = {cp:{equipWeapon:noop,diagnostics:{}}, weapon:{profile:CZ.weaponProfile('volk_9x19')},
+    combat:{playerShot:noop,enemyShot:noop,reset:noop}, physics:{raycast:()=>null}, player};
+  installCPCombat(host);
+  const shoot = y => host.combat.enemyShot(new Vector3(0,y,-5),new Vector3(0,0,1),{damage:10});
+  assert.equal(shoot(1.27),false);
+  assert.equal(shoot(.25),true);
+  assert.equal(player.armor,100);
+  close(player.loss,10 * .75 * .98 ** ((5-.23)/12.7));
+  assert.equal(shoot(1.10),true);
+  close(player.loss,10 * 4 * .775 * .98 ** ((5-.18)/12.7));
 });
 
 test('Surviving a frag with no armor removes the helmet even after buying a new vest', () => {

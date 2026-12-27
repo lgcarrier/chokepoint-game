@@ -1,5 +1,5 @@
 {
-  "build": "ccda19522c70220c4a20",
+  "build": "2fac9dc9c035437d6ed7",
   "browser": "159.0.8154.113",
   "cases": [
     {
@@ -8,71 +8,71 @@
       "ticks": 2855,
       "winner": "OPS",
       "reason": "bomb defused",
-      "sha256": "ef8b0a9fc5d585e99f0da67c8e6ac49a340a06c4d7bc99b558a0143ad827204b"
+      "sha256": "cfe9b28e7c16da78d761946e53c6ea58fd09b2da268f24aa00e0337f1d25e3f6"
     },
     {
       "seed": 2,
       "policy": "scripted",
-      "ticks": 2646,
-      "winner": "OPS",
+      "ticks": 3554,
+      "winner": "MRC",
       "reason": "elimination",
-      "sha256": "21676f233903bd34eb81388c745c4bb00a944ba36f8ae9ca2ddaec92ee412ad3"
+      "sha256": "f346d4d7a58b5a532f3fb6f4dc8e90abbefb2a453e8a611c5ec8f9ba9ec18260"
     },
     {
       "seed": 3,
       "policy": "scripted",
-      "ticks": 3222,
+      "ticks": 3463,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "585e3c1a759bf9b0376b5ea11cdb7412f7741cfb3c3cffcb157f439d674a2620"
+      "sha256": "a731ba1cc7ccae0e3ce05e655471a64c56105ea9fc152edb33a72cc1a680ef7e"
     },
     {
       "seed": 4,
       "policy": "scripted",
-      "ticks": 2488,
-      "winner": "MRC",
+      "ticks": 2433,
+      "winner": "OPS",
       "reason": "elimination",
-      "sha256": "3f37ef8a8c8f56607746e1143afb33a455426dd1c5b9cbf8e963d99a6ffba38b"
+      "sha256": "c70d541526feb8c3fb35161c2b65b5b0046da13cae18f5ec5c03f35dcd32caff"
     },
     {
       "seed": 5,
       "policy": "scripted",
-      "ticks": 2855,
-      "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "c94ff2fc0ba0f6e6c70395188f0f75757e48db68b5149cbd4139587c450ee208"
+      "ticks": 3092,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "52c720f9c44e4812262c203d7efbbf3d6571d34583f39971f086630cd376509a"
     },
     {
       "seed": 6,
       "policy": "scripted",
-      "ticks": 3538,
+      "ticks": 3472,
       "winner": "OPS",
       "reason": "bomb defused",
-      "sha256": "c011d3079384a21fce103fd8774ae8dd604b4ed6eae46544ac16c28fddb57779"
+      "sha256": "490014ebe15ff3fa9cae17bc7c5d1f620d869c3dc4a07f9760cadb551d1459fd"
     },
     {
       "seed": 7,
       "policy": "scripted",
-      "ticks": 3039,
+      "ticks": 3823,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "a24876c0da2bcb55431242c4b3944d0af7b2370f05783ca07918bcbec51cd452"
+      "sha256": "96c3dd106ab7756ec84a8d13d8e69fe22d72fe6c28cae8bf70f86bbff2c5eeb5"
     },
     {
       "seed": 8,
       "policy": "scripted",
-      "ticks": 3246,
+      "ticks": 3256,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "039bc53a8132c03bf5a7681332858430e7c922caf566bfdf3d493d3959d24346"
+      "sha256": "e8a1f1c7836272206688af693812f6dc9adcacbc13f3ad91e5f1c7aec71e092c"
     },
     {
       "seed": 9,
       "policy": "scripted",
-      "ticks": 3443,
+      "ticks": 2443,
       "winner": "OPS",
-      "reason": "bomb defused",
-      "sha256": "3ed2a52715529dab917bb660ea3035a5bbc4ba61f4094ab74dfab53b03fc5171"
+      "reason": "elimination",
+      "sha256": "2a462f57ef2a5151de4b4e37c1ef677ebbd4378dfc42748b69dd6283d9c3b2f6"
     },
     {
       "seed": 10,
@@ -80,159 +80,159 @@
       "ticks": 3204,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "1291d9d89d5db9481b9e3e5232229176e85c738d0ddd55540737aff70903a055"
+      "sha256": "ab15ebf314dd614c15b85a58c065029459d0cb515d3d9eefb8d0e3b2b577b1fa"
     },
     {
       "seed": 11,
       "policy": "scripted",
-      "ticks": 2079,
-      "winner": "OPS",
+      "ticks": 2775,
+      "winner": "MRC",
       "reason": "elimination",
-      "sha256": "f183c89f36aa2fd3bed23fa95557e169a8f3430a38828fc8b07df5c027cc6adf"
+      "sha256": "93c19f30d69ca10517d562ad97fea1d407f21366e5aeeeed07c490dd6dccc6e5"
     },
     {
       "seed": 12,
       "policy": "scripted",
-      "ticks": 3167,
-      "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "688937ea8c21ca005a7a80201702e6eac088e4088d255933945760035b2c2c58"
+      "ticks": 4001,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "ffcd35042847bf6a93acf5050e5145ff4b6d8967dd0844140f188e18cf01f917"
     },
     {
       "seed": 13,
       "policy": "scripted",
-      "ticks": 3167,
+      "ticks": 3752,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "1ed7db1646ad5691b9f8566eba73aef334d879c41ec9f770e3fe3cb559b5a277"
+      "sha256": "d0dfbbbcea94d9bbf9b1bb644e3da69c73c1d9ded36e42912732498d2e520a96"
     },
     {
       "seed": 14,
       "policy": "scripted",
-      "ticks": 3303,
+      "ticks": 3747,
       "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "5759e2fb81d4c7282d91ea397b37054413c993ca16ad89a100775d31a5f1a3c6"
+      "reason": "bomb exploded",
+      "sha256": "d85acc39b033f54a53f1932cd8009634395a3cf6154a107e970d9cd9d0403dd9"
     },
     {
       "seed": 15,
       "policy": "scripted",
-      "ticks": 2229,
+      "ticks": 2315,
       "winner": "OPS",
       "reason": "elimination",
-      "sha256": "85db17633d60593e8cb10e44ab6c9305511811519b27ca198e6f41077908e486"
+      "sha256": "eff6319e45441dfd9774bdf25c82b6cbabaf346a26c777f49fac2aa4bcf0d1c6"
     },
     {
       "seed": 16,
       "policy": "scripted",
-      "ticks": 2736,
-      "winner": "OPS",
-      "reason": "bomb defused",
-      "sha256": "dc99a15747b271a7beae990db9441389f908e9847d8f1498a7e225224cc5ec04"
+      "ticks": 3033,
+      "winner": "MRC",
+      "reason": "elimination",
+      "sha256": "03d51508e6cc7506e3ac3496837adc5e9da8025efe306793505e7a8b2b62c642"
     },
     {
       "seed": 17,
       "policy": "scripted",
-      "ticks": 2146,
-      "winner": "OPS",
+      "ticks": 3067,
+      "winner": "MRC",
       "reason": "elimination",
-      "sha256": "469960542b5891c92b6d2257b14dcff0b267ea89d63458d0ca3505bd719e4778"
+      "sha256": "656a20e6a99243101ff9c7d3d7671e290fb3d69199482dc59f68a1c8b9b4387c"
     },
     {
       "seed": 18,
       "policy": "scripted",
-      "ticks": 3459,
-      "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "5b0a8e9c927694a7bad8948eb27f6acce4b867390d9f2f98a183c962d73a8a20"
+      "ticks": 3532,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "1539d61b1b38839265bf04463d5901ff6d7319e6e05d31b89c10cc630ded34e5"
     },
     {
       "seed": 19,
       "policy": "scripted",
-      "ticks": 2755,
+      "ticks": 2955,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "c741fff43e7663e7f8d4453ba975cf34abdab3cd6858b50a39fd773ecb5537f4"
+      "sha256": "cb9ea807334c72fe48c3624b3d10418a7271f9aace5ba85f21072694353ba266"
     },
     {
       "seed": 20,
       "policy": "scripted",
-      "ticks": 2867,
+      "ticks": 3734,
       "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "59c90eff932e2ae7d67f998b5cd7f375b2dea001effbed7f2095149c6d5bf0f5"
+      "reason": "bomb exploded",
+      "sha256": "a1e5ac0849a95c9464406f54857c45843b2b04f504233b3879903076b8acc742"
     },
     {
       "seed": 21,
       "policy": "scripted",
-      "ticks": 3361,
-      "winner": "OPS",
-      "reason": "bomb defused",
-      "sha256": "5595c2f60e527fb1ffa0947d987da45ecccabe8bc76a8c675a005c4a535352f0"
+      "ticks": 3368,
+      "winner": "MRC",
+      "reason": "elimination",
+      "sha256": "41f6df05507fca98e4d28d1fdfef0679292f0ca7b5e0137ef7f10d4f2ff671aa"
     },
     {
       "seed": 22,
       "policy": "scripted",
-      "ticks": 3725,
-      "winner": "MRC",
-      "reason": "bomb exploded",
-      "sha256": "98e82f49a29846e19376d564900729049b4a7a3de8ee60f81ba3760c18ff10ca"
+      "ticks": 3344,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "5e43d18a3353b3c29c0a3f1f86aa46aaf4050fa4607e2f74181b671d442e4716"
     },
     {
       "seed": 23,
       "policy": "scripted",
-      "ticks": 2821,
+      "ticks": 2581,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "67f59981a4ff87fd0dd933d3949d6437fb6da3b7e4edcecf4c97b68345416fe9"
+      "sha256": "1f1b416aebf936ae0a81b0d200fc5c432e30d9d015f13e508d363f77d3a74a22"
     },
     {
       "seed": 24,
       "policy": "scripted",
-      "ticks": 3287,
+      "ticks": 3515,
       "winner": "OPS",
       "reason": "bomb defused",
-      "sha256": "ae441c916441b12414a4fe7117333991e6beaa007f19b1ec5aa0e7f6a182e3f2"
+      "sha256": "fc7d67cfd5f5e3fc1e94c2bb13d320db3825e70af847c8b84a8a921033eff7d7"
     },
     {
       "seed": 25,
       "policy": "scripted",
-      "ticks": 2781,
+      "ticks": 2849,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "41f88b92f8562ee134b8b0588505591153b80143f41fa4151d4bc33e63afef5b"
+      "sha256": "957c5be2e48996ea42dc8efc80bcd27055107c487c7e9b2908fa1a0096b9ee27"
     },
     {
       "seed": 26,
       "policy": "scripted",
-      "ticks": 3289,
-      "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "e27a32e2a0d4872ac316d26073a7d4b3ab7c3c3618488cb3a1a57245b5601954"
+      "ticks": 2971,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "618fc3cf18c7fff13395e0d04988eeb5d65e38fdb2aacc02b5ab180774fc8921"
     },
     {
       "seed": 27,
       "policy": "scripted",
-      "ticks": 3886,
+      "ticks": 3131,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "3c9f8a246ef3b00493b63a7db4897ba82ceacf2d8eb5e5d00fa9c09e2cbeb542"
+      "sha256": "d56667f9b823a4fad013bf6c3c0c92ef31dbfedc49e9f2941e19a831429ba079"
     },
     {
       "seed": 28,
       "policy": "scripted",
-      "ticks": 3107,
+      "ticks": 3378,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "051851aff5a6419c789bbd2b6f7755b7dd17c4f22945c39c4279de06cb022241"
+      "sha256": "fb76c978e7eacdc70c278f9e4b830cf9f49e9ec371cbe8ada6b45526e750b39d"
     },
     {
       "seed": 29,
       "policy": "scripted",
-      "ticks": 3188,
+      "ticks": 3167,
       "winner": "OPS",
       "reason": "bomb defused",
-      "sha256": "640cbad1a70b37cc95934e63ad3b08c0418d8b0f1a4f3a126838e3173896e0e7"
+      "sha256": "31c9e5aa0f1ef329619ee5e96dae5609561f29c5ceae022e6649c705cb43bb71"
     },
     {
       "seed": 30,
@@ -240,23 +240,23 @@
       "ticks": 2858,
       "winner": "MRC",
       "reason": "elimination",
-      "sha256": "186ddc32bd3a65e140f60567bcbdef3a1fe11ad0aa6851eb3389ff6d6a5397d4"
+      "sha256": "500e785b414d378d2e5900cb1816450ddf007b8c3f846937f9c80a76eca26212"
     },
     {
       "seed": 1,
       "policy": "ml",
-      "ticks": 3881,
-      "winner": "MRC",
-      "reason": "elimination",
-      "sha256": "1315162848a578df06669c0bf66ee56832f8f840659842424bae4b352b46014b"
+      "ticks": 4391,
+      "winner": "OPS",
+      "reason": "bomb defused",
+      "sha256": "232a877fff135a14387c5af8203f5e3a83fff8add941bdec39f3e762e70d0d1d"
     },
     {
       "seed": 2,
       "policy": "ml",
-      "ticks": 3878,
+      "ticks": 2535,
       "winner": "OPS",
-      "reason": "bomb defused",
-      "sha256": "038fbe92e53c524ad58b471b35937c1c1c64bf5660b9c52422f2ecfb6947b889"
+      "reason": "elimination",
+      "sha256": "548a0e55c40f018df08d4f2de3c8ef455c77e115e6e1e9aec1034006c4f91b15"
     },
     {
       "seed": 18,
@@ -271,26 +271,26 @@
     {
       "seed": 18,
       "policy": "scripted",
-      "ticks": 70761,
+      "ticks": 66363,
       "score": {
-        "OPS": 16,
-        "MRC": 5
+        "OPS": 4,
+        "MRC": 16
       },
-      "rounds": 21,
-      "equipment": "5836dadeadd79b460674837c6d2b1faa95bf244d51715437ad0715609ff8ffc3",
-      "sha256": "dd076be636a177e7aeda7b0e7dc2cb9211d2238cebfb217674de73062b38a2c2"
+      "rounds": 20,
+      "equipment": "ebcc6cdb3860408cfee8a4116dc813ea3dc8e1e83993e73761533e1f8af5afb5",
+      "sha256": "7e604b85e0e74b39f5bb1274180aac876d77bb87d8837ce2bb0bd9d557398dda"
     },
     {
       "seed": 18,
       "policy": "ml",
-      "ticks": 95772,
+      "ticks": 99212,
       "score": {
         "OPS": 15,
         "MRC": 15
       },
       "rounds": 30,
-      "equipment": "5d7fbc23f6631cd4939001979dc19698b1af5e98e398eba0bbb1917453ac14b8",
-      "sha256": "befcc36c9421958b5fc6b9f889cb3e972ab396375a15fe737fc9809080d22463"
+      "equipment": "3f03fdf5b3e50c20a6f8abc1f9b0903aa5607f02b1b6549608e626b63f2e3c6a",
+      "sha256": "811388f77f999b148f69c32190696683d1de13f5b2bfb31b9f5d31b8327f6f80"
     }
   ]
 }

@@ -227,7 +227,7 @@ export function createDefusalPlantSurfaces({ physics }, map, native) {
   }
   function lineOfSightToBomb(player, position) {
     const eye = vector(player.position);
-    eye.y += 1.38 * (player.hitboxScale ?? 1);
+    eye.y += player.hitboxScale < 1 ? .69 : 1.38;
     const item = vector(position);
     item.y += .12;
     return physics.lineOfSight(eye, item);

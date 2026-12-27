@@ -1,7 +1,7 @@
 import { Vector3 } from '../../vendor/three/three.module.min.js';
 import { cpPlayerStance } from '../combat/firearms.js';
 import { resolveRoundDamage } from './round.js';
-import './hit-volumes.js';
+import { hitScale } from './hit-volumes.js';
 
 // Native player.js tuning, in metres. Match yaw faces +Z at zero.
 const radius = .32, clearance = .58;
@@ -22,7 +22,7 @@ export function createHumanMovement({ physics, match, players = match.state.play
     actor.vel = vel;
     actor.speed = Math.hypot(vel.x, vel.z);
     actor.crouchBlend = Number(!!actor.crouching);
-    actor.hitboxScale = height(actor) / CZ.standingHitHeight;
+    actor.hitboxScale = hitScale(actor.crouching);
     // Retain enough of an in-progress fall to resolve damage on a handoff
     // immediately before impact, even when the bot only tracked velocity.
     const fallSpeed = actor.onGround ? 0 : Math.max(0, -vel.y);
@@ -63,6 +63,7 @@ export function createHumanMovement({ physics, match, players = match.state.play
     actor.vel = new Vector3().copy(vel);
     actor.duckTime = saved.duckTime;
     actor.ducking = saved.ducking;
+    actor.hitboxScale = hitScale(actor.crouching);
     actor.primedGrenade = saved.heldGrenade ? {type:saved.heldGrenade} : null;
     actor.ballisticShieldRaised = saved.ballisticShieldRaised;
     states.set(actor, {
@@ -129,7 +130,7 @@ export function createHumanMovement({ physics, match, players = match.state.play
     actor.ducking = state.ducking;
     actor.duckTime = state.duckTime;
     actor.crouching = state.crouching;
-    actor.hitboxScale = height(actor) / CZ.standingHitHeight;
+    actor.hitboxScale = hitScale(actor.crouching);
     actor.walking = input.walk;
 
     const { forward, right } = input;
