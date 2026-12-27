@@ -4,11 +4,11 @@
 
 Open **Options → Privacy → Share my solo gameplay statistics** on the [official solo Site](https://chokepoint.aidaredevils.chatgpt.site/). In French, use **Options → Confidentialité → Partager mes statistiques de jeu en solo**. Sharing is on by default for eligible launcher visits and solo games, including visits without signing in. Only signed-in players can send detailed gameplay reports. Uncheck the box to stop both kinds of sharing. This removes the local visitor key and cancels pending work across tabs. Previously received data ages out on the server. Clearing site data restores the default.
 
-The static build, local servers, private and community maps, multiplayer, spectators, automation, replays, bot training and debug runs are ineligible. Builds and visual tests can run offline. The release contains no analytics SDK or third-party collector.
+Sharing covers the initial menu on an official solo map and the decision to play, spectate or leave. Spectators and people in the menu never submit gameplay reports. The static build, local servers, private and community maps, multiplayer, automation, replays, bot training and debug runs (including observer tools) are ineligible. Builds and visual tests can run offline. The release contains no analytics SDK or third-party collector.
 
 ## Audience and live games
 
-The owner dashboard shows site-wide counts above the gameplay filters, even when there are no round reports. Today, 7 days and 30 days cover UTC dates including today. The live section refreshes every 15 seconds while visible. Use Refresh to reload the period totals. The JSON download includes the period audience, a separately timestamped live snapshot (null if unavailable) and filtered gameplay rows.
+The owner dashboard shows site-wide counts above the gameplay filters, even when there are no round reports. Today, 7 days and 30 days cover UTC dates including today. Live and map menu counts refresh every 15 seconds while visible. Use Refresh to reload the period audience and gameplay reports. The JSON download includes the audience, a separately timestamped live snapshot, map menu outcomes and filtered gameplay rows. Live and menu data are null when unavailable.
 
 | Metric | How it is counted |
 | --- | --- |
@@ -16,17 +16,33 @@ The owner dashboard shows site-wide counts above the gameplay filters, even when
 | Visits | Visits that began during the period. Reloads, extra tabs and map changes within 30 minutes of the last activity continue a visit, even across midnight. |
 | Returning visitors | Distinct browsers that started another visit in the period after at least 30 minutes without activity. The prior visit can precede the selected period. |
 | Unique players | Distinct browsers with active solo gameplay in the period, including practice. |
-| Live games | Active game pages that checked in within the last 60 seconds. Pausing, ending a round or leaving sends an immediate stop when possible. |
-| Live players | Distinct browsers across those live games. |
-| Live maps | Active official maps ranked by distinct browsers, then games. Each browser counts once on each map it plays, so player counts across maps may add up to more than the site total. Bots are excluded. |
+| Live games | Active game pages that checked in within the last 60 seconds, including map menus and spectator-only matches. Pausing, ending a round or leaving sends an immediate stop when possible. |
+| In map menu | Distinct browsers at the ready screen before deployment. Selecting a team or Spectate keeps the page here until the match starts. |
+| Live players | Distinct browsers playing or practicing. Watching a teammate after elimination still counts as playing. |
+| Live spectators | Distinct browsers that entered a match as a spectator. Watching alone leaves both live and unique player counts unchanged. |
+| Live maps | Active official maps ranked by live players, then games. Each browser counts once per role on each map and once per role across the site. Bots are excluded. |
 
-The active signal includes the official map ID. The Worker validates it against the registry, stores it only in short-lived presence state and clears it on a stop signal. A game opened before map reporting was added may appear as **Unknown map** until the page reloads. The owner response and JSON download include only per-map totals in `liveMaps`, alongside the overall live totals. Both use the same snapshot and refresh together, regardless of the period and gameplay filters.
+The Worker validates the official map ID and clears the live role and map on a stop signal. The same game page changes role as it goes from menu to player or spectator. A game opened before map reporting was added may appear as **Unknown map** until the page reloads. The owner response and JSON download include only per-map totals in `liveMaps`, alongside the overall live totals. Both use the same snapshot and refresh together, regardless of the period and gameplay filters.
 
 These are estimates. A person can use multiple browsers, and several people can share one. Clearing storage, opting out or reaching the 30-day key expiry breaks continuity. Counts start with the audience release. Earlier round aggregates cannot identify visits or concurrency.
 
 The browser creates a random 256-bit key with a fixed 30-day expiry and sends it only to the same-origin `/api/analytics/visit` endpoint. Direct visits to settings, admin, mods and recordings are excluded. The Worker hashes the key and records one row per browser per UTC date in `solo_visitors`. These rows contain the last activity time, a visit count, and flags for return and play. They have no account, map or round reference. Period totals deduplicate across days.
 
-Game pages receive a separate in-memory token for `/api/analytics/pulse`. A rendered frame during play sends the first signal, then one every 20 seconds. Sequence numbers prevent delayed messages from undoing a pause. These endpoints use the same origin, body size and schema checks as round reporting, with a separate limit of 240 new pages per rolling minute. They never grant access to admin data or signed-in reports. Page state in `solo_presence` expires after two hours of inactivity. Expired pages and visitor days outside the last 30 UTC dates are removed on the next visit or full dashboard read.
+Game pages receive a separate in-memory token for `/api/analytics/pulse`. A ready, visible menu sends the first signal. Visible menus and gameplay send updates every 20 seconds, with an immediate update on the first frame after deployment. Sequence numbers prevent delayed messages from undoing a pause. These endpoints require same-origin requests and bounded JSON with a separate limit of 240 new pages per rolling minute. They never grant access to admin data or signed-in reports.
+
+### Map menus
+
+Use **Map menus → Breakdown by map** for the selected period. Each page that reaches the ready menu counts once, including a reload or a direct link. The launcher, clicks during loading and failed loads do not count. Each entry belongs to the UTC day the menu opened. The five outcomes add up to **Menus loaded**.
+
+| Outcome | Meaning |
+| --- | --- |
+| Played | The first start was as a player, including practice. |
+| Spectated | The first start was as a spectator. Later rounds and **Play again** leave the first outcome intact. |
+| Pending | The page has yet to report a start or exit and last checked in less than 30 minutes ago. A hidden tab can leave the live list while still pending. |
+| Left before start | The browser reported leaving the menu before deployment, including Change map, navigation or a reload. This measures a page exit. It cannot establish why someone left. |
+| Signal lost | No start or exit was received and the last check-in was at least 30 minutes ago. This estimate can change if the page returns before its token expires. |
+
+Page state in `solo_presence` includes the initial map, entry date and first outcome for up to two hours of inactivity. After that gap, a new token starts a separate session. On the next visit or full dashboard read the Worker folds expired entries into daily map totals in `solo_map_entries` and removes the page rows in one transaction. The daily counts contain no visitor or account identifiers. Aggregates and visitor days cover 30 UTC dates. The owner API exposes per-map counts in `mapEntries`. Earlier versions did not report the ready menu, so their outcomes cannot be reconstructed.
 
 ## S5 · Round collection
 
@@ -63,4 +79,4 @@ CHOKEPOINT_SOLO_WORKER="$site/dist/server/index.js" \
 CHOKEPOINT_ASSET_PACKS="$objects" node --test tests/analytics-worker.mjs
 ```
 
-This test intercepts the official origin in DNS-disabled Chrome and uses a disposable in-memory SQLite database. It exercises authorization, consent, public visits, live games, real Frimas gameplay, a teammate handoff, submission and dashboard retrieval. Keep fixture reports out of production. Use the Sites source helper and preserve the Site’s current audience. To pause collection without changing the game, set the Sites runtime variable `ANALYTICS_DISABLED` to `1` and redeploy.
+This test intercepts the official origin in DNS-disabled Chrome and uses a disposable in-memory SQLite database. It exercises authorization, consent, public visits, menu entry and exit, spectator and player starts, real Frimas gameplay, a teammate handoff, submission and dashboard retrieval. Keep fixture reports out of production. Use the Sites source helper and preserve the Site’s current audience. To pause collection without changing the game, set the Sites runtime variable `ANALYTICS_DISABLED` to `1` and redeploy.

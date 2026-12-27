@@ -73,8 +73,18 @@ export function createSoloAnalytics(registry, itemIds, pages) {
   }
 
   function cleanupAudience(db,now) {
+    // Roll up each page exactly once, in the same transaction that removes
+    // its short-lived token. Unresolved expired entries count as timed out.
     return [
+      db.prepare(`INSERT INTO solo_map_entries (day,map,entered,played,spectated,"left")
+        SELECT entryDay,entryMap,COUNT(*),COUNT(*) FILTER (WHERE outcome='played'),
+          COUNT(*) FILTER (WHERE outcome='spectated'),COUNT(*) FILTER (WHERE outcome='left')
+        FROM solo_presence WHERE recent<=? AND entryDay>=? GROUP BY entryDay,entryMap
+        ON CONFLICT(day,map) DO UPDATE SET entered=entered+excluded.entered,
+          played=played+excluded.played,spectated=spectated+excluded.spectated,"left"="left"+excluded."left"`)
+        .bind(now-lifetime,day(now,30)),
       db.prepare('DELETE FROM solo_presence WHERE recent <= ?').bind(now-lifetime),
+      db.prepare('DELETE FROM solo_map_entries WHERE day < ?').bind(day(now,30)),
       db.prepare('DELETE FROM solo_visitors WHERE day < ?').bind(day(now,30))
     ];
   }
@@ -125,7 +135,7 @@ export function createSoloAnalytics(registry, itemIds, pages) {
         SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM solo_presence WHERE created>?) < 240
         RETURNING seq`).bind(key,visitor,now,now,receipt,now-60000),
       touch(db,now,key,receipt,false)]);
-    if (!results[2].results.length) return status(429);
+    if (!results.at(-2).results.length) return status(429);
     return body.game ? json({token,reports}) : status(204);
   }
 
@@ -135,18 +145,38 @@ export function createSoloAnalytics(registry, itemIds, pages) {
     // Already-open clients send no map. Keep them in the totals until
     // they reload, and never infer a map from past round reports.
     const fields = ['token','seq','active'];
-    if (body?.active === true && Object.hasOwn(body,'map')) {
+    // A quick deployment or exit can arrive before its menu pulse. In
+    // that case the newer message carries the map and first outcome too.
+    if (body?.entered === true) fields.push('entered');
+    if (body?.entered === true || (body?.active === true && Object.hasOwn(body,'map'))) {
       if (!catalog.has(body.map)) return status(400);
       fields.push('map');
+      if (body.spectator === true) fields.push('spectator');
+      else if (body.menu === true && !body.entered) fields.push('menu');
     }
+    if (body?.active === false && body.left === true && !body.spectator) fields.push('left');
     if (!shape(body,fields) || !opaque(body.token) ||
         !int(body.seq,1,1000000) || typeof body.active !== 'boolean') return status(400);
+    // solo_presence.active is a short-lived role: 0 stopped, 1 playing
+    // (including older clients), 2 spectating, 3 in the initial menu.
+    const active = !body.active ? 0 : body.menu ? 3 : body.spectator ? 2 : 1;
+    const entry = body.menu || body.entered;
+    const outcome = body.left ? 'left' : body.spectator ? 'spectated' :
+      active === 1 || body.entered ? 'played' : null;
     const key = await digest('presence/'+body.token), receipt = crypto.randomUUID();
-    const batch = [db.prepare(`UPDATE solo_presence SET seq=?,recent=?,active=?,map=?,receipt=?
-      WHERE digest=? AND recent>? AND seq<? AND (active<>? OR recent<=? OR seq<?-1) RETURNING seq`)
-      .bind(body.seq,now,Number(body.active),body.map ?? null,receipt,key,now-lifetime,
-        body.seq,Number(body.active),now-5000,body.seq)];
-    if (body.active) batch.push(touch(db,now,key,receipt,true));
+    // The initial map and first decision stay fixed across later rounds,
+    // pauses and role changes. Older clients without a menu stay live-only.
+    const batch = [db.prepare(`UPDATE solo_presence SET seq=?,recent=?,active=?,map=?,receipt=?,
+      entryDay=COALESCE(entryDay,?),entryMap=COALESCE(entryMap,?),
+      outcome=CASE WHEN entryMap IS NOT NULL OR ? THEN COALESCE(outcome,?) END
+      WHERE digest=? AND recent>? AND seq<? AND (entryMap IS NULL OR ? IS NULL OR entryMap=?)
+        AND (active<>? OR recent<=? OR seq<?-1 OR (outcome IS NULL AND (? OR (? AND entryMap IS NOT NULL))))
+      RETURNING seq`)
+      .bind(body.seq,now,active,body.active ? body.map ?? null : null,receipt,
+        entry ? day(now) : null,entry ? body.map : null,entry ? 1 : 0,outcome,
+        key,now-lifetime,body.seq,body.map ?? null,body.map ?? null,active,now-5000,body.seq,
+        body.entered ? 1 : 0,body.left ? 1 : 0)];
+    if (body.active || body.entered) batch.push(touch(db,now,key,receipt,outcome === 'played'));
     const [result] = await db.batch(batch);
     if (result.results.length) return status(204);
     const previous = await db.prepare('SELECT seq FROM solo_presence WHERE digest=? AND recent>?')
@@ -159,17 +189,34 @@ export function createSoloAnalytics(registry, itemIds, pages) {
     COALESCE(SUM(visits),0) AS visits,
     COUNT(DISTINCT CASE WHEN played=1 THEN visitor END) AS uniquePlayers
     FROM solo_visitors WHERE day>=?`;
-  // Both reads share a D1 transaction and cutoff. A browser playing two
-  // maps is counted once on each map and only once across the whole site.
-  function liveQueries(db,now) {
-    const counts = `COUNT(*) AS liveGames, COUNT(DISTINCT visitor) AS livePlayers
-      FROM solo_presence WHERE recent>? AND active=1`;
+  // These reads share a D1 transaction and cutoff. Each active page is
+  // a game. Count each browser once per role on each map and site-wide.
+  function liveQueries(db,now,days) {
+    const counts = `COUNT(*) AS liveGames,
+      COUNT(DISTINCT CASE WHEN active=1 THEN visitor END) AS livePlayers,
+      COUNT(DISTINCT CASE WHEN active=2 THEN visitor END) AS liveSpectators,
+      COUNT(DISTINCT CASE WHEN active=3 THEN visitor END) AS liveInMenu
+      FROM solo_presence WHERE recent>? AND active IN (1,2,3)`;
     return [
       db.prepare('SELECT '+counts).bind(now-liveWindow),
       db.prepare(`SELECT map,${counts} GROUP BY map
-        ORDER BY map IS NULL,livePlayers DESC,liveGames DESC,map`).bind(now-liveWindow)
+        ORDER BY map IS NULL,livePlayers DESC,liveGames DESC,map`).bind(now-liveWindow),
+      ...(days ? [db.prepare(entriesSQL).bind(day(now,days),now-idle,day(now,days))] : [])
     ];
   }
+
+  // The calendar follows the day the menu opened. A lost signal is an
+  // estimate until the page expires. A later heartbeat can resolve it.
+  const entriesSQL = `WITH entries AS (
+    SELECT map,entered,played,spectated,"left",0 AS pending FROM solo_map_entries WHERE day>=?
+    UNION ALL
+    SELECT entryMap,COUNT(*),COUNT(*) FILTER (WHERE outcome='played'),
+      COUNT(*) FILTER (WHERE outcome='spectated'),COUNT(*) FILTER (WHERE outcome='left'),
+      COUNT(*) FILTER (WHERE outcome IS NULL AND recent>?)
+    FROM solo_presence WHERE entryDay>=? GROUP BY entryMap
+  ) SELECT map,SUM(entered) AS entered,SUM(played) AS played,SUM(spectated) AS spectated,
+    SUM("left") AS "left",SUM(pending) AS pending,SUM(entered-played-spectated-"left"-pending) AS timedOut
+    FROM entries GROUP BY map ORDER BY entered DESC,map`;
 
   // Column names and JSON paths are constants. The admission update and both
   // UPSERTs share a single atomic D1 batch. Only the request that advanced
@@ -215,9 +262,9 @@ export function createSoloAnalytics(registry, itemIds, pages) {
     if (![1,7,30].includes(days) || !int(after,0,Number.MAX_SAFE_INTEGER) ||
         [...params.keys()].some(k => !['days','after'].includes(k) || params.getAll(k).length !== 1))
       return status(400);
-    const [page,visitors,live,byMap] = await db.batch([db.prepare(summarySQL).bind(day(now,days),after),
+    const [page,visitors,live,byMap,entries] = await db.batch([db.prepare(summarySQL).bind(day(now,days),after),
       ...(after === 0 ? [db.prepare(audienceSQL).bind(day(now,days)),
-        ...liveQueries(db,now),...cleanup(db,now),...cleanupAudience(db,now)] : [])]);
+        ...liveQueries(db,now,days),...cleanup(db,now),...cleanupAudience(db,now)] : [])]);
     const next = page.results.length > 200 ? page.results[199].id : null;
     const rows = page.results.slice(0,200).map(({id,bucket,weapons,...totals}) => {
       const values = JSON.parse(bucket);
@@ -225,7 +272,7 @@ export function createSoloAnalytics(registry, itemIds, pages) {
       return {...totals,weapons:JSON.parse(weapons)};
     });
     const audience = visitors && {...visitors.results[0],...live.results[0],liveMaps:byMap.results};
-    return json({days,asOf:new Date(now).toISOString(),rows,next,audience});
+    return json({days,asOf:new Date(now).toISOString(),rows,next,audience,mapEntries:entries?.results});
   }
 
   async function readJSON(req,max) {
@@ -267,7 +314,7 @@ export function createSoloAnalytics(registry, itemIds, pages) {
         if (url.search) return status(400);
         if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get('content-type') || ''))
           return status(415);
-        const body = await readJSON(req,session ? 64 : visiting || pulsing ? 160 : 8192);
+        const body = await readJSON(req,session ? 64 : visiting ? 160 : pulsing ? 176 : 8192);
         if (body instanceof Response) return body;
         if (visiting) return await visit(db,now,body,!!id);
         if (pulsing) return await pulse(db,now,body);
@@ -279,9 +326,11 @@ export function createSoloAnalytics(registry, itemIds, pages) {
       if (!await owner(db,env,id,req.headers.get('oai-authenticated-user-email'),home)) return status(403);
       if (api) return await summary(db,now,url.searchParams);
       if (live) {
-        if (url.search) return status(400);
-        const [totals,byMap] = await db.batch(liveQueries(db,now));
-        return json({asOf:new Date(now).toISOString(),...totals.results[0],liveMaps:byMap.results});
+        const days = url.searchParams.get('days');
+        if (url.search && ([...url.searchParams].length !== 1 || !['1','7','30'].includes(days))) return status(400);
+        const [totals,byMap,entries] = await db.batch(liveQueries(db,now,Number(days)));
+        return json({asOf:new Date(now).toISOString(),...totals.results[0],liveMaps:byMap.results,
+          mapEntries:entries?.results});
       }
       const type = {'index.html':'text/html','admin.css':'text/css','admin.js':'text/javascript'}[file];
       return new Response(pages[file],{headers:{...headers,'Content-Type':type+'; charset=utf-8'}});

@@ -374,6 +374,8 @@ async function installMatchRounds(G, config, {
     proxies.clear();
     booted = true;
     resetRound();
+    // Play again replaces the roster without leaving the playing state.
+    if (G.game.state === 'playing') G.events.emit('match:reset');
   }
 
   function canTakeOver(id) {
@@ -647,6 +649,7 @@ async function installMatchRounds(G, config, {
     get matchId() { return match.matchId; },
     get careerSaved() { return match.careerSaved; },
     get human() { return human; },
+    get spectatorOnly() { return selection === 'spectator'; },
     onDeploy() {
       if (!human && G.input.locked) G.input.exitLock?.();
       if (query.get('manual') === '1' && G.matchQA) G.matchQA.manual = true;

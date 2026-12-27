@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { installSoloAnalytics } from '../engine/analytics.js';
 
-function fixture({practice=false,enabled=true,search='',setup}={}) {
+function fixture({practice=false,enabled=true,search='',setup,title=false}={}) {
   const reports = [], prepared = [], page = new EventTarget();
   let t = 0;
   Object.assign(page,{
@@ -31,11 +31,52 @@ function fixture({practice=false,enabled=true,search='',setup}={}) {
   const event = (type,fields) => game.events.emit('match:roundEvent',{type,...fields});
   const hide = () => page.dispatchEvent(new Event('pagehide'));
   const frame = time => { t=time; hook?.frame(t); };
-  transition('playing');
+  if (!title) transition('playing');
   return {game,rounds,state,page,reports,prepared,hook,frame,event,hide,transition};
 }
 
-test('only active matches and practice send pulses, with immediate stops on pause and exit', () => {
+test('only a ready, visible title counts, and preselecting Spectate is still in the menu', () => {
+  const calls = [];
+  const {rounds,frame,hook,hide,prepared,reports,page} = fixture({title:true,setup(g,p) {
+    p.CPSoloAnalytics.pulse = (...args) => calls.push(args);
+  }});
+  frame(10000);
+  page.document.hidden = true;
+  hook.menuReady(); frame(15000);
+  assert.deepEqual(calls,[]);
+  page.document.hidden = false;
+  frame(16000); hook.menuReady();
+  rounds.human = null;
+  rounds.spectatorOnly = true;
+  frame(35999); frame(36000);
+  page.document.hidden = true;
+  frame(66000);
+  hide(); hook.finish(); hide();
+  assert.deepEqual(calls,[[true,'menu'],[true,'menu'],[false,'left']]);
+  assert.deepEqual([prepared,reports],[[],[]]);
+});
+
+test('starting replaces a ready menu without an exit, and opting out stops menu signals', () => {
+  for (const practice of [false,true]) {
+    const calls = [];
+    const {frame,hook,transition,page,hide} = fixture({practice,title:true,setup(g,p) {
+      p.CPSoloAnalytics.pulse = (...args) => calls.push(args);
+    }});
+    hook.menuReady();
+    page.CPSoloAnalytics.enabled = false;
+    page.dispatchEvent(new Event('cp:analytics-consent'));
+    frame(30000);
+    assert.deepEqual(calls,[[true,'menu']]);
+    page.CPSoloAnalytics.enabled = true;
+    page.dispatchEvent(new Event('cp:analytics-consent'));
+    frame(30001);
+    hook.beforeDeploy(); transition('playing'); frame(30002);
+    transition('paused'); hide();
+    assert.deepEqual(calls,[[true,'menu'],[true,'menu'],[true],[false]]);
+  }
+});
+
+test('active matches and practice send pulses, with immediate stops on pause and exit', () => {
   for (const practice of [true,false]) {
     const calls = [];
     const {frame,transition,hide,page} = fixture({practice,setup(game,page) {
@@ -54,6 +95,50 @@ test('only active matches and practice send pulses, with immediate stops on paus
     frame(60002); hide(); hide(); frame(90000);
     assert.deepEqual(calls,['visit',true,true,false,true,false]);
   }
+});
+
+test('Spectate keeps a match live through pauses and new rounds without collecting bot results', () => {
+  const calls = [];
+  const {game,page,frame,transition,event,hide,reports,prepared} = fixture({setup(g,p) {
+    g.matchRounds.human = null;
+    g.matchRounds.spectatorOnly = true;
+    g.matchRounds.state.weaponStats = null;
+    p.CPSoloAnalytics.visit = () => calls.push('visit');
+    p.CPSoloAnalytics.pulse = active => calls.push(active);
+  }});
+  frame(0); frame(19999); frame(20000);
+  event('death',{player:'bot'});
+  game.events.emit('equipment:combat_knife',{hit:true});
+  transition('paused'); frame(45000);
+  transition('playing'); frame(45001);
+  event('roundEnd',{winner:'MRC'}); frame(45002);
+  assert.deepEqual(calls,['visit',true,true,false,true,false]);
+  event('roundStart');
+  page.document.hidden = true;
+  frame(50000);
+  page.document.hidden = false;
+  frame(50001); hide(); hide(); frame(80000);
+  assert.deepEqual(calls,['visit',true,true,false,true,false,true,false]);
+  assert.deepEqual([reports,prepared],[[],[]]);
+});
+
+test('Play again picks up a changed role without another deployment', async () => {
+  const calls = [];
+  const {rounds,game,frame,event,reports,hide} = fixture({setup(g,p) {
+    p.CPSoloAnalytics.pulse = active => calls.push(active);
+  }});
+  const player = rounds.human;
+  frame(0); event('roundEnd',{winner:'OPS'}); await Promise.resolve();
+  rounds.human = null;
+  rounds.spectatorOnly = true;
+  game.events.emit('match:reset');
+  frame(3000); event('roundEnd',{winner:'MRC'}); await Promise.resolve();
+  rounds.human = player;
+  rounds.spectatorOnly = false;
+  game.events.emit('match:reset');
+  frame(6000); hide();
+  assert.deepEqual(calls,[true,false,true,false,true,false]);
+  assert.deepEqual(reports.map(r=>r.team),['OPS','OPS']);
 });
 
 test('only human counters cross a handoff, including a defuse emitted after the result', async () => {

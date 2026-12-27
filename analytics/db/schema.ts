@@ -61,12 +61,25 @@ export const presence = sqliteTable('solo_presence', {
   digest: text('digest').primaryKey(),
   visitor: text('visitor').notNull(),
   map: text('map'),
+  entryDay: text('entryDay'),
+  entryMap: text('entryMap'),
+  outcome: text('outcome'),
   created: integer('created').notNull(),
   recent: integer('recent').notNull(),
   active: counter('active'),
   seq: counter('seq'),
   receipt: text('receipt')
 }, table => [index('solo_presence_created').on(table.created), index('solo_presence_recent').on(table.recent)]);
+
+// Once page state expires, retain only daily totals per official map.
+export const mapEntries = sqliteTable('solo_map_entries', {
+  day: text('day').notNull(),
+  map: text('map').notNull(),
+  entered: counter('entered'),
+  played: counter('played'),
+  spectated: counter('spectated'),
+  left: counter('left')
+}, table => [primaryKey({columns:[table.day,table.map]})]);
 
 // Independent of reporting and inaccessible from the analytics API.
 export const owner = sqliteTable('solo_owner', {

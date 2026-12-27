@@ -6,7 +6,13 @@
   let fr = navigator.language.startsWith('fr'), days = 7, view = 'maps';
   let report, filtered, request, liveRequest, liveTimer, status = 'loading', sortKey, ascending;
   const audienceFields = ['uniqueVisitors','returningVisitors','visits','uniquePlayers'];
-  const liveFields = ['liveGames','livePlayers'];
+  const roles = ['livePlayers','liveSpectators','liveInMenu'];
+  const liveFields = ['liveGames',...roles];
+  const entryLabels = {
+    entered:['Menus loaded','Menus chargés'], played:['Played','Ont joué'], spectated:['Spectated','Ont regardé'],
+    pending:['Pending','En attente'], left:['Left before start','Départs avant le début'], timedOut:['Signal lost','Signal perdu']
+  };
+  const entryFields = Object.keys(entryLabels);
   const buckets = {outcomes:'mode',bots:'policy'};
   const t = (en,french) => fr ? french : en;
   const node = (tag,value,cls) => {
@@ -71,18 +77,33 @@
   }
   function safeLive(data,asOf) {
     const totals = counts(data,liveFields,true), seen = new Set();
-    let games = 0;
+    const sums = Object.fromEntries(liveFields.map(key=>[key,0]));
     if (!Array.isArray(data.liveMaps) || data.liveMaps.length>maps.size+1) throw Error('maps');
     const liveMaps = data.liveMaps.map(row=>{
-      const {map} = row, {liveGames,livePlayers} = counts(row,liveFields,true);
-      if ((map!==null && !maps.has(map)) || seen.has(map) || !livePlayers ||
-          livePlayers>liveGames || livePlayers>totals.livePlayers) throw Error('map');
+      const {map} = row, values = counts(row,liveFields,true);
+      // Each page has one role. A browser can have several pages in the same role.
+      const browsers = values.livePlayers+values.liveSpectators+values.liveInMenu;
+      if ((map!==null && !maps.has(map)) || seen.has(map) || !browsers ||
+          browsers>values.liveGames || roles.some(key=>values[key]>totals[key])) throw Error('map');
       seen.add(map);
-      games += liveGames;
-      return {map,liveGames,livePlayers};
+      for (const key of liveFields) sums[key] += values[key];
+      return {map,...values};
     });
-    if (games!==totals.liveGames || totals.livePlayers>games) throw Error('games');
+    if (sums.liveGames!==totals.liveGames || roles.some(key=>totals[key]>sums[key]))
+      throw Error('games');
     return {asOf,...totals,liveMaps};
+  }
+  function safeEntries(rows) {
+    if (!Array.isArray(rows) || rows.length>maps.size) throw Error('entries');
+    const seen = new Set();
+    return rows.map(row=>{
+      const {map} = row, values = counts(row,entryFields,true);
+      const {entered,played,spectated,pending,left,timedOut} = values;
+      if (!maps.has(map) || seen.has(map) || !entered ||
+          entered!==played+spectated+pending+left+timedOut) throw Error('entry');
+      seen.add(map);
+      return {map,...values};
+    });
   }
   function safeRow(row,calendar) {
     const {day,map,variant,mode,team,policy,takeover,ops,mrc} = row;
@@ -103,8 +124,36 @@
     if (!response.ok) throw Error('unavailable');
     return response.json();
   }
-  let lastMapList;
+  let lastMapList, lastEntries;
+  function displayEntries() {
+    const rows = report?.mapEntries;
+    const signature = JSON.stringify([fr,days,rows]);
+    if (signature===lastEntries) return;
+    lastEntries = signature;
+    const list = $('#map-entry-list'), totals = $('#map-entry-totals');
+    list.replaceChildren();
+    totals.replaceChildren();
+    $('#map-entries').hidden = !rows;
+    if (!rows) return;
+    $('#map-entry-period').textContent = $('.periods [aria-pressed=true]').textContent;
+    $('#map-entry-breakdown').hidden = !rows.length;
+    const metrics = row => entryFields.map(key=>{
+      const pair = node('div');
+      pair.append(node('dt',t(...entryLabels[key])),node('dd',number(row[key])));
+      return pair;
+    });
+    const sums = Object.fromEntries(entryFields.map(key=>[key,0]));
+    for (const row of rows) {
+      for (const key of entryFields) sums[key] += row[key];
+      const item = node('li'), stats = node('dl');
+      stats.append(...metrics(row));
+      item.append(node('h3',name('map',row.map)),stats);
+      list.append(item);
+    }
+    totals.append(...metrics(sums));
+  }
   function displayLive(waiting=false) {
+    displayEntries();
     const live = report?.live;
     $('#live').classList.toggle('current',!!live);
     $('#live-time').textContent = live ? live.asOf.slice(11,19)+' UTC' :
@@ -119,13 +168,17 @@
     $('#live-maps-status').textContent = !live ? '' : live.liveGames
       ? t('Refreshes every 15 seconds','Actualisation toutes les 15 secondes')
       : t('No games in progress','Aucune partie en cours');
-    for (const {map,liveGames,livePlayers} of live?.liveMaps || []) {
+    for (const {map,liveGames,livePlayers,liveSpectators,liveInMenu} of live?.liveMaps || []) {
       const item = node('li'), info = node('div'), line = node('p');
       if (map) item.append(thumbnail(map));
       info.append(node('strong',map ? name('map',map) : t('Unknown map','Carte inconnue')));
       const players = livePlayers===1 ? t('player','joueur') : t('players','joueurs');
+      const spectators = liveSpectators===1 ? t('spectator','spectateur') : t('spectators','spectateurs');
       const games = liveGames===1 ? t('game','partie') : t('games','parties');
-      line.append(node('b',number(livePlayers)+' '+players),' · '+number(liveGames)+' '+games);
+      if (livePlayers) line.append(node('b',number(livePlayers)+' '+players),' · ');
+      if (liveSpectators) line.append(node('b',number(liveSpectators)+' '+spectators),' · ');
+      if (liveInMenu) line.append(node('b',number(liveInMenu)+t(' in menu',' au menu')),' · ');
+      line.append(node('span',number(liveGames)+' '+games));
       info.append(line);
       item.append(info);
       list.append(item);
@@ -141,10 +194,11 @@
   async function refreshLive() {
     const {signal} = liveRequest = new AbortController();
     try {
-      const data = await json('/api/admin/analytics/live',AbortSignal.any([signal,AbortSignal.timeout(10000)]));
+      const data = await json('/api/admin/analytics/live?days='+days,AbortSignal.any([signal,AbortSignal.timeout(10000)]));
       if (signal.aborted) return;
       if (typeof data.asOf!=='string') throw Error('date');
       report.live = safeLive(data,new Date(data.asOf).toISOString());
+      report.mapEntries = safeEntries(data.mapEntries);
     } catch (error) {
       if (signal.aborted) return;
       if (error.message==='restricted') {
@@ -153,7 +207,7 @@
         render();
         return;
       }
-      report.live = null;
+      report.live = report.mapEntries = null;
     }
     displayLive();
     scheduleLive();
@@ -161,7 +215,7 @@
   document.addEventListener('visibilitychange',()=>{
     stopLive();
     if (!report) return;
-    report.live = null;
+    report.live = report.mapEntries = null;
     displayLive(true);
     if (!document.hidden) refreshLive();
   });
@@ -174,7 +228,7 @@
     render();
     try {
       const seen = new Set(), rows = [];
-      let calendar,asOf,after,audience,live;
+      let calendar,asOf,after,audience,live,mapEntries;
       do {
         if (seen.size >= 50) throw Error('large');
         const page = await json('/api/admin/analytics?days='+days+(after ? '&after='+after : ''),signal);
@@ -189,6 +243,7 @@
           asOf = stamp;
           audience = counts(page.audience,audienceFields,true);
           live = safeLive(page.audience,asOf);
+          mapEntries = safeEntries(page.mapEntries);
           const last = Date.parse(stamp.slice(0,10));
           calendar = Array.from({length:days},(_,i)=>new Date(last-(days-1-i)*dayMs).toISOString().slice(0,10));
         }
@@ -201,7 +256,7 @@
         }
       } while (after!=null);
       if (signal.aborted) return;
-      report = {asOf,calendar,rows,audience,live};
+      report = {asOf,calendar,rows,audience,live,mapEntries};
       status = rows.length ? '' : 'empty';
       scheduleLive();
     } catch (error) {
@@ -212,8 +267,8 @@
   }
   function download() {
     if (!report || $('#export').disabled) return;
-    const {asOf,audience,live} = report;
-    const data = JSON.stringify({days,asOf,audience,live,rows:filtered || []});
+    const {asOf,audience,live,mapEntries} = report;
+    const data = JSON.stringify({days,asOf,audience,live,mapEntries,rows:filtered || []});
     const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
     const link = node('a');
     link.download = 'chokepoint-solo-'+report.calendar.at(-1)+'-'+days+'d.json';
@@ -455,7 +510,7 @@
     $('#notice').replaceChildren();
     if (key) $('#notice').append(node('strong',messages[key][0]),node('p',messages[key][1]));
     $('#report').hidden = !!key;
-    $('#export').disabled = !!key && key!=='empty';
+    $('#export').disabled = !report;
     if (key) {
       for (const selector of ['#plot','#summary','#readout','thead','tbody']) $(selector).replaceChildren();
       if (key==='restricted') for (const field of filters) $('#'+field).replaceChildren();
@@ -494,8 +549,8 @@
     $('#language').textContent = t('Français','English');
     $('#language').lang = t('fr','en');
     $('#refresh').disabled = status==='loading';
-    $('#export').setAttribute('aria-label',t('Export site audience, live counts and filtered reports as JSON',
-      'Exporter l’audience, les données en direct et les rapports filtrés en JSON'));
+    $('#export').setAttribute('aria-label',t('Export audience, live counts, map menus and filtered reports as JSON',
+      'Exporter l’audience, les données en direct, les menus des cartes et les rapports filtrés en JSON'));
     for (const button of $('.periods').children) button.setAttribute('aria-pressed',String(+button.dataset.days===days));
     $('#period').textContent = report ? (days>1 ? date(report.calendar[0])+' – ' : '')+
       date(report.asOf,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' UTC' : '';
