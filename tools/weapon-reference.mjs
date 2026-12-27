@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {CP_WEAPON_DATA as arsenal} from '../engine/combat/arsenal.js';
-import {CPCombatRules, CPWeaponRules, aimFov, isSniper, scopeLevels,
-  suppressorDuration, weaponModeProfile} from '../engine/combat/firearms.js';
+import {CPCombatRules, CPWeaponRules, aimFov, aimSensitivity, isSniper, lowAmmoLimit,
+  scopeFov, scopeLevels, scopeZoomLabel, showAimDot, sightLookScale, suppressorDuration, weaponModeProfile} from '../engine/combat/firearms.js';
 import {MATCH_ROUND_CONFIG} from '../engine/rules/config.js';
 import {roundAmmoOffer, roundBuyItems} from '../engine/rules/simulation.js';
 import {roundConfig} from '../engine/simulation/round.js';
@@ -95,7 +95,9 @@ const buy = (id, side) => {
 const baseFov = 74; // Standing default in engine/world.js
 const tangent = degrees => Math.tan(degrees * Math.PI / 360);
 const ads = round(tangent(baseFov) / tangent(aimFov));
-const steps = id => (scopeLevels[id] ?? []).map(deg => round(tangent(baseFov) / (.75 * tangent(deg))));
+const steps = id => (scopeLevels[id] ?? []).map((_,i) => round(tangent(baseFov) / tangent(scopeFov(id,i+1))));
+const sensitivity = (id,level) => round(100*sightLookScale(id,level,1),1);
+const adsSight = id => showAimDot(id,1,0) ? 'Green dot' : 'Front post';
 const burst = id => id === 'volk_9x19' || id === 'rafale_556';
 const action = id => suppressorDuration(id) ? 'Suppressor' : burst(id) ? 'Burst' :
   isSniper(id) ? 'Cycle scope' : scopeLevels[id] ? 'Zoom in ADS' : '';
@@ -124,12 +126,25 @@ const damage = (p,d,armored) => {
 };
 
 table('selection', ['Weapon','Suggested range','Hip crosshair','ADS','Scope steps','T','Strength and trade-off'],
-  guns.map(({id,name}) => [name,advice[id][0],'Yes',isSniper(id) ? 'No' : ads+'×',
+  guns.map(({id,name}) => [name,advice[id][0],'Yes',isSniper(id) ? 'No' : ads+'× · '+adsSight(id),
     steps(id).map(x => x+'×').join(' / ') || dash, action(id) || dash,advice[id][1]]),7);
 
-table('supply', ['Weapon','Sold to','Price','Ammo pool','Pack / cost','Loaded','Reserve','Reload (s)'],
+function optic(title,control,id,level) {
+  const angle = scopeFov(id,level);
+  return [title,control,round(angle)+'°',scopeZoomLabel(baseFov,angle),sensitivity(id,level)+'%'];
+}
+table('sights', ['View','How to enter it','Vertical field of view','Image size','Look speed'],[
+  ['Normal','Draw a gun',baseFov+'°','1×','100%'],
+  ['ADS','Hold right-click on any of the 20 non-snipers',aimFov+'°',ads+'×',aimSensitivity*100+'%'],
+  optic('Bauer A-77 or Kron 552 optic','Hold right-click, then press T when the sights are up','bauer_a77',1),
+  optic('All four snipers, first step','Tap right-click or T once','bauer_recon',1),
+  optic('Bauer Recon, R&H 308 Auto or Kron 550 DMR, second step','Tap again','bauer_recon',2),
+  optic('Apex .338, second step','Tap again','apex_338',2),
+],2);
+
+table('supply', ['Weapon','Sold to','Price','Ammo pool','Pack / cost','Loaded','Low at','Reserve','Reload (s)'],
   guns.map(p => [p.name,team(p.id),price(config.items[p.id].price),p.ammoType,
-    ammo(p.id).count+' / '+price(ammo(p.id).price),p.magSize,p.reserveMax,fullReload(p)]),2);
+    ammo(p.id).count+' / '+price(ammo(p.id).price),p.magSize,lowAmmoLimit(p.magSize),p.reserveMax,fullReload(p)]),2);
 
 table('handling', ['Weapon','Trigger','Cycle (ms)','RPM','Run (m/s)','Scoped (m/s)','Shot sound (m)'],
   guns.map(p => [p.name,p.trigger === 'semi' ? 'Tap' : 'Hold',round(p.cycleTime*1000),rpm(p),speed(p),
@@ -285,11 +300,16 @@ table('equipment', ['Item','Sold or issued to','Price','Max','Draw or use','Hip 
 // Burst rows describe a shot's damage. Cycle and sustained RPM describe the whole repeating burst.
 function common(id,name,family,mode,key,cross,note,limit=1) {
   const zoom = steps(id), duration = suppressorDuration(id) || '';
+  const gun = arsenal.guns[id], hasAds = gun && !isSniper(id);
   return {
     Item:name, Class:family, Mode:mode, 'Buy or issue':team(id),
     'Spec-Ops keys':buy(id,'OPS'), 'Mercs keys':buy(id,'MRC'), 'Price ($)':config.items[id]?.price ?? 0,
-    'Draw or use':key, 'Hip crosshair':cross, 'ADS (x)':arsenal.guns[id] && !isSniper(id) ? ads : '',
-    'Scope steps':zoom.length, 'Scope 1 (x)':zoom[0], 'Scope 2 (x)':zoom[1], 'T action':action(id),
+    'Draw or use':key, 'Hip crosshair':cross,
+    'Crosshair gap':gun ? 'Spread' : id==='ballistic_shield' ? 'Pistol spread or fixed with knife' : cross==='Yes' ? 'Fixed' : '',
+    'ADS (x)':hasAds ? ads : '', 'ADS sight':hasAds ? adsSight(id) : '', 'ADS look (%)':hasAds ? aimSensitivity*100 : '',
+    'Scope steps':zoom.length, 'Scope 1 (x)':zoom[0], 'Scope 2 (x)':zoom[1],
+    'Scope 1 look (%)':zoom[0] && sensitivity(id,1), 'Scope 2 look (%)':zoom[1] && sensitivity(id,2),
+    'T action':action(id),
     'Attach (s)':duration, 'Remove (s)':duration, 'Suggested range':advice[id]?.[0],
     Notes:note, 'Carry limit':limit,
   };
@@ -301,7 +321,7 @@ const rows = variants.map(({p,label,following}) => {
   const row = {
     ...common(id,p.name,p.category,label,key,'Yes',advice[id][1]),
     'Ammo pool':p.ammoType, 'Pack rounds':pack.count, 'Pack ($)':pack.price, Loaded:p.magSize,
-    'Reserve cap':p.reserveMax, 'Full reload (s)':fullReload(p), Trigger:p.trigger === 'semi' ? 'Tap' : 'Hold',
+    'Low ammo (rounds)':lowAmmoLimit(p.magSize), 'Reserve cap':p.reserveMax, 'Full reload (s)':fullReload(p), Trigger:p.trigger === 'semi' ? 'Tap' : 'Hold',
     'Cycle (ms)':round(p.cycleTime*1000), RPM:rpm(p), 'Run (m/s)':speed(p), 'Shot sound (m)':noise(p),
     'Base per projectile':p.damage, 'Projectiles per shot':p.pellets, 'Range (m)':p.maxDistance,
     'Retention per 12.7 m':p.rangeModifier, 'Armor HP ratio':p.armorRatio,

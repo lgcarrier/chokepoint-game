@@ -1,5 +1,6 @@
 import './simulation/hit-volumes.js';
-import { CPWeaponRules } from './combat/firearms.js';
+import { actorCrosshairSpread, crosshairGap, isSniper, scopeFov, scopeZoomLabel, showAimDot, showHipCrosshair } from './combat/firearms.js';
+import { alignSight, configureScope } from './sprites/gear-renderer.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
 
@@ -22,21 +23,6 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     return el;
   }
 
-  // Use the same angular spread, half-pixel rounding and HUD geometry as the
-  // player. previewSpread works on a copy, so watching never advances a shot.
-  function crosshairGap(p, time, fov) {
-    const profile = CZ.weaponProfile(p.weapon);
-    let spread = .012;
-    if (profile) {
-      const ammo = p.ammo[p.weapon];
-      const accuracy = p.accuracy?.[p.weapon] ?? CPWeaponRules.createAccuracy(profile);
-      spread = CPWeaponRules.previewSpread(profile,p,accuracy,time,
-        {scope:p.scoped, silenced:ammo?.silenced, burst:ammo?.burst});
-    }
-    const pixels = Math.tan(spread) / Math.tan(fov*Math.PI/360) * (innerHeight/2);
-    return Math.round(Math.max(4,Math.min(70,pixels + 4 + (p.sprinting ? 10 : 0)))*2)/2;
-  }
-
   function lowHealth(health, max) {
     const t = Math.min(1,Math.max(0,(.55 - health/max)/.43));
     return t*t*(3-2*t);
@@ -48,7 +34,9 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     layer.setAttribute('aria-hidden','true');
     const cross = node('div','h-cross');
     for (const part of ['t','b','l','r','dot']) cross.append(node('i','c-'+part));
-    layer.append(cross);
+    const dot = node('div','cp-aim-dot');
+    dot.hidden = true;
+    layer.append(cross,dot);
     // The map HUD has four directional arcs. Keep its SVGs independent of
     // the player:hit listener, which still belongs to the local controller.
     const arcs = document.querySelector('.hud .h-arcs')?.cloneNode(true);
@@ -89,6 +77,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
       layer.hidden = !p;
       if (!p) { setDamageView(0,0); return; }
       cross.hidden = !showCross;
+      dot.hidden = showCross || !showAimDot(p.weapon,p.networkWeapon?.aim,p.scopeLevel);
       const now = m.state.elapsed, hit = hits.get(p);
       setDamageView(pulse(hit,now),dim(hit,now,lowHealth(p.health,m.config.health)));
       if (arcs) for (let i=0; i<arcs.children.length; i++) {
@@ -101,7 +90,10 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
         arc.style.opacity = Math.round(Math.min(1,life/.6)*20)/20;
       }
       if (!showCross) return;
-      const gap = crosshairGap(p,now,camera.fov);
+      // Network views receive only the preview. Solo observers have the actor.
+      const handlingItem = p.networkEquipment || m.state.objective?.actor === p.id;
+      const spread = handlingItem ? null : p.crosshairSpread ?? actorCrosshairSpread(p,now);
+      const gap = crosshairGap(spread,camera.fov,innerHeight,p.sprinting);
       if (gap !== lastGap) {
         lastGap = gap;
         cross.style.setProperty('--gap',gap+'px');
@@ -534,6 +526,32 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
       ghost: t('Ghost','Vol libre'),
     };
     const feedback = CZ.createSpectatorFeedback(panel.dock,camera,host.post);
+    // Offline bots signal a single scoped state. Frimas owns its projection
+    // and reticle, including the two steps available to human players.
+    let botScope;
+    function observerFov(p) {
+      const scoped = !params.has('localMatch') && hud && mode === 'fpv' &&
+        p?.scoped && isSniper(p.weapon) && !p.reload && match().state.objective?.actor !== p.id;
+      if (!scoped) {
+        if (botScope) botScope.hidden = true;
+        return fov;
+      }
+      if (!botScope) {
+        botScope = document.createElement('div');
+        botScope.className = 'cp-scope';
+        botScope.dataset.kind = 'sniper';
+        botScope.dataset.level = '1';
+        botScope.setAttribute('aria-hidden','true');
+        botScope.append(document.createElement('span'));
+        document.body.append(botScope);
+      }
+      const angle = scopeFov(p.weapon,1);
+      const label = scopeZoomLabel(fov,angle);
+      if (botScope.textContent !== label) botScope.firstChild.textContent = label;
+      configureScope(botScope,p.weapon,true);
+      botScope.hidden = false;
+      return angle;
+    }
     const watchOverlay = params.get('dbg')==='1' && host.watchDebug && makeWatchOverlay(panel,params);
     const readouts = CZ.createSpectatorHUD(id => {
       if (touch) statsOpen = false;
@@ -566,6 +584,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
       return null;
     }
     function reset() {
+      if (botScope) botScope.hidden = true;
       side = sides.includes(params.get('side')) ? params.get('side') : 'both';
       mode = modes.includes(params.get('cam')) ? params.get('cam') : 'third';
       selected = null;
@@ -619,6 +638,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     }
     function updateCamera(dt = 0) {
       if (!active()) {
+        if (botScope) botScope.hidden = true;
         if (previousActive) {
           if (host.human()?.alive) {
             camera.fov = originalFov;
@@ -646,7 +666,8 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
       if (mode === 'ghost' && dt > 0) moveGhost(dt);
       camera.position.copy(position);
       camera.rotation.copy(rotation);
-      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      const angle = observerFov(p);
+      if (camera.fov !== angle) { camera.fov = angle; camera.updateProjectionMatrix(); }
       camera.updateMatrixWorld(true);
       refresh();
       return true;
@@ -658,7 +679,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
       panel.dock.hidden = panel.bar.hidden = !observing || !hud;
       const showStats = statsOpen || statsHeld;
       if (flight) flight.show(!panel.bar.hidden && !showStats && effectiveMode() === 'ghost');
-      if (observing) feedback.update(match(),hud && effectiveMode() === 'fpv' ? target() : null);
+      if (observing) feedback.update(match(),hud && effectiveMode() === 'fpv' ? target() : null,!botScope || botScope.hidden);
       if (panel.bar.hidden) return;
       const p = target(), options = targets();
       watchOverlay?.update?.(p,tick,watchData);
@@ -854,6 +875,7 @@ const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
     }, {passive:false,capture:true});
 
     const api = {get active(){return active();}, get neutral(){return neutral();}, get mode(){return effectiveMode();},
+      get scoped(){return !!botScope && !botScope.hidden;},
       get side(){return allowedSide();}, get target(){return active() ? target() : null;},
       updateCamera, reset, refresh, next, clearInput,
       tick(dt) { tick++; time += dt; },
@@ -1039,7 +1061,7 @@ function createSpectatorWeapon(game) {
   }
 
   function paint() {
-    if (!subject || !current) {
+    if (!subject || !current || game.spectator?.scoped) {
       if (network) canvas.removeAttribute('data-aimed');
       network = null;
       previousAim = 0;
@@ -1054,7 +1076,8 @@ function createSpectatorWeapon(game) {
     const action = !objective && !equipment && !(actor.drawUntil > state.elapsed) &&
       networkAction(actor,atlas,suppressed,state.elapsed);
     const aim = action?.aim || 0;
-    if (network && (aim > .65) !== (previousAim > .65)) canvas.toggleAttribute('data-aimed',aim > .65);
+    if (network && showHipCrosshair(aim) !== showHipCrosshair(previousAim))
+      canvas.toggleAttribute('data-aimed',!showHipCrosshair(aim));
     let clip = suppressed && atlas.frames.idleSuppressed ? 'idleSuppressed' : 'idle';
     let progress = 0;
     if (objective === 'defuse') {
@@ -1131,6 +1154,7 @@ function createSpectatorWeapon(game) {
     const w = width*scale, h = height*scale;
     const centered = adjusting || objective || weapon === 'moretti_twin_40' || weapon === 'c4' || weapon === 'ballistic_shield';
     const base = {x:centered ? (cw-w)/2 : (cw-w)*(1-.5*aim),y:ch-h,w,h,margin:0};
+    if (aim) alignSight(base,weapon,aim,suppressed);
     const referenceClip = shotImpact && !action ? clip : VintageAssets.restingBarrelClip(atlas.frames,suppressed);
     const tip = shotImpact && !action ? f.muzzle : atlas.frames[referenceClip]?.[0]?.muzzle;
     const target = shotImpact && !action ? shotImpact : [cw/2,ch/2];

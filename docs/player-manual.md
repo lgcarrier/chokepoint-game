@@ -257,6 +257,8 @@ Tap left-click for each pistol shot in normal mode. With an automatic weapon, tr
 | Bauer A-77, Kron 552 | Hold right-click until fully aimed, then press **T** to zoom. Release right-click to return to normal. |
 | Bolt actions and auto snipers | Tap right-click or **T** to cycle through two zoom levels and normal view. |
 
+The number beside a scope shows the magnification for your field of view. In solo touch play, tap **AIM** for sights or to cycle a sniper scope. Use **Zoom**, **Burst** or **Silencer** when offered. The [sight guide](weapon-reference.md#zoom-and-crosshairs) explains each reticle and look speed.
+
 ## Equipment
 
 Draw the knife with **3** for the fastest run. [Appendix A](weapon-reference.md#running-with-the-knife) compares travel times over 30 m. The [equipment tables](weapon-reference.md#equipment) cover knife reach, shield coverage, grenade effects and C4 timings.

@@ -24,6 +24,7 @@
     "test:launcher": "node tests/launcher.cjs",
     "test:missions": "node tests/missions.cjs",
     "test:solo:all": "node tools/solo-validation.mjs",
+    "test:solo:aim": "node tests/solo-aim-hud.cjs",
     "test:solo:buy-switch": "node tests/solo-buy-switch.cjs",
     "test:solo:pause": "node tests/solo-pause.cjs",
     "test:solo:lineups": "node tests/solo-lineups.cjs",

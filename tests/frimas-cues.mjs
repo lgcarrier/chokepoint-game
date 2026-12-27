@@ -108,6 +108,16 @@ test('Damage remains visible while aimed, with direction only for a known attack
   feedback.update(match,p);
   assert.ok(!cross.hidden && arc.hidden);
   assert.equal(layer.style['--damage'],0);
+  const dot=layer.children[1];
+  Object.assign(p,{weapon:'kron_552',networkWeapon:{aim:1},scopeLevel:0});
+  feedback.update(match,p,false);
+  assert.ok(cross.hidden && !dot.hidden);
+  p.scopeLevel=1;
+  feedback.update(match,p,false);
+  assert.ok(cross.hidden && dot.hidden);
+  p.weapon='combat_knife';
+  feedback.update(match,p);
+  assert.ok(!cross.hidden && dot.hidden);
 });
 
 function renderer(t,actor) {

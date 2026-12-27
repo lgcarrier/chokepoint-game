@@ -39,51 +39,69 @@ Use **close** for roughly 0–10 m, **mid** for 10–25 m and **long** for 25 m 
 
 | Weapon | Suggested range | Hip crosshair | ADS | Scope steps | T | Strength and trade-off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Volk 9x19 | Close | Yes | 1.55× | — | Burst | 20 rounds and repeatable bursts. Single shots lose damage quickly. |
-| R&H .45 Covert | Close | Yes | 1.55× | — | Suppressor | Tight first shot and an optional suppressor. Only 12 rounds. |
-| Kron P-28 | Close–mid | Yes | 1.55× | — | — | More damage through a vest than the Covert at 25 m. Crouching halves first-shot spread. |
-| Falcon .50 | Close–mid | Yes | 1.55× | — | — | Only pistol that can shoot through cover. Seven shots per magazine. |
-| Moretti Twin .40 | Close | Yes | 1.55× | — | — | Fastest pistol cycle and 30 rounds. Allow 4.5 s to reload. |
-| Arden 5.7 | Close–mid | Yes | 1.55× | — | — | Best damage retention in semi-auto among pistols. Low base damage. |
-| Moretti 12G | Close | Yes | 1.55× | — | — | Nine pellets and a tighter pattern. A miss costs 0.875 s. |
-| Moretti Auto-12 | Close | Yes | 1.55× | — | — | Four shells per second and fast top-ups. Six pellets per shell. |
-| M-10 Micro | Close | Yes | 1.55× | — | — | High damage at 857 RPM. A full vest cuts chest damage by more than half. |
-| Bauer S-9 | Close | Yes | 1.55× | — | — | Lowest SMG price and fastest SMG reload. Low damage per hit. |
-| R&H Sub-5 | Close–mid | Yes | 1.55× | — | — | No initial ground spread and light recoil. Shares ammo with the Volk. |
-| R&H U-45 | Close–mid | Yes | 1.55× | — | — | Highest base damage among SMGs. Slower cycle and only 25 rounds. |
-| Arden R90 | Close–mid | Yes | 1.55× | — | — | Fastest cycle, 50 rounds and strong armor performance. Slower than other SMGs on foot. |
-| Sentinel 5.56 | Mid–long | Yes | 1.55× | — | — | 35 rounds and high damage retention at the lowest rifle price. |
-| Rafale 5.56 | Mid | Yes | 1.55× | — | Burst | Burst mode tightens the first shot and raises its damage. Small magazine. |
-| KZ-47 | Mid–long | Yes | 1.55× | — | — | Lethal through a helmet at nearly 69 m. Strong upward kick. |
-| Kestrel M4 | Mid–long | Yes | 1.55× | — | Suppressor | Tight opening shot. Remove the suppressor for more damage past 18.8 m. |
-| Kron 552 | Mid–long | Yes | 1.55× | 1.93× | Zoom in ADS | High opening damage with an optic. Zoom slows movement and fire. |
-| Bauer A-77 | Mid–long | Yes | 1.55× | 1.93× | Zoom in ADS | Keeps full running speed with the optic engaged. Zoom slows fire. |
+| Volk 9x19 | Close | Yes | 1.55× · Front post | — | Burst | 20 rounds and repeatable bursts. Single shots lose damage quickly. |
+| R&H .45 Covert | Close | Yes | 1.55× · Front post | — | Suppressor | Tight first shot and an optional suppressor. Only 12 rounds. |
+| Kron P-28 | Close–mid | Yes | 1.55× · Front post | — | — | More damage through a vest than the Covert at 25 m. Crouching halves first-shot spread. |
+| Falcon .50 | Close–mid | Yes | 1.55× · Front post | — | — | Only pistol that can shoot through cover. Seven shots per magazine. |
+| Moretti Twin .40 | Close | Yes | 1.55× · Green dot | — | — | Fastest pistol cycle and 30 rounds. Allow 4.5 s to reload. |
+| Arden 5.7 | Close–mid | Yes | 1.55× · Front post | — | — | Best damage retention in semi-auto among pistols. Low base damage. |
+| Moretti 12G | Close | Yes | 1.55× · Front post | — | — | Nine pellets and a tighter pattern. A miss costs 0.875 s. |
+| Moretti Auto-12 | Close | Yes | 1.55× · Front post | — | — | Four shells per second and fast top-ups. Six pellets per shell. |
+| M-10 Micro | Close | Yes | 1.55× · Front post | — | — | High damage at 857 RPM. A full vest cuts chest damage by more than half. |
+| Bauer S-9 | Close | Yes | 1.55× · Green dot | — | — | Lowest SMG price and fastest SMG reload. Low damage per hit. |
+| R&H Sub-5 | Close–mid | Yes | 1.55× · Front post | — | — | No initial ground spread and light recoil. Shares ammo with the Volk. |
+| R&H U-45 | Close–mid | Yes | 1.55× · Front post | — | — | Highest base damage among SMGs. Slower cycle and only 25 rounds. |
+| Arden R90 | Close–mid | Yes | 1.55× · Front post | — | — | Fastest cycle, 50 rounds and strong armor performance. Slower than other SMGs on foot. |
+| Sentinel 5.56 | Mid–long | Yes | 1.55× · Front post | — | — | 35 rounds and high damage retention at the lowest rifle price. |
+| Rafale 5.56 | Mid | Yes | 1.55× · Front post | — | Burst | Burst mode tightens the first shot and raises its damage. Small magazine. |
+| KZ-47 | Mid–long | Yes | 1.55× · Front post | — | — | Lethal through a helmet at nearly 69 m. Strong upward kick. |
+| Kestrel M4 | Mid–long | Yes | 1.55× · Front post | — | Suppressor | Tight opening shot. Remove the suppressor for more damage past 18.8 m. |
+| Kron 552 | Mid–long | Yes | 1.55× · Green dot | 1.93× | Zoom in ADS | High opening damage with an optic. Zoom slows movement and fire. |
+| Bauer A-77 | Mid–long | Yes | 1.55× · Green dot | 1.93× | Zoom in ADS | Keeps full running speed with the optic engaged. Zoom slows fire. |
 | Bauer Recon | Long | Yes | No | 2.76× / 7.63× | Cycle scope | Fastest run with a gun. A crouched, stationary scoped shot has zero spread. |
 | Apex .338 | Long | Yes | No | 2.76× / 11.48× | Cycle scope | One chest hit through a vest at 100 m. Longest delay between shots. |
 | R&H 308 Auto | Long | Yes | No | 2.76× / 7.63× | Cycle scope | 80 base damage and rapid scoped follow-ups. Accuracy drops at full pace. |
 | Kron 550 DMR | Mid–long | Yes | No | 2.76× / 7.63× | Cycle scope | Tight scoped opening shot. Pause about 0.95 s to repeat it. A vest takes three chest hits at 10 m. |
-| Arden SAW-249 | Mid | Yes | 1.55× | — | — | 100 rounds for sustained fire. Longest reload in the armory. |
+| Arden SAW-249 | Mid | Yes | 1.55× · Front post | — | — | 100 rounds for sustained fire. Longest reload in the armory. |
 
 <!-- /selection -->
 
 ## Zoom and crosshairs
 
-All 24 guns display a four-bar crosshair with a center dot in normal view, including unscoped snipers. Its gap responds to spread. Treat it as a guide, especially when moving. The normal crosshair disappears as you aim. The weapon sights or scope reticle take over.
+All 24 guns show a center dot and four bars at the hip, including unscoped snipers. The dot marks the aim line. The bars open as [spread](#spread-and-recoil) increases and close as accuracy recovers. The weapon sights take over once the gun is more than 65% raised. An active scope replaces the hip crosshair.
+
+| Drawn item | What the bars show |
+|---|---|
+| Firearm | The current spread estimate for your stance, movement, weapon mode and recent shots. In Frimas, your view and authorized first-person observers receive the server estimate. |
+| Ballistic Shield with a pistol | The companion pistol’s spread, including the Covert’s suppressor setting. Lower the shield to fire. |
+| Knife, shield with knife, grenade or C4 | A fixed 8 px gap. Use the center dot to line up a throw or a stab. The gap tells you nothing about throw distance or melee reach. |
+
+**Reading the gap.** The distance from center to each bar includes 4 px of padding. The game projects spread onto the current view, rounds to half a screen pixel and limits the gap to 4–70 px. At 1080 px high with the default view, a stationary KZ-47 starts at 8 px and opens to 28.5 px under sustained fire. The bars are a guide. A shot can land anywhere within the weapon’s spread pattern.
+
+**Aiming down sights.** Place the target just above the tip of the front post. Four weapons use a green dot instead. On the Bauer S-9 and Moretti Twin .40, put the dot on the target. On the Bauer A-77 and Kron 552, the dot sits inside the open optic until you zoom. The zoomed reticle has four green bars with a clear center.
+
+**Reading the zoom.** A number beside the sight shows how large a target appears relative to your normal field of view. The table uses the default 74° setting. **Look speed** is the fraction of your normal turn for the same input.
+
+<!-- sights -->
 
 | View | How to enter it | Vertical field of view | Image size | Look speed |
-|---|---|---:|---:|---:|
+| --- | --- | ---: | ---: | ---: |
 | Normal | Draw a gun | 74° | 1× | 100% |
 | ADS | Hold right-click on any of the 20 non-snipers | 52° | 1.55× | 60% |
-| Bauer A-77 or Kron 552 optic | Hold right-click, then press T when the sights are up | 42.65° | 1.93× | 73.3% |
+| Bauer A-77 or Kron 552 optic | Hold right-click, then press T when the sights are up | 42.65° | 1.93× | 48% |
 | All four snipers, first step | Tap right-click or T once | 30.54° | 2.76× | 53.3% |
 | Bauer Recon, R&H 308 Auto or Kron 550 DMR, second step | Tap again | 11.28° | 7.63× | 20% |
 | Apex .338, second step | Tap again | 7.51° | 11.48× | 13.3% |
 
-- **Ordinary sights** take 0.18 s to raise or lower fully. ADS alone leaves bullet spread and running speed unchanged.
-- **Bauer A-77 and Kron 552** have one optical step beyond ADS. The green reticle keeps the edges of the screen open. T works once the aim animation reaches 95%. Press T again to return to ADS or release right-click to lower the gun. Zoom changes the interval between shots from 82.5 to 135 ms (727 to 444 RPM).
-- **Snipers** skip ordinary ADS. Cycle through the first step, second step and normal view. Both zoom levels use the same scoped accuracy and a circular scope overlay. In solo, the manual scope animation takes 0.16 s to raise and 0.12 s to lower. These are visual timings. The Apex and Recon drop out of the scope after firing and return to the same step after 1.45 and 1.25 s respectively. The two auto snipers stay scoped. Reloading or switching cancels zoom.
+<!-- /sights -->
 
-**Magnification** describes how large the same target looks relative to the default standing view. Changing the base field of view changes that ratio. For a different setting, divide the tangent of half your normal vertical angle by the tangent of half the aimed vertical angle. The scope angles of 55°, 40°, 15° and 10° use a 4∶3 horizontal frame. The table converts them to vertical angles before comparing them.
+- **Ordinary sights** take 0.18 s to raise or lower fully. ADS alone leaves bullet spread and running speed unchanged.
+- **Bauer A-77 and Kron 552** have one optical step beyond ADS. The green reticle keeps the edges of the screen open. T works once the aim animation reaches 95%. Look speed drops from 60% to about 48% so a small correction near the center moves the target about the same distance on screen. Press T again to return to ADS or release right-click to lower the gun. Zoom changes the interval between shots from 82.5 to 135 ms (727 to 444 RPM).
+- **Snipers** skip ordinary ADS. Cycle through the first step, second step and normal view. Both zoom levels use the same scoped accuracy and a circular overlay. In solo, the visual transition takes 0.16 s to raise and 0.12 s to lower. In first-person spectator view, a scoped bot uses the first step.
+- **Bolt actions** leave the scope after firing. The Apex .338 returns to the selected step when the next shot is ready at 1.45 s, the Recon at 1.25 s. Hold fire for repeated scoped shots. Changing zoom during the cycle overrides the automatic return. Reloading or switching weapons cancels it. The two auto snipers stay scoped between shots.
+- **Solo touch controls.** Tap **AIM** to toggle ordinary sights. On a sniper, each tap advances one step. With the A-77 or Kron 552, tap **Zoom** once the sights are up. The same button reads **Burst** or **Silencer** on weapons with those options. Hold **AIM** to stab with the knife or prime a grenade. Release to throw. Tap **AIM** to raise or lower the shield.
+
+**Custom field of view.** Divide the tangent of half your normal vertical angle by the tangent of half the aimed vertical angle. For example, raising the normal view from 74° to 86° changes the A-77’s readout from 1.93× to 2.39×. The scope angles of 55°, 40°, 15° and 10° use a 4∶3 horizontal frame. The table converts them to vertical angles before comparing them.
 
 ## Suppressors and bursts
 
@@ -107,34 +125,36 @@ The burst toggle is immediate. Tap once for up to three rounds or hold for repea
 
 Press **2** for a pistol or **1** for a primary. Either team can use a recovered gun. **Sold to** only limits buying. Prices are in match dollars. A new gun comes loaded. **Reserve** is the maximum you can carry outside the gun.
 
+**Low at** gives the first round count that triggers the low-ammo warning. It is 20% of capacity rounded down, with a minimum of one round. For example, the SAW-249 shows all 100 rounds in training and warns at 20. During a reload the HUD shows **Reloading**. With a shield, check the name and ammunition of the companion pistol. **Shield raised** means you must lower it before firing or reloading.
+
 <!-- supply -->
 
-| Weapon | Sold to | Price | Ammo pool | Pack / cost | Loaded | Reserve | Reload (s) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Volk 9x19 | Both | $400 | 9mm Parabellum | 30 / $20 | 20 | 120 | 2.2 |
-| R&H .45 Covert | Both | $500 | .45 ACP | 12 / $25 | 12 | 100 | 2.7 |
-| Kron P-28 | Both | $600 | .357 Kron | 13 / $50 | 13 | 52 | 2.7 |
-| Falcon .50 | Both | $650 | .50 AE | 7 / $40 | 7 | 35 | 2.2 |
-| Moretti Twin .40 | Mercs | $800 | 9mm Parabellum | 30 / $20 | 30 | 120 | 4.5 |
-| Arden 5.7 | Spec-Ops | $750 | 5.7mm | 50 / $50 | 20 | 100 | 2.7 |
-| Moretti 12G | Both | $1,700 | 12-gauge buckshot | 8 / $65 | 8 | 32 | 4.15 |
-| Moretti Auto-12 | Both | $3,000 | 12-gauge buckshot | 8 / $65 | 7 | 32 | 2.65 |
-| M-10 Micro | Mercs | $1,400 | .45 ACP | 12 / $25 | 30 | 100 | 3.15 |
-| Bauer S-9 | Spec-Ops | $1,250 | 9mm Parabellum | 30 / $20 | 30 | 120 | 2.12 |
-| R&H Sub-5 | Both | $1,500 | 9mm Parabellum | 30 / $20 | 30 | 120 | 2.63 |
-| R&H U-45 | Both | $1,700 | .45 ACP | 12 / $25 | 25 | 100 | 3.5 |
-| Arden R90 | Both | $2,350 | 5.7mm | 50 / $50 | 50 | 100 | 3.4 |
-| Sentinel 5.56 | Mercs | $2,000 | 5.56 NATO | 30 / $60 | 35 | 90 | 2.45 |
-| Rafale 5.56 | Spec-Ops | $2,250 | 5.56 NATO | 30 / $60 | 25 | 90 | 3.3 |
-| KZ-47 | Mercs | $2,500 | 7.62 NATO | 30 / $80 | 30 | 90 | 2.45 |
-| Kestrel M4 | Spec-Ops | $3,100 | 5.56 NATO | 30 / $60 | 30 | 90 | 3.05 |
-| Kron 552 | Mercs | $3,500 | 5.56 NATO | 30 / $60 | 30 | 90 | 3 |
-| Bauer A-77 | Spec-Ops | $3,500 | 5.56 NATO | 30 / $60 | 30 | 90 | 3.3 |
-| Bauer Recon | Both | $2,750 | 7.62 NATO | 30 / $80 | 10 | 90 | 2 |
-| Apex .338 | Both | $4,750 | .338 Lapua Magnum | 10 / $125 | 10 | 30 | 2.5 |
-| R&H 308 Auto | Mercs | $5,000 | 7.62 NATO | 30 / $80 | 20 | 90 | 3.5 |
-| Kron 550 DMR | Spec-Ops | $4,200 | 5.56 NATO | 30 / $60 | 30 | 90 | 3.35 |
-| Arden SAW-249 | Both | $5,750 | 5.56 NATO (box) | 30 / $60 | 100 | 200 | 4.7 |
+| Weapon | Sold to | Price | Ammo pool | Pack / cost | Loaded | Low at | Reserve | Reload (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Volk 9x19 | Both | $400 | 9mm Parabellum | 30 / $20 | 20 | 4 | 120 | 2.2 |
+| R&H .45 Covert | Both | $500 | .45 ACP | 12 / $25 | 12 | 2 | 100 | 2.7 |
+| Kron P-28 | Both | $600 | .357 Kron | 13 / $50 | 13 | 2 | 52 | 2.7 |
+| Falcon .50 | Both | $650 | .50 AE | 7 / $40 | 7 | 1 | 35 | 2.2 |
+| Moretti Twin .40 | Mercs | $800 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 4.5 |
+| Arden 5.7 | Spec-Ops | $750 | 5.7mm | 50 / $50 | 20 | 4 | 100 | 2.7 |
+| Moretti 12G | Both | $1,700 | 12-gauge buckshot | 8 / $65 | 8 | 1 | 32 | 4.15 |
+| Moretti Auto-12 | Both | $3,000 | 12-gauge buckshot | 8 / $65 | 7 | 1 | 32 | 2.65 |
+| M-10 Micro | Mercs | $1,400 | .45 ACP | 12 / $25 | 30 | 6 | 100 | 3.15 |
+| Bauer S-9 | Spec-Ops | $1,250 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 2.12 |
+| R&H Sub-5 | Both | $1,500 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 2.63 |
+| R&H U-45 | Both | $1,700 | .45 ACP | 12 / $25 | 25 | 5 | 100 | 3.5 |
+| Arden R90 | Both | $2,350 | 5.7mm | 50 / $50 | 50 | 10 | 100 | 3.4 |
+| Sentinel 5.56 | Mercs | $2,000 | 5.56 NATO | 30 / $60 | 35 | 7 | 90 | 2.45 |
+| Rafale 5.56 | Spec-Ops | $2,250 | 5.56 NATO | 30 / $60 | 25 | 5 | 90 | 3.3 |
+| KZ-47 | Mercs | $2,500 | 7.62 NATO | 30 / $80 | 30 | 6 | 90 | 2.45 |
+| Kestrel M4 | Spec-Ops | $3,100 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.05 |
+| Kron 552 | Mercs | $3,500 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3 |
+| Bauer A-77 | Spec-Ops | $3,500 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.3 |
+| Bauer Recon | Both | $2,750 | 7.62 NATO | 30 / $80 | 10 | 2 | 90 | 2 |
+| Apex .338 | Both | $4,750 | .338 Lapua Magnum | 10 / $125 | 10 | 2 | 30 | 2.5 |
+| R&H 308 Auto | Mercs | $5,000 | 7.62 NATO | 30 / $80 | 20 | 4 | 90 | 3.5 |
+| Kron 550 DMR | Spec-Ops | $4,200 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.35 |
+| Arden SAW-249 | Both | $5,750 | 5.56 NATO (box) | 30 / $60 | 100 | 20 | 200 | 4.7 |
 
 <!-- /supply -->
 

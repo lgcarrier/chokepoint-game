@@ -95,6 +95,28 @@ async function neutral(page) {
   await spec('mode').selectOption('fpv');
   await draw(page,'first-person');
   assert.ok(await page.locator('.sp-fpv').isVisible());
+  // Bots have a single scoped state. A first-person observer sees step one
+  // and gets the original camera back when the bolt opens.
+  const sights = await page.evaluate(async () => {
+    const g=__G, p=g.spectator.target, view=__spectator;
+    const before={weapon:p.weapon, scoped:p.scoped}, fov=g.camera.fov;
+    try {
+      p.weapon='apex_338';
+      p.scoped=true;
+      view.draw();
+      await view.ready();
+      view.draw();
+      const mask=document.querySelector('.cp-scope:not([hidden])');
+      const zoom=g.camera.fov;
+      const hidden=document.querySelector('.sp-fpv .h-cross').hidden &&
+        document.querySelector('.spectator-weapon').hidden;
+      p.scoped=false;
+      view.draw();
+      return [Math.round(zoom*100),hidden,mask?.hidden,g.camera.fov===fov,
+        !document.querySelector('.sp-fpv .h-cross').hidden];
+    } finally { Object.assign(p,before); view.draw(); }
+  });
+  assert.deepEqual(sights,[3054,true,true,true,true]);
   await spec('mode').selectOption('ghost');
   await draw(page,'flight');
   await flight(page);

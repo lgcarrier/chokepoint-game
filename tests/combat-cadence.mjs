@@ -29,7 +29,7 @@ const apex = 'apex_338', pistol = 'rh_45_covert';
 
 // Use the solo inventory and firing modes with a preloaded sprite and no target.
 async function fixture(id, hz = 60, shield = false) {
-  const shots = [];
+  const shots = [], rays = [];
   let frame = 0, pressed = false;
   const host = {
     THREE, camera:new THREE.PerspectiveCamera(70, 16/9, .01, 1000),
@@ -40,7 +40,9 @@ async function fixture(id, hz = 60, shield = false) {
       if (type === 'weapon:fire') shots.push([event.weaponId, frame]);
       if (type === 'equipment:ballisticShieldFire') shots.push([event.weapon, frame, 'shield']);
     }},
-    combat:{playerShot(){}}, weaponRandom:() => .52,
+    combat:{playerShot(origin, direction, {profile}) {
+      rays.push({scope:profile.scope, spread:weapon.spread, fov:host.camera.fov});
+    }}, weaponRandom:() => .52,
     cp:{
       diagnostics:{}, firearms:[...new Set([id, apex, pistol])], weapon:{entry:{name:id, clips:[]}},
       async equipWeapon(name) { this.weapon.entry.name = name; return this.weapon; },
@@ -62,6 +64,7 @@ async function fixture(id, hz = 60, shield = false) {
     host.input.fire = held;
     pressed = edge;
     modes.update(1/hz, substep);
+    host.camera.fov = modes.viewFov(70) ?? 70;
     host.cpEquipment?.update(1/hz, substep);
     weapon.update(1/hz, substep);
     frame++;
@@ -69,8 +72,78 @@ async function fixture(id, hz = 60, shield = false) {
   function advance(count, held = false) {
     for (let i = 0; i < count; ++i) step(held);
   }
-  return {weapon, input:host.input, inventory, equipment:host.cpEquipment, shots, step, advance};
+  return {weapon, modes, camera:host.camera, input:host.input, inventory, equipment:host.cpEquipment,
+    shots, rays, step, advance};
 }
+
+for (const [id, spread] of [[apex, .001], ['bauer_recon', .007]]) {
+  test(`${id} restores both zoom steps before every held shot at fractional and whole-frame cycles`, async () => {
+    for (const hz of [30, 60, 75, 90, 144, 165]) {
+      for (const scope of [1, 2]) {
+        const {modes, camera, shots, rays, advance} = await fixture(id, hz);
+        assert.ok(modes.secondary());
+        if (scope === 2) {
+          advance(Math.ceil(.3 * hz));
+          assert.ok(modes.secondary());
+        }
+        const fov = modes.state().fov;
+        const frames = Array.from({length:5}, (_, i) => Math.ceil(i * guns[id].cycleTime * hz));
+        advance(frames.at(-1) + 1, true);
+        assert.deepEqual(shots.map(([, frame]) => frame - shots[0][1]), frames, hz + ' Hz');
+        assert.deepEqual(rays, frames.map(() => ({scope, spread, fov})), hz + ' Hz');
+        assert.equal(modes.scoped, false);
+        assert.equal(camera.fov, 70);
+      }
+    }
+  });
+}
+
+test('An Apex released after two held shots resumes on the first ready frame, even without another shot', async () => {
+  const {modes, weapon, camera, step, advance, shots} = await fixture(apex, 30);
+  assert.ok(modes.secondary());
+  const fov = modes.state().fov;
+  advance(45, true); // Shots at frames 0 and 44. The second cycle ends at frame 87, not 88.
+  advance(42);
+  assert.equal(modes.scoped, false);
+  assert.equal(weapon.cycleReady(apex), false);
+  step();
+  assert.equal(weapon.cycleReady(apex), true);
+  assert.equal(modes.state().scope, 1);
+  assert.equal(camera.fov, fov);
+  assert.equal(shots.length, 2);
+});
+
+test('A manual scope change supersedes a pending return without shortening the bolt cycle', async () => {
+  const {modes, rays, step, advance} = await fixture(apex);
+  assert.ok(modes.extra());
+  step(true);
+  advance(18);
+  assert.ok(modes.extra());
+  assert.equal(modes.state().scope, 2);
+  advance(68, true);
+  assert.equal(rays.length, 1);
+  step(true);
+  assert.equal(rays[1].scope, 2);
+});
+
+test('Reloading or switching weapons cancels a pending scope return', async () => {
+  for (const action of ['reload', 'switch']) {
+    const {weapon, modes, camera, inventory, step, advance, rays} = await fixture(apex);
+    assert.ok(modes.secondary());
+    step(true);
+    if (action === 'reload') assert.ok(weapon.reloadNow());
+    else {
+      assert.ok(await inventory.select(pistol));
+      step();
+      assert.ok(await inventory.select(apex));
+    }
+    advance(160);
+    assert.equal(modes.scoped, false, action);
+    assert.equal(camera.fov, 70, action);
+    step(true);
+    assert.equal(rays[1].scope, 0, action);
+  }
+});
 
 test('Switching away from an Apex leaves its bolt cycle running and the pistol ready', async () => {
   const {inventory, shots, step, advance} = await fixture(apex);

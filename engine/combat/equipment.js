@@ -32,12 +32,13 @@ function installCPEquipment(G){
   flashWorld.prewarm();
   const root=document.createElement('section');root.className='cp-equipment-ui';root.setAttribute('aria-label','Equipment loadout');
   const hud=document.createElement('div');hud.className='cp-equipment-status';
-  const opener=document.createElement('button');opener.className='cp-equipment-open';opener.textContent='B · Equipment';opener.type='button';
+  const opener=document.createElement('button');opener.className='cp-equipment-open';opener.type='button';
   const panel=document.createElement('div');panel.className='cp-equipment-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Equipment loadout');
   const heading=document.createElement('h2');heading.textContent='Equipment loadout';
-  const intro=document.createElement('p');intro.textContent='Free practice loadout · 3 knife · 4 grenades · Q last item · N night vision';
+  const intro=document.createElement('p');
   const grid=document.createElement('div');grid.className='cp-equipment-grid';
-  const buttons=definitions.map(([id,name,detail],i)=>{const b=document.createElement('button');b.type='button';b.dataset.equipment=id;const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=name;small.textContent=detail;b.append(strong,small);b.addEventListener('mousedown',e=>e.stopPropagation());b.addEventListener('click',()=>{menuIndex=i;menuOpen=false;select(id);paint();});grid.append(b);return b;});
+  const details=definitions.map(()=>document.createElement('small'));
+  const buttons=definitions.map(([id,name],i)=>{const b=document.createElement('button');b.type='button';b.dataset.equipment=id;const strong=document.createElement('strong');strong.textContent=name;b.append(strong,details[i]);b.addEventListener('mousedown',e=>e.stopPropagation());b.addEventListener('click',()=>{menuIndex=i;menuOpen=false;select(id);paint();});grid.append(b);return b;});
   if (window.CPCombatUI) for (const button of buttons) {
     const image = CPCombatUI.icon(button.dataset.equipment, 'buy');
     if (image) button.prepend(image);
@@ -46,18 +47,30 @@ function installCPEquipment(G){
     image.alt = ''; image.loading = 'lazy'; image.src = G.vintageAssets.iconURL(button.dataset.equipment);
     button.prepend(image);
   }
-  const guide=document.createElement('p');guide.className='cp-equipment-guide';guide.textContent='↑ ↓ choose · Enter equip · B close · 1 / 2 return to firearms';
+  const guide=document.createElement('p');guide.className='cp-equipment-guide';
+  const touchHints={ballistic_shield:'AIM raises / lowers',defusal_kit:'5 s defuse · USE near practice C4',nvg:'Tap to toggle'};
+  let touchLayout;
+  function updateControls(touch){
+    if(touchLayout===touch)return;
+    touchLayout=touch;
+    opener.textContent=touch?'Equipment':'B · Equipment';
+    intro.textContent=touch?'Free practice loadout':'Free practice loadout · 3 knife · 4 grenades · 5 C4 · Q last item · N night vision';
+    guide.textContent=touch?'Tap an item to equip it or tap Equipment to close':'↑ ↓ choose · Enter equip · B close · 1 primary · 2 pistol';
+    definitions.forEach(([id,,hint],i)=>{details[i].textContent=touch&&touchHints[id]||hint;});
+  }
   panel.append(heading,intro,grid,guide);root.append(hud,opener,panel);document.body.append(root);
   const flashScreen=document.createElement('div');flashScreen.className='cp-flash-screen';flashScreen.setAttribute('aria-hidden','true');
   const nvgScreen=document.createElement('div');nvgScreen.className='cp-nvg-screen';nvgScreen.setAttribute('aria-hidden','true');
   const practicePrompt=document.createElement('div');practicePrompt.className='cp-practice-prompt';practicePrompt.hidden=true;const smokeScreen=document.createElement('div');smokeScreen.className='cp-smoke-screen';smokeScreen.setAttribute('aria-hidden','true');smokeScreen.hidden=true;document.body.append(flashScreen,nvgScreen,smokeScreen,practicePrompt);
   function playing(){return !disposed&&G.game?.state==='playing'&&G.player?.alive;}
+  const useKey=()=>G.input.touch?'USE':G.input.gamepad&&!G.input.locked?'Y':'E';
   function nativeBomb(){return G.matchRounds?.mode==='defusal';}
   function message(text){G.hud?.message?.(text,3);}
   function event(name,payload={}){G.events.emit('equipment:'+name,payload);}
   function disposeMesh(group){group.removeFromParent();const geometries=new Set(),materials=new Set();group.traverse(n=>{if(n.geometry)geometries.add(n.geometry);if(n.material)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
   function animate(names,options={}){const instance=lib?.weapon;if(!instance)return;for(const name of names){const actual=instance.entry.clipAliases?.[name]||name;if(instance.entry.clips.some(c=>c.name===actual)){event('animation',{id:active,clip:name,once:true,...options});return;}}}
   function paint(){
+    updateControls(!!G.input.touch);
     document.body.dataset.cpEquipment=active||'';
     const holdingBallisticShield=active==='ballistic_shield',profile=holdingBallisticShield?ballisticShieldProfile():null;
     if(holdingBallisticShield){
@@ -73,7 +86,9 @@ function installCPEquipment(G){
     const opacity=flashOpacity();
     nvgScreen.hidden=!nvg||!visible;flashScreen.hidden=!visible||opacity<=0;flashScreen.style.opacity=String(opacity);
     let smokeAlpha=0;for(const cloud of clouds){const radius=cloud.radius*Math.min(1,cloud.age/1.2),distance=G.player.eye.distanceTo(cloud.position);if(radius>0&&distance<radius)smokeAlpha=Math.max(smokeAlpha,.78*Math.pow(1-distance/radius,.55)*Math.min(1,cloud.remaining/3));}smokeScreen.hidden=!visible||smokeAlpha<=0;smokeScreen.style.opacity=String(smokeAlpha);
-    let text='';if(visible&&bomb&&nearBomb())text='PRACTICE C4 · '+Math.ceil(bomb.remaining)+' s · Hold E to defuse '+Math.round(bomb.defuse/(G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds)*100)+'%';
+    const canDefuse=visible&&!!bomb&&nearBomb();
+    practicePrompt.classList.toggle('cp-defuse',canDefuse);
+    let text='';if(canDefuse)text='PRACTICE C4 · '+Math.ceil(bomb.remaining)+' s · Hold '+useKey()+' to defuse '+Math.round(bomb.defuse/(G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds)*100)+'%';
     else if(visible&&active==='c4'&&!G.matchRounds)text=inPracticeZone()?'PRACTICE ONLY · Hold fire to plant '+Math.round(plantT/R.plantSeconds*100)+'%':'PRACTICE · Plant on the marked pit floor';
     practicePrompt.hidden=!text;practicePrompt.textContent=text;
   }
@@ -337,7 +352,7 @@ function installCPEquipment(G){
     retire = {id:'c4', t:.65};
     plantT = 0;
     animate(['drop','idle']);
-    message('PRACTICE C4 armed · 45 seconds · Hold E nearby to defuse');
+    message('PRACTICE C4 armed · 45 seconds · Hold '+useKey()+' nearby to defuse');
     event('plant',{position:position.clone(),practice:true,seconds:R.bombSeconds});
     paint();
   }
@@ -347,7 +362,7 @@ function installCPEquipment(G){
     if(ballisticShieldCompanion==='combat_knife')return melee(false);
     const profile=ballisticShieldProfile();
     if(!G.weapon.cycleReady(profile.id))return false;
-    if(!G.inventory.takeAmmoFor?.(ballisticShieldCompanion,1)){message(profile.name+' empty or not carried · R reloads');event('dry',{weapon:ballisticShieldCompanion});cooldown=.25;return false;}
+    if(!G.inventory.takeAmmoFor?.(ballisticShieldCompanion,1)){message(profile.name+' empty or not carried · '+(G.input.touch?'RLD':'R')+' reloads');event('dry',{weapon:ballisticShieldCompanion});cooldown=.25;return false;}
     G.weapon.startCycle(profile);
     const origin=G.player.eye.clone(),direction=new T.Vector3(),rng=G.cpModes.random;
     const spread=CPWeaponRules.prepareAccuracy(profile,G.player,ballisticShieldAccuracy,elapsed,{silenced:!!profile.silenced});
@@ -448,7 +463,7 @@ function installCPEquipment(G){
     flashWorld.update(elapsed);
     if(bomb){bomb.remaining-=dt;bomb.beep-=dt;if(bomb.beep<=1e-8){const interval=Math.max(.15,bomb.remaining/R.bombSeconds);
       bomb.beep+=interval;if(bomb.beep<=1e-8)bomb.beep=interval;event('beep',{practice:true,position:bomb.position.clone()});}
-      if((heldE||ads&&active==='c4')&&nearBomb()&&G.player.onGround!==false){if(bomb.defuse===0)event('defuseStart',{practice:true,position:bomb.position.clone()});bomb.defuse+=dt;const seconds=G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds;if(bomb.defuse>=seconds){removeBomb('defused');message(practiceSite?'PRACTICE C4 defused':'PRACTICE C4 defused · Chokepoint mission unchanged');}}
+      if((heldE||G.input.down?.('interact')||ads&&active==='c4')&&nearBomb()&&G.player.onGround!==false){if(bomb.defuse===0)event('defuseStart',{practice:true,position:bomb.position.clone()});bomb.defuse+=dt;const seconds=G.player.hasDefusalKit?R.defuseKitSeconds:R.defuseSeconds;if(bomb.defuse>=seconds){removeBomb('defused');message(practiceSite?'PRACTICE C4 defused':'PRACTICE C4 defused · Chokepoint mission unchanged');}}
       else bomb.defuse=0;
       if(bomb&&bomb.remaining<=0){const position=bomb.position.clone();removeBomb('bombExploded');blast(position,R.bombDamage,R.bombRadius,'c4');message('PRACTICE C4 detonated');}
     }paint();
@@ -464,8 +479,8 @@ function installCPEquipment(G){
     if(G.matchRounds && prefs.ping===e.code)return;
     if(e.code==='KeyV'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!busy){G.gameplay?.command?.('switch','combat_knife');select('combat_knife');}return;}
     if(e.code==='KeyB'&&!G.matchRounds){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){menuOpen=!menuOpen;paint();}return;}
-    if(menuOpen){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='Enter'||e.code==='NumpadEnter'){menuOpen=false;select(definitions[menuIndex][0]);}else menuIndex=(menuIndex+(e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1)+definitions.length)%definitions.length;paint();}return;}
     if(e.code==='KeyN'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&(!G.matchRounds||G.matchRounds.canEquip('nvg')))toggleNVG();paint();return;}
+    if(menuOpen){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='Enter'||e.code==='NumpadEnter'){menuOpen=false;select(definitions[menuIndex][0]);}else menuIndex=(menuIndex+(e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1)+definitions.length)%definitions.length;paint();}return;}
     if(e.code==='KeyE'&&nearBomb()){e.preventDefault();e.stopImmediatePropagation();heldE=true;}
   }
   function keyup(e){if(e.code==='KeyE')heldE=false;}
@@ -492,6 +507,7 @@ function installCPEquipment(G){
       botFlashes.delete(actor);
     },
     get counts(){return counts;},
+    closeMenu(){menuOpen=false;paint();},
     disableNVG(){if(nvg)toggleNVG();},
     get grenadeHolding(){return primed?.phase==='hold';},
     get grenadePrimed(){return !!primed;},
@@ -499,6 +515,13 @@ function installCPEquipment(G){
     get practiceFuse(){return bomb?.remaining ?? 0;},
     get practiceDefuseElapsed(){return bomb?.defuse ?? 0;},
     get ballisticShieldCompanion(){return ballisticShieldCompanion;},
+    get ballisticShieldName(){return active==='ballistic_shield'?ballisticShieldProfile()?.name:null;},
+    get ballisticShieldReloading(){return active==='ballistic_shield'&&ballisticShieldReloadT>0;},
+    get crosshairSpread(){
+      if(active!=='ballistic_shield'||!ballisticShieldAccuracy)return null;
+      const profile=ballisticShieldProfile();
+      return CPWeaponRules.previewSpread(profile,G.player,ballisticShieldAccuracy,elapsed,{silenced:!!profile.silenced});
+    },
     get ballisticShieldSuppressed(){return ballisticShieldCompanion==='rh_45_covert'&&!!ballisticShieldProfile().silenced;},
     get ballisticShieldRaised(){return ballisticShieldRaised;},
     get nightVisionOn(){return nvg;},

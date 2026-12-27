@@ -280,6 +280,27 @@ async function exercise(browser) {
     assert.deepEqual(await aim(),atEdge,'No edge drift without pointer lock');
     console.log('Primary bucket, weapon removal, shop button and pointer lock fallback OK');
 
+    // Round HUD uses the shield's own reload clock and the companion magazine.
+    await press('o','8');
+    await money(2800);
+    await press('b','1');
+    await held('ballistic_shield');
+    await step(370);
+    const cue=page.locator('.match-ammo-cue');
+    assert.match(await page.locator('.match-weapon-name').innerText(),/Covert/i);
+    await page.mouse.click(640,360,{button:'right'});
+    await step(22);
+    assert.equal(await cue.textContent(),'Shield raised');
+    await page.mouse.click(640,360,{button:'right'});
+    await step(22);
+    await page.mouse.click(640,360);
+    await step(15);
+    await press('r');
+    await step(3);
+    assert.equal(await cue.textContent(),'Reloading');
+    assert.equal(await page.locator('.match-ammo-row b').textContent(),'11');
+    console.log('Shield companion, raised state and reload cue OK');
+
     await press('p');
     await step();
     await page.click('[data-s=paused] [data-act=settings]');

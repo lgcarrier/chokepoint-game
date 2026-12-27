@@ -1,9 +1,36 @@
 import { VintageAssets } from './atlas.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
+import { showHipCrosshair } from '../combat/firearms.js';
 
 export function configureScope(scope, selected, baked) {
   scope.toggleAttribute('data-moretti_twin_40-apex_338', baked && selected === 'apex_338');
   scope.toggleAttribute('data-painted-sniper', baked && (selected === 'bauer_recon' || selected === 'rh_308_auto' || selected === 'kron_550_dmr'));
+}
+
+// Front-post corrections in the 216-high HUD artwork, shared across outfits.
+// Put the tip just below the aim line. The S-9 has a solid housing in place
+// of a rear aperture, so keep its entire top edge below the dot.
+const sightOffsets = {
+  volk_9x19:[0,.5], rh_45_covert:[-.5,0], kron_p28:[0,1], falcon_50:[1,1], arden_57:[3,3],
+  moretti_12g:[4,.75], moretti_auto12:[5.5,-.75], m10_micro:[1,2], bauer_s9:[0,15],
+  rh_sub5:[-1,-1], rh_u45:[-.5,.5], arden_r90:[0,-3], sentinel_556:[-2,-2],
+  rafale_556:[0,1], kz_47:[3.5,-2.5], kestrel_m4:[0,3], arden_saw249:[0,3],
+};
+
+export function alignSight(rect,id,weight,suppressed) {
+  const offset = sightOffsets[id];
+  if (!offset || !weight) return;
+  const unit = rect.h/216 * weight;
+  const dx = offset[0]*unit;
+  const dy = (suppressed && id==='rh_45_covert' ? -1 : offset[1])*unit;
+  // When lifting a sight, enlarge around the center to keep the sleeve
+  // against the bottom of the viewport.
+  const lift = Math.max(0,-dy);
+  const side = lift*rect.w/rect.h;
+  rect.x += dx-side;
+  rect.y += dy-lift;
+  rect.w += 2*side;
+  rect.h += 2*lift;
 }
 
 // The game selects a pose from its combat clocks. The inspector selects one
@@ -58,13 +85,14 @@ export function createGearRenderer(overlay, operator, diagnostics, lighting) {
     let x = paintedBallisticShield || showingDefuse || selected === 'c4' || (paintedPistol && selected === 'moretti_twin_40') ? Math.round((width-w)/2) :
       Math.round((width-w)*(1-.5*aimWeight) + (offset ? offset[0]*offsetScale : 0));
     const bob = speed && aimWeight===0 ? Math.round(height/360*Math.min(speed, 4)*Math.sin(idleAge*9)*.45) : 0;
-    overlay.toggleAttribute('data-aimed',aimWeight > .65);
+    overlay.toggleAttribute('data-aimed',!showHipCrosshair(aimWeight));
     let y=(paintedBallisticShield && h>height ? Math.round((height-h)/2) : height-h)+Math.abs(bob)+(offset ? Math.round(offset[1]*offsetScale) : 0);
     const dual = paintedPistol && baked && selected === 'moretti_twin_40';
     let margin = dual ? Math.round((width-w)/2*(1-aimWeight)) : 0;
     if (firearm || (paintedBallisticShield && (clip === 'idle' || clip === 'fire'))) {
       const gun = paintedBallisticShield ? companion : selected;
       const base = {x,y,w,h,margin}, viewport = [width,height], size = [logicalWidth,logicalHeight];
+      if (aimWeight) alignSight(base,gun,aimWeight,silenced);
       const referenceClip = VintageAssets.restingBarrelClip(clips,silenced,
         gun === 'moretti_twin_40' ? 'fireLeft' : 'fire');
       // The lowered shield and its pistol share one registered pose. The

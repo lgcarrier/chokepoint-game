@@ -1,6 +1,7 @@
 import { createGearRenderer, configureScope } from './gear-renderer.js';
 import { createOperator } from './operator.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
+import { scopeZoomLabel } from '../combat/firearms.js';
 import { VintageAssets } from './atlas.js';
 import { VintageC4Brick } from './c4.js';
 import { createGearPreload, gearCandidates, gearViewKey } from './gear-preload.js';
@@ -36,6 +37,8 @@ async function installVintageGear(G) {
   const scope = document.createElement('div');
   scope.className = 'cp-scope';
   scope.setAttribute('aria-hidden', 'true');
+  const zoomLabel = document.createElement('span');
+  scope.append(zoomLabel);
   scope.hidden = true;
   (document.querySelector('#app') || document.body).append(scope);
   let selected = null, generation = 0, idleAge = 0, animation = null, shots = 0;
@@ -306,6 +309,10 @@ async function installVintageGear(G) {
     const scopeRaise = scopePose();
     const scopeOpacity = Math.max(0, Math.min(1, (scopeRaise - .70) / .30));
     scope.hidden = !humanVisible || showingDefuse || roundDefusing || !scopeOpacity || !!rounds?.modalOpen;
+    if (!scope.hidden) {
+      const label = scopeLevel ? scopeZoomLabel(Number(G.params?.fov) || G.player.baseFov,G.camera.fov) : '';
+      if (zoomLabel.textContent !== label) zoomLabel.textContent = label;
+    }
     scope.style.opacity = scopeMotion ? String(scopeOpacity) : '';
     overlay.style.opacity = scopeMotion ? String(1-scopeOpacity) : '';
     const scoped = !scope.hidden && scopeKind !== 'rifle' && scopeRaise === 1;

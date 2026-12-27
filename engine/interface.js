@@ -1,6 +1,7 @@
 import { createRadioMenu, createRadioMute, radioCaptionText } from './radio-ui.js';
 import { createBuyMenu } from './buy-menu.js';
 import { CP_WEAPON_DATA } from './combat/arsenal.js';
+import { lowAmmoLimit } from './combat/firearms.js';
 import { itemLabel } from './audio/scene.js';
 
 function installMatchRoundUI(G, rounds, radar) {
@@ -314,19 +315,19 @@ function installMatchRoundUI(G, rounds, radar) {
     const gun = shield ? eq.ballisticShieldCompanion : held;
     const firearm = !!CP_WEAPON_DATA.guns[gun];
     const count = firearm ? G.weapon.ammo : human.grenades[held];
-    CPCombatUI.putIcon(heldIcon,held,'stats',{suppressed:!shield && !!G.cpModes?.silenced});
+    CPCombatUI.putIcon(heldIcon,held,'stats',{suppressed:!eq.active && !!G.cpModes?.silenced});
     write(weaponName, (itemLabel(held, 'short_name') || t('Unarmed','Sans arme')) +
       (shield ? ' · ' + (itemLabel(gun, 'short_name') || '') : ''));
     write(magazine, count == null ? '' : String(count));
     write(reserve, firearm ? '/ ' + G.weapon.reserve : '');
-    const low = firearm && count <= Math.max(1, Math.floor(G.weapon.magSize * .2));
+    const low = firearm && count <= lowAmmoLimit(G.weapon.magSize);
     ammo.classList.toggle('low', low);
     let cue = '';
     if (shield && eq.ballisticShieldRaised) cue = t('Shield raised','Bouclier levé');
-    else if (firearm && G.weapon.state === 'reloading') cue = t('Reloading','Recharge');
-    else if (low && G.weapon.reserve > 0) cue = t('R · Reload','R · Recharger');
-    else if (firearm && !count) cue = t('Empty','Vide');
+    else if (firearm && (shield ? eq.ballisticShieldReloading : G.weapon.state === 'reloading')) cue = t('Reloading','Recharge');
     else if (firearm && !shield && G.cpModes?.silencerProgress != null) cue = t('Switching suppressor','Réglage du silencieux');
+    else if (low && G.weapon.reserve > 0) cue = G.input.touch ? t('RLD · Reload','RLD · Recharger') : t('R · Reload','R · Recharger');
+    else if (firearm && !count) cue = t('Empty','Vide');
     else if (firearm && !shield && G.cpModes?.burst) cue = t('Burst','Rafale');
     else if (firearm && (shield ? eq.ballisticShieldSuppressed : G.cpModes?.silenced)) cue = t('Suppressed','Silencieux');
     write(ammoCue, cue);

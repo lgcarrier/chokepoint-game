@@ -419,6 +419,47 @@ export const isSniper=id=>!!scopeLevels[id] && !requiresAimedScope(id);
 export const suppressorDuration=id=>id==='rh_45_covert' ? 3 : id==='kestrel_m4' ? 2 : 0;
 export const aimFov=52, aimSensitivity=.6;
 
+// Scope data uses the horizontal angle of a 4:3 view. Preserve its vertical
+// framing on wide screens and compare image size against the user's FOV.
+const halfTangent=degrees=>Math.tan(degrees*Math.PI/360);
+export function scopeFov(id,level) {
+  const angle=scopeLevels[id]?.[level-1];
+  return angle ? 360/Math.PI*Math.atan(.75*halfTangent(angle)) : null;
+}
+export const scopeZoomLabel=(base,fov)=>(halfTangent(base)/halfTangent(fov)).toFixed(2)+'×';
+
+// The open optics start in ADS. Preserve apparent motion at screen center
+// as the field narrows. Snipers keep their stepped look speeds.
+export function sightLookScale(id,level,fallback) {
+  const angle=scopeLevels[id]?.[level-1];
+  if (!angle) return fallback;
+  return requiresAimedScope(id) ? aimSensitivity*.75*halfTangent(angle)/halfTangent(aimFov) : angle/90*1.2;
+}
+export const showHipCrosshair=(ads=0,scope=0)=>!scope && ads<=.65;
+// These drawings have no central front post. The green dot gives way to
+// the optical reticle when the A-77 or 552 zooms.
+export const showAimDot=(id,ads,scope)=>!scope && !showHipCrosshair(ads) &&
+  (requiresAimedScope(id) || id==='moretti_twin_40' || id==='bauer_s9');
+export const lowAmmoLimit=magSize=>Math.max(1,Math.floor(magSize*.2));
+
+// Use a copy of the current shot history. Inspecting a sight must never
+// advance the actor's accuracy clock or reveal it in a public snapshot.
+export function actorCrosshairSpread(actor,time) {
+  const id=actor.weapon, profile=CP_WEAPON_DATA.guns[id];
+  if (!profile) return null;
+  const ammo=actor.ammo?.[id];
+  return CPWeaponRules.previewSpread(profile,actor,
+    actor.accuracy?.[id] ?? CPWeaponRules.createAccuracy(profile),time,
+    {scope:actor.scoped,silenced:ammo?.silenced,burst:ammo?.burst});
+}
+
+export function crosshairGap(spread,fov,height,sprinting=false) {
+  if (!Number.isFinite(spread)) return 8; // Fixed reference for non-shooting items.
+  // Pellets travel along (x, y, -1), so spread is already a tangent.
+  const pixels=spread*height/(2*halfTangent(fov));
+  return Math.round(Math.max(4,Math.min(70,pixels+4+(sprinting ? 10 : 0)))*2)/2;
+}
+
 export function weaponModeProfile(base, r, following=false) {
   const changes={};
   if(r.silenced){if(base.id==='rh_45_covert')changes.damage=30;else if(base.id==='kestrel_m4'){changes.damage=33;changes.rangeModifier=.95;}}
@@ -431,10 +472,7 @@ export function weaponModeProfile(base, r, following=false) {
 function installCPFireModes(G){
   const weapon=G.weapon;if(!weapon?.profile)return;
   const records=new Map(),profiles=new WeakMap(),punch={x:0,y:0};let time=0,current=null,accuracy=null,transition=null,queue=[],following=false,burstSpread=0,secondaryAt=0,wasSecondary=false,disposed=false,resume=null,scopeViewActive=false,normalViewFov=null;
-  // Angles use the 4:3 horizontal framing; Three uses vertical FOV.
-  // Preserve that framing vertically, extending peripheral vision on wide screens.
   const sourceFov=(id,level)=>scopeLevels[id]?.[level-1]||null;
-  const scopeFov=(id,level)=>{const degrees=sourceFov(id,level);return degrees?2*Math.atan(Math.tan(degrees*Math.PI/360)*.75)*180/Math.PI:null;};
   const supported=id=>id==='volk_9x19'||id==='rafale_556'||id==='rh_45_covert'||id==='kestrel_m4'||!!scopeLevels[id];
   const aimingThroughScope=()=>!!G.input?.ads&&(weapon.ads||0)>=.95&&weapon.state!=='reloading';
   // Weapon spread and camera recoil share an isolated stream. Cosmetic shell
@@ -472,7 +510,7 @@ function installCPFireModes(G){
       const duration=suppressorDuration(current),enabled=!r.silenced;
       transition={until:time+duration,duration,enabled,id:current};
       G.events.emit('weapon:mode',{phase:'start',mode:'silencer',enabled,duration,clip:enabled?'add_silencer':'detach_silencer'});
-    }else{r.scope=((resume?.scope??r.scope)+1)%(scopeLevels[current].length+1);resume=null;scopeEvent(true);}
+    }else{r.scope=((resume??r.scope)+1)%(scopeLevels[current].length+1);resume=null;scopeEvent(true);}
     return true;
   }
   function secondary(){return isSniper(weapon.profile?.id) && changeMode();}
@@ -483,10 +521,17 @@ function installCPFireModes(G){
     CPWeaponRules.decayPunch(punch,dt);
     if(G.cpEquipment?.active){queue=[];transition=null;resume=null;wasSecondary=!!G.input?.ads;return;}
     if(!weapon.profile)return;
-    if(requiresAimedScope(current)&&record().scope&&!aimingThroughScope()){record().scope=0;resume=null;scopeEvent();}
+    // The shop, equipment panel and objective actions hide the sight. Leave
+    // magnification with it, including any delayed bolt return.
+    if((record().scope||resume) && (G.inventory?.canAim===false ||
+        (requiresAimedScope(current)&&!aimingThroughScope()))){
+      record().scope=0;resume=null;scopeEvent();
+    }
     if(accuracy)CPWeaponRules.recoverAccuracy(accuracy,weapon.profile,time,!!G.input?.fire||queue.length>0);
     if(transition&&time+1e-9>=transition.until){const completed=transition;transition=null;record(completed.id).silenced=completed.enabled;G.events.emit('weapon:mode',{phase:'done',mode:'silencer',enabled:completed.enabled,duration:0});}
-    if(resume&&time+1e-9>=resume.at){record().scope=resume.scope;resume=null;scopeEvent();}
+    // Held fire carries the fractional tick between shots. Restore the sight
+    // on the same deadline as the next shot, before computing its spread.
+    if(resume&&weapon.cycleReady(current)){record().scope=resume;resume=null;scopeEvent();}
     const pressed=!!G.input?.ads,edge=substep===0&&!!G.input?.pressed?.('ads');if((pressed&&!wasSecondary||edge)&&!G.cpEquipment?.active)secondary();wasSecondary=pressed;
     weapon.cpEffectiveProfile=effectiveProfile();
     if(accuracy)weapon.spread=CPWeaponRules.previewSpread?.(weapon.profile,G.player,accuracy,time,record())??weapon.spread;
@@ -503,7 +548,10 @@ function installCPFireModes(G){
     // A shot immediately changes both visible sight and the next bullet ray.
     if(G.camera){G.camera.rotation.x-=(punch.x-before.x)*Math.PI/180;G.camera.rotation.y+=(punch.y-before.y)*Math.PI/180;G.camera.updateMatrixWorld(true);}
     if(!following&&r.burst&&(current==='volk_9x19'||current==='rafale_556'))queue=current==='volk_9x19'?[time+.1,time+.2]:[time+.05,time+.15];
-    if(!following&&r.scope&&(current==='apex_338'||current==='bauer_recon')){resume={scope:r.scope,at:time+weapon.profile.cycleTime};r.scope=0;scopeEvent();}
+    if(!following&&r.scope&&(current==='apex_338'||current==='bauer_recon')){
+      resume=r.scope;r.scope=0;scopeEvent();
+      weapon.spread=CPWeaponRules.previewSpread(weapon.profile,G.player,accuracy,time,r);
+    }
   }
   function flushBurst(){
     if(disposed||!queue.length)return;
@@ -537,7 +585,7 @@ function installCPFireModes(G){
       r.scope=sourceFov(current,self.scope)?self.scope:0;
       if(r.scope)scopeEvent();
     },
-    lookScale(fallback){const fov=sourceFov(weapon.profile?.id,record().scope);return fov&&!G.cpEquipment?.active?fov/90*1.2:fallback;},
+    lookScale(fallback){return G.cpEquipment?.active ? fallback : sightLookScale(weapon.profile?.id,record().scope,fallback);},
     viewFov(fallback){normalViewFov=fallback;const fov=scopeFov(weapon.profile?.id,record().scope);if(fov&&!G.cpEquipment?.active){scopeViewActive=true;return fov;}if(scopeViewActive){scopeViewActive=false;return fallback;}return null;},
     utilityFired(profile,state){const before={...punch};CPWeaponRules.recoil(profile,G.player,state,punch,rng);if(G.camera){G.camera.rotation.x-=(punch.x-before.x)*Math.PI/180;G.camera.rotation.y+=(punch.y-before.y)*Math.PI/180;G.camera.updateMatrixWorld(true);}return {...punch};},
     reloading(){queue=[];resume=null;record().scope=0;scopeEvent();accuracy=CPWeaponRules.reloadedAccuracy(weapon.profile,accuracy);},

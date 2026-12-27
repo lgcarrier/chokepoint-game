@@ -77,7 +77,12 @@ body { background: var(--ink); color: var(--bone); overflow: hidden; font-family
 
 /* crosshair + hit marker */
 .h-cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .1s; }
-.h-cross.off { opacity: 0; }
+.h-cross.off { opacity: 0; visibility: hidden; }
+.cp-aim-dot {
+  position:absolute; left:50%; top:50%; width:4px; height:4px;
+  transform:translate(-50%,-50%); border-radius:50%; background:#93fb77;
+  box-shadow:0 0 0 1px #10230cc9, 0 0 4px #70e35b80; pointer-events:none;
+}
 .h-cross i { position: absolute; left: 0; top: 0; background: var(--bone); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: transform .06s linear; }
 .h-cross .c-t, .h-cross .c-b { width: 2px; height: 9px; transform: translate3d(-50%, 0, 0); }
 .h-cross .c-l, .h-cross .c-r { width: 9px; height: 2px; transform: translate3d(0, -50%, 0); }
@@ -174,7 +179,7 @@ body { background: var(--ink); color: var(--bone); overflow: hidden; font-family
 .t-jump { width: 60px; height: 60px; right: calc(20px + var(--sar)); bottom: calc(164px + var(--sab)); }
 .t-reload { width: 54px; height: 54px; right: calc(108px + var(--sar)); bottom: calc(126px + var(--sab)); }
 .t-interact { width: 68px; height: 68px; right: calc(186px + var(--sar)); bottom: calc(96px + var(--sab)); border-color: var(--signal); color: var(--signal); display: none; }
-.t-interact.on { display: block; }
+.t-interact.on, body:has(.cp-practice-prompt.cp-defuse:not([hidden])) .t-interact { display: block; }
 .t-pause { width: 42px; height: 42px; border-radius: 0; right: calc(12px + var(--sar)); top: calc(12px + var(--sat)); letter-spacing: .2em; }
 /* touch layout: keep the thumbs' corners clear */
 .is-touch .h-ammo { bottom: auto; top: calc(64px + var(--sat)); }
@@ -366,10 +371,21 @@ body[data-cp-equipment]:not([data-cp-equipment=""]):not([data-cp-equipment="ball
 .cz-sprite-gear body:has(#vintage-weapon[data-aimed]:not([hidden]))
   :is(.h-cross, .cp-inventory-hint, .cp-inventory-status) { opacity: 0; }
 .cp-touch-silencer { display: none; }
+.is-touch .cp-inventory { inset-inline:0; margin-inline:auto; transform:none; }
+.is-touch .cp-equipment-ui { top:calc(166px + var(--sat)); }
+@media (max-height:510px) {
+  .is-touch .cp-equipment-ui { top:calc(12px + var(--sat)); right:calc(66px + var(--sar)); }
+  .is-touch .cp-equipment-status { display:none; }
+  .is-touch .cp-equipment-panel { max-height:65vh; overflow-y:auto; }
+}
 body:has(.touch.on) .cp-touch-silencer:not([hidden]) {
   display: block;
-  margin: 0 auto 5px;
-  padding: 6px 12px;
+  visibility: visible;
+  position:fixed;
+  bottom:calc(42px + var(--sab));
+  right:calc(192px + var(--sar));
+  min-height:44px;
+  padding: 6px 14px;
   border: 1px solid #e6bd7690;
   background: #121817e8;
   color: #ffe0a9;

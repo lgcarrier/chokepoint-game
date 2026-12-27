@@ -57,6 +57,8 @@ function v_(i) {
       look: { dx: 0, dy: 0 },
       fire: !1,
       ads: !1,
+      // Proving Grounds reserves Z for comparing weapon sounds.
+      get zAims() { return !hasRoundRadio && !(i.provingDrills && i.audio?.weaponBank); },
       sprint: !1,
       crouch: !1,
       locked: !1,
@@ -167,6 +169,7 @@ function v_(i) {
       return;
     }
     if (!r) return;
+    if (P.code === 'KeyZ' && !f.zAims) return;
     if ((!i.matchRounds || i.matchRounds.human?.alive) && !i.spectator?.active) mouse.retryCapture(P);
     let V = h_[P.code];
     if (!V) return;
@@ -273,6 +276,9 @@ function v_(i) {
     C = 0,
     G = 0,
     j = !1;
+  // Only ordinary sights latch. Scopes and shields consume one press per
+  // step, while a grenade must receive both the press and the release.
+  const toggleAim = () => !i.cpEquipment?.active && !i.cpModes?.hasSecondary;
   function N() {
     let P = document.createElement('div');
     ((P.className = 'touch'),
@@ -300,7 +306,7 @@ function v_(i) {
         (oe) => {
           (oe.preventDefault(), oe.stopPropagation(), (E = performance.now()));
           let fe = oe.changedTouches[0];
-          if (L === 'ads') {
+          if (L === 'ads' && toggleAim()) {
             ((j = !j), Z.classList.toggle('active', j));
             return;
           }
@@ -311,7 +317,7 @@ function v_(i) {
         { passive: !1 },
       );
       let J = (oe) => {
-        if ((oe.preventDefault(), oe.stopPropagation(), L !== 'ads')) {
+        if ((oe.preventDefault(), oe.stopPropagation(), L !== 'ads' || o.touch.has(L))) {
           if (L === 'fire') {
             let fe = !1;
             for (let le of oe.changedTouches) le.identifier === D && (fe = !0);
@@ -421,9 +427,9 @@ function v_(i) {
     let V;
     try {
       V = navigator.getGamepads();
-    } catch {
-      ne = !1;
-      return;
+    } catch (error) {
+      // Retry transient read failures, but respect a browser permissions block.
+      if (error?.name === 'SecurityError') ne = false;
     }
     let Y = null;
     for (let J = 0; V && J < V.length; J++)
@@ -432,7 +438,11 @@ function v_(i) {
         break;
       }
     if (!Y) {
-      f.gamepad && ((f.gamepad = !1), o.pad.clear());
+      // Release only the pad's contribution to shared actions such as fire.
+      if (f.gamepad) {
+        f.gamepad = false;
+        for (const action of o.pad) d('pad', action, false);
+      }
       return;
     }
     ((f.gamepad = !0), (re = ue(Y.axes[0] || 0)), ($ = -ue(Y.axes[1] || 0)));
@@ -448,6 +458,10 @@ function v_(i) {
   }
   function ee(P) {
     me(P);
+    if (j && (!toggleAim() || i.inventory?.canAim === false)) {
+      j = false;
+      M.btn.ads.classList.remove('active');
+    }
     let V = 0,
       Y = 0,
       L = !1;
@@ -820,14 +834,15 @@ function x_(i) {
       V = B * Mt.shakePitch * (Math.sin(P * 43.1) + 0.6 * Math.sin(P * 71.7 + 1.3)),
       Y = B * Mt.shakeYaw * (Math.sin(P * 37.3 + 2.1) + 0.6 * Math.sin(P * 83.9)),
       L = B * Mt.shakeRoll * (Math.sin(P * 29.7 + 0.7) + 0.5 * Math.sin(P * 61.3 + 4));
-    if (
-      (e.position.copy(C.eye),
-      e.rotation.set(me + V + re + g.x * 0.12, ee + Y, v + L + ne + p * 0.35, 'YXZ'),
-      !i.params || !i.params.fov)
-    ) {
-      let Z = bi(C.baseFov + (C.sprinting ? Mt.fovSprint : 0), Mt.fovAds, C.ads);
-      ((H = i.cpModes?.viewFov(Z) ?? (F > 0 ? kn(H, Z, C.ads > 0.02 && C.ads < 0.98 ? 30 : 7, F) : Z)),
-        Math.abs(e.fov - H) > 0.01 && ((e.fov = H), e.updateProjectionMatrix()));
+    e.position.copy(C.eye);
+    e.rotation.set(me + V + re + g.x * 0.12, ee + Y, v + L + ne + p * 0.35, 'YXZ');
+    // Capture cameras can pin their FOV. Still give the scope its return angle.
+    const fixedFov = Number(i.params?.fov);
+    const target = fixedFov || bi(C.baseFov + (C.sprinting ? Mt.fovSprint : 0), Mt.fovAds, C.ads);
+    H = i.cpModes?.viewFov(target) ?? (fixedFov || (F > 0 ? kn(H, target, C.ads > 0.02 && C.ads < 0.98 ? 30 : 7, F) : target));
+    if (Math.abs(e.fov - H) > 0.01) {
+      e.fov = H;
+      e.updateProjectionMatrix();
     }
     i.cpModes?.camera();
   }

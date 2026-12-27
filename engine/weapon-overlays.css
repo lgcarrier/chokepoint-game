@@ -1,5 +1,14 @@
 .cp-scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,transparent calc(var(--scope-radius, 50vmin) - 1px),#000 var(--scope-radius, 50vmin));contain:paint}
 .cp-scope[hidden]{display:none}
+.cp-scope > span {
+  position:absolute;
+  left:calc(50% + 30vmin);
+  top:calc(50% + 25vmin);
+  color:#f5f1e8;
+  font:600 clamp(11px,1.7vmin,15px)/1.25 var(--f-mono,monospace);
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px #000,0 0 5px #000;
+}
 .cp-scope::before,.cp-scope::after{content:"";position:absolute;left:50%;top:50%;background:#050505;transform:translate(-50%,-50%)}
 .cp-scope::before{width:var(--scope-size, 100vmin);height:1px}
 .cp-scope::after{height:var(--scope-size, 100vmin);width:1px}

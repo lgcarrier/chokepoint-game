@@ -1,4 +1,5 @@
 import { mountSwitchSettings } from './combat/slots.js';
+import { crosshairGap, lowAmmoLimit, showAimDot, showHipCrosshair } from './combat/firearms.js';
 import * as lt from '../vendor/three/three.module.min.js';
 import { Vector3 as W, PlaneGeometry as rn, Vector2 as Ae } from '../vendor/three/three.module.min.js';
 import {
@@ -105,6 +106,7 @@ function hM(i) {
       '<i class="c-t"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-dot"></i>',
     ),
     g = v.querySelectorAll('i'),
+    aimDot = li('div', 'cp-aim-dot'),
     x = li('div', 'h-hit', '<i></i><i></i><i></i><i></i>'),
     y = li('div', 'h-arcs'),
     b = [];
@@ -146,7 +148,8 @@ function hM(i) {
     D = O.querySelector('.h-wname'),
     C = O.querySelector('.h-cue'),
     G = li('div', 'h-marks');
-  (t.append(G, n, c, d, y, v, x, m, E, w, S, O), e.appendChild(t));
+  aimDot.hidden = true;
+  (t.append(G, n, c, d, y, v, aimDot, x, m, E, w, S, O), e.appendChild(t));
   let j = li('div', 'comms', '<span class="comms-who">Control</span><span class="comms-t"></span>');
   (j.setAttribute('role', 'status'), j.setAttribute('aria-live', 'polite'));
   let N = j.querySelector('.comms-t');
@@ -391,49 +394,71 @@ function hM(i) {
           be.wEl.classList.toggle('dim', ho));
       }
     }
-    let We = Te <= 0.6 && ce.alive && ve.state !== 'reloading_hidden';
-    if ((We !== X.crossOn && ((X.crossOn = We), v.classList.toggle('off', !We)), We)) {
-      let we = typeof ve.spread == 'number' ? ve.spread : 0.012,
-        be = (_e.fov * Math.PI) / 360,
-        Oe = (Math.tan(we) / Math.tan(be)) * (F / 2) + 4 + (ce.sprinting ? 10 : 0);
-      ((Oe = Math.round(Math.max(4, Math.min(70, Oe)) * 2) / 2),
-        Oe !== X.gap &&
-          ((X.gap = Oe),
-          (g[0].style.transform = `translate3d(-50%,${-Oe}px,0) translateY(-100%)`),
-          (g[1].style.transform = `translate3d(-50%,${Oe}px,0)`),
-          (g[2].style.transform = `translate3d(${-Oe}px,-50%,0) translateX(-100%)`),
-          (g[3].style.transform = `translate3d(${Oe}px,-50%,0)`)));
+    const equipment = i.cpEquipment;
+    const showSight = ce.alive && !i.matchRounds?.modalOpen && !equipment?.menuOpen &&
+      ve.state !== 'reloading_hidden';
+    const showCross = showSight && showHipCrosshair(ve.ads ?? Te, i.cpModes?.scoped);
+    const dot = showSight && !equipment?.active && showAimDot(ve.profile?.id, ve.ads ?? Te, i.cpModes?.scoped);
+    if (aimDot.hidden === dot) aimDot.hidden = !dot;
+    if (showCross !== X.crossOn) {
+      X.crossOn = showCross;
+      v.classList.toggle('off', !showCross);
     }
-    let Ne = Math.max(1, Math.min(60, ve.magSize | 0 || 30)),
-      dt = Math.max(0, ve.ammo | 0),
-      xe = i.provingDrills?.infiniteReserve ? Infinity : Math.max(0, ve.reserve | 0);
-    if (
-      (Ne !== X.mag && ((X.mag = Ne), (T.innerHTML = '<i></i>'.repeat(Ne)), (ne = [...T.children]), (X.ammo = -1)),
-      dt !== X.ammo)
-    ) {
-      ((X.ammo = dt), (q.textContent = String(dt).padStart(2, '0')));
-      for (let we = 0; we < ne.length; we++) ne[we].className = we < dt ? '' : 'off';
+    if (showCross) {
+      const spread = equipment?.active ? equipment.crosshairSpread : ve.spread;
+      const gap = crosshairGap(spread, _e.fov, F, ce.sprinting);
+      if (gap !== X.gap) {
+        X.gap = gap;
+        g[0].style.transform = `translate3d(-50%,${-gap}px,0) translateY(-100%)`;
+        g[1].style.transform = `translate3d(-50%,${gap}px,0)`;
+        g[2].style.transform = `translate3d(${-gap}px,-50%,0) translateX(-100%)`;
+        g[3].style.transform = `translate3d(${gap}px,-50%,0)`;
+      }
     }
-    (xe !== X.reserve && ((X.reserve = xe), (U.textContent = xe === Infinity ? '∞' : String(xe).padStart(3, '0'))),
-      ve.name !== X.name && ((X.name = ve.name), (D.textContent = ve.name || '')));
-    let Ie = dt <= Math.ceil(Ne * 0.27),
-      Be =
-        ve.state === 'reloading'
-          ? 'Reloading'
-          : dt === 0
-            ? xe > 0
-              ? i.input.touch
-                ? 'Reload'
-                : 'R \u2014 Reload'
-              : 'Empty'
-            : Ie
-              ? 'Low ammo'
-              : '';
-    (Be !== X.cue &&
-      ((X.cue = Be),
-      (C.textContent = Be),
-      (C.className = 'h-cue' + (Be ? ' on' : '') + (dt === 0 && ve.state !== 'reloading' ? ' urgent' : ''))),
-      Ie !== X.low && ((X.low = Ie), O.classList.toggle('low', Ie)));
+    const shield = equipment?.active === 'ballistic_shield' ? equipment : null;
+    const name = shield ? shield.ballisticShieldName : ve.name;
+    const reloading = shield ? shield.ballisticShieldReloading : ve.state === 'reloading';
+    const capacity = Math.max(1, ve.magSize | 0 || 30);
+    const loaded = Math.max(0, ve.ammo | 0);
+    const reserve = i.provingDrills?.infiniteReserve ? Infinity : Math.max(0, ve.reserve | 0);
+    if (capacity !== X.mag) {
+      X.mag = capacity;
+      // Keep one marker per round, including the full 100-round SAW belt.
+      T.style.maxWidth = capacity > 60 ? 'min(300px, 65vw)' : '';
+      T.style.gap = capacity > 60 ? '1px' : '';
+      T.innerHTML = '<i></i>'.repeat(capacity);
+      ne = [...T.children];
+      X.ammo = -1;
+    }
+    if (loaded !== X.ammo) {
+      X.ammo = loaded;
+      q.textContent = String(loaded).padStart(2, '0');
+      for (let index = 0; index < ne.length; index++) ne[index].className = index < loaded ? '' : 'off';
+    }
+    if (reserve !== X.reserve) {
+      X.reserve = reserve;
+      U.textContent = reserve === Infinity ? '∞' : String(reserve).padStart(3, '0');
+    }
+    if (name !== X.name) {
+      X.name = name;
+      D.textContent = name || '';
+    }
+    const low = loaded <= lowAmmoLimit(capacity);
+    let cue = '';
+    if (shield?.ballisticShieldRaised) cue = 'Shield raised';
+    else if (reloading) cue = 'Reloading';
+    else if (!loaded) cue = !reserve ? 'Empty' : i.input.touch ? 'RLD · Reload' : 'R — Reload';
+    else if (low) cue = 'Low ammo';
+    if (cue !== X.cue) {
+      X.cue = cue;
+      C.textContent = cue;
+      C.classList.toggle('on', !!cue);
+      C.classList.toggle('urgent', !loaded && !reloading && !shield?.ballisticShieldRaised);
+    }
+    if (low !== X.low) {
+      X.low = low;
+      O.classList.toggle('low', low);
+    }
     let Xe = Math.max(0, Math.ceil(ce.health)),
       Me = ce.health < ce.maxHealth - 0.5;
     if (Xe !== X.hp) {
@@ -519,7 +544,8 @@ var $C = `
     <div><dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
     <div><dt>Look</dt><dd>Mouse</dd></div>
     <div><dt>Fire</dt><dd>Left button</dd></div>
-    <div><dt>Aim</dt><dd>Right button</dd></div>
+    <div><dt>Aim / cycle sniper zoom</dt><dd>Right button</dd></div>
+    <div><dt>Zoom / burst / suppressor</dt><dd><kbd>T</kbd></dd></div>
     <div><dt>Reload</dt><dd><kbd>R</kbd></dd></div>
     <div><dt>Interact</dt><dd>Hold <kbd>E</kbd></dd></div>
     <div><dt>Jump</dt><dd><kbd>Space</kbd></dd></div>
@@ -536,7 +562,7 @@ var $C = `
     <div><dt>Move</dt><dd>Left thumb, anywhere</dd></div>
     <div><dt>Look</dt><dd>Drag the right side</dd></div>
     <div><dt>Fire</dt><dd>Hold FIRE, drag to track</dd></div>
-    <div><dt>Aim</dt><dd>AIM toggles</dd></div>
+    <div><dt>Aim / cycle sniper zoom</dt><dd>Tap AIM</dd></div>
     <div><dt>Reload</dt><dd>RLD</dd></div>
     <div><dt>Jump</dt><dd>JUMP</dd></div>
     <div><dt>Interact</dt><dd>Hold USE</dd></div>
