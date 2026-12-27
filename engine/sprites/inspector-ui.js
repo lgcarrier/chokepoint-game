@@ -154,7 +154,9 @@ function renderChoices(nextView) {
   ]);
   $('item').value = nextView.variant;
   $('item').title = nextView.name;
-  $('prop').src = VintageAssets.iconURL(nextView.id === 'defuse' ? 'defusal_kit' : nextView.id);
+  const item = nextView.id === 'defuse' ? 'defusal_kit' : nextView.id;
+  $('prop').src = VintageAssets.iconURL(item);
+  document.querySelector('.inspector-link').href = 'sound-inspector.html?item='+encodeURIComponent(item);
   $('action-count').textContent = nextView.actions.length;
   $('action').replaceChildren(...nextView.actions.map(a => new Option(a.name,a.id)));
   $('actions').replaceChildren(...nextView.actions.map(clip => {

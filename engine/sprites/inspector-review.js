@@ -1,26 +1,33 @@
-// One key per operator/variant/clip. Editing a note needn't rewrite the whole
-// checklist or overwrite a different clip being reviewed in another tab.
-const format = 'chokepoint.first-person-review';
-const empty = Object.freeze({status:'unreviewed', note:'', frame:null, ratio:''});
-
 function browserStorage() {
   try { return globalThis.localStorage; }
   catch { return null; }
-}
-
-function record(id, value) {
-  const {status, note, frame, ratio = ''} = value ?? {};
-  if (typeof id !== 'string' || !id || !['unreviewed','passed','defect'].includes(status) ||
-      typeof note !== 'string' || typeof ratio !== 'string' ||
-      (frame !== null && (!Number.isSafeInteger(frame) || frame < 0)))
-    throw Error('Invalid animation review entry');
-  return Object.freeze({status, note, frame, ratio});
 }
 
 export function createInspectorReview(storage = browserStorage(), revision = '') {
   // Keep existing production checklists and backups intact. A new bake
   // starts a fresh review shared only by Candidate and Comparison.
   const prefix = revision ? 'chokepoint.candidate.v1/'+revision+'/' : 'chokepoint.inspector.v1/';
+  return createReview(storage, {prefix, revision, kind:'animation', format:'chokepoint.first-person-review'});
+}
+
+export function createSoundReview(storage = browserStorage()) {
+  return createReview(storage, {prefix:'chokepoint.sound-review.v1/', kind:'sound', format:'chokepoint.sound-review'});
+}
+
+// Store each clip independently so edits in other tabs survive. Only animation
+// reviews carry a frame and aspect ratio.
+function createReview(storage, {prefix, revision = '', kind, format}) {
+  const empty = Object.freeze(kind === 'sound' ? {status:'unreviewed', note:''}
+    : {status:'unreviewed', note:'', frame:null, ratio:''});
+  function record(id, value) {
+    const {status, note, frame, ratio = ''} = value ?? {};
+    if (typeof id !== 'string' || !id || !['unreviewed','passed','defect'].includes(status) ||
+        typeof note !== 'string') throw Error('Invalid '+kind+' review entry');
+    if (kind === 'sound') return Object.freeze({status, note});
+    if (typeof ratio !== 'string' || (frame !== null && (!Number.isSafeInteger(frame) || frame < 0)))
+      throw Error('Invalid animation review entry');
+    return Object.freeze({status, note, frame, ratio});
+  }
   const entries = new Map(), unsaved = new Set();
   try {
     for (let i = 0; i < storage?.length; i++) {
@@ -35,7 +42,7 @@ export function createInspectorReview(storage = browserStorage(), revision = '')
 
   const get = id => entries.get(id) || empty;
   function save(id, value) {
-    const clear = value.status === 'unreviewed' && !value.note && value.frame === null && !value.ratio;
+    const clear = value.status === 'unreviewed' && !value.note && value.frame == null && !value.ratio;
     if (clear) entries.delete(id);
     else entries.set(id, value);
     if (storage) {
@@ -62,21 +69,24 @@ export function createInspectorReview(storage = browserStorage(), revision = '')
     const completed = passed + defect;
     return {total:keys.size, completed, remaining:keys.size-completed, passed, defect};
   }
-  function exportJSON() {
-    return JSON.stringify({format, version:1, revision:revision || undefined,
-      entries:Array.from(entries, ([id,value]) => ({id,...value}))}, null, 2);
+  function exportJSON(ids) {
+    const allowed = ids && new Set(ids);
+    const exported = [];
+    for (const [id,value] of entries)
+      if (!allowed || allowed.has(id)) exported.push({id,...value});
+    return JSON.stringify({format, version:1, revision:revision || undefined, entries:exported}, null, 2);
   }
   function importJSON(text, ids) {
     const file = JSON.parse(text);
     if (file?.format !== format || file.version !== 1 || !Array.isArray(file.entries))
-      throw Error('Invalid animation review file');
+      throw Error('Invalid '+kind+' review file');
     if ((file.revision ?? '') !== revision) throw Error('This checklist belongs to another build.');
     const allowed = ids && new Set(ids);
     const incoming = new Map();
     for (const item of file.entries) {
       const id = item?.id;
       if (incoming.has(id) || (allowed && !allowed.has(id)))
-        throw Error('Duplicate or unknown animation review entry');
+        throw Error('Duplicate or unknown '+kind+' review entry');
       incoming.set(id, record(id, item));
     }
     // Validate the entire file before replacing any local decisions.

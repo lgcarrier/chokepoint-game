@@ -32,6 +32,10 @@ button:disabled,select:disabled { opacity:.5;cursor:default }
 :focus-visible,.selector:focus-within { outline:2px solid var(--gold);outline-offset:2px }
 #progress { font:12px var(--mono);color:var(--muted);padding-left:4px }
 #help svg { height:21px;width:21px }
+.inspector-link { display:flex;align-items:center;gap:7px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:550;min-height:34px;padding:0 6px }
+.inspector-link:hover { color:var(--gold) }
+@media(max-width:1250px) { .inspector-link span { display:none } }
+@media(max-width:375px) { .inspector-link { padding:0 2px } }
 .sources,#modes { display:flex;align-items:center }
 .sources { gap:4px }
 #modes { background:var(--base);padding:3px;gap:2px;border:1px solid #383e46;border-radius:6px }

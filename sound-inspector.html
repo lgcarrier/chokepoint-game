@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sound Inspector · Chokepoint</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="engine/sprites/inspector-ui.css">
+  <link rel="stylesheet" href="engine/audio/inspector-ui.css">
+</head>
+<body>
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="list" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></symbol>
+    <symbol id="repeat" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 014-4h13l-3-3m3 3-3 3m4 5v2a4 4 0 01-4 4H4l3-3m-3 3 3 3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="issue" viewBox="0 0 24 24"><path d="M5 21V4c4-4 9 4 15 0v11c-6 4-11-4-15 0"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 017 7l-2 2m-5 5-2 2a5 5 0 01-7-7l2-2"/></symbol>
+    <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></symbol>
+    <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4m-4 6h4m12-6h4m-4 6h4M6 12h12"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5ZM15 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="series" viewBox="0 0 24 24"><path d="M3 5h18M3 11h10M3 17h7"/><path d="M16 11v10l7-5Z" fill="currentColor"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m4-9v14m4-17v20m4-15v10m4-12v14m4-9v4"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9m0 8v9h-9m-8 0H3v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></svg>CHOKEPOINT</div>
+    <h1>Sound Inspector</h1>
+    <div class="spacer"></div>
+    <a class="inspector-link" href="inspector.html" aria-label="Animation inspector" title="Animation inspector"><svg><use href="#film"/></svg><span>Animations</span></a>
+    <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
+    <button id="checklist" disabled><svg><use href="#list"/></svg>Checklist <span id="progress"></span></button>
+  </header>
+  <main>
+    <aside aria-label="Sound library">
+      <div id="filters">
+        <div class="lookup"><svg><use href="#find"/></svg><input type="search" id="query" aria-label="Search library" placeholder="Search items, effects or notes"></div>
+        <select id="category" aria-label="Category"><option value="">All categories</option></select>
+        <select id="state" aria-label="Filter by status"><option value="">All statuses</option><option value="unreviewed">Unreviewed</option><option value="defect">Defects</option><option value="passed">Passed</option></select>
+        <select id="item" aria-label="Weapon or equipment"></select>
+      </div>
+      <nav id="library" aria-label="Weapons and equipment"></nav>
+    </aside>
+    <section id="player" aria-label="Sound review" hidden>
+      <div id="preview">
+        <div class="identity">
+          <div>
+            <div id="breadcrumb"></div>
+            <div class="subject"><h2 id="effect"></h2><span id="take"></span></div>
+            <div id="source"></div>
+          </div>
+          <img id="art" alt="">
+        </div>
+        <div id="waveform">
+          <canvas aria-hidden="true"></canvas>
+          <div id="cursor"></div>
+          <input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Seek in sound">
+          <div id="load" role="status" hidden></div>
+        </div>
+        <div id="ruler" aria-hidden="true"></div>
+        <div class="transport">
+          <button class="bare" id="prev" title="Previous take (←)" aria-label="Previous take"><svg><use href="#back"/></svg></button>
+          <button class="primary" id="play" title="Play or pause (Space)" aria-label="Play"><svg><use href="#start"/></svg></button>
+          <button class="bare" id="next" title="Next take (→)" aria-label="Next take"><svg><use href="#forward"/></svg></button>
+          <button class="bare" id="loop" aria-label="Loop" title="Loop (L)" aria-pressed="false"><svg><use href="#repeat"/></svg></button>
+          <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+          <span id="clock"></span>
+          <div class="spacer"></div>
+          <div class="level"><svg><use href="#sound"/></svg><input id="volume" type="range" min="0" max="100" value="35" aria-label="Volume"><span id="percent">35%</span></div>
+        </div>
+      </div>
+      <div class="batch-bar">
+        <h2>Effects</h2><span id="count"></span>
+        <div class="spacer"></div>
+        <select id="scope" aria-label="Batch scope">
+          <option value="effect">This effect</option><option value="item" selected>This item</option><option value="all">All results</option>
+        </select>
+        <button id="batch" aria-pressed="false" title="Play the selected batch once (B)"><svg><use href="#series"/></svg><span>Play batch</span></button>
+      </div>
+      <div id="effects" aria-label="Takes by effect" role="group"></div>
+      <footer>
+        <button class="bare" id="share" title="Copy sound link" aria-label="Copy sound link"><svg><use href="#link"/></svg></button>
+        <button id="review-status" class="bare" title="Edit review and notes"></button>
+        <div class="spacer"></div>
+        <small id="quick"><kbd>Shift + P</kbd> Pass &amp; advance</small>
+        <button id="flag" title="Flag defect (D)"><svg><use href="#issue"/></svg>Flag defect</button>
+        <button id="pass" title="Pass (P) or Shift + P to pass and advance"><svg><use href="#tick"/></svg>Pass</button>
+        <button class="primary" id="advance" title="Next unreviewed take (N)">Next unreviewed<svg><use href="#arrow"/></svg></button>
+      </footer>
+    </section>
+    <div id="empty" role="status"><p>Reading sound catalog…</p><button hidden>Clear filters</button></div>
+  </main>
+  <dialog id="review">
+    <form id="review-form">
+      <div class="dialog-head"><h3>Review sound</h3><button type="button" class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+      <p id="review-label"></p>
+      <label for="status">Decision</label>
+      <select id="status"><option value="unreviewed">Unreviewed</option><option value="passed">Passed</option><option value="defect">Defect</option></select>
+      <label for="note">Notes</label><textarea id="note" rows="4" placeholder="Describe what you hear…"></textarea>
+      <div class="row"><button type="button" id="reset">Clear review</button><div class="spacer"></div><button class="primary" type="submit">Save review</button></div>
+    </form>
+  </dialog>
+  <dialog id="queue">
+    <div class="dialog-head"><h3>Review checklist</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p id="summary"></p>
+    <div class="row"><input type="search" id="search" placeholder="Search item, effect, take or note" aria-label="Search checklist">
+      <select id="filter" aria-label="Review status"><option value="">All statuses</option><option value="unreviewed">Unreviewed</option><option value="defect">Defects</option><option value="passed">Passed</option></select>
+    </div>
+    <div id="results"></div>
+    <div class="row"><button id="export">Export JSON</button><button id="import">Import</button><input type="file" id="upload" accept=".json,application/json" hidden><span class="spacer"></span>
+      <button id="page-back" class="bare" aria-label="Previous page">←</button><span id="page"></span><button id="page-next" class="bare" aria-label="Next page">→</button>
+    </div>
+    <small id="storage"></small>
+  </dialog>
+  <dialog id="shortcuts">
+    <div class="dialog-head"><h3>Keyboard shortcuts</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <dl><dt>Play / pause</dt><dd>Space</dd><dt>Previous / next take</dt><dd>← &nbsp; →</dd><dt>Previous / next effect</dt><dd>↑ &nbsp; ↓</dd><dt>Loop take</dt><dd>L</dd><dt>Start / stop batch</dt><dd>B</dd><dt>Pass / flag defect</dt><dd>P &nbsp; D</dd><dt>Pass and play next unreviewed</dt><dd>Shift + P</dd><dt>Next unreviewed</dt><dd>N</dd><dt>Search library</dt><dd>/</dd></dl>
+    <p>Choose a take to play it. Click the waveform to seek. A batch plays the matching takes once, starting at the first take in its scope.</p>
+    <p>Reviews apply to individual takes. Click the review status to edit notes or clear a decision. Open Checklist to import or export reviews.</p>
+  </dialog>
+  <output id="notice" role="status" hidden></output>
+  <script type="module" src="engine/audio/inspector-ui.js"></script>
+</body>
+</html>
