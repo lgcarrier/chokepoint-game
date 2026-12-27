@@ -110,21 +110,55 @@ function viewActions(view, sheet) {
 
 // Read only metadata, with bounded concurrency. The renderer decodes the
 // selected view on demand and shares these requests via the game's cache.
+async function readViews(views, assets, onProgress, candidate = false) {
+  let next = 0, done = 0;
+  async function worker() {
+    while (next < views.length) {
+      const view = views[next++];
+      try {
+        const sheet = await assets.viewMetadata(view.key || 'practice/c4');
+        const actions = viewActions(view, sheet);
+        if (!actions.length) throw Error('No first-person animations.');
+        view.actions = actions;
+      } catch (error) {
+        if (!candidate) throw error;
+        // One bad export should not block the rest of a batch.
+        view.problem = error.message;
+      }
+      onProgress?.(++done, views.length);
+    }
+  }
+  await Promise.all(Array.from({length:8}, worker));
+}
+
 export async function createInspectorCatalog(assets, {onProgress} = {}) {
   const roster = await assets.getRoster();
   const operators = ['OPS','MRC','vip'].flatMap(team =>
     (team === 'vip' ? roster.special : roster[team]).map(id => ({id, name:CPIdentity.unit(id), team})));
   const views = operators.flatMap(operator => operatorViews(assets, operator));
-  let next = 0, done = 0;
-  async function worker() {
-    while (next < views.length) {
-      const view = views[next++];
-      const sheet = await assets.viewMetadata(view.key || 'practice/c4');
-      view.actions = viewActions(view, sheet);
-      onProgress?.(++done, views.length);
-    }
-  }
-  await Promise.all(Array.from({length:8}, worker));
+  await readViews(views, assets, onProgress);
   const passive = Object.entries(passiveItems).map(([id, details]) => ({id, name:items[id].display_name, ...details}));
   return {operators, views, actions:views.flatMap(view => view.actions), passive};
+}
+
+// A bake report lists recipes, not the in-game item IDs. For example, the
+// alternate 'defuse_training' view comes from the 'defuse' recipe.
+export async function createCandidateCatalog(production, assets, report, onProgress) {
+  const views = production.views.map(source => {
+    const item = source.key?.split('/').at(-1) || 'practice';
+    const problem = report.failed.includes(item) ? 'Bake failed for '+item+'.' :
+      !report.items.includes(item) ? 'The latest bake does not include '+item+'.' : '';
+    return {...source, source, problem};
+  });
+  await readViews(views.filter(v => !v.problem), assets, onProgress, true);
+  const actions = views.filter(v => !v.problem).flatMap(v => v.actions);
+  return {...production, views, actions};
+}
+
+export function matchingAction(view, action) {
+  const original = view.source.actions.find(a => a.id === action.id);
+  if (!original) throw Error('Production has no matching animation. Use Candidate to view this clip.');
+  if (original.count !== action.count)
+    throw Error('Frame counts differ ('+original.count+' production, '+action.count+' candidate). Review each source separately.');
+  return original;
 }

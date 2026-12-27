@@ -5,11 +5,21 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const base = process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/';
 
-async function sweep() {
-  const {VintageAssets} = await import('/engine/sprites/atlas.js');
-  const {createInspectorCatalog} = await import('/engine/sprites/inspector-catalog.js');
+async function sweep(candidate) {
+  const {VintageAssets, createVintageAssets} = await import('/engine/sprites/atlas.js');
+  const {createInspectorCatalog, createCandidateCatalog} = await import('/engine/sprites/inspector-catalog.js');
   const {createStage, loadOutfit} = await import('/engine/sprites/inspector-stage.js');
-  const {operators, views, actions} = await createInspectorCatalog(VintageAssets);
+  let assets = VintageAssets;
+  let catalog = await createInspectorCatalog(assets);
+  if (candidate) {
+    const report = await (await fetch('/__candidate/status.json')).json();
+    if (!report.available) throw Error('No candidate bake available');
+    assets = createVintageAssets('/__candidate/assets/vintage/', report.revision);
+    catalog = await createCandidateCatalog(catalog,assets,report);
+    const bad = catalog.views.find(v => v.problem);
+    if (bad) throw Error('A full candidate bake is required. '+bad.problem);
+  }
+  const {operators, views, actions} = catalog;
   const width = 384, height = 216;
   const canvas = document.createElement('canvas'), scope = document.createElement('div');
   scope.className = 'cp-scope';
@@ -27,7 +37,7 @@ async function sweep() {
   try {
     for (const [number, view] of views.entries()) {
       current = view.skin+'/'+view.variant;
-      const outfit = await loadOutfit(view);
+      const outfit = await loadOutfit(view,assets);
       let painted = false;
       for (const action of view.actions) {
         let visible = false;
@@ -69,7 +79,7 @@ async function sweep() {
     });
     await page.goto(new URL('inspector.html', base).href, {waitUntil:'domcontentloaded'});
     await page.waitForSelector('#weapon[data-frame]', {state:'attached', timeout:90000});
-    const result = await page.evaluate(sweep);
+    const result = await page.evaluate(sweep,process.argv.includes('--candidate'));
     console.log('Completely transparent actions (after_throw is intentional)', result.blankActions);
     assert.deepEqual(errors, []);
     assert.deepEqual(result.blankViews, []);

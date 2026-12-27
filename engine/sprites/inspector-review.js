@@ -1,6 +1,5 @@
 // One key per operator/variant/clip. Editing a note needn't rewrite the whole
 // checklist or overwrite a different clip being reviewed in another tab.
-const prefix = 'chokepoint.inspector.v1/';
 const format = 'chokepoint.first-person-review';
 const empty = Object.freeze({status:'unreviewed', note:'', frame:null, ratio:''});
 
@@ -18,7 +17,10 @@ function record(id, value) {
   return Object.freeze({status, note, frame, ratio});
 }
 
-export function createInspectorReview(storage = browserStorage()) {
+export function createInspectorReview(storage = browserStorage(), revision = '') {
+  // Keep existing production checklists and backups intact. A new bake
+  // starts a fresh review shared only by Candidate and Comparison.
+  const prefix = revision ? 'chokepoint.candidate.v1/'+revision+'/' : 'chokepoint.inspector.v1/';
   const entries = new Map(), unsaved = new Set();
   try {
     for (let i = 0; i < storage?.length; i++) {
@@ -61,12 +63,14 @@ export function createInspectorReview(storage = browserStorage()) {
     return {total:keys.size, completed, remaining:keys.size-completed, passed, defect};
   }
   function exportJSON() {
-    return JSON.stringify({format, version:1, entries:Array.from(entries, ([id,value]) => ({id,...value}))}, null, 2);
+    return JSON.stringify({format, version:1, revision:revision || undefined,
+      entries:Array.from(entries, ([id,value]) => ({id,...value}))}, null, 2);
   }
   function importJSON(text, ids) {
     const file = JSON.parse(text);
     if (file?.format !== format || file.version !== 1 || !Array.isArray(file.entries))
       throw Error('Invalid animation review file');
+    if ((file.revision ?? '') !== revision) throw Error('This checklist belongs to another build.');
     const allowed = ids && new Set(ids);
     const incoming = new Map();
     for (const item of file.entries) {
@@ -80,7 +84,7 @@ export function createInspectorReview(storage = browserStorage()) {
     return incoming.size;
   }
   return {
-    get, set, reset:id => set(id, empty), totals, exportJSON, importJSON,
+    get, set, reset:id => set(id, empty), totals, exportJSON, importJSON, revision,
     get persistent() { return !!storage && !unsaved.size; },
   };
 }

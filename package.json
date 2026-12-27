@@ -17,6 +17,7 @@
     "serve": "node tools/serve.mjs",
     "inspector": "node tools/build.mjs && node tools/serve.mjs --inspector",
     "test:inspector": "node tests/inspector-browser.cjs && node tests/inspector-parity.cjs",
+    "test:inspector:candidate": "node tests/inspector-candidate.cjs",
     "test:inspector:all": "node tests/inspector-all.cjs",
     "test": "node --test tests/*.mjs",
     "check:map": "node tools/check-mod.mjs",

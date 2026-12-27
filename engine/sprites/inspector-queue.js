@@ -12,7 +12,7 @@ function element(tag, text) {
 export function setupQueue(catalog, review, openAction, changed) {
   const dialog = $('queue'), results = $('results'), search = $('search'), filter = $('filter');
   const names = new Map(catalog.operators.map(op => [op.id, op.name]));
-  const rows = catalog.views.flatMap(view => view.actions.map(action => {
+  const rows = catalog.views.filter(view => !view.problem).flatMap(view => view.actions.map(action => {
     const operator = names.get(view.skin);
     const text = [operator, view.name, action.name, action.key].join(' ').toLowerCase();
     return {operator, view, action, text};
@@ -65,6 +65,7 @@ export function setupQueue(catalog, review, openAction, changed) {
     if (dialog.open) render();
   }
   $('checklist').disabled = false;
+  dialog.querySelector('h3').textContent = review.revision ? 'Candidate checklist · '+review.revision.slice(0,8) : 'Production checklist';
   $('checklist').onclick = () => {
     feedback();
     render();
@@ -78,7 +79,7 @@ export function setupQueue(catalog, review, openAction, changed) {
   $('export').onclick = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([review.exportJSON()], {type:'application/json'}));
-    link.download = 'chokepoint-animation-reviews.json';
+    link.download = review.revision ? 'chokepoint-candidate-'+review.revision+'.json' : 'chokepoint-animation-reviews.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     feedback('JSON download requested.');

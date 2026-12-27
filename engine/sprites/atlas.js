@@ -2,8 +2,22 @@ import { openingRoster, openingSheets, imageVersions } from './opening-sheets.js
 import { createViewCache } from './view-cache.js';
 // Each map owns its texture cache for the lifetime of the page. Hostage and
 // defusal maps share the same operator art and only request their own roster.
-const VintageAssets = (() => {
-  const vintageRoot = new URL('assets/vintage/', location.href);
+export function createVintageAssets(root, revision) {
+  const vintageRoot = new URL(root ?? 'assets/vintage/', location.href);
+  const production = root == null;
+  if (!vintageRoot.pathname.endsWith('/')) vintageRoot.pathname += '/';
+  // A separately mounted build owns all its images, metadata and caches.
+  // Resolve shared layers relative to each manifest, but never let a manifest
+  // redirect a load to the game's root or another site.
+  function assetURL(path, base = vintageRoot) {
+    const url = new URL(path, base);
+    if (!production) {
+      if (!url.href.startsWith(vintageRoot.href) || /[%?#]/.test(url.href.slice(vintageRoot.href.length)))
+        throw Error('Invalid sprite path outside the selected build');
+      if (revision) url.searchParams.set('v',revision);
+    }
+    return url;
+  }
   const networkMatch = new URL(location.href).searchParams.has('localMatch');
   const equipment = ['combat_knife','frag_grenade','stun_grenade','smoke_grenade','ballistic_shield','ballistic_vest','vest_helmet','defusal_kit','nvg'];
   const cache = new Map();
@@ -61,12 +75,12 @@ const VintageAssets = (() => {
     return [(1+p.x)*width/2,(1-p.y)*height/2];
   }
   const gaitSheets = new Map();
-  const views = createViewCache(vintageRoot, read);
+  const views = createViewCache(vintageRoot, read, undefined, assetURL);
   const recentViews = new Map();
   let rosterRequest, c4OverlayRequest;
 
   async function read(url) {
-    const packed = openingSheets[url.href.slice(vintageRoot.href.length)];
+    const packed = production && openingSheets[url.href.slice(vintageRoot.href.length)];
     if (packed) return packed;
     const response = await fetch(url);
     if (!response.ok) throw new Error('Missing sprite: ' + url.pathname);
@@ -76,7 +90,7 @@ const VintageAssets = (() => {
   // A content change gets a fresh URL even when the user reloads the same
   // mission. Only pre-indexed, public game artwork can skip revalidation.
   function fetchSheet(url) {
-    const version = imageVersions[url.href.slice(vintageRoot.href.length)];
+    const version = production && imageVersions[url.href.slice(vintageRoot.href.length)];
     if (!version) return fetch(url);
     const source = new URL(url);
     source.searchParams.set('art',version);
@@ -85,13 +99,14 @@ const VintageAssets = (() => {
   }
 
   function getRoster() {
-    rosterRequest ??= read(new URL('roster.json', vintageRoot)).catch(error => { rosterRequest = null; throw error; });
+    rosterRequest ??= read(assetURL('roster.json')).catch(error => { rosterRequest = null; throw error; });
     return rosterRequest;
   }
   async function imageFrom(url) {
     const image = new Image();
     image.src = url.href;
-    await image.decode();
+    try { await image.decode(); }
+    catch { throw Error('Cannot load sprite: ' + url.pathname); }
     return image;
   }
 
@@ -110,11 +125,10 @@ const VintageAssets = (() => {
   }
 
   function loadC4Overlay() {
-    const url = new URL('ui/c4-overlay.json', vintageRoot);
+    const url = assetURL('ui/c4-overlay.json');
     c4OverlayRequest ??= read(url).then(async ({ glyphs, led }) => {
-      const [glyphImage, ledImage] = await Promise.all([
-        imageFrom(new URL(glyphs.image, url)), imageFrom(new URL(led.image, url))
-      ]);
+      const sources = [assetURL(glyphs.image, url), assetURL(led.image, url)];
+      const [glyphImage, ledImage] = await Promise.all(sources.map(imageFrom));
       return {glyphs, led, glyphImage, ledImage};
     }).catch(error => { c4OverlayRequest = null; throw error; });
     return c4OverlayRequest;
@@ -175,9 +189,9 @@ const VintageAssets = (() => {
 
   function loadGaitSheet(key) {
     if (!gaitSheets.has(key)) {
-      const url = new URL(key+'.json', vintageRoot);
+      const url = assetURL(key+'.json');
       gaitSheets.set(key, read(url).then(async sheet => {
-        const src = new URL(sheet.image,url);
+        const src = assetURL(sheet.image,url);
         return {...sheet, src:src.href, image:await movementImage(src)};
       }).catch(error => { gaitSheets.delete(key); throw error; }));
     }
@@ -283,19 +297,21 @@ const VintageAssets = (() => {
   // Each sheet carries its own animation data and links to the shared layers
   // it needs. Actor grids and first-person clips use logical drawing coordinates.
   function load(T, key, view = false) {
-    const url = new URL(key + '.json', vintageRoot);
+    const url = assetURL(key + '.json');
     if (!cache.has(url.href)) {
-      const promise = (view ? views.metadata(key) : read(url)).then(async meta => {
+      const promise = (view || !production ? views.metadata(key) : read(url)).then(async meta => {
         const {grid, clips, hudSize, frameDurationsMs, c4Overlay, codeEntry, locomotion} = meta;
-        const image = new URL(meta.image, url);
+        const image = assetURL(meta.image, url);
+        const armMask = meta.arms && assetURL(meta.arms, url);
+        const gunLayer = meta.gunLayer && assetURL(meta.gunLayer, url);
         const [texture, arms, objectiveOverlay, gait, gunImage] = await Promise.all([
           grid ? actorTexture(T, image) : view && window.createImageBitmap
             ? views.decode(image).then(bitmap => new T.Texture(bitmap))
             : new T.TextureLoader().loadAsync(image.href),
-          meta.arms ? imageFrom(new URL(meta.arms, url)) : null,
+          armMask ? imageFrom(armMask) : null,
           c4Overlay ? loadC4Overlay() : null,
           locomotion ? loadActorGait(locomotion, grid) : null,
-          meta.gunLayer ? views.decode(new URL(meta.gunLayer, url)) : null
+          gunLayer ? views.decode(gunLayer) : null
         ]);
         texture.colorSpace = T.SRGBColorSpace;
         texture.minFilter = texture.magFilter = T.LinearFilter;
@@ -343,8 +359,9 @@ const VintageAssets = (() => {
     if (id === 'c4') return load(T, 'practice/c4');
     throw Error('No first-person view for ' + id);
   }
-  const operatorImage = id => imageFrom(new URL('uniforms/' + id + '.png', vintageRoot));
-  const vintagePropURL = id => new URL('props/' + id + '.webp', vintageRoot).href;
+  const operatorImage = id => imageFrom(assetURL('uniforms/' + id + '.png'));
+  const scopeImage = id => imageFrom(assetURL('ui/' + (id === 'apex_338' ? 'apex_338' : 'rifle') + '-scope.png'));
+  const vintagePropURL = id => assetURL('props/' + id + '.webp').href;
   function iconURL(key) {
     return vintagePropURL(key.startsWith('ballistic_shield_') ? 'ballistic_shield' : key);
   }
@@ -375,7 +392,7 @@ const VintageAssets = (() => {
     // drop our reference, and never evict a newer load for the same key.
     if (recentViews.get(key) !== atlas) return;
     recentViews.delete(key);
-    cache.delete(new URL(key + '.json', vintageRoot).href);
+    cache.delete(assetURL(key + '.json').href);
   }
   async function loadView(T, id, key) {
     const atlas = await load(T,key,true);
@@ -388,7 +405,7 @@ const VintageAssets = (() => {
     return atlas;
   }
   return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewMetadata:views.metadata, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
-    loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer};
-})();
+    loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer, scopeImage};
+}
 
-export { VintageAssets };
+export const VintageAssets = createVintageAssets();

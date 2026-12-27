@@ -154,7 +154,7 @@ The images and animation data are source files. To change an animation, edit the
 
 ### Inspect first-person animations
 
-Run `npm run inspector` and open the [First-Person Animation Inspector](http://127.0.0.1:8768/inspector.html). The same page is available with `npm start`. Pick an operator and item, step through the animation, and use **Guides** to locate possible cuts. See the [review guide](docs/animation-inspector.md) for comparisons, keyboard controls and checklist backups. The inspector runs on the local development server and stays out of the static release.
+Run `npm run inspector` and open the [First-Person Animation Inspector](http://127.0.0.1:8768/inspector.html). The same page is available with `npm start`. Pick an operator and item, step through the animation, and use **Guides** to locate possible cuts. Use [Comparison](http://127.0.0.1:8768/inspector.html?mode=comparison) to play the game build and the latest local art bake side by side. See the [review guide](docs/animation-inspector.md) for setup, keyboard controls and checklist backups. The inspector runs on the local development server and stays out of the static release.
 
 ## Test a change
 

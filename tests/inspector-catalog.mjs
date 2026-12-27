@@ -4,10 +4,38 @@ import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {CP_WEAPON_DATA} from '../engine/combat/arsenal.js';
 import {isSniper, scopeLevels} from '../engine/combat/firearms.js';
-import {createInspectorCatalog} from '../engine/sprites/inspector-catalog.js';
+import {createInspectorCatalog, createCandidateCatalog, matchingAction} from '../engine/sprites/inspector-catalog.js';
 
 const root = new URL('../assets/vintage/', import.meta.url);
 const json = url => JSON.parse(readFileSync(url,'utf8'));
+
+test('candidate clips have independent timings and only pair with corresponding game frames', async () => {
+  const original = {id:'idle', count:2, durations:[50,50]};
+  const production = {views:[
+    {skin:'gi_7',id:'c4',variant:'c4',key:null,actions:[original]},
+    {skin:'gi_7',id:'defuse',variant:'defuse',key:'equipment/gi_7/defuse-c4'},
+    {skin:'gi_7',id:'defuse',variant:'defuse_training',key:'equipment/gi_7/defuse'},
+    {skin:'gi_7',id:'rh_45_covert',variant:'rh_45_covert',key:'pistols/B/rh_45_covert'}
+  ]};
+  const reads = [];
+  const assets = {async viewMetadata(key) {
+    reads.push(key);
+    if (key === 'equipment/gi_7/defuse') throw Error('Bad manifest');
+    return {clips:{idle:[{},{}]},frameDurationsMs:{idle:[25,80]}};
+  }};
+  const {views, actions} = await createCandidateCatalog(production, assets,
+    {items:['practice','defuse'],failed:['defuse-c4']});
+  assert.deepEqual(reads, ['practice/c4','equipment/gi_7/defuse']);
+  assert.match(views[1].problem,/failed/);
+  assert.match(views[2].problem,/Bad manifest/);
+  assert.match(views[3].problem,/does not include/);
+  assert.equal(actions.length,1);
+  assert.equal(actions[0].duration,105);
+  assert.equal(matchingAction(views[0],actions[0]), original);
+  assert.deepEqual(original.durations,[50,50]);
+  assert.throws(() => matchingAction(views[0],{id:'idle',count:3}), /Frame counts differ/);
+  assert.throws(() => matchingAction(views[0],{id:'newclip'}), /no matching/);
+});
 
 // Compare with the disk inventory, independently of viewKey. This catches
 // newly shipped variants even if nobody remembered to wire them to a menu.

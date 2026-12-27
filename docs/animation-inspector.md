@@ -2,6 +2,39 @@
 
 Run `npm run inspector` from the game directory. Open [the local inspector](http://127.0.0.1:8768/inspector.html). If `npm start` is already running with the latest build, use that link directly. Rebuild with `npm run build` after editing game code or artwork, then reload. The local server reads the inspector controls from source and game assets from `dist/`.
 
+## Compare a local art bake
+
+The mode selector keeps the current operator, item, animation, frame, aspect ratio, background and overlays. Start with [the Covert suppressor comparison on frame 2](http://127.0.0.1:8768/inspector.html?mode=comparison&operator=c_squadron&item=rh_45_covert&action=attach&frame=2&guides=1).
+
+| Mode | What you see | Review checklist |
+| --- | --- | --- |
+| **Production** | The game build in `dist/`. This default works without an art checkout. | Existing game reviews |
+| **Candidate** | The latest local art bake at full preview size, with its own animation timing. | Current bake |
+| **Comparison** | Production on the left and candidate on the right, or stacked when that gives the images more space. | Current bake |
+
+Both panes use the game renderer. Play, scrub, step, change speed or switch operators to update them together. Comparison uses the candidate clock and matches frames by index. A timing difference appears under the item selector. When an animation has no matching production clip or the frame counts differ, inspect the individual modes separately.
+
+**Guides** marks potential cuts independently in each pane. The warning button shows flagged frame counts for each source and jumps to the next suspect frame on either side. The filmstrip shows candidate thumbnails. Hover over a flagged thumbnail to see which source triggered it. The pin tool remains available in the two single-view modes.
+
+### Load a new candidate
+
+1. Keep the private `chokepoint-game-art` checkout beside `chokepoint-game`. For a different location, start the inspector with `CHOKEPOINT_ART_ROOT="/path/to/chokepoint-game-art" npm run inspector`. Use the repository root.
+2. Run the offline bake in the art checkout. For example, to review the Covert and both tactical shield variants together, use the following command there.
+
+   ```sh
+   .venv/bin/python tools/fpv.py bake --jobs 3 \
+     --item rh_45_covert \
+     --item ballistic_shield_rh_45_covert \
+     --item ballistic_shield_rh_45_covert_suppressed
+   ```
+
+3. Wait for the bake to finish. A deliberate change will differ from the pinned release and the baker will exit with a difference report. The inspector accepts changed outputs. It excludes failed jobs and items omitted from the latest `build/bake/report.json`, even if their earlier files remain on disk.
+4. Choose **Candidate** or **Comparison** and click **Reload candidate** after each new bake. The short build identifier and view count appear under the item selector. If the selected item is unavailable, choose an included item or bake it again. To restore full coverage, run the bake without `--item`.
+
+The local server reads only recognized first-person files from `build/bake/assets/vintage/`. It never promotes a candidate into the game. The private sources, report and inspector stay out of the static release. A copied frame link includes the viewing mode and resolves against the recipient's current local bake. It contains no artwork or checkout path.
+
+Candidate and Comparison share one checklist per bake revision. A new report starts a fresh review, even when the artwork looks identical. Export the current checklist before rebaking if you want a portable record. Imports must match the selected build.
+
 ## Find a cut
 
 1. Open [C-Squadron with the R&H .45 Covert, attachment frame 2](http://127.0.0.1:8768/inspector.html?operator=c_squadron&item=rh_45_covert&action=attach&frame=2&ratio=16:9&guides=1). At 1920 × 1080 the left sleeve ends abruptly at x = 514.
@@ -43,3 +76,5 @@ Run `npm test` for catalog coverage against the on-disk sheets, silhouette detec
 
 - `npm run test:inspector` checks the controls and compares two full-size silhouettes with the actual player pressing **T** in Proving Grounds. Screenshots go to `output/playwright/inspector/`.
 - `npm run test:inspector:all` loads each view and draws all frames at 384 × 216. This catches missing assets, invalid frames and unexpected fully transparent animations. It does not evaluate artistic quality or certify that every frame is free of clipping.
+- `npm run test:inspector:all -- --candidate` runs the same coverage check against a complete local bake.
+- `npm run test:inspector:candidate` tests source switching, synchronized playback, reloads, special layers and recovery from a missing checkout. Run this against the matching Phase 1 bake. The test simulates a changed pose in the browser without editing either checkout.

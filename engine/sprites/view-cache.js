@@ -1,9 +1,10 @@
 // Keep possible pickups in their compressed form. The player and any
 // spectator share pending requests, including shared gun layers across skins.
-export function createViewCache(root, read, budget = (globalThis.navigator?.deviceMemory <= 4 ? 12 : 24) * 1024 ** 2) {
+export function createViewCache(root, read, budget = (globalThis.navigator?.deviceMemory <= 4 ? 12 : 24) * 1024 ** 2,
+  resolve = (path, base) => new URL(path, base)) {
   const descriptions = new Map(), pending = new Map(), blobs = new Map();
   let bytes = 0;
-  const address = key => new URL(key + '.json', root);
+  const address = key => resolve(key + '.json', root);
 
   function metadata(key) {
     if (!descriptions.has(key)) {
@@ -41,8 +42,8 @@ export function createViewCache(root, read, budget = (globalThis.navigator?.devi
 
   async function prefetch(key) {
     const meta = await metadata(key);
-    await Promise.all([meta.image, meta.gunLayer].filter(Boolean)
-      .map(file => compressed(new URL(file,address(key)), 'low')));
+    const urls = [meta.image, meta.gunLayer].filter(Boolean).map(file => resolve(file,address(key)));
+    await Promise.all(urls.map(url => compressed(url, 'low')));
   }
 
   async function decode(url) {

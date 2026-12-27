@@ -3,13 +3,16 @@ import { stat,realpath } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCandidatePreview } from './inspector-candidates.mjs';
 
 const reference = process.argv.includes('--furnace-reference');
 const startInspector = process.argv.includes('--inspector') && !reference;
 const folder = reference ? '../.cache/furnace-reference/' : '../dist/';
 const root = await realpath(fileURLToPath(new URL(folder,import.meta.url)));
-// Development UI only. Everything it renders comes from the local game build.
+// Development UI only. No private files go through the static build.
 const source = await realpath(fileURLToPath(new URL('../',import.meta.url)));
+const candidate = !reference && createCandidatePreview(root,
+  process.env.CHOKEPOINT_ART_ROOT || resolve(source,'../chokepoint-game-art'));
 const inspector = /^\/(?:inspector\.html|engine\/sprites\/inspector-[a-z-]+\.(?:js|css))$/;
 const types = {'.js':'text/javascript','.json':'application/json','.cpmap':'application/json','.css':'text/css','.html':'text/html',
   '.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml',
@@ -18,7 +21,12 @@ const port = Number(process.env.PORT || (reference ? 9450 : 8768));
 createServer(async (req,res) => {
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
   try {
-    const path = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+    const url = new URL(req.url,'http://localhost');
+    const path = decodeURIComponent(url.pathname);
+    if (path.startsWith('/__candidate/')) {
+      if (!candidate) return res.writeHead(404).end();
+      return await candidate(req,res,path,url.searchParams);
+    }
     if (startInspector && path === '/') return res.writeHead(302,{Location:'/inspector.html'}).end();
     const local = !reference && inspector.test(path);
     const base = local ? source : root;

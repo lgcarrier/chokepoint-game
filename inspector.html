@@ -14,6 +14,8 @@
     <symbol id="guide" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
     <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8Z"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
     <symbol id="back" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
     <symbol id="forward" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></symbol>
@@ -32,6 +34,14 @@
     <div class="brand"><svg viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9m0 8v9h-9m-8 0H3v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></svg>CHOKEPOINT</div>
     <h1>First-Person Animation Inspector</h1>
     <div class="spacer"></div>
+    <div class="sources">
+      <div role="group" aria-label="Viewing mode" id="modes" inert>
+        <button data-mode="production" aria-pressed="true" title="Current game build">Production</button>
+        <button data-mode="candidate" aria-pressed="false" title="Latest local art bake">Candidate</button>
+        <button data-mode="comparison" aria-pressed="false" title="Compare both builds frame by frame"><svg><use href="#split"/></svg>Comparison</button>
+      </div>
+      <button id="reload-candidate" class="bare" title="Reload the latest art bake" aria-label="Reload candidate" hidden><svg><use href="#refresh"/></svg></button>
+    </div>
     <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
     <button id="checklist" disabled><svg><use href="#list"/></svg>Checklist <span id="progress"></span></button>
   </header>
@@ -43,6 +53,7 @@
         <label for="item">Weapon / equipment</label>
         <div class="selector"><img id="prop" alt=""><select id="item" disabled></select><svg><use href="#down"/></svg></div>
       </div>
+      <div id="build-info" hidden role="status"></div>
       <div class="list-heading"><h2>Animations</h2><span id="action-count"></span><span class="spacer"></span><small>Frames</small></div>
       <nav aria-label="Animations" id="actions"></nav>
       <div class="mobile-action"><label for="action">Animation</label><select id="action"></select></div>
@@ -71,6 +82,11 @@
           <canvas id="weapon" width="1920" height="1080" aria-label="In-game first-person layer"></canvas>
           <div class="cp-scope" hidden></div><div class="cp-nvg-screen" hidden></div>
           <canvas id="lines" hidden aria-hidden="true"></canvas>
+        </div>
+        <div id="candidate-screen" class="surface" hidden>
+          <canvas id="candidate-weapon" width="1920" height="1080" aria-label="Candidate first-person layer"></canvas>
+          <div class="cp-scope" hidden></div><div class="cp-nvg-screen" hidden></div>
+          <canvas id="candidate-lines" hidden aria-hidden="true"></canvas>
         </div>
         <div id="loading" role="status">Reading animation catalog…</div>
       </div>
@@ -124,7 +140,8 @@
   <dialog id="shortcuts">
     <div class="dialog-head"><h3>Keyboard shortcuts</h3><button class="bare" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
     <dl><dt>Play / pause</dt><dd>Space</dd><dt>Step one frame</dt><dd>← &nbsp; →</dd><dt>Change animation</dt><dd>↑ &nbsp; ↓</dd><dt>Loop</dt><dd>L</dd><dt>Toggle guides</dt><dd>G</dd><dt>Focus view</dt><dd>F</dd><dt>Pass / flag defect</dt><dd>P &nbsp; D</dd><dt>Next unreviewed</dt><dd>N</dd></dl>
-    <p>Use <b>B</b> to pin or unpin a reference frame. Use the link button to copy the active frame.</p>
+    <p>Use <b>B</b> to pin or unpin a reference frame in a single view. Use the link button to copy the active frame and mode.</p>
+    <p>Comparison steps both views together at candidate speed. It shares the candidate checklist. Orange marks identify possible cuts on either side. Reload the candidate after a bake.</p>
     <p>Guides show the center, HUD rectangle in purple, trimmed sprite bounds in teal and possible hard cuts in orange. Orange dots identify frames worth checking.</p>
   </dialog>
   <output id="notice" role="status" hidden></output>

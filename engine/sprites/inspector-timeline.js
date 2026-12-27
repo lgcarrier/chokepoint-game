@@ -6,8 +6,7 @@ const pad = n => String(n).padStart(2,'0');
 const seconds = ms => (ms/1000).toFixed(2)+'s';
 const canvas = () => document.createElement('canvas');
 
-function drawGuides(diagnostics, lines, width, height) {
-  const layer = $('lines');
+function drawGuides(layer, diagnostics, lines, width, height) {
   if (layer.hidden) return;
   layer.width = width;
   layer.height = height;
@@ -34,14 +33,20 @@ function drawGuides(diagnostics, lines, width, height) {
   }
 }
 
-export function createTimeline(onSeek) {
-  const screen = $('weapon'), strip = $('filmstrip'), scan = canvas();
+function createPane(id) {
+  const surface = $(id), scan = canvas();
   scan.getContext('2d', {willReadFrequently:true});
-  const draw = createStage(screen, document.querySelector('#screen .cp-scope'));
+  const draw = createStage(surface.querySelector('canvas'), surface.querySelector('.cp-scope'));
   const scanScope = document.createElement('div');
   scanScope.className = 'cp-scope';
   const renderScan = createStage(scan, scanScope);
-  let outfit, view, action, width, height, ends, edges, frames, diagnostics;
+  return {surface, draw, scan, scanScope, renderScan, lines:surface.lastElementChild};
+}
+
+export function createTimeline(onSeek) {
+  const strip = $('filmstrip');
+  const primary = createPane('screen');
+  let secondary, panes = [], view, action, width, height, ends, frames;
   let position = 0, frame = -1, playId = 0, scanId = 0, lastTime;
   const timeAt = i => ends[i-1] || 0;
 
@@ -59,9 +64,12 @@ export function createTimeline(onSeek) {
     scanId = 0;
   }
   function guides(show) {
-    $('lines').hidden = !show;
+    $('lines').hidden = $('candidate-lines').hidden = !show;
     $('guides').setAttribute('aria-pressed',String(show));
-    if (diagnostics && frame >= 0) drawGuides(diagnostics,edges[frame] || [],width,height);
+    if (frame >= 0) for (const pane of panes) paintGuides(pane);
+  }
+  function paintGuides({lines,diagnostics,edges}) {
+    if (diagnostics) drawGuides(lines,diagnostics,edges[frame] || [],width,height);
   }
   function render(i, ms) {
     position = ms;
@@ -72,9 +80,13 @@ export function createTimeline(onSeek) {
     if (frame === i) return;
     frames[frame]?.removeAttribute('aria-current');
     frame = i;
-    diagnostics = draw(outfit,view,action,i,width,height);
-    $('screen').dataset.caption = [CPIdentity.unit(view.skin),view.name,action.name,'#'+(i+1),$('screen').dataset.ratio].join(' · ');
-    drawGuides(diagnostics,edges[i] || [],width,height);
+    for (const pane of panes) {
+      const {surface, source} = pane;
+      pane.diagnostics = pane.draw(source.outfit,view,source.action,i,width,height);
+      surface.dataset.caption = panes.length === 2 ? source.name :
+        [source.name,CPIdentity.unit(view.skin),view.name,action.name,'#'+(i+1),surface.dataset.ratio].join(' · ');
+      paintGuides(pane);
+    }
     $('frame').textContent = 'Frame '+pad(i+1)+' / '+pad(action.count);
     frames[i].setAttribute('aria-current','true');
     const offset = frames[i].offsetLeft;
@@ -114,7 +126,7 @@ export function createTimeline(onSeek) {
     playId = requestAnimationFrame(tick);
   }
   // Inspect every cel, including those skipped by fast playback. Use a
-  // second, native-size surface so scanning cannot move the visible pose.
+  // separate, native-size surface so scanning cannot move the visible pose.
   function scanClip(start) {
     let processed = 0;
     strip.setAttribute('aria-busy','true');
@@ -123,25 +135,38 @@ export function createTimeline(onSeek) {
     const cuts = $('cuts');
     function analyze() {
       const i = order[processed];
-      renderScan(outfit,view,action,i,width,height);
-      const thumb = frames[i].querySelector('canvas');
-      thumb.getContext('2d').drawImage(scan,0,0,thumb.width,thumb.height);
-      thumb.style.opacity = scan.style.opacity;
+      const flagged = [];
+      for (const pane of panes) {
+        const {scan, scanScope, source} = pane;
+        pane.renderScan(source.outfit,view,source.action,i,width,height);
+        // The filmstrip follows the candidate when comparing both sources.
+        if (pane === panes.at(-1)) {
+          const thumb = frames[i].querySelector('canvas');
+          thumb.getContext('2d').drawImage(scan,0,0,thumb.width,thumb.height);
+          thumb.style.opacity = scan.style.opacity;
+          if (!scanScope.hidden) frames[i].append(scanScope.cloneNode());
+        }
+        pane.edges[i] = scan.style.opacity === '0' ? [] : findCutEdges(scan);
+        if (pane.edges[i].length) {
+          pane.hits++;
+          flagged.push(source.name);
+        }
+        if (frame === i) paintGuides(pane);
+      }
       frames[i].removeAttribute('aria-busy');
-      if (!scanScope.hidden) frames[i].append(scanScope.cloneNode());
-      edges[i] = scan.style.opacity === '0' ? [] : findCutEdges(scan);
-      if (edges[i].length) {
+      if (flagged.length) {
         frames[i].classList.add('cut');
-        frames[i].title += ' · Possible straight cut';
+        frames[i].title += ' · Possible cut in '+flagged.join(' and ');
         hits.push(i);
       }
-      if (frame === i) drawGuides(diagnostics,edges[i],width,height);
       const complete = ++processed === action.count;
       cuts.disabled = !hits.length;
       let label = complete ? 'No cuts detected' : 'Checking edges…';
       if (action.id === 'after_throw') label = 'Empty after throw';
       if (action.scopeKind === 'sniper') label = 'Scope overlay';
       if (hits.length) label = 'Possible cut · '+hits.length+(hits.length === 1 ? ' frame' : ' frames');
+      if (hits.length && panes.length === 2)
+        label = panes.map(p => p.source.name+' '+p.hits).join(' · ');
       cuts.querySelector('span').textContent = label;
       if (!complete) scanId = requestAnimationFrame(analyze);
       else {
@@ -157,23 +182,28 @@ export function createTimeline(onSeek) {
     analyze();
   }
 
-  function load(nextOutfit, nextView, nextAction, start, ratio) {
+  function load(sources, nextView, start, ratio) {
     stop();
-    outfit = nextOutfit;
     view = nextView;
-    action = nextAction;
+    // One shared clock and frame index keep both sides locked, even at 2×.
+    action = sources.at(-1).action;
     const [w,h] = ratio.split(':').map(Number);
     height = 1080;
     width = Math.round(height*w/h);
-    $('screen').style.setProperty('--aspect',width/height);
-    $('screen').dataset.ratio = ratio;
+    if (sources.length === 2) secondary ??= createPane('candidate-screen');
+    else secondary = null;
+    panes = sources.map((source, index) => {
+      const pane = index ? secondary : primary;
+      pane.surface.style.setProperty('--aspect',width/height);
+      pane.surface.dataset.ratio = ratio;
+      return {...pane, source, edges:[], hits:0};
+    });
     $('dimensions').textContent = width+' × '+height;
     let total = 0;
     ends = action.durations.map(ms => total += ms);
     $('scrub').max = total;
     $('play').disabled = action.count === 1;
     frame = -1;
-    edges = [];
     frames = ends.map((_,i) => {
       const button = document.createElement('button');
       button.title = 'Frame '+(i+1)+' · '+Math.round(action.durations[i])+' ms';

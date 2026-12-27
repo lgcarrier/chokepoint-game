@@ -9,11 +9,11 @@
 .cp-scope[data-kind="rifle"]::before{width:18px;height:1px;background:linear-gradient(to right,#70e35b 0 6px,transparent 6px 12px,#70e35b 12px)}
 .cp-scope[data-kind="rifle"]::after{height:18px;width:1px;background:linear-gradient(to bottom,#70e35b 0 6px,transparent 6px 12px,#70e35b 12px)}
 .cp-scope[data-moretti_twin_40-apex_338] {
-  background: url('../assets/vintage/ui/apex_338-scope.png') center / auto 100% no-repeat,
+  background: var(--scope-art, url('../assets/vintage/ui/apex_338-scope.png')) center / auto 100% no-repeat,
     radial-gradient(circle at center, transparent var(--scope-inner, 48vmin), black var(--scope-radius, 50vmin));
 }
 .cp-scope[data-painted-sniper] {
-  background: url('../assets/vintage/ui/rifle-scope.png') center / auto 100% no-repeat,
+  background: var(--scope-art, url('../assets/vintage/ui/rifle-scope.png')) center / auto 100% no-repeat,
     radial-gradient(circle at center, transparent var(--scope-inner, 48vmin), black var(--scope-radius, 50vmin));
 }
 .cp-scope:is([data-moretti_twin_40-apex_338],[data-painted-sniper])::before,

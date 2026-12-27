@@ -67,7 +67,7 @@ async function inspect(browser) {
     assert.equal(await current(),'rh_45_covert/attach/1');
   }
   await click('nvg');
-  assert.equal(await page.locator('.cp-nvg-screen').isVisible(),true);
+  assert.equal(await page.locator('#screen .cp-nvg-screen').isVisible(),true);
   await click('nvg');
   await click('guides');
   await click('pin');

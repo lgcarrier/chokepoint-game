@@ -1,5 +1,5 @@
-import { VintageAssets } from './atlas.js';
-import { createInspectorCatalog } from './inspector-catalog.js';
+import { VintageAssets, createVintageAssets } from './atlas.js';
+import { createInspectorCatalog, createCandidateCatalog, matchingAction } from './inspector-catalog.js';
 import { loadOutfit } from './inspector-stage.js';
 import { createTimeline } from './inspector-timeline.js';
 import { createInspectorReview } from './inspector-review.js';
@@ -9,9 +9,11 @@ const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const ratios = [...document.querySelectorAll('[data-ratio]')];
 const colors = [...document.querySelectorAll('[data-color]')];
-const review = createInspectorReview();
+const modes = [...document.querySelectorAll('[data-mode]')];
+const productionReview = createInspectorReview();
 const timeline = createTimeline(saveLink);
-let catalog, view, action, outfit, refreshQueue, ratio, background;
+let production, candidate, catalog, view, action, sources, review, refreshQueue, ratio, background;
+let mode = 'production';
 let revision = 0, messageTimer;
 
 function notify(message) {
@@ -25,6 +27,7 @@ function saveLink(frame = timeline.frame) {
   if (!action || frame < 0) return;
   const params = new URLSearchParams({operator:view.skin, item:view.variant, action:action.id,
     frame:frame+1, ratio, bg:background.slice(1)});
+  if (mode !== 'production') params.set('mode',mode);
   if (!$('lines').hidden) params.set('guides',1);
   if (!document.querySelector('#screen .cp-nvg-screen').hidden) params.set('nvg',1);
   if (location.search !== '?'+params) history.replaceState(null,'','?'+params);
@@ -33,6 +36,7 @@ function saveLink(frame = timeline.frame) {
 // Freeze the already rendered surfaces, with their own color, guides and
 // aspect ratio. Comparisons don't retain a second decoded weapon atlas.
 function togglePin() {
+  if (mode === 'comparison') return;
   timeline.pause();
   const pin = $('pinned'), screen = $('screen');
   const active = pin.hidden;
@@ -120,7 +124,6 @@ function editReview(flag) {
 
 function bindReviews() {
   refreshQueue = setupQueue(catalog,review,openAction,showReview);
-  $('checklist').addEventListener('click', timeline.pause);
   $('pass').onclick = () => setReview({status:'passed',frame:null,ratio:''});
   $('flag').onclick = () => editReview(true);
   $('review-status').onclick = () => editReview(false);
@@ -146,7 +149,7 @@ function renderChoices(nextView) {
   $('portrait').style.backgroundPositionX = -40*catalog.operators.findIndex(o => o.id === nextView.skin)+'px';
   const views = catalog.views.filter(v => v.skin === nextView.skin);
   groups($('item'), [
-    ...views.map(v => [v.category,v.variant,v.name]),
+    ...views.map(v => [v.category,v.variant,v.name+(v.problem ? ' · Unavailable' : '')]),
     ...catalog.passive.map(p => ['Worn equipment',p.id,p.name])
   ]);
   $('item').value = nextView.variant;
@@ -169,7 +172,33 @@ function busy(loading, message) {
   $('loading').hidden = !loading;
   $('loading').textContent = message || '';
   $('timeline').inert = document.querySelector('footer').inert = loading;
-  if (loading) delete $('weapon').dataset.frame;
+  if (loading) {
+    delete $('weapon').dataset.frame;
+    delete $('candidate-weapon').dataset.frame;
+  }
+}
+
+function describeBuild(detail = '') {
+  const info = $('build-info');
+  info.hidden = mode === 'production';
+  if (info.hidden) return;
+  const n = catalog.views.filter(v => !v.problem).length;
+  info.textContent = 'Candidate '+candidate.revision.slice(0,8)+' · '+n+' views'+(detail ? ' · '+detail : '');
+  info.title = 'Latest bake from chokepoint-game-art. Review decisions apply to this candidate.';
+}
+
+async function loadSources(target, clip) {
+  if (mode === 'production')
+    return [{name:'Production', action:clip, outfit:await loadOutfit(target)}];
+  if (target.problem) throw Error(target.problem+' Choose an available item or reload after baking.');
+  const original = mode === 'comparison' ? matchingAction(target,clip) : null;
+  const [art, game] = await Promise.all([
+    loadOutfit(target,candidate.assets),
+    original && loadOutfit(target.source)
+  ]);
+  const result = [{name:'Candidate', action:clip, outfit:art}];
+  if (original) result.unshift({name:'Production', action:original, outfit:game});
+  return result;
 }
 
 async function openAction(next, start, aspect) {
@@ -178,12 +207,16 @@ async function openAction(next, start, aspect) {
   const target = catalog.views.find(v => v.skin === next.skin && v.variant === next.variant);
   if (view !== target) {
     renderChoices(target);
-    outfit = null;
   }
+  sources = null;
   view = target;
   action = next;
   const record = review.get(action.key);
   setRatio(aspect || record.ratio || ratio);
+  const requested = start ?? record.frame ?? 0;
+  // Keep even a failed selection addressable. Switching source or retrying
+  // should use this clip rather than the last one that successfully loaded.
+  saveLink(requested);
   $('action').value = action.id;
   showReview();
   const list = $('actions'), button = list.querySelector('[aria-current=true]');
@@ -193,16 +226,21 @@ async function openAction(next, start, aspect) {
       list.scrollTop += top - (list.clientHeight-button.clientHeight)/2;
   }
   busy(true,'Loading '+view.name+'…');
+  describeBuild();
   try {
-    const loaded = outfit || await loadOutfit(view);
+    const loaded = await loadSources(target,next);
     if (ticket !== revision) return;
-    outfit = loaded;
-    timeline.load(outfit,view,action,start ?? record.frame ?? 0,ratio);
+    if (loaded.length === 2 && loaded[0].action.durations.some((ms,i) => ms !== next.durations[i]))
+      describeBuild('Timing differs. Using candidate timing.');
+    sources = loaded;
+    timeline.load(sources,view,requested,ratio);
     busy(false);
   } catch (error) {
     if (ticket !== revision) return;
-    outfit = null;
-    busy(true,'Could not display '+target.name+'. '+error.message+' Select the animation to retry.');
+    sources = null;
+    const hint = mode === 'production' ? ' Select the animation to retry.' :
+      target.problem || mode === 'comparison' ? '' : ' Check the bake and reload the candidate.';
+    busy(true,'Could not display '+target.name+'. '+error.message+hint);
   }
 }
 
@@ -224,7 +262,7 @@ function selectItem() {
   $('item').value = view.variant;
   if (worn.variant) {
     const kit = catalog.views.find(v => v.skin === view.skin && v.variant === worn.variant);
-    if (kit) return openAction(kit.actions.find(a => a.id === 'kit_full'));
+    if (kit) return openAction(kit.actions.find(a => a.id === 'kit_full') || kit.actions[0]);
     return notify('The VIP has no defusing artwork.');
   }
   if (worn.overlay) {
@@ -235,12 +273,15 @@ function selectItem() {
 }
 
 function bindings() {
+  for (const b of modes) b.onclick = () => switchMode(b.dataset.mode);
+  $('reload-candidate').onclick = () => switchMode(mode,true);
+  $('checklist').addEventListener('click', timeline.pause);
   $('operator').onchange = () => changeView($('operator').value,view.variant);
   $('item').onchange = selectItem;
   $('action').onchange = () => openAction(view.actions[$('action').selectedIndex]);
   for (const b of ratios) b.onclick = () => {
     setRatio(b.dataset.ratio);
-    if (outfit) timeline.load(outfit,view,action,timeline.frame,ratio);
+    if (sources) timeline.load(sources,view,timeline.frame,ratio);
   };
   for (const b of colors) {
     b.style.background = b.dataset.color;
@@ -253,6 +294,7 @@ function bindings() {
   $('nvg').onclick = () => {
     const layer = document.querySelector('#screen .cp-nvg-screen');
     layer.hidden = !layer.hidden;
+    document.querySelector('#candidate-screen .cp-nvg-screen').hidden = layer.hidden;
     $('nvg').ariaPressed = String(!layer.hidden);
     saveLink();
   };
@@ -268,8 +310,9 @@ function bindings() {
   for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
   document.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey ||
-        e.target.matches('input,textarea,select') || !outfit) return;
+        e.target.matches('input,textarea,select')) return;
     const key = e.key.toLowerCase();
+    if (!sources && key !== 'escape' && key !== 'f') return;
     const shortcut = {' ':'play', arrowleft:'prev', arrowright:'next', l:'loop', g:'guides',
       n:'advance', d:'flag', p:'pass', b:'pin', f:'focus', '?':'help'}[key];
     if (shortcut) { e.preventDefault(); $(shortcut).click(); }
@@ -281,26 +324,88 @@ function bindings() {
   });
 }
 
+async function readCandidate(ticket, force) {
+  const response = await fetch('/__candidate/status.json',{cache:'no-store'});
+  if (!response.ok) throw Error('Restart the game’s local development server.');
+  const status = await response.json();
+  if (!status.available) throw Error('Run a successful bake in chokepoint-game-art, then reload the candidate.');
+  if (!force && candidate?.revision === status.revision) return candidate;
+  const assets = createVintageAssets(new URL('/__candidate/assets/vintage/',location.href),status.revision);
+  const library = await createCandidateCatalog(production,assets,status,(done,total) => {
+    if (ticket === revision) $('loading').textContent = 'Reading candidate views · '+done+' / '+total;
+  });
+  if (!library.actions.length) throw Error('No compatible views found. Check the bake and reload the candidate.');
+  const records = candidate?.revision === status.revision ? candidate.review :
+    createInspectorReview(undefined,status.revision);
+  return {revision:status.revision, assets, catalog:library, review:records};
+}
+
+// Preserve the chosen pose when switching source or retrying a missing bake.
+// A pending read may be superseded by a new mode, reload, or selection.
+async function switchMode(next, force = false) {
+  const ticket = ++revision;
+  timeline.stop();
+  if (!$('pinned').hidden) togglePin();
+  const requested = new URLSearchParams(location.search);
+  mode = next;
+  if (mode === 'production') requested.delete('mode');
+  else requested.set('mode',mode);
+  history.replaceState(null,'','?'+requested);
+  sources = null;
+  const compare = mode === 'comparison';
+  $('stage').classList.toggle('comparing',compare);
+  $('stage').classList.toggle('live',compare);
+  $('candidate-screen').hidden = !compare;
+  $('pin').disabled = compare;
+  $('pin').title = compare ? 'Pin a frame in a single view' : 'Pin frame for comparison (B)';
+  for (const button of modes) button.ariaPressed = String(button.dataset.mode === mode);
+  $('reload-candidate').hidden = mode === 'production';
+  $('build-info').hidden = true;
+  $('checklist').disabled = true;
+  document.querySelector('aside').inert = true;
+  busy(true,'Reading '+mode+'…');
+  if (mode === 'production') {
+    catalog = production;
+    review = productionReview;
+  } else {
+    try {
+      const result = await readCandidate(ticket,force);
+      if (ticket !== revision) return;
+      candidate = result;
+      catalog = candidate.catalog;
+      review = candidate.review;
+    } catch (error) {
+      if (ticket === revision) busy(true,'Candidate unavailable. '+error.message);
+      return;
+    }
+  }
+  document.querySelector('aside').inert = false;
+  bindReviews();
+  const {operators,views} = catalog;
+  const op = operators.find(o => o.id === requested.get('operator')) || operators.find(o => o.id === 'c_squadron') || operators[0];
+  const choices = views.filter(v => v.skin === op.id);
+  const preferred = choices.find(v => v.variant === (requested.get('item') || 'rh_45_covert'));
+  const item = !requested.has('item') && preferred?.problem ?
+    views.find(v => v.skin === op.id && !v.problem) || views.find(v => !v.problem) : preferred || choices[0];
+  const initial = !requested.has('action') && item.id === 'rh_45_covert';
+  const clip = item.actions.find(a => a.id === (initial ? 'attach' : requested.get('action')));
+  const frame = Math.trunc(Number(requested.get('frame')));
+  if (!clip && requested.has('action')) notify('This build lacks the requested clip. Showing '+item.actions[0].name+'.');
+  await openAction(clip || item.actions[0],frame > 0 && clip ? frame-1 : initial ? 1 : undefined,requested.get('ratio'));
+}
+
 async function init() {
   busy(true,'Reading animation catalog…');
   bindings();
   setColor(/^[a-f0-9]{6}$/i.test(query.get('bg') || '') ? '#'+query.get('bg').toLowerCase() : colors[0].dataset.color);
   if (query.get('guides') === '1') $('guides').click();
   if (query.get('nvg') === '1') $('nvg').click();
-  catalog = await createInspectorCatalog(VintageAssets,{onProgress(done,total) {
+  production = await createInspectorCatalog(VintageAssets,{onProgress(done,total) {
     $('loading').textContent = 'Reading views · '+done+' / '+total;
   }});
-  const {operators,views} = catalog;
-  groups($('operator'),operators.map(o => [CPIdentity.name(o.team),o.id,o.name]));
-  $('operator').disabled = $('item').disabled = false;
-  bindReviews();
-  const op = operators.find(o => o.id === query.get('operator')) || operators.find(o => o.id === 'c_squadron') || operators[0];
-  const choices = views.filter(v => v.skin === op.id);
-  const item = choices.find(v => v.variant === (query.get('item') || 'rh_45_covert')) || choices[0];
-  const initial = !query.has('action') && item.id === 'rh_45_covert';
-  const clip = item.actions.find(a => a.id === (initial ? 'attach' : query.get('action'))) || item.actions[0];
-  const frame = Math.trunc(Number(query.get('frame')));
-  await openAction(clip,frame > 0 ? frame-1 : initial ? 1 : undefined,query.get('ratio'));
+  groups($('operator'),production.operators.map(o => [CPIdentity.name(o.team),o.id,o.name]));
+  $('operator').disabled = $('item').disabled = $('modes').inert = false;
+  await switchMode(modes.find(b => b.dataset.mode === query.get('mode'))?.dataset.mode || 'production');
 }
 
 init().catch(error => busy(true,'Inspector unavailable. '+error.message+' Refresh to retry.'));

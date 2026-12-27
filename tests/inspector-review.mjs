@@ -7,6 +7,22 @@ const rifle = 'c_squadron/kestrel_m4/attach';
 const other = 'cold_front/rh_45_covert/attach';
 const defect = {status:'defect', frame:1, ratio:'16:9', note:'Left sleeve ends inside the screen.'};
 
+test('candidate decisions and backups stay with their own bake', () => {
+  const storage = memoryStorage();
+  const production = createInspectorReview(storage);
+  const first = createInspectorReview(storage,'batch1');
+  production.set(pistol,defect);
+  first.set(pistol,{status:'passed'});
+  const next = createInspectorReview(storage,'batch2');
+  assert.equal(createInspectorReview(storage,'batch1').get(pistol).status,'passed');
+  assert.deepEqual(createInspectorReview(storage).get(pistol),defect);
+  assert.equal(next.get(pistol).status,'unreviewed');
+  assert.throws(() => next.importJSON(first.exportJSON()), /another build/);
+  assert.throws(() => production.importJSON(first.exportJSON()), /another build/);
+  assert.throws(() => first.importJSON(production.exportJSON()), /another build/);
+  assert.equal(createInspectorReview(null,'batch1').importJSON(first.exportJSON()),1);
+});
+
 function memoryStorage() {
   const items = new Map();
   return {

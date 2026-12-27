@@ -7,20 +7,26 @@ import { CPEquipmentRules } from '../simulation/equipment.js';
 
 // Reuse the practice painter without mounting the game menus or saving a
 // different player uniform. Baked views already have the right arm artwork.
-const painter = new Map();
-export async function loadOutfit(view) {
+const painters = new WeakMap();
+export async function loadOutfit(view, assets = VintageAssets) {
   const {skin, id, key} = view;
-  const atlas = await (key ? VintageAssets.loadView(THREE, id, key) : VintageAssets.loadItem(THREE, id));
+  const [atlas, scopeImage] = await Promise.all([
+    key ? assets.loadView(THREE, id, key) : assets.loadItem(THREE, id),
+    assets !== VintageAssets && isSniper(id) ? assets.scopeImage(id) : null
+  ]);
   const operator = {skin};
   if (!key) {
+    // The same operator can be wearing different cloth in each build.
+    if (!painters.has(assets)) painters.set(assets,new Map());
+    const painter = painters.get(assets);
     if (!painter.has(skin)) {
-      const cloth = readOperatorCloth(skin, await VintageAssets.operatorImage(skin));
+      const cloth = readOperatorCloth(skin, await assets.operatorImage(skin));
       const arms = createArmPainter();
       painter.set(skin, (...args) => arms.paintArms(...args, cloth));
     }
     operator.paintArms = painter.get(skin);
   }
-  return {atlas, operator};
+  return {atlas, operator, scopeImage};
 }
 
 // Sample the named clip directly, including variants that are difficult to
@@ -44,6 +50,8 @@ export function createStage(canvas, scope) {
     if (current !== operator) {
       current = operator;
       paint = createGearRenderer(canvas, operator, diagnostics);
+      if (outfit.scopeImage) scope.style.setProperty('--scope-art','url("'+outfit.scopeImage.src+'")');
+      else scope.style.removeProperty('--scope-art');
     }
     const sniper = isSniper(view.id);
     const aimWeight = aimAt(clip,index,action.count,sniper);
