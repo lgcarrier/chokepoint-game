@@ -197,7 +197,7 @@ async function loadSources(target, clip) {
     original && loadOutfit(target.source)
   ]);
   const result = [{name:'Candidate', action:clip, outfit:art}];
-  if (original) result.unshift({name:'Production', action:original, outfit:game});
+  if (original) result.unshift({name:'Production', action:original, view:target.source, outfit:game});
   return result;
 }
 
@@ -230,7 +230,9 @@ async function openAction(next, start, aspect) {
   try {
     const loaded = await loadSources(target,next);
     if (ticket !== revision) return;
-    if (loaded.length === 2 && loaded[0].action.durations.some((ms,i) => ms !== next.durations[i]))
+    if (loaded[0].action.frameMap)
+      describeBuild('Practice C4 matched by elapsed time.');
+    else if (loaded.length === 2 && loaded[0].action.durations.some((ms,i) => ms !== next.durations[i]))
       describeBuild('Timing differs. Using candidate timing.');
     sources = loaded;
     timeline.load(sources,view,requested,ratio);

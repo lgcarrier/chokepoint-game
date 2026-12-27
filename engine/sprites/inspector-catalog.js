@@ -145,10 +145,16 @@ export async function createInspectorCatalog(assets, {onProgress} = {}) {
 // alternate 'defuse_training' view comes from the 'defuse' recipe.
 export async function createCandidateCatalog(production, assets, report, onProgress) {
   const views = production.views.map(source => {
-    const item = source.key?.split('/').at(-1) || 'practice';
+    // The original bake uses a single cloth-tinted sheet for OPS and VIP.
+    // Keep each pane's artwork and timing independent when comparing it.
+    let key = source.key;
+    if (source.id === 'c4' && source.team !== 'MRC' && !report.failed.includes('c4')) {
+      key = report.c4Operators?.includes(source.skin) ? 'equipment/'+source.skin+'/c4' : null;
+    }
+    const item = key?.split('/').at(-1) || 'practice';
     const problem = report.failed.includes(item) ? 'Bake failed for '+item+'.' :
       !report.items.includes(item) ? 'The latest bake does not include '+item+'.' : '';
-    return {...source, source, problem};
+    return {...source, key, source, problem};
   });
   await readViews(views.filter(v => !v.problem), assets, onProgress, true);
   const actions = views.filter(v => !v.problem).flatMap(v => v.actions);
@@ -158,6 +164,18 @@ export async function createCandidateCatalog(production, assets, report, onProgr
 export function matchingAction(view, action) {
   const original = view.source.actions.find(a => a.id === action.id);
   if (!original) throw Error('Production has no matching animation. Use Candidate to view this clip.');
+  if (view.id === 'c4' && !!view.key !== !!view.source.key && original.count !== action.count) {
+    // The shared practice drawing has one idle and 20 uniform plant cels.
+    // Compare the same instant in the plant, including long keypad holds.
+    let elapsed = 0;
+    const frameMap = action.durations.map(ms => {
+      const time = (elapsed + ms/2) / action.duration * original.duration;
+      elapsed += ms;
+      let end = 0;
+      return original.durations.findIndex(duration => (end += duration) > time);
+    });
+    return {...original, frameMap};
+  }
   if (original.count !== action.count)
     throw Error('Frame counts differ ('+original.count+' production, '+action.count+' candidate). Review each source separately.');
   return original;

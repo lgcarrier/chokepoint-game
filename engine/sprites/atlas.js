@@ -354,8 +354,7 @@ export function createVintageAssets(root, revision) {
   const loadVintageNPC = loadHeldActor;
 
   async function loadItem(T, id) {
-    // Training lets operators outside MRC handle the charge. This drawing
-    // uses a cloth matte, so it shares the active operator's uniform.
+    // Legacy practice fallback for a skin without a painted charge.
     if (id === 'c4') return load(T, 'practice/c4');
     throw Error('No first-person view for ' + id);
   }
@@ -381,8 +380,9 @@ export function createVintageAssets(root, revision) {
     if (pistols.has(id) && outfits[skin]) return 'pistols/'+outfits[skin]+'/'+id;
     if (smgShotguns.has(id) && outfits[skin]) return 'smg-shotguns/'+outfits[skin]+'/'+id;
     if (outfits[skin] && (deliveredRifles.has(id) || ['kestrel_m4','kz_47','apex_338'].includes(id))) return skin+'/'+id;
+    // Practice supports every uniform. Match rules decide who can plant.
+    if (id === 'c4' && outfits[skin]) return 'equipment/'+skin+'/c4';
     if (skin === 'vip') return ['combat_knife','frag_grenade','stun_grenade','smoke_grenade'].includes(id) ? 'equipment/vip/'+id : null;
-    if (team === 'MRC' && id === 'c4') return 'equipment/'+skin+'/c4';
     if (team === 'OPS' && id === 'defuse') return 'equipment/'+skin+'/defuse-c4';
     if (paintedEquipment.has(id) && outfits[skin]) return 'equipment/'+skin+'/'+id;
     return null;

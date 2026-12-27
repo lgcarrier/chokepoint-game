@@ -71,6 +71,10 @@ export function createTimeline(onSeek) {
   function paintGuides({lines,diagnostics,edges}) {
     if (diagnostics) drawGuides(lines,diagnostics,edges[frame] || [],width,height);
   }
+  function drawFrame(draw, source, i) {
+    const index = source.action.frameMap?.[i] ?? i;
+    return draw(source.outfit, source.view || view, source.action, index, width, height);
+  }
   function render(i, ms) {
     position = ms;
     const scrub = $('scrub');
@@ -82,7 +86,7 @@ export function createTimeline(onSeek) {
     frame = i;
     for (const pane of panes) {
       const {surface, source} = pane;
-      pane.diagnostics = pane.draw(source.outfit,view,source.action,i,width,height);
+      pane.diagnostics = drawFrame(pane.draw,source,i);
       surface.dataset.caption = panes.length === 2 ? source.name :
         [source.name,CPIdentity.unit(view.skin),view.name,action.name,'#'+(i+1),surface.dataset.ratio].join(' · ');
       paintGuides(pane);
@@ -138,7 +142,7 @@ export function createTimeline(onSeek) {
       const flagged = [];
       for (const pane of panes) {
         const {scan, scanScope, source} = pane;
-        pane.renderScan(source.outfit,view,source.action,i,width,height);
+        drawFrame(pane.renderScan,source,i);
         // The filmstrip follows the candidate when comparing both sources.
         if (pane === panes.at(-1)) {
           const thumb = frames[i].querySelector('canvas');

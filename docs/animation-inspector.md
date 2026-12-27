@@ -12,7 +12,9 @@ The mode selector keeps the current operator, item, animation, frame, aspect rat
 | **Candidate** | The latest local art bake at full preview size, with its own animation timing. | Current bake |
 | **Comparison** | Production on the left and candidate on the right, or stacked when that gives the images more space. | Current bake |
 
-Both panes use the game renderer. Play, scrub, step, change speed or switch operators to update them together. Comparison uses the candidate clock and matches frames by index. A timing difference appears under the item selector. When an animation has no matching production clip or the frame counts differ, inspect the individual modes separately.
+Both panes use the game renderer. Play, scrub, step, change speed or switch operators to update them together. Comparison uses the candidate clock and normally matches frames by index. A timing difference appears under the item selector. When an animation has no matching production clip or the frame counts differ, inspect the individual modes separately.
+
+All nine operators use painted C4 views. Practice mode is available to everyone and match planting is restricted to MRC. Bake `--item c4` to compare all nine views. To compare against the original art, bake `--original --item c4 --item practice`. For OPS and VIP the shared practice drawing has one idle frame and 20 planting frames. Comparison matches these by elapsed time to the six idle frames and 17 planting frames in the game. Use Production to see the draw, both cancellations and hand release missing from the shared drawing.
 
 **Guides** marks potential cuts independently in each pane. The warning button shows flagged frame counts for each source and jumps to the next suspect frame on either side. The filmstrip shows candidate thumbnails. Hover over a flagged thumbnail to see which source triggered it. The pin tool remains available in the two single-view modes.
 

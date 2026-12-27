@@ -43,6 +43,28 @@ async function fixture(t) {
   return {request,status,put,assets,report,bakeReport};
 }
 
+test('Only complete nine-operator C4 bakes expose the five additional practice outfit pairs', async t => {
+  const {request,status,put,report} = await fixture(t);
+  const practice = ['gi_7','sonder_9','c_squadron','navtac','vip'];
+  const files = practice.flatMap(id => ['json','webp'].map(ext => 'equipment/'+id+'/c4.'+ext));
+  const other = ['equipment/vip/c4.png','equipment/unknown/c4.json','equipment/vip/c4-source.webp'];
+  for (const path of [...files,...other]) await put(path);
+  const bake = (preview,files) => writeFile(report,JSON.stringify({
+    mode:'bake',preview,items:{c4:{files,differences:[]}}
+  }));
+  for (const preview of ['c4',undefined]) {
+    await bake(preview,19);
+    assert.deepEqual((await status()).c4Operators,practice);
+    for (const path of files) assert.equal((await request(prefix+path)).code,200);
+    for (const path of other) assert.equal((await request(prefix+path)).code,404);
+  }
+  for (const args of [['c4',9],[undefined,9]]) {
+    await bake(...args);
+    assert.equal((await status()).c4Operators,undefined);
+    for (const path of files) assert.equal((await request(prefix+path)).code,404);
+  }
+});
+
 test('Candidate routes follow completed jobs across missing, changed, partial and failed bakes', async t => {
   const {request,status,put,report,bakeReport} = await fixture(t);
   assert.equal((await status()).available,false);

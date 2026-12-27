@@ -37,7 +37,7 @@ async function inspect(browser) {
   await ready();
   assert.equal(await current(),'rh_45_covert/attach/1');
   assert.equal(await el('operator').locator('option').count(),9);
-  assert.equal(await el('progress').textContent(),'0 / 4,557');
+  assert.equal(await el('progress').textContent(),'0 / 4,577');
   await shot('overview');
   assert.equal(await el('filmstrip').locator('.cut').count(),0);
   assert.equal(await el('cuts').isDisabled(),true);
@@ -101,14 +101,14 @@ async function inspect(browser) {
   await click('flag');
   await el('note').fill('Sleeve edge at left');
   await page.locator('#review-form button[type=submit]').click();
-  assert.equal(await el('progress').textContent(),'1 / 4,557');
+  assert.equal(await el('progress').textContent(),'1 / 4,577');
   await click('advance');
   await ready();
   assert.equal(await current(),'rh_45_covert/detach/0');
   await click('pass');
   await page.reload();
   await ready();
-  assert.equal(await el('progress').textContent(),'2 / 4,557');
+  assert.equal(await el('progress').textContent(),'2 / 4,577');
   await click('checklist');
   await el('filter').selectOption('defect');
   await el('search').fill('sleeve edge');
@@ -145,7 +145,7 @@ async function inspect(browser) {
   await select('item','c4');
   await page.locator('#actions button').filter({hasText:'Plant'}).click();
   await page.locator('#filmstrip button').last().click();
-  assert.match(await current(),/^c4\/plant\//);
+  assert.equal(await current(),'c4/plant/16');
   await select('operator','gi_7');
   await select('item','defusal_kit');
   assert.equal(await current(),'defuse/kit_full/0');

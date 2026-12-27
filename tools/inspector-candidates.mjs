@@ -8,6 +8,11 @@ const prefix = '/__candidate/assets/vintage/';
 const overlays = new Set(['c4-overlay.json','c4-overlay-glyphs.png','c4-overlay-led.png',
   'apex_338-scope.png','rifle-scope.png']);
 const types = {'.json':'application/json','.png':'image/png','.webp':'image/webp'};
+// A legacy C4 bake only refreshes the four MRC views. A previous
+// nine-operator bake may have left these five pairs on disk.
+const practiceC4 = ['gi_7','sonder_9','c_squadron','navtac','vip'];
+const c4Files = new Set(practiceC4.flatMap(id =>
+  ['json','webp'].map(ext => 'equipment/'+id+'/c4.'+ext)));
 
 // Enumerate exact first-person paths from the GAME. Neither a private directory
 // listing nor a string in a candidate manifest can add downloadable files.
@@ -54,7 +59,10 @@ async function latest(bake, recipes) {
       items.push(name);
     else failed.push(name);
   }
-  return {available:items.length>0,items:items.sort(),failed:failed.sort(),revision};
+  const build = {available:items.length>0,items:items.sort(),failed:failed.sort(),revision};
+  if (items.includes('c4') && report.items.c4.files === 19)
+    build.c4Operators = practiceC4;
+  return build;
 }
 
 function localRequest({headers,socket}) {
@@ -86,7 +94,9 @@ export function createCandidatePreview(game, artRoot) {
       res.writeHead(200,{'Content-Type':'application/json'});
       return res.end(req.method === 'HEAD' ? undefined : JSON.stringify(build));
     }
-    const key = path.slice(prefix.length), recipe = inventory?.get(key);
+    const key = path.slice(prefix.length);
+    const recipe = inventory?.get(key);
+    if (c4Files.has(key) && !build.c4Operators) return res.writeHead(404).end();
     if (!build.available || (recipe !== null && !build.items.includes(recipe))) return res.writeHead(404).end();
     if (query.has('v') && query.get('v') !== build.revision) return res.writeHead(409).end();
     const file = await checked(join(bake,'assets/vintage',key));

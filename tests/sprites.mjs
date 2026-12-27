@@ -105,7 +105,7 @@ test('All Vintage crops, paired gun layers, timings and actor grids fit the ship
     checkSheet(file);
   }
   assert.deepEqual(counts, {
-    actors:336,gait:276,views:331,layers:323,clips:4503,poses:24683,rectangles:77771
+    actors:336,gait:276,views:336,layers:328,clips:4533,poses:24888,rectangles:77953
   });
 });
 
@@ -158,17 +158,26 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
     const team = roster.OPS.includes(skin) ? 'OPS' : roster.MRC.includes(skin) ? 'MRC' : 'vip';
     const cloth = await art.operatorImage(skin);
     assert.equal(cloth.width,3*cloth.height);
-    for (const id of [...carried,...(team==='vip' ? [] : [team==='OPS'?'defuse':'c4'])]) {
+    for (const id of [...carried,'c4',...(team==='OPS' ? ['defuse'] : [])]) {
       const key = art.viewKey(skin,id,team);
       assert.ok(key,skin+' '+id);
       const view = await art.loadView(T,id,key);
       assert.ok(view.frames && view.vintageCells && view.hudSize,key);
+      if (id === 'c4') {
+        assert.equal(key,'equipment/'+skin+'/c4');
+        assert.ok(view.gunImage && view.objectiveOverlay && view.codeEntry.length===5,key);
+        assert.deepEqual(Object.fromEntries(Object.entries(view.frames).map(([name,clip]) => [name,clip.length])),
+          {idle:6,draw:6,plant:17,abortPress:3,abortDrop:5,release:4},key);
+        for (const frame of view.frames.plant.slice(11)) assert.ok(frame.c4?.led && frame.c4.display,key);
+        for (const {x,y,w,h} of view.frames.release) assert.ok(view.vintageCells[[x,y,w,h].join(',')],key);
+      }
     }
     for (const tool of ['rh_45_covert','falcon_50','combat_knife','arden_57','kron_p28','volk_9x19']) {
       const key = art.viewKey(skin,'ballistic_shield',team,tool,true);
       assert.ok((await art.loadView(T,'ballistic_shield',key)).frames.raised,key);
     }
   }
+  assert.equal(art.viewKey('unknown','c4','MRC'),null);
   const charge = await art.loadItem(T,'c4');
   assert.equal(charge.image.height,charge.arms.height);
   assert.ok(charge.frames.plant.length);

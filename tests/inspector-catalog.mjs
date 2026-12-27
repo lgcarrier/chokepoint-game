@@ -9,6 +9,42 @@ import {createInspectorCatalog, createCandidateCatalog, matchingAction} from '..
 const root = new URL('../assets/vintage/', import.meta.url);
 const json = url => JSON.parse(readFileSync(url,'utf8'));
 
+test('painted C4 practice candidates keep the original view and compare by plant progress', async () => {
+  const practice = {id:'plant', count:20, duration:3000, durations:Array(20).fill(150)};
+  const source = {id:'c4',variant:'c4',skin:'vip',key:null,actions:[practice]};
+  const game = {views:[source]};
+  const names = [];
+  const assets = {async viewMetadata(key) {
+    names.push(key);
+    return json(new URL(key+'.json',root));
+  }};
+  const report = {items:['c4'],failed:[]};
+  assert.equal((await createCandidateCatalog(game,assets,report)).actions.length,0);
+  const candidate = await createCandidateCatalog(game,assets,{...report,c4Operators:['vip']});
+  const [view] = candidate.views;
+  assert.deepEqual(names,['equipment/vip/c4']);
+  assert.equal(source.key,null);
+  const plant = view.actions.find(a => a.id === 'plant');
+  assert.equal(plant.count,17);
+  const match = matchingAction(view,plant);
+  assert.equal(match.frameMap.length,17);
+  assert.deepEqual(match.frameMap.slice(0,3),[0,2,5]);
+  assert.equal(match.frameMap.at(-1),19);
+  assert.equal(practice.frameMap,undefined);
+
+  // A frozen Phase 1 bake has the opposite layout after promotion.
+  const restored = await createCandidateCatalog(candidate,assets,{items:['practice','c4'],failed:[]});
+  const legacy = restored.views[0];
+  assert.equal(legacy.key,null);
+  assert.equal(view.key,'equipment/vip/c4');
+  const back = matchingAction(legacy,legacy.actions.find(a => a.id === 'plant'));
+  assert.equal(back.frameMap.length,20);
+  assert.deepEqual(back.frameMap.slice(0,5),[0,0,1,1,2]);
+  assert.equal(back.frameMap.at(-1),15);
+  assert.equal((await createCandidateCatalog(candidate,assets,report)).actions.length,0);
+  assert.throws(() => matchingAction(view,view.actions.find(a => a.id === 'release')), /no matching/);
+});
+
 test('candidate clips have independent timings and only pair with corresponding game frames', async () => {
   const original = {id:'idle', count:2, durations:[50,50]};
   const production = {views:[
@@ -44,7 +80,7 @@ function sheetsOnDisk() {
   for (const file of readdirSync(fileURLToPath(root), {recursive:true})) {
     if (!file.endsWith('.json')) continue;
     const sheet = json(new URL(file,root));
-    if (sheet.hudSize || file === 'practice/c4.json') sheets.set(file.slice(0,-5), sheet);
+    if (sheet.hudSize) sheets.set(file.slice(0,-5), sheet);
   }
   return sheets;
 }
@@ -86,7 +122,9 @@ test('The animation inspector covers every first-person sheet and clip without d
     const shields = choices.filter(v => v.id === 'ballistic_shield');
     assert.equal(shields.length,7);
     assert.deepEqual(shields.filter(v => v.suppressed).map(v => v.companion), ['rh_45_covert']);
-    assert.equal(choices.find(v => v.id === 'c4').key,team === 'MRC' ? 'equipment/'+skin+'/c4' : null);
+    const charge = choices.find(v => v.id === 'c4');
+    assert.equal(charge.key,'equipment/'+skin+'/c4');
+    assert.equal(charge.actions.reduce((sum, a) => sum+a.count,0),41);
     assert.equal(choices.some(v => v.variant === 'defuse_training'), team === 'OPS');
   }
   assert.deepEqual(passive.map(p => p.id), ['ballistic_vest','vest_helmet','defusal_kit','nvg']);

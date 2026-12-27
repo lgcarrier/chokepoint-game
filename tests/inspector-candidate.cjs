@@ -1,4 +1,4 @@
-// Opt-in check against the matching Phase 1 art bake and a local game server.
+// Opt-in check against the matching approved art bake and a local game server.
 // Simulate a changed pose and a missing checkout in the browser only.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
@@ -122,14 +122,16 @@ async function inspect(browser) {
   }
   await el('item').selectOption('c4');
   await ready();
-  requested('practice/c4.png');
-  requested('practice/c4-arms.png');
-  requested('uniforms/c_squadron.png');
+  requested('equipment/c_squadron/c4.webp');
+  requested('weapons/c4.webp');
+  await el('actions').locator('button').filter({hasText:'Plant'}).click();
+  await ready();
+  await pair('c4/plant/0');
+  assert.equal(await pixelKey('weapon'),await pixelKey('candidate-weapon'));
   await el('item').selectOption('defuse');
   await ready();
   requested('equipment/c_squadron/defuse-c4.webp');
-  // The team charge owns the live code/LED overlay. The production
-  // defuse-c4 export has c4Overlay set to false.
+  // Both the practice and match charges use the live code and LED overlay.
   await el('item').selectOption('c4');
   await ready();
   await el('operator').selectOption('jackal_crew');
