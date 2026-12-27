@@ -198,7 +198,6 @@ export function createRoundBots(G, {
   }
 
   function afterTick(dt) {
-    hitVolumes.update(dt);
     for (const p of match.state.players) {
       if (p.primedGrenade && (!p.alive || !activePhase())) p.primedGrenade = null;
     }
@@ -209,6 +208,7 @@ export function createRoundBots(G, {
       nav.separateActors([...match.state.players, ...hostages()], dt, anchoredDefusalKit);
       cpu.movementMs += performance.now() - began;
     }
+    hitVolumes.update(dt);
   }
 
   return { installBrain, reset, afterTick, hooks, nav, tactics, botCombat,

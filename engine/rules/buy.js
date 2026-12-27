@@ -3,6 +3,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { CPWeaponRules, weaponModeProfile } from '../combat/firearms.js';
 import { knifeArmorRatio, knifeHitgroup, knifeRange, knifeSwing } from '../combat/knife.js';
 import { resolveRoundDamage } from '../simulation/round.js';
+import { classicHostages, hostageFrames, hostageThemes } from '../simulation/hostage-frames.js';
 
 // Match-local buying and weapon selection for the tactical game controller.
 (function (CZ) {
@@ -538,13 +539,56 @@ import { resolveRoundDamage } from '../simulation/round.js';
   "use strict";
   const CZ = (root.CZ = root.CZ || {});
   CZ.modeFactories = CZ.modeFactories || {};
+  // Draw from a separate shuffled pool so the presentation never advances match.random.
+  // Replay by round number: title previews, spectating and repeated resets must agree.
+  function hostageSkins(pool, mapId, seed, round, count, cast) {
+    if (!count) return [];
+    if (count>pool.length) throw new RangeError('Not enough distinct hostage sprites');
+    const theme = new Set(cast?.theme ?? hostageThemes[mapId]);
+    for (const code of cast?.salt ?? Array.from(mapId,c=>c.charCodeAt(0))) seed = Math.imul(seed ^ code, 16777619);
+    function pick(list) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return list[Math.floor(seed / 4294967296 * list.length)];
+    }
+    let bag = [], selected = [];
+    for (let n = 1; n <= round; ++n) {
+      const previous = selected;
+      const slots = Math.min(count, bag.length || pool.length);
+      selected = [];
+      while (selected.length < count) {
+        if (!bag.length) bag = pool.slice();
+        // The pool can refill partway through a round. Exclude the current
+        // lineup and, whenever possible, the previous round's cast as well.
+        const available = bag.filter(skin => !selected.includes(skin));
+        const fresh = available.filter(skin => !previous.includes(skin));
+        const choices = fresh.length ? fresh : available;
+        const preferred = selected.length ? [] : choices.filter(skin => theme.has(skin));
+        const skin = pick(preferred.length ? preferred : choices);
+        bag.splice(bag.indexOf(skin), 1);
+        selected.push(skin);
+      }
+      // Vary the themed guest's position without crossing a refill boundary.
+      const slot = selected.indexOf(pick(selected.slice(0, slots)));
+      [selected[0], selected[slot]] = [selected[slot], selected[0]];
+    }
+    return selected;
+  }
+
   CZ.modeFactories.hostage = function (m) {
     const s = m.state,
       c = m.config;
+    // The host must know which silhouette to use before any renderer exists.
+    // Local maps also exclude the named NPCs already placed in the scenery.
+    const {mapId=m.map.id || "range", placed=[], cast=m.map.hostageCast} = m.hooks?.hostageRoster ?? {};
+    const pool = Object.keys(hostageFrames).filter(id => classicHostages.includes(id) || !placed.includes(id));
+    m.hostagePool = pool;
+    m.hostageSkins = round => hostageSkins(pool, mapId, m.initialSeed, round, m.map.hostages?.length || 0, cast);
+    const skins = m.hostageSkins(s.round);
     const o = (s.objective = {
       kind: "hostage",
       hostages: (m.map.hostages || []).map((p, i) => ({
         id: "hostage-" + i,
+        skin: skins[i],
         position: { ...p },
         yaw: p.yaw ?? 0,
         health: c.hostageHealth,

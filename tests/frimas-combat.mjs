@@ -13,7 +13,7 @@ import { createFrimasWorld } from '../engine/simulation/frimas-world.js';
 import { createHumanCombat } from '../engine/simulation/human-combat.js';
 import { createRoundEquipment } from '../engine/simulation/equipment.js';
 import { createRoundHearing } from '../engine/simulation/hearing.js';
-import { roundConfig } from '../engine/simulation/round.js';
+import { resolveRoundDamage, roundConfig } from '../engine/simulation/round.js';
 
 const { physics, map } = createFrimasWorld();
 const guns = CP_WEAPON_DATA.guns;
@@ -21,11 +21,12 @@ const dt = 1/60;
 
 // Freeze the remaining seats in their spawns using the real match clock,
 // hit volumes, damage path and collision on the Frimas boardwalk.
-function fixture(weapon = 'rh_45_covert') {
-  const config = roundConfig(MATCH_ROUND_CONFIG, {mode:'defusal', tactical:true,
-    settings:CZMatchRules.settings('defusal','chokepoint'), firearms:Object.keys(guns)});
+function fixture(weapon = 'rh_45_covert', mode = 'defusal') {
+  const config = roundConfig(MATCH_ROUND_CONFIG, {mode, tactical:true,
+    settings:CZMatchRules.settings(mode,'chokepoint'), firearms:Object.keys(guns)});
   const humanSeats = new Set(['OPS','MRC'].flatMap(team => map.spawns[team].map((_,i) => team+'-'+i)));
-  const match = CZ.createMatch({config, map, mode:'defusal', playerTeam:'spectator', seed:18, humanSeats});
+  const board = mode==='hostage' ? {...map,hostages:[{x:58,y:5.5,z:54}],hostageCast:{theme:['silver_fox']}} : map;
+  const match = CZ.createMatch({config, map:board, mode, playerTeam:'spectator', seed:18, humanSeats});
   const { state } = match, shooter = match.getPlayer('OPS-0'), victim = match.getPlayer('MRC-0');
   while (state.phase === 'freeze') match.tick(dt);
   Object.assign(shooter, {position:{x:53,y:5.5,z:54}, yaw:Math.PI/2, pitch:Math.atan2(-.46,5), onGround:true});
@@ -50,9 +51,50 @@ function fixture(weapon = 'rh_45_covert') {
     for (let i=0; i<count; ++i) step(input);
   }
   const events = type => state.events.filter(e => e.type === type);
-  return {match, state, shooter, victim, step, advance, combat, impacts, equipment, events,
+  return {match, state, shooter, victim, step, advance, combat, impacts, equipment, events, hitVolumes,
     magazine:shooter.ammo[weapon]};
 }
+
+// The public maps are defusal only. Exercise the server's real weapon and
+// rewind code with a rescue objective on the same collision fixture.
+test('Authoritative shots use the hostage frame at the render tick, including between ticks',()=>{
+  for (const at of [undefined,10,10.25,10.75]) {
+    const {state,shooter,victim,hitVolumes,step,events}=fixture('rh_45_covert','hostage');
+    victim.position.z+=4;
+    const [h]=state.objective.hostages;
+    assert.equal(h.skin,'silver_fox');
+    h.yaw=0; // shooter looks along +X, viewing the right profile
+    Object.assign(h.hostagePose,{mode:'walk',frame:0});
+    hitVolumes.record(10,4);
+    h.hostagePose.frame=1;
+    hitVolumes.record(11,4);
+    if (at!=null) hitVolumes.setShotTicks({[shooter.id]:at});
+    shooter.pitch=Math.atan2(.23-1.68,5);
+    const before=h.health;
+    assert.ok(step({fire:true}));
+    const [shot]=events('shot');
+    assert.equal(shot.rewindTick,at);
+    if (at<10.5) {
+      assert.equal(shot.target,null);
+      assert.equal(h.health,before);
+    } else {
+      assert.equal(shot.target,h.id);
+      assert.equal(h.health,before-CPWeaponRules.damageAtDistance(guns[shooter.weapon], shot.distance)*.75);
+    }
+  }
+});
+
+test('Rescue damage applies each existing multiplier exactly once and rejects rescued targets',()=>{
+  const {match,state,shooter}=fixture('rh_45_covert','hostage');
+  const [h]=state.objective.hostages;
+  for (const [hitgroup,scale] of [['head',4],['chest',1],['stomach',1.25],['leg',.75]]) {
+    const before=h.health;
+    assert.ok(resolveRoundDamage(match,h,8,shooter.id,{type:'bullet',hitgroup}));
+    assert.equal(h.health,before-8*scale);
+  }
+  h.rescued=true;
+  assert.equal(resolveRoundDamage(match,h,8,shooter.id,{type:'bullet',hitgroup:'head'}),false);
+});
 
 test('Human aim resolves at the eye against another human, with armor, recoil and semi-auto edges', () => {
   const {shooter, victim, step, advance, magazine, events, state} = fixture();

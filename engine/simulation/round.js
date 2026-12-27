@@ -16,8 +16,13 @@ export function roundConfig(config, {mode, settings, tactical, firearms, roundTi
 }
 
 export function resolveRoundDamage(match, target, amount, attacker, { armorRatio = .5, hitgroup = 'chest', type, weapon, shot, wallbang, blind, backstab, humanThrow } = {}) {
-  if (!target?.alive || !(amount > 0)) return false;
+  if (!target || !(amount > 0)) return false;
   const group = hitgroup === 'leg' ? 'legs' : hitgroup;
+  // Rescue targets have health instead of the player alive/armor fields.
+  // Solo and authoritative shots must both use the objective's penalties.
+  if (target.id?.startsWith('hostage-'))
+    return match.damageHostage(target.id, amount * CPCombatRules.hitgroupScale(group), attacker);
+  if (!target.alive) return false;
   const result = type === 'fall' || type === 'world'
     ? { healthDamage: amount, armorLeft: target.armor }
     : typedArmor(amount * CPCombatRules.hitgroupScale(group), target.armor, armorRatio, group, target.helmet, type);

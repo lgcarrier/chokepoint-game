@@ -66,7 +66,8 @@ function createGameplayPerception(G, rounds) {
       if (actor === human) return;
       const point = !blind && rounds.visiblePoint(human,actor,inView);
       if (point) {
-        const height = point.y-actor.position.y, bounds = hitBounds(actor);
+        const height = point.y-actor.position.y;
+        const bounds = hitBounds(actor, Math.atan2(eye.x-actor.position.x,eye.z-actor.position.z));
         const part = height > bounds.head ? 'head' : height < bounds.stomach ? 'leg' : 'chest';
         const kind = actor.isVip ? 'vip' : !actor.team ? 'hostage' :
           actor.team === human.team ? 'ally' : 'enemy';
