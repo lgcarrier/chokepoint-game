@@ -168,6 +168,70 @@ test('shared-caliber ammo quotes and refunds distinguish packs in either slot', 
   assert.equal(p.money,16000);
 });
 
+test('Moretti Twin .40 purchases and reloads use a separate reserve for humans and bots', () => {
+  const game = CZ.createMatch({config,map,playerTeam:'MRC',teamSizes:{OPS:1,MRC:2},
+    humanSeats:new Set(['OPS-0']),hooks:{botControl:() => ({})}});
+  const shooters = [game.getPlayer('human'),game.getPlayer('MRC-1')];
+  for (const p of shooters) {
+    assert(game.buy(p.id,'rh_sub5'));
+    assert.equal(p.ammo.rh_sub5.reserve,40); // Shared with the starting Volk.
+    assert(game.buy(p.id,'moretti_twin_40'));
+    assert.deepEqual(p.ammo.moretti_twin_40,{ammo:30,reserve:0});
+    const offer = game.ammoOffer(p.id,'secammo');
+    assert.deepEqual([offer.ammoType,offer.count,offer.price],['.40 S&W',30,20]);
+    assert(game.buy(p.id,'secammo'));
+    assert.equal(p.ammo.rh_sub5.reserve,40);
+  }
+  game.tick(0,{},game.state.freezeRemaining);
+  for (const p of shooters) {
+    assert(game.fire(p.id,null,{bot:!p.human,hits:[]}));
+    assert(game.reload(p.id));
+  }
+  for (let i=0;i<5;i++) game.tick(1);
+  for (const p of shooters) {
+    assert.equal(p.ammo.moretti_twin_40.ammo,30);
+    assert.equal(p.ammo.moretti_twin_40.reserve,29);
+    assert.equal(p.ammo.rh_sub5.reserve,40);
+  }
+});
+
+test('Recovering a fallen player’s Twin and Sub-5 transfers each caliber once', () => {
+  const {game,p} = fixture();
+  const victim = game.getPlayer('MRC-0');
+  assert.ok(game.buy(victim.id,'rh_sub5'));
+  assert.ok(game.buy(victim.id,'moretti_twin_40'));
+  assert.ok(game.buy(victim.id,'secammo'));
+  assert.ok(game.drop(p.id,{weaponOnly:true}));
+  game.state.phase = 'live';
+  assert.ok(game.damage(victim.id,100,p.id));
+  p.position = {...victim.position};
+  for (const [id,reserve] of [['moretti_twin_40',30],['rh_sub5',40]]) {
+    const drop = game.state.drops.find(d => d.item === id);
+    assert.equal(drop.ammo.reserve,reserve);
+    assert.ok(game.pickup(p.id,drop));
+    assert.equal(game.pickup(p.id,drop),false);
+  }
+  assert.equal(p.ammo.moretti_twin_40.reserve,30);
+  assert.equal(p.ammo.rh_sub5.reserve,40);
+});
+
+test('Frimas fills and refunds .40 S&W independently of 9mm packs', () => {
+  const id = 'MRC-0';
+  const game = createFrimasSimulation({humans:[id,'OPS-0'],teamSizes:{OPS:1,MRC:1}});
+  const p = game.state.players.find(actor => actor.id === id);
+  const send = input => game.step({[id]:input});
+  p.money = 2400;
+  send({buy:'rh_sub5'});
+  send({buy:'moretti_twin_40'});
+  send({buy:'secammo',fillReserve:true});
+  send({buy:'primammo'});
+  assert.deepEqual([p.ammo.moretti_twin_40.reserve,p.ammo.rh_sub5.reserve,p.money],[120,70,0]);
+  send({refund:'secammo'});
+  assert.deepEqual([p.ammo.moretti_twin_40.reserve,p.ammo.rh_sub5.reserve,p.money],[0,70,80]);
+  send({refund:'moretti_twin_40'});
+  assert.deepEqual([p.ammo.volk_9x19.reserve,p.ammo.rh_sub5.reserve,p.money],[70,70,880]);
+});
+
 test('firing and reloading cannot revive a used weapon or spent ammo receipt', () => {
   const {game,p,buy,refund} = fixture();
   buy('kestrel_m4');

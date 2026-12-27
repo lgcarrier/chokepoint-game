@@ -1,5 +1,5 @@
 {
-  "build": "7f1da2d3e6226e46a27c",
+  "build": "ccda19522c70220c4a20",
   "browser": "159.0.8154.113",
   "cases": [
     {
@@ -278,7 +278,7 @@
       },
       "rounds": 21,
       "equipment": "5836dadeadd79b460674837c6d2b1faa95bf244d51715437ad0715609ff8ffc3",
-      "sha256": "b2c598386ddc8a7440062f252f81b2c328c42ba375f3be249e6cbb8f177f11c7"
+      "sha256": "dd076be636a177e7aeda7b0e7dc2cb9211d2238cebfb217674de73062b38a2c2"
     },
     {
       "seed": 18,
@@ -290,7 +290,7 @@
       },
       "rounds": 30,
       "equipment": "5d7fbc23f6631cd4939001979dc19698b1af5e98e398eba0bbb1917453ac14b8",
-      "sha256": "c1f3b3450fcc1ff2612525635e9ff3786bec8b97dd659cfddc0ba8935d392b77"
+      "sha256": "befcc36c9421958b5fc6b9f889cb3e972ab396375a15fe737fc9809080d22463"
     }
   ]
 }

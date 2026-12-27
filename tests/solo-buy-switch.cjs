@@ -313,6 +313,18 @@ async function exercise(browser) {
     await panel.locator('[name=fastSwitch]').uncheck();
     await goto('MRC');
     await deploy();
+    // A first-round Twin purchase spends the entire budget. The Volk's
+    // spare magazines must stay in the 9mm pool through the buy and refund.
+    await press('b','1','5');
+    await money(0);
+    await held('moretti_twin_40');
+    const rounds = () => page.evaluate(()=>[__G.weapon.ammo,__G.weapon.reserve]);
+    assert.deepEqual(await rounds(),[30,0]);
+    await press('5');
+    await money(800);
+    await held('volk_9x19');
+    assert.deepEqual(await rounds(),[20,40]);
+    await press('b');
     await press('5');
     await held('volk_9x19');
     await page.locator('.cp-slot-confirm').waitFor();

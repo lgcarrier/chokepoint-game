@@ -181,7 +181,8 @@ import { resolveRoundDamage } from '../simulation/round.js';
     function buyFor(bot, lastRound) {
       const taste = preference(bot);
       const receipt = [], startingMoney = bot.money;
-      const offered = match.buyItems(bot.id).filter(item => firearm(item.id));
+      const offers = match.buyItems(bot.id);
+      const firearms = offers.filter(item => firearm(item.id));
       const {role,approach} = assignment(bot);
       const defaultSpeed = CZ.movement.speed("combat_knife");
       let sniperHabit = 0;
@@ -194,7 +195,7 @@ import { resolveRoundDamage } from '../simulation/round.js';
         const travelPenalty = approach * (1/speed - 1/defaultSpeed) * (role === "carrier" ? 4 : 1);
         return score(bot, item.id) - travelPenalty - (firearm(item.id).category === "Sniper" ? 5 * sniperHabit : 0);
       };
-      const primaries = offered.filter(item => item.slot === "primary" && match.mode?.canEquip?.(bot, item.id) !== false)
+      const primaries = firearms.filter(item => item.slot === "primary" && match.mode?.canEquip?.(bot, item.id) !== false)
         .sort((a,b) => rank(b) - rank(a) || a.id.localeCompare(b.id));
       const wanted = primaries[0];
       const old = bot.inventory.find(id => items[id]?.slot === "primary");
@@ -205,7 +206,10 @@ import { resolveRoundDamage } from '../simulation/round.js';
         taste.saving >= .38 && bot.money > config.mp_startmoney;
       const reserve = savingFor ? Math.max(0, wanted.price - nextIncome) : 0;
       const saving = savingFor && (!affordable || bot.money - affordable.price < reserve);
-      const buy = id => items[id] && bot.money - items[id].price >= reserve && spend(bot, id, receipt);
+      const buy = id => {
+        const offer = offers.find(item => item.id === id);
+        return offer && bot.money - offer.price >= reserve && spend(bot, id, receipt);
+      };
       if (affordable && !saving && (!old || rank(affordable) > carriedScore(bot, old) + 10)) {
         buy(affordable.id);
       }
@@ -213,9 +217,8 @@ import { resolveRoundDamage } from '../simulation/round.js';
       refill("primammo");
       const buyArmor = () => {
         const worn = bot.armor < config.armor * .6;
-        if (!bot.helmet && (worn || lastRound) && bot.money - reserve >= (items.vest_helmet?.price ?? Infinity))
-          buy("vest_helmet");
-        else if (worn) buy("ballistic_vest");
+        if (!bot.helmet && (worn || lastRound) && buy("vest_helmet")) return;
+        if (worn) buy("ballistic_vest");
       };
       if (!saving) {
         if (taste.armorFirst) buyArmor();
@@ -225,7 +228,7 @@ import { resolveRoundDamage } from '../simulation/round.js';
         if (lastRound) {
           buy("frag_grenade");
           buy(taste.utility === "smoke_grenade" ? "stun_grenade" : "smoke_grenade");
-          const sidearm = offered.filter(item => item.slot === "secondary" && item.price <= bot.money)
+          const sidearm = firearms.filter(item => item.slot === "secondary" && item.price <= bot.money)
             .sort((a,b) => rank(b) - rank(a))[0];
           const owned = bot.inventory.find(id => items[id]?.slot === "secondary");
           if (sidearm && rank(sidearm) > carriedScore(bot, owned)) buy(sidearm.id);
@@ -466,7 +469,10 @@ import { resolveRoundDamage } from '../simulation/round.js';
         if (options.bot && m.hooks.weaponDamage) {
           m.hooks.weaponDamage(t, n, p, { weapon, profile, shot, blind, wallbang:!!(traced && hit.wallbang), headshot: !!hit.headshot, hitgroup: hit.hitgroup });
         } else {
-          m.damage(t.id, n, id, { weapon, shot, blind, headshot: !!hit.headshot });
+          resolveRoundDamage(m, t, n, id, {
+            type: 'bullet', weapon, shot, blind, wallbang: !!(traced && hit.wallbang),
+            armorRatio: profile.armorRatio, hitgroup: hit.hitgroup || (hit.headshot ? 'head' : 'chest'),
+          });
         }
       }
       return true;

@@ -124,6 +124,12 @@ const CP_KICK = {"m10_micro":{"standing":[0.775,0.425,0.2,0.03,3.0,2.75,9.0],"du
 // [power, divisor, additive, maximum, deploy accuracy]. PrimaryAttack computes
 // automatic spread before updating accuracy in Fire; that ordering matters.
 const CP_AUTO_ACCURACY={m10_micro:[3,200,.6,1.65,.15],bauer_s9:[3,200,.55,1.4,.2],rh_sub5:[2,220.1,.45,.75,0],rh_u45:[2,210,.5,1,0],arden_r90:[2,175,.45,1,.2],sentinel_556:[3,200,.35,1.25,.2],rafale_556:[3,215,.3,1,.2],kz_47:[3,200,.35,1.25,.2],kestrel_m4:[3,220,.3,1,.2],kron_552:[3,220,.3,1,.2],bauer_a77:[3,215,.3,1,.2],arden_saw249:[3,175,.4,.9,.2]};
+// [ground scale, air scale, minimum airborne multiplier]. The two R&H
+// models keep their zero opening spread only while touching the ground.
+const CP_SMG_SPREAD={
+  m10_micro:[.03,.375,0], bauer_s9:[.03,.25,0],
+  rh_sub5:[.04,.2,.2], rh_u45:[.04,.24,.2],
+};
 // [initial/max, min, time window, loss factor, stand, crouch, moving, airborne].
 const CP_PISTOL_ACCURACY={volk_9x19:[.9,.6,.325,.275,.1,.075,.165,1],rh_45_covert:[.92,.6,.3,.275,.1,.08,.225,1.2],kron_p28:[.9,.6,.325,.3,.15,.075,.255,1.5],falcon_50:[.9,.55,.4,.35,.13,.115,.25,1.5],moretti_twin_40:[.88,.55,.325,.275,.1,.08,.175,1.3],arden_57:[.92,.725,.275,.25,.15,.075,.255,1.5]};
 function automaticAccuracy([power,divisor,additive,maximum,initial],shots){
@@ -137,9 +143,7 @@ Object.assign(CPWeaponRules,{
   },
   reloadedAccuracy(profile,previous){
     if (profile.id==='kron_550_dmr' && previous) return previous;
-    const state=CPWeaponRules.createAccuracy(profile);
-    if (['m10_micro','bauer_a77','rafale_556'].includes(profile.id)) state.accuracy=0;
-    return state;
+    return CPWeaponRules.createAccuracy(profile);
   },
   decayPunch(punch,dt){const length=Math.hypot(punch.x,punch.y),remaining=Math.max(0,length-(10+length*.5)*dt);if(!remaining){punch.x=punch.y=0;}else if(length){punch.x*=remaining/length;punch.y*=remaining/length;}},
   recoverAccuracy(state,profile,time,held){
@@ -187,8 +191,11 @@ Object.assign(CPWeaponRules,{
       }
       state.accuracyAfterShot=state.accuracy;
     }else if(automatic){
-      if(['m10_micro','bauer_s9','rh_sub5','rh_u45'].includes(id))spread=(air?({m10_micro:.375,bauer_s9:.25,rh_sub5:.2,rh_u45:.24}[id]):({m10_micro:.03,bauer_s9:.03,rh_sub5:.04,rh_u45:.04}[id]))*accuracy;
-      else if(id==='arden_r90')spread=(air?.3:speed>170?.115:.045)*accuracy;
+      const smg=CP_SMG_SPREAD[id];
+      if(smg){
+        const [groundScale,airScale,airMinimum]=smg;
+        spread=air?airScale*Math.max(accuracy,airMinimum):groundScale*accuracy;
+      }else if(id==='arden_r90')spread=(air?.3:speed>170?.115:.045)*accuracy;
       else{
         const config={sentinel_556:[.04,.3,.07,.0375],rafale_556:[.03,.3,.07,.02],kz_47:[.04,.4,.07,.0275],kestrel_m4:[.035,.4,.07,mode.silenced?.025:.02],kron_552:[.035,.45,.075,.02],bauer_a77:[.035,.4,.07,.02],arden_saw249:[.045,.5,.095,.03]}[id];
         spread=air?config[0]+config[1]*accuracy:speed>140?config[0]+config[2]*accuracy:config[3]*accuracy;
@@ -201,8 +208,10 @@ Object.assign(CPWeaponRules,{
       const elapsed=state.lastShot===null?null:time-state.lastShot;
       accuracy=elapsed===null?.98:Math.min(.98,id==='rh_308_auto'?.55+.3*elapsed:.65+.35*elapsed);
       state.accuracy=accuracy;
-      if(id==='rh_308_auto')spread=((air?.45:speed>0?.15:crouch?.035:.055)+(mode.scope?0:.025))*(1-accuracy);
-      else spread=(air?.45*(1-accuracy):speed>0?.15:(crouch?.04:.05)*(1-accuracy))+(mode.scope?0:.025);
+      if(id==='rh_308_auto')spread=(air?.45:speed>0?.15:crouch?.035:.055)*(1-accuracy);
+      else spread=air?.45*(1-accuracy):speed>0?.15:(crouch?.04:.05)*(1-accuracy);
+      // Recovery narrows the shot group, never the penalty for firing from the hip.
+      if(!mode.scope)spread+=.025;
     }else spread=profile.shotgunSpread||0;
     state.shots++;state.lastShot=time;state.releaseAt=null;return spread;
   },
@@ -240,15 +249,9 @@ const CPCombatRules={
   material(surface){return ({metal:[.15,.2],concrete:[.25,.5],grate:[.5,.4],vent:[.5,.45],tile:[.65,.3],computer:[.4,.45],wood:[1,.6]})[surface]||[1,.5];},
 };
 function typedArmor(damage,armor,ratio,hitgroup,helmet,type){
-  if(!['frag_grenade','explosion','c4'].includes(type))return CPCombatRules.applyArmor(damage,armor,ratio,hitgroup,helmet);
-  const value=Math.max(0,damage),available=Math.max(0,armor||0);
-  if(!available)return {healthDamage:value,armorLeft:0,armorDamage:0};
-  // Vanilla HE has a separate exhaustion branch (player.cpp1002-1005).
-  // Both DMG_EXPLOSION and DMG_BLAST return through this branch at1114;
-  // the later blast bonus change is not reached.
-  const health=value*ratio,cost=(value-health)*.5;
-  if(cost>available)return {healthDamage:Math.max(0,value-available),armorLeft:0,armorDamage:available};
-  return {healthDamage:health,armorLeft:available-cost,armorDamage:cost};
+  // Blasts always reach the vest. The last armor point still prevents two HP.
+  const blast=type==='frag_grenade'||type==='explosion'||type==='c4';
+  return CPCombatRules.applyArmor(damage,armor,ratio,blast?'generic':hitgroup,helmet);
 }
 
 function bulletExit(physics,hit,dir,budget){
@@ -450,7 +453,7 @@ export function actorCrosshairSpread(actor,time) {
   const ammo=actor.ammo?.[id];
   return CPWeaponRules.previewSpread(profile,actor,
     actor.accuracy?.[id] ?? CPWeaponRules.createAccuracy(profile),time,
-    {scope:actor.scoped,silenced:ammo?.silenced,burst:ammo?.burst});
+    {scope:actor.scoped,silenced:ammo?.silenced,burst:actor.human!==false && ammo?.burst});
 }
 
 export function crosshairGap(spread,fov,height,sprinting=false) {

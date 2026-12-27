@@ -3,7 +3,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 
 // The armory can quote a local snapshot. Only the live match charges money.
 export function roundItemPrice(c, p, id) {
-  if (p?.human && id === "vest_helmet") {
+  if (p && id === "vest_helmet") {
     if (p.armor >= c.armor && !p.helmet) return c.items.vest_helmet.price - c.items.ballistic_vest.price;
     if (p.helmet) return c.items.ballistic_vest.price;
   }
@@ -13,8 +13,8 @@ export function roundItemPrice(c, p, id) {
 export function atItemLimit(c, p, item) {
   return !!(
     (c.grenadeLimits[item] && p.grenades[item] >= c.grenadeLimits[item]) ||
-    (p.human && item === "ballistic_vest" && p.armor >= c.armor) ||
-    (p.human && item === "vest_helmet" && p.helmet && p.armor >= c.armor) ||
+    (item === "ballistic_vest" && p.armor >= c.armor) ||
+    (item === "vest_helmet" && p.helmet && p.armor >= c.armor) ||
     (item === "defusal_kit" && p.hasDefusalKit) ||
     (item === "nvg" && p.nvg) ||
     p.inventory.includes(item)
@@ -23,7 +23,7 @@ export function atItemLimit(c, p, item) {
 
 // Ammunition cost and pack size for each caliber.
 const ammoPacks = {
-  "9mm Parabellum":[30,20], ".45 ACP":[12,25], ".357 Kron":[13,50], ".50 AE":[7,40],
+  "9mm Parabellum":[30,20], ".40 S&W":[30,20], ".45 ACP":[12,25], ".357 Kron":[13,50], ".50 AE":[7,40],
   "5.7mm":[50,50], "12-gauge buckshot":[8,65], "5.56 NATO":[30,60],
   "5.56 NATO (box)":[30,60], "7.62 NATO":[30,80], ".338 Lapua Magnum":[10,125],
 };
@@ -54,6 +54,15 @@ export function roundBuyItems(config, player, options) {
     .map(([id,item]) => ({id,...item,price:roundItemPrice(config,player,id)}));
   for (const id of ['primammo','secammo']) offers.push(roundAmmoOffer(config,player,id,options));
   return offers;
+}
+
+// Direct inventory changes bypass selectWeapon. A fresh draw starts at
+// opening spread, even if another gun of the same model was fired earlier.
+function equipFromInventory(m, p, preferred) {
+  p.weapon = p.inventory.includes(preferred) ? preferred :
+    p.inventory.find(w => w !== "combat_knife") || p.inventory[0] || null;
+  if (p.accuracy) delete p.accuracy[p.weapon];
+  m.resetBotScope(p);
 }
 
 // Receipts stay on the host. Roll back only the purchased slot, never a
@@ -163,8 +172,7 @@ function installRefunds(m, rememberBuy) {
         if (drop.ammo) p.ammo[drop.item] = {...drop.ammo, reserve:m.reserveFor(p,drop.item,true)};
         if (sale.priorAmmo) entries.set(ammoKey(slot),sale.priorAmmo);
       } else previous = null;
-      if (p.weapon === item) p.weapon = p.inventory.includes(sale.held) ? sale.held :
-        p.inventory.find(w => w !== "combat_knife") || p.inventory[0] || null;
+      if (p.weapon === item) equipFromInventory(m, p, sale.held);
     } else if (slot === "armor") {
       p.armor = sale.armor;
       p.helmet = sale.helmet;
@@ -552,8 +560,7 @@ function installRefunds(m, rememberBuy) {
           p.inventory.splice(index, 1);
         }
         p.inventory.push(item);
-        p.weapon = item;
-        m.resetBotScope(p);
+        equipFromInventory(m, p, item);
         const gun = CZ.weaponProfile?.(item);
         if (gun) p.ammo[item] = {ammo:gun.magSize, reserve:carriedReserve(p,item,true)};
         else delete p.ammo[item];
@@ -585,8 +592,7 @@ function installRefunds(m, rememberBuy) {
       refunds.drop(p,item);
       dropWeapon(p, item);
       p.inventory = p.inventory.filter((w) => w !== item);
-      p.weapon = p.inventory.find((w) => w !== "combat_knife") || p.inventory[0] || null;
-      m.resetBotScope(p);
+      equipFromInventory(m, p);
       p.reload = null;
       m.emit("drop", { player: id, item });
       return true;
@@ -625,8 +631,7 @@ function installRefunds(m, rememberBuy) {
         p.inventory = p.inventory.filter((w) => w !== old);
       }
       p.inventory.push(d.item);
-      p.weapon = d.item;
-      m.resetBotScope(p);
+      equipFromInventory(m, p, d.item);
       p.reload = null;
       const gun = CZ.weaponProfile?.(d.item);
       if (gun) {
@@ -675,6 +680,7 @@ function installRefunds(m, rememberBuy) {
           n -= absorb;
         }
       }
+      if (p.armor <= 0) p.helmet = false;
       const source = options.c4Bomb ? "c4" : options.weapon;
       const firearm = typeof source === "string" && CZ.weaponProfile?.(source)?.id === source;
       const weapon = firearm || ["combat_knife", "frag_grenade", "c4"].includes(source) ? source : null;

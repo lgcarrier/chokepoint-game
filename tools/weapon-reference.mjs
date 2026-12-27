@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {CP_WEAPON_DATA as arsenal} from '../engine/combat/arsenal.js';
-import {CPCombatRules, CPWeaponRules, aimFov, aimSensitivity, isSniper, lowAmmoLimit,
+import {CPCombatRules, CPWeaponRules, typedArmor, aimFov, aimSensitivity, isSniper, lowAmmoLimit,
   scopeFov, scopeLevels, scopeZoomLabel, showAimDot, sightLookScale, suppressorDuration, weaponModeProfile} from '../engine/combat/firearms.js';
 import {MATCH_ROUND_CONFIG} from '../engine/rules/config.js';
 import {roundAmmoOffer, roundBuyItems} from '../engine/rules/simulation.js';
@@ -57,7 +57,7 @@ const advice = {
   bauer_a77: ['Mid–long', 'Keeps full running speed with the optic engaged. Zoom slows fire.'],
   bauer_recon: ['Long', 'Fastest run with a gun. A crouched, stationary scoped shot has zero spread.'],
   apex_338: ['Long', 'One chest hit through a vest at 100 m. Longest delay between shots.'],
-  rh_308_auto: ['Long', '80 base damage and rapid scoped follow-ups. Accuracy drops at full pace.'],
+  rh_308_auto: ['Long', '80 base damage and rapid follow-ups. Scope in to tighten the opening shot.'],
   kron_550_dmr: ['Mid–long', 'Tight scoped opening shot. Pause about 0.95 s to repeat it. A vest takes three chest hits at 10 m.'],
   arden_saw249: ['Mid', '100 rounds for sustained fire. Longest reload in the armory.'],
 };
@@ -349,6 +349,14 @@ const rows = variants.map(({p,label,following}) => {
     'First kick min (deg)':low, 'First kick max (deg)':high, 'First side kick max (deg)':side};
 });
 
+const blast = (type,damage,armor) => typedArmor(damage,armor,.5,'generic',false,type);
+table('blast-armor', ['Armor before', 'HP saved', 'HP lost', 'Armor spent', 'Armor left'],
+  [0,10,18,19,20,21,100].map(armor => {
+    const hit = blast('frag_grenade',80,armor);
+    assert.deepEqual(hit,blast('c4',80,armor));
+    return [armor,80-hit.healthDamage,hit.healthDamage,hit.armorDamage,hit.armorLeft];
+  }),0);
+
 const grenade = {'Action (s)':rules.pullPinSeconds, 'Recovery (s)':rules.throwSeconds, 'Fuse (s)':rules.fuse};
 const utility = {
   combat_knife: {'Equipment action':'Opening slash', 'Run (m/s)':knifeSpeed, ...melee[0].stats},
@@ -366,6 +374,9 @@ const utility = {
 for (const g of equipment) {
   assert.ok(utility[g.id]);
   const row = {...common(g.id,g.name,'Equipment','Standard',g.use,g.cross,g.note,g.limit), ...utility[g.id]};
+  if (g.id === 'frag_grenade' || g.id === 'c4') {
+    row['Armor HP ratio'] = blast(g.id,100,config.armor).healthDamage / 100;
+  }
   rows.push(row);
   if (g.id === 'combat_knife') {
     for (const {label,stats} of melee.slice(1)) {

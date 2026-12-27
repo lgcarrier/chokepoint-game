@@ -1,3 +1,4 @@
+import { resolveRoundDamage } from '../simulation/round.js';
 
 (function (root) {
   "use strict";
@@ -95,9 +96,8 @@
             for (const p of s.players) {
               const d = CZ.distance(p.position, o.position);
               if (d < c.bombRadius)
-                m.damage(p.id, c.bombDamage * (1 - d / c.bombRadius), null, {
-                  explosion: true,
-                  c4Bomb: true,
+                resolveRoundDamage(m, p, c.bombDamage * (1 - d / c.bombRadius), null, {
+                  type: 'c4', hitgroup: 'generic',
                 });
             }
             m.endRound("MRC", "bomb exploded", { objective: true });

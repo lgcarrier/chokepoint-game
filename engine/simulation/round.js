@@ -29,6 +29,7 @@ export function resolveRoundDamage(match, target, amount, attacker, { armorRatio
     hitgroup: group,
     headshot: type === 'bullet' && group === 'head',
     cause: type === 'fall' || type === 'world' ? type : undefined,
-    explosion: type === 'explosion',
+    explosion: type === 'explosion' || type === 'c4',
+    c4Bomb: type === 'c4',
   });
 }

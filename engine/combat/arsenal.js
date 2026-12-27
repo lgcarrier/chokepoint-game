@@ -124,7 +124,7 @@ const CP_WEAPON_DATA = {
       "penetrationPower": 21,
       "penetrationDistance": 20.32,
       "price": 800,
-      "ammoType": "9mm Parabellum"
+      "ammoType": ".40 S&W"
     },
     "arden_57": {
       "id": "arden_57",

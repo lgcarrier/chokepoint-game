@@ -62,13 +62,13 @@ test('Automatic recovery catches up at 400 ms then every 22.5 ms, including on t
   }
 });
 
-test('A trigger release restores deploy spread and leaves special reload values intact', () => {
-  for (const [gun,fresh,hot,reloaded] of [
-    [guns.kestrel_m4,.004,.02,.004],
-    [guns.kz_47,.0055,.034375,.0055],
-    [guns.m10_micro,.0045,.0495,0],
-    [guns.rafale_556,.014,.03,.01],
-    [guns.bauer_a77,.004,.02,0],
+test('Both a full recovery and a reload restore the opening spread', () => {
+  for (const [gun,fresh,hot] of [
+    [guns.kestrel_m4,.004,.02],
+    [guns.kz_47,.0055,.034375],
+    [guns.m10_micro,.0045,.0495],
+    [guns.rafale_556,.014,.03],
+    [guns.bauer_a77,.004,.02],
   ]) {
     const {state} = fire(gun,12);
     const release = state.lastShot+.01;
@@ -77,7 +77,51 @@ test('A trigger release restores deploy spread and leaves special reload values 
     close(rules.previewSpread(gun,standing,state,release+1),fresh,gun.id);
     const reset = rules.reloadedAccuracy(gun,state);
     rules.recoverAccuracy(reset,gun,release,false);
-    close(rules.previewSpread(gun,standing,reset,release+1),reloaded,gun.id);
+    close(rules.previewSpread(gun,standing,reset,release+1),fresh,gun.id);
+  }
+});
+
+test('Every SMG has airborne spread on draw, after a pause and after a reload', () => {
+  const airborne = {onGround:false, speed:5, crouching:true};
+  for (const [gun,ground,air] of [
+    [guns.m10_micro,.0045,.05625], [guns.bauer_s9,.006,.05],
+    [guns.rh_sub5,0,.04], [guns.rh_u45,0,.048], [guns.arden_r90,.009,.06],
+  ]) {
+    const {state} = fire(gun,6);
+    rules.recoverAccuracy(state,gun,1,false);
+    for (const history of [rules.createAccuracy(gun),rules.reloadedAccuracy(gun,state),state]) {
+      close(rules.previewSpread(gun,standing,history,2),ground,gun.id);
+      close(rules.previewSpread(gun,{onGround:false},history,2),air,gun.id);
+      close(rules.prepareAccuracy(gun,airborne,history,2),air,gun.id);
+      assert.ok(rules.previewSpread(gun,airborne,history,2+gun.cycleTime)>air,gun.id);
+    }
+  }
+});
+
+test('Solo reload previews and actual shots agree for every stance, including Rafale burst', () => {
+  for (const [gun,burst,ground,air] of [
+    [guns.m10_micro,false,.0045,.05625], [guns.bauer_a77,false,.004,.115],
+    [guns.rafale_556,false,.014,.10], [guns.rafale_556,true,.004,.09],
+    [guns.rh_sub5,false,0,.04], [guns.rh_u45,false,0,.048],
+  ]) {
+    const weapon = {profile:gun, ammo:gun.magSize};
+    const player = {...standing,alive:true};
+    const modes = installCPFireModes({weapon,player,input:{fire:true},game:{state:'playing'},
+      events:{on(){},emit(){}},weaponRandom:()=>.5});
+    if (burst) assert.ok(modes.extra());
+    for (const stance of [standing, {onGround:true,crouching:true,speed:0},
+      {onGround:true,crouching:false,speed:gun.moveSpeed}, {onGround:false,speed:gun.moveSpeed}]) {
+      Object.assign(player,stance);
+      const expected = !stance.onGround ? air : stance.speed ? rules.previewSpread(gun,player,
+        rules.createAccuracy(gun),0,{burst}) : ground;
+      modes.prepareShot();
+      modes.fired();
+      modes.reloading();
+      modes.update(gun.reloadTime);
+      close(weapon.spread,expected,gun.id);
+      modes.prepareShot();
+      close(weapon.spread,expected,gun.id);
+    }
   }
 });
 
@@ -129,6 +173,20 @@ test('Kron 550 and R&H 308 use the current shot interval and retain their own st
   close(rules.previewSpread(gun,{crouching:true},state,0,{scope:2}),.0008);
   close(rules.previewSpread(gun,{speed:1},state,0,{scope:1}),.15);
   close(rules.previewSpread(gun,{onGround:false},state,0,{scope:1}),.009);
+});
+
+test('Auto sniper hip fire adds 25 cm per axis at 10 m, independent of stance and recovery', () => {
+  for (const gun of [guns.rh_308_auto,guns.kron_550_dmr]) {
+    for (const stance of [standing,{crouching:true},{speed:gun.moveSpeed},{onGround:false,speed:4}]) {
+      const state = rules.createAccuracy(gun);
+      for (const time of [0,gun.cycleTime,3]) {
+        const scoped = rules.previewSpread(gun,stance,state,time,{scope:1});
+        close(rules.previewSpread(gun,stance,state,time,{scope:2}),scoped,gun.id);
+        close(rules.previewSpread(gun,stance,state,time),scoped+.025,gun.id);
+        close(rules.prepareAccuracy(gun,stance,state,time),scoped+.025,gun.id);
+      }
+    }
+  }
 });
 
 test('Solo HUD previews and the next actual shot agree across a queued Rafale burst', () => {

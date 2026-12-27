@@ -31,6 +31,7 @@ async function check(page) {
       gap:parseFloat(cross.querySelector('.c-b').style.transform.split(',')[1]),
       label:mask.hidden ? '' : mask.textContent, scope:cpModes.state().scope,
       fov:camera.fov, scale:player.lookScale, ads:weapon.ads, ammo:weapon.ammo,
+      spread:weapon.spread, grounded:player.onGround,
       name:find('.h-wname').textContent, cue:find('.h-cue').textContent,
       markers:document.querySelectorAll('.h-pips i:not(.off)').length,
     };
@@ -102,6 +103,31 @@ async function check(page) {
   assert.equal(state.label,'');
   assert.ok(state.cross);
   close(state.fov,74);
+
+  // Stance changes must reach both the firing state and the visible reticle.
+  for (const [id,ground,air] of [
+    ['rh_sub5',0,.04], ['rh_u45',0,.048], ['m10_micro',.0045,.05625],
+  ]) {
+    const start = await draw(id);
+    if (id === 'm10_micro') {
+      await page.mouse.click(480,300);
+      assert.ok((await frames(10)).ammo < start.ammo);
+      assert.equal((await key('r',3)).cue,'Reloading');
+      assert.equal((await frames(220)).ammo,start.ammo);
+    }
+    const ready = await frames();
+    close(ready.spread,ground,1e-8);
+    const jumping = await key('Space',6);
+    assert.equal(jumping.grounded,false,id);
+    close(jumping.spread,air,1e-8);
+    assert.ok(jumping.gap > ready.gap,id);
+    const landed = await frames(90);
+    assert.equal(landed.grounded,true,id);
+    assert.equal(landed.gap,ready.gap,id);
+  }
+  state = await draw('rh_308_auto');
+  close(state.spread,.0261,1e-8);
+  close((await key('t')).spread,.0011,1e-8);
 
   await draw('apex_338');
   assert.equal((await key('t')).label,'2.76×');

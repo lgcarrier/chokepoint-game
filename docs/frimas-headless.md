@@ -239,7 +239,9 @@ For a field test, use ten players across at least three networks. Try a full 30-
 
 ## Reproduce the offline reference
 
-The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `7f1da2d3e6226e46a27c` with [knife movement at 6.86 m/s](weapon-reference.md#running-with-the-knife). Of the 30 scripted openings, 22 ended by elimination, seven by defusal and one by explosion. Seed 1 covers a knife run and a ten-second defuse at B. Seed 4 interrupts two plants at A. Seed 21 covers the five-second kit defuse and seed 22 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
+The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `ccda19522c70220c4a20` with [knife movement at 6.86 m/s](weapon-reference.md#running-with-the-knife). Of the 30 scripted openings, 22 ended by elimination, seven by defusal and one by explosion. Seed 1 covers a knife run and a ten-second defuse at B. Seed 4 interrupts two plants at A. Seed 21 covers the five-second kit defuse and seed 22 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
+
+Compared with build `7f1da2d3e6226e46a27c`, the full scripted match adds one $20 ammunition purchase at tick 67,321 when OPS-1 replaces the Volk with the [Moretti Twin .40](weapon-reference.md#ammunition-and-reloads). The full V3-B match also changes ammunition purchases, cash balances and three [Sub-5 and U-45 shots](weapon-reference.md#spread-and-recoil). Both Chrome matches retain the same round results, end ticks and equipment events.
 
 The historical results below used commit `31c1fa5`, build `9398e27f1fc05ba9939b`.
 
@@ -285,7 +287,7 @@ Node 25.6.0 and Chrome 159.0.8154.113 agreed on all 30 scripted openings and the
 
 The optional V3-B comparisons use the same strict checks. Openings 2 and 18 matched. Opening 1 differed in one event at tick 1,344. Node recorded a shot distance of 12.595 m and Chrome recorded 12.596 m. All 68 snapshots and the Mercs’ win at tick 3,881 agreed.
 
-The full V3-B match for seed 18 first differed at tick 23,212. Round outcomes agreed through round 17. Chrome ended in a 15–15 tie after 95,772 ticks. Node ended in a 16–8 Spec-Ops win after 77,322 ticks.
+The full V3-B match for seed 18 first differed at tick 23,212. Round outcomes agreed through round 17. Chrome ended in a 15–15 tie after 95,772 ticks. Node ended in a 16–7 Spec-Ops win after 74,112 ticks.
 
 #### Earlier reference
 

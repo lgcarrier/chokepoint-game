@@ -9,11 +9,11 @@
 | Check what right-click and T do | [Zoom and crosshairs](#zoom-and-crosshairs) · [Suppressors and bursts](#suppressors-and-bursts) |
 | Plan a purchase or a switch | [Ammunition and reloads](#ammunition-and-reloads) · [Rate of fire and movement](#rate-of-fire-and-movement) |
 | Compare damage and time to eliminate a player | [Damage by distance](#damage-by-distance) · [Hits to eliminate](#hits-to-eliminate) · [One-hit ranges](#one-hit-ranges) |
-| Work out a shot through armor or a wall | [Ballistics](#ballistics) · [Hit zones and armor](#hit-zones-and-armor) · [Cover penetration](#cover-penetration) |
+| Work out damage through armor or a wall | [Ballistics](#ballistics) · [Hit zones and armor](#hit-zones-and-armor) · [Blast protection](#blast-protection) · [Cover penetration](#cover-penetration) |
 | Compare movement, follow-up shots and recovery | [Running with the knife](#running-with-the-knife) · [Spread and recoil](#spread-and-recoil) · [Follow-up shots](#follow-up-shots) · [Accuracy recovery](#accuracy-recovery) |
 | Check an item or a timer | [Equipment](#equipment) · [Knife and shield](#knife-and-shield) · [Grenades](#grenades) · [C4 and defusal](#c4-and-defusal) |
 
-These figures cover standard solo rounds and Frimas multiplayer. Controls and screen indicators describe the player’s view. Training exceptions are marked separately. A frame, simulation tick or network delay can affect when you see a result.
+These figures cover solo rounds and Frimas multiplayer. Chokepoint and Legacy Rules share the same ballistics and armor calculations. Controls and screen indicators describe the player’s view. Training exceptions are marked separately. A frame, simulation tick or network delay can affect when you see a result.
 
 ## Players and bots
 
@@ -21,7 +21,7 @@ These figures cover standard solo rounds and Frimas multiplayer. Controls and sc
 |---|---|
 | Two shooters fire the same gun | Shots start at eye level. The same rules determine spread, recoil, damage at the first body contact, armor and penetration. Bots still have to spot, aim and decide when to fire. The listed RPM is a ceiling. |
 | A bot fires near cover | A bot needs a clear sightline to acquire a target. A fired bullet can still pass through thin cover, for example if spread sends it through the edge of a crate. Smoke blocks sight but lets bullets through. |
-| A bot picks up your gun | A fitted suppressor keeps its damage, range, spread and sound effects. Bots use standard fire on the Volk and Rafale. If you recover the gun, your burst setting is still there. |
+| A bot picks up your gun | A fitted suppressor keeps its damage, range, spread and sound effects. Bots use standard fire on the Volk and Rafale. Spectators see the spread for that mode. If you recover the gun, your burst setting is still there. |
 | A bot closes to knife range | Bots can stab at close range and slash farther out. The first body surface determines reach. The same [hit, miss and backstab rules](#knife-and-shield) apply to both sides. |
 | Someone throws a grenade | Pin time, launch physics, fuse and recovery follow the [grenade rules](#grenades). A bot can cancel before release if cover or a nearby teammate makes the throw unsafe. |
 
@@ -60,7 +60,7 @@ Use **close** for roughly 0–10 m, **mid** for 10–25 m and **long** for 25 m 
 | Bauer A-77 | Mid–long | Yes | 1.55× · Green dot | 1.93× | Zoom in ADS | Keeps full running speed with the optic engaged. Zoom slows fire. |
 | Bauer Recon | Long | Yes | No | 2.76× / 7.63× | Cycle scope | Fastest run with a gun. A crouched, stationary scoped shot has zero spread. |
 | Apex .338 | Long | Yes | No | 2.76× / 11.48× | Cycle scope | One chest hit through a vest at 100 m. Longest delay between shots. |
-| R&H 308 Auto | Long | Yes | No | 2.76× / 7.63× | Cycle scope | 80 base damage and rapid scoped follow-ups. Accuracy drops at full pace. |
+| R&H 308 Auto | Long | Yes | No | 2.76× / 7.63× | Cycle scope | 80 base damage and rapid follow-ups. Scope in to tighten the opening shot. |
 | Kron 550 DMR | Mid–long | Yes | No | 2.76× / 7.63× | Cycle scope | Tight scoped opening shot. Pause about 0.95 s to repeat it. A vest takes three chest hits at 10 m. |
 | Arden SAW-249 | Mid | Yes | 1.55× · Front post | — | — | 100 rounds for sustained fire. Longest reload in the armory. |
 
@@ -135,7 +135,7 @@ Press **2** for a pistol or **1** for a primary. Either team can use a recovered
 | R&H .45 Covert | Both | $500 | .45 ACP | 12 / $25 | 12 | 2 | 100 | 2.7 |
 | Kron P-28 | Both | $600 | .357 Kron | 13 / $50 | 13 | 2 | 52 | 2.7 |
 | Falcon .50 | Both | $650 | .50 AE | 7 / $40 | 7 | 1 | 35 | 2.2 |
-| Moretti Twin .40 | Mercs | $800 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 4.5 |
+| Moretti Twin .40 | Mercs | $800 | .40 S&W | 30 / $20 | 30 | 6 | 120 | 4.5 |
 | Arden 5.7 | Spec-Ops | $750 | 5.7mm | 50 / $50 | 20 | 4 | 100 | 2.7 |
 | Moretti 12G | Both | $1,700 | 12-gauge buckshot | 8 / $65 | 8 | 1 | 32 | 4.15 |
 | Moretti Auto-12 | Both | $3,000 | 12-gauge buckshot | 8 / $65 | 7 | 1 | 32 | 2.65 |
@@ -158,7 +158,8 @@ Press **2** for a pistol or **1** for a primary. Either team can use a recovered
 
 <!-- /supply -->
 
-- **Shared pools.** Identical ammo names draw from the same reserve. Despite its name, the Moretti Twin .40 uses 9mm Parabellum. The SAW’s boxed ammunition has its own pool. Starting pistols include two spare magazines, 24 rounds for Spec-Ops or 40 for Mercs.
+- **Shared pools.** Identical ammo names draw from the same reserve. The Volk, S-9 and Sub-5 share 9mm Parabellum. The SAW’s boxed ammunition has its own pool. Starting pistols include two spare magazines, 24 rounds for Spec-Ops or 40 for Mercs.
+- **Moretti Twin .40.** The pair uses its own .40 S&W reserve. Spending your initial $800 on the Twin gives you 30 rounds loaded and no spare .40 rounds. Your 40 starting 9mm rounds remain available for a compatible gun. Each $20 pack adds up to 30 .40 rounds, with a 120-round reserve limit.
 - **Pack purchases.** Comma buys one primary pack and period buys one pistol pack. B → 6 or B → 7 fills the corresponding reserve within budget. You pay the full pack price even when only a few rounds fit.
 - **Magazine reloads.** Press R. Rounds transfer when the timer ends. Pulling the trigger on an empty gun schedules a reload after 0.32 s if you have reserve ammo.
 - **Shell reloads.** Both shotguns start with 0.55 s of preparation. Add 0.45 s per shell on the 12G or 0.30 s on the Auto-12. The first shell arrives at 1.00 or 0.85 s. Fire to interrupt once you have a shell loaded. The table gives the time from empty to full.
@@ -394,7 +395,29 @@ Shots resolve instantly along a line from the player’s eye. There is no bullet
 
 Players and bots have identical hit zones. Each box is as deep as it is wide. Crouching halves every vertical boundary, putting the top of the head at **0.9144 m**. Widths stay the same. The first box the shot intersects determines the hit. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance.
 
-For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. [Explosions](#grenades) have separate rules.
+For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. The hit that spends the last point still benefits from protection. At zero armor you lose the helmet. Buying a vest alone restores torso protection only.
+
+### Blast protection
+
+Frag grenades and C4 use the same rule for players and bots, including in training. First work out [frag damage](#grenades) or [C4 damage](#c4-and-defusal) at your distance. A vest saves **up to half** that damage, with each armor point saving **2 HP**. A helmet adds no blast protection.
+
+**HP lost** = raw damage − min(raw damage ÷ 2, armor × 2). The game keeps fractional HP and armor.
+
+For a blast dealing **80 raw damage**, 19 armor saves 38 HP. The twentieth point saves another 2 HP. Any armor above 20 carries over to the next hit.
+
+<!-- blast-armor -->
+
+| Armor before | HP saved | HP lost | Armor spent | Armor left |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 80 | 0 | 0 |
+| 10 | 20 | 60 | 10 | 0 |
+| 18 | 36 | 44 | 18 | 0 |
+| 19 | 38 | 42 | 19 | 0 |
+| 20 | 40 | 40 | 20 | 0 |
+| 21 | 40 | 40 | 20 | 1 |
+| 100 | 40 | 40 | 20 | 80 |
+
+<!-- /blast-armor -->
 
 ### Cover penetration
 
@@ -439,8 +462,8 @@ These are **first shots after drawing a fresh weapon**. The four spread columns 
 | Moretti Auto-12 | 72.5 | 72.5 | 72.5 | 72.5 | 3–5 | 0 |
 | M-10 Micro | 4.5 | 4.5 | 4.5 | 56.25 | 0.775 | 0.425 |
 | Bauer S-9 | 6 | 6 | 6 | 50 | 0.725 | 0.375 |
-| R&H Sub-5 | 0 | 0 | 0 | 0 | 0.25 | 0.175 |
-| R&H U-45 | 0 | 0 | 0 | 0 | 0.275 | 0.2 |
+| R&H Sub-5 | 0 | 0 | 0 | 40 | 0.25 | 0.175 |
+| R&H U-45 | 0 | 0 | 0 | 48 | 0.275 | 0.2 |
 | Arden R90 | 9 | 9 | 23 | 60 | 0.3 | 0.225 |
 | Sentinel 5.56 | 7.5 | 7.5 | 54 | 100 | 0.65 | 0.35 |
 | Rafale 5.56 | 14 | 14 | 54 | 100 | 0.625 | 0.375 |
@@ -454,7 +477,7 @@ These are **first shots after drawing a fresh weapon**. The four spread columns 
 | Bauer Recon · scoped | 7 | 0 | 75 | 200 | 2 | 0 |
 | Apex .338 | 81 | 80 | 330 | 930 | 2 | 0 |
 | Apex .338 · scoped | 1 | 0 | 250 | 850 | 2 | 0 |
-| R&H 308 Auto | 1.6 | 1.2 | 3.5 | 9.5 | 0.75–1.75 | 0.75 |
+| R&H 308 Auto | 26.1 | 25.7 | 28 | 34 | 0.75–1.75 | 0.75 |
 | R&H 308 Auto · scoped | 1.1 | 0.7 | 3 | 9 | 0.75–1.75 | 0.75 |
 | Kron 550 DMR | 26 | 25.8 | 175 | 34 | 0.75–1.25 | 0.75 |
 | Kron 550 DMR · scoped | 1 | 0.8 | 150 | 9 | 0.75–1.25 | 0.75 |
@@ -463,6 +486,9 @@ These are **first shots after drawing a fresh weapon**. The four spread columns 
 <!-- /spread -->
 
 Multiply an offset by 2.5 for 25 m or 5 for 50 m. A standing Kestrel M4 starts at 4 cm per axis at 10 m, or 20 cm at 50 m. The game adds two independent uniform samples from 0 to 1 per axis and subtracts one, so hits cluster toward the center. Shotguns also reject samples outside a circle. A zero means the first shot follows the aim line exactly.
+
+- **Auto snipers.** Firing the R&H 308 Auto or Kron 550 DMR without the scope adds 25 cm per axis at 10 m, even after a long pause. On a stationary, standing R&H 308 Auto, either zoom step tightens the opening shot from 26.1 cm to 1.1 cm.
+- **Jump shots.** The R&H Sub-5 and U-45 can open with zero spread on the ground, even while running. In the air their minimum offsets at 10 m are 40 cm and 48 cm respectively. Releasing the trigger or reloading in midair still leaves that minimum in effect.
 
 ### Follow-up shots
 
@@ -507,7 +533,9 @@ Compare **standing spread in cm at 10 m** at the fastest regular cadence. Start 
 - **Pistols.** Rapid taps build up a penalty. Release the trigger and leave a longer gap between shots to regain precision. The required pause depends on the pistol and how fast you fired. The table shows the five-shot example.
 - **Auto snipers.** The time since the last shot determines the spread of the shot you are about to take. A stationary, scoped Kron 550 DMR opens at 1 cm per axis at 10 m. Shoot again after 0.25 s and that grows to about 13.1 cm. Wait at least 943 ms between shots for opening precision. The R&H 308 Auto needs 1,434 ms.
 
-**Reloading** resets most guns to their opening spread. The M-10 and A-77 have zero standing spread on the first shot after a reload. The Rafale starts at 10 cm in automatic mode or zero in burst mode. The Kron 550 DMR continues to count time since its last shot throughout the reload.
+**After a reload**, use the opening spread for your current stance and fire mode. Standing at 10 m, the M-10 Micro opens at 4.5 cm per axis, the Bauer A-77 at 4 cm and the Rafale at 14 cm in automatic mode or 4 cm in burst mode. A jumping M-10 still opens at 56.25 cm.
+
+**Drawing a replacement** starts a fresh shot sequence, even if the new gun is the same model. Handing control of a Frimas teammate between a player and a bot preserves that teammate’s shot history. [Firing delays](#rate-of-fire-and-movement) still apply.
 
 **Recoil** moves the view after the shot. The remaining kick decays at 10°/s plus half the current angular displacement per second. Moving and jumping can change the kick independently of spread. Airborne, the 12G kicks up 8–11° and the Auto-12 kicks up 7–10°.
 
@@ -532,7 +560,9 @@ Open **O** or **B → 8** for [equipment buy keys](player-manual.md#equipment). 
 
 <!-- /equipment -->
 
-**Armor shopping.** A helmet costs $350 if your vest is full. If you already have a helmet, $650 restores damaged armor. The Defusal Kit activates automatically. Pressing 5 with the kit shows its prompt and leaves your current item equipped.
+**Armor shopping.** Players and bots pay the same prices. A helmet costs $350 if your vest is full. If you still have a helmet, $650 restores damaged armor. Once armor reaches zero the full set costs $1,000 again. The shop blocks duplicate purchases of intact armor.
+
+**Defusal Kit.** The kit activates automatically. Pressing 5 with the kit shows its prompt and leaves your current item equipped.
 
 **Built-in tools.** Night vision has no battery timer. On the [Hybrid radar](player-manual.md#radar-and-hud), Spec-Ops can press U during play for a sweep from their current position. The ring travels at 38 m/s out to 68 m and lasts about 1.79 s. The radar retains a last known contact for 2 s. Online, the sweep can only show positions available to the client.
 
@@ -576,7 +606,7 @@ At 60 ticks per second, a quick throw takes **59 ticks** from pin to release and
 
 **Throw arc.** Level aim launches the canister 10° upward at 15.24 m/s. Aim changes launch speed up to 19.05 m/s before adding your own velocity. Gravity is 10.16 m/s². Bounces reverse 45% of the speed perpendicular to the surface. Floor bounces retain 76% of horizontal speed. Use H at Proving Grounds to preview the arc.
 
-**Frag damage.** Multiply 100 by (1 − distance / 8.89) inside the radius. For every player and bot, measure the straight line from the blast to **0.80 m above the feet when standing** or **0.40 m when crouched**. The game checks stance at detonation. Solid cover crossing that line stops the damage, even if you can see the blast over it. With enough armor, half goes to HP and one quarter is spent as armor. If armor is insufficient, subtract the remaining armor points from raw damage instead. At 4 m, a clear blast costs about **55.01 HP bare or 27.50 HP with full armor**.
+**Frag damage.** Multiply 100 by (1 − distance / 8.89) inside the radius. For every player and bot, measure the straight line from the blast to **0.80 m above the feet when standing** or **0.40 m when crouched**. The game checks stance at detonation. Solid cover crossing that line stops the damage, even if you can see the blast over it. Apply [blast protection](#blast-protection) to the remaining damage. At 4 m, a clear blast costs about **55.01 HP bare or 27.50 HP with full armor**.
 
 **Flash exposure.** A clear path to the eyes, distance and view direction determine brightness. Looking up or down matters. Overlapping flashes use the brightest current effect. You can still fire while flashed.
 
@@ -606,7 +636,7 @@ Each row gives the time above the indicated threshold.
 
 - **Plant.** One Merc starts with the C4. At a valid site, stop and hold E to draw and plant it, or hold fire with it drawn. The plant timer begins when the device is ready. With the C4 drawn, press G or Backspace to drop it. Mercs can recover C4 and Spec-Ops can recover kits within 1.6 m with a clear path.
 - **Defuse.** Stay within 0.8 m horizontally, keep a clear view and aim within 60° of the device. Hold E without moving. Releasing or moving resets progress. A tie with the fuse goes to the explosion.
-- **Match blast.** C4 affects both teams through cover. Damage falls linearly from 500 to zero at 20 m, measured in 3D from the device to the player’s feet. Armor absorbs half the raw damage, up to the points available. At 100 HP the lethal radius is about 16 m without armor or 12 m with 100 armor.
+- **Match blast.** C4 affects both teams through cover. Damage falls linearly from 500 to zero at 20 m, measured in 3D from the device to the player’s feet. At 15 m, the blast deals 125 raw damage. With [full armor](#blast-protection) you lose 62.5 HP and 31.25 armor. At 100 HP the lethal radius is about 16 m without armor or 12 m with 100 armor.
 - **Practice only.** In the Retake Pit drill, hold fire on the marked floor to plant. Hold E within 2.4 m in clear sight to defuse. You start with a kit. The practice blast uses the larger radius above and the frag armor rule. A team match on Proving Grounds uses match rules.
 
 ## Using the data

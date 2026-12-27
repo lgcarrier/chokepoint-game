@@ -7,6 +7,7 @@ import '../engine/rules/buy.js';
 import '../engine/rules/demolition.js';
 import { MATCH_ROUND_CONFIG } from '../engine/rules/config.js';
 import { CP_WEAPON_DATA } from '../engine/combat/arsenal.js';
+import { actorCrosshairSpread } from '../engine/combat/firearms.js';
 import { createFrimasWorld } from '../engine/simulation/frimas-world.js';
 import { FlashbangExposure } from '../engine/simulation/flashbang.js';
 import { flashTarget } from '../engine/simulation/equipment.js';
@@ -52,7 +53,7 @@ function duel(bot, distance = .7, height = 1.22) {
     for (let i=0; i<frames; ++i) match.tick(dt);
   }
   const events = type => state.events.filter(event => event.type === type);
-  return {match, bots, physics, equipment, attacker, victim, attack, advance, events, impacts};
+  return {match, bots, human, physics, equipment, attacker, victim, attack, advance, events, impacts};
 }
 
 function recover({match, attacker, victim}, weapon, mode) {
@@ -256,6 +257,46 @@ test('A friendly or a raised shield still intercepts a bot shot after an exit', 
     if (shield) assert.equal(d.events('shot')[0].distance,9.8);
     assert.equal(d.bots.botCombat.diagnostics()[shield?'blockedBallisticShield':'blockedFriendly'],1);
     assert.deepEqual(d.impacts.map(h=>h.surface),shield?['wood','ballistic_shield']:['wood']);
+  }
+});
+
+test('Human and bot shot rays match the observer preview after a pickup and a reload', () => {
+  for (const bot of [false,true]) {
+    for (const [id,onGround,burst,expected] of [
+      ['rh_308_auto',true,false,.0261], ['rh_sub5',false,false,.04],
+      ['rh_u45',false,false,.048], ['m10_micro',false,false,.05625],
+      ['bauer_a77',true,false,.004], ['rafale_556',true,false,.014],
+      // A bot keeps the owner's burst setting on the gun but fires in standard mode.
+      ['rafale_556',true,true,bot ? .014 : .004], ['volk_9x19',true,true,bot ? .01 : .03],
+    ]) {
+      const d = duel(bot,10);
+      recover(d,id,{burst});
+      const {match,attacker} = d;
+      d.victim.position.x = 4;
+      const shot = () => {
+        attacker.onGround = onGround;
+        // Two .75 samples per axis give half the maximum offset.
+        match.random = () => .75;
+        const preview = actorCrosshairSpread(attacker,match.state.elapsed);
+        assert.ok(Math.abs(preview-expected)<1e-10,id);
+        assert.ok(d.attack(),id);
+        const {x,y,z} = d.events('shot').at(-1).direction;
+        assert.ok(Math.abs(-x/z-preview/2)<1e-10,id);
+        assert.ok(Math.abs(y/z-preview/2)<1e-10,id);
+        assert.equal(!!attacker.ammo[id].burst,burst);
+      };
+      shot();
+      if (burst && !bot) continue; // The human still has two queued shots.
+      attacker.ammo[id].reserve = 1;
+      assert.ok(match.reload(attacker.id));
+      for (let i = 0; i <= Math.ceil(guns[id].reloadTime/dt); ++i) {
+        if (!bot) d.human.update(attacker,{},dt);
+        d.advance(1);
+      }
+      assert.equal(attacker.reload,null);
+      assert.equal(attacker.ammo[id].ammo,guns[id].magSize);
+      shot();
+    }
   }
 });
 
