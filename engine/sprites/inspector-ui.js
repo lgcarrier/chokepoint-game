@@ -214,7 +214,8 @@ async function openAction(next, start, aspect) {
   const suppressed = action.id.endsWith('Suppressed') || action.id === 'attach' || action.id === 'detach';
   CPCombatUI.putIcon($('prop'),item,'buy',{suppressed});
   document.querySelector('a[href^="sound-inspector.html"]').href = 'sound-inspector.html?item='+encodeURIComponent(item);
-  const held = suppressed && (item === 'rh_45_covert' || item === 'kestrel_m4') ? item+'_suppressed' : item;
+  const held = item === 'ballistic_shield' ? view.variant :
+    suppressed && (item === 'rh_45_covert' || item === 'kestrel_m4') ? item+'_suppressed' : item;
   const selection = new URLSearchParams({operator:view.skin, item:view.skin === 'vip' ? 'base' : held});
   document.querySelector('a[href^="operator-inspector.html"]').href = 'operator-inspector.html?'+selection;
   const record = review.get(action.key);

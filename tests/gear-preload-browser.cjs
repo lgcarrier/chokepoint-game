@@ -26,19 +26,36 @@ async function check() {
     // roster here must not be what starts a missing sheet download.
     const sheets = await page.evaluate(async () => {
       const { VintageAssets } = await import('/engine/sprites/atlas.js');
-      const { imageVersions } = await import('/engine/sprites/opening-sheets.js');
+      const { imageVersions, openingSheets } = await import('/engine/sprites/opening-sheets.js');
       const ready = new Set(performance.getEntriesByType('resource').map(r => r.name));
-      const {atlases} = await VintageAssets.loadRoster(__G.THREE,false,true);
-      const layers = Object.values(atlases).flatMap(a => a.gait ? [a.gait.legs,a.gait.upper] : []);
+      const {roster,atlases} = await VintageAssets.loadRoster(__G.THREE,false,true);
+      const operators = [...roster.OPS,...roster.MRC];
+      const images = new Set();
+      for (const skin of operators) {
+        const sidearm = roster.OPS.includes(skin) ? 'rh_45_covert' : 'volk_9x19';
+        if (atlases[skin] !== atlases[skin+'-unarmed']) throw Error('Duplicate opening sheet for '+skin);
+        for (const key of [skin,skin+'-'+sidearm]) {
+          const actor = atlases[key];
+          if (!actor.frames.wholeBody || !actor.frames.supplement || actor.frames.poles?.length!==2 ||
+              actor.gait || !(actor.image instanceof ImageBitmap) ||
+              !actor.image.width || !actor.image.height) throw Error('Missing opening artwork for '+key);
+          images.add(actor.image);
+        }
+      }
       return {
-        count:layers.length,
-        decoded:layers.every(image => image instanceof ImageBitmap && image.width && image.height),
+        count:images.size,
+        indexed:Object.keys(imageVersions).length,
+        packed:Object.keys(openingSheets),
         missing:Object.entries(imageVersions).filter(([path,id]) =>
           !ready.has(new URL('/assets/vintage/'+path+'?art='+id,location.href).href)),
       };
     });
-    assert(sheets.count > 0 && sheets.decoded);
+    assert.equal(sheets.count, 8 * 2);
+    assert.equal(sheets.indexed,sheets.count);
+    assert.deepEqual(sheets.packed,['roster.json']);
     assert.deepEqual(sheets.missing,[]);
+    assert(!requests.some(path => /\/roster\/.*\.(motion|top|bottom)\.(webp|json)$/.test(path)),
+      'Boot must not fetch moving hit/reload or vertical camera pages');
     assert(!requests.some(path => path.includes('/locomotion/') && path.endsWith('.json')));
     assert(!requests.some(path => path.endsWith('/weapons/kestrel_m4.webp')));
     await page.click('[data-s=title] [data-act=deploy]');

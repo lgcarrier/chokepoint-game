@@ -18,6 +18,7 @@
     <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
     <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
     <symbol id="minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
@@ -41,11 +42,15 @@
     <strong><svg><use href="#mark"/></svg>CHOKEPOINT</strong>
     <h1>Operator Inspector</h1>
     <nav>
+      <a id="open-motion" title="C+++ / C++++ animation · npm run compare:operators:plus" aria-label="Compare C+++ and C++++ animation" hidden>C++++<span>Motion</span></a>
+      <a id="open-anatomy" title="C++ / C+++ anatomy and posture · npm run compare:operators:plus" aria-label="Compare anatomy and posture" hidden>C+++<span>Anatomy</span></a>
+      <a id="d8-link" href="http://127.0.0.1:8773/" title="D8 Operator Studio · npm run studio:operators" aria-label="D8 Operator Studio" hidden>D8<span>Studio</span></a>
       <a id="animations-link" href="inspector.html" title="Animation inspector" aria-label="Animation inspector"><svg><use href="#film"/></svg><span>Animations</span></a>
       <a id="sounds-link" href="sound-inspector.html" title="Sound inspector" aria-label="Sound inspector"><svg><use href="#audio"/></svg><span>Sounds</span></a>
       <a href="radio-inspector.html" title="Radio inspector" aria-label="Radio inspector"><svg><use href="#mic"/></svg><span>Radio</span></a>
     </nav>
     <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
+    <button id="open-pilot" title="Compare the Cold Front crouch walk" aria-label="Cold Front pilot" aria-haspopup="dialog" disabled><svg><use href="#split"/></svg><span>Cold Front</span> Pilot</button>
     <button id="checklist" aria-label="Reviews"><svg><use href="#list"/></svg><span>Reviews</span><b id="flag-count">0</b></button>
   </header>
   <main>
@@ -67,6 +72,11 @@
         <div id="reference" title="Expected item from the buy menu"></div>
         <div class="title"><h2 id="name">Loading…</h2><small id="variant"></small></div>
         <select id="action" aria-label="Animation"></select>
+        <select id="elevation" aria-label="Elevation" hidden>
+          <option value="level">Level</option>
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+        </select>
         <div class="group">
           <button id="all" aria-label="Views" aria-pressed="true" title="Show all directions (G)"><svg><use href="#grid"/></svg>Views</button>
           <button id="focus" aria-label="Detail" aria-pressed="false" title="Enlarge selected direction (Enter)"><svg><use href="#expand"/></svg>Detail</button>
@@ -119,14 +129,89 @@
       </footer>
     </section>
   </main>
+  <dialog id="anatomy" aria-labelledby="anatomy-title">
+    <div class="bar">
+      <div class="title"><h2 id="anatomy-title">Anatomy &amp; posture</h2><small>Matched frame and scale</small></div>
+      <div class="group" id="anatomy-studies" role="group" aria-label="Operator study">
+        <button data-study="anatomy" aria-pressed="true" title="Compare C++ and C+++">Anatomy</button>
+        <button data-study="motion" aria-pressed="false" title="Compare C+++ and C++++">Motion</button>
+      </div>
+      <a id="anatomy-game" target="_blank" rel="noopener">Compare in game ↗</a>
+      <button id="anatomy-close" class="bare dismiss" aria-label="Close comparison" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="anatomy-choices">
+      <label>Operator<select id="anatomy-operator"></select></label>
+      <label>Loadout<select id="anatomy-item"></select></label>
+      <label>Animation<select id="anatomy-action"></select></label>
+      <label>Direction<select id="anatomy-direction" title="Choose an angle (1–8)"></select></label>
+      <label>Elevation<select id="anatomy-elevation">
+        <option value="level">Level</option><option value="top">Top</option><option value="bottom">Bottom</option>
+      </select></label>
+    </div>
+    <div id="anatomy-stage" title="Drag to pan · Double-click to recenter">
+      <div class="pilot-pane">
+        <canvas id="anatomy-cpp" aria-label="C++ reference sprite"></canvas>
+        <div class="caption">C++ <span>Reference</span></div>
+      </div>
+      <div class="pilot-pane">
+        <canvas id="anatomy-cppp" aria-label="C+++ anatomy and posture sprite"></canvas>
+        <div class="caption">C+++ <span>Anatomy &amp; posture</span></div>
+      </div>
+      <div id="anatomy-status" role="status">Loading comparison…</div>
+    </div>
+    <div id="anatomy-controls">
+      <button id="anatomy-prev" class="bare" aria-label="Previous frame" title="Previous frame (←)"><svg><use href="#prev"/></svg></button>
+      <button id="anatomy-toggle" class="primary" aria-label="Play" title="Play / pause (Space)"><svg><use href="#play"/></svg></button>
+      <button id="anatomy-next" class="bare" aria-label="Next frame" title="Next frame (→)"><svg><use href="#next"/></svg></button>
+      <input id="anatomy-scrub" type="range" aria-label="Comparison frame" min="1" max="1" value="1">
+      <output id="anatomy-frame" for="anatomy-scrub"></output>
+      <select id="anatomy-speed" aria-label="Comparison speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <select id="anatomy-zoom" aria-label="Comparison zoom"><option value="0">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+      <button id="anatomy-crisp" aria-pressed="false" title="Toggle nearest-neighbor scaling (P)">Crisp</button>
+      <button id="anatomy-copy" class="bare" aria-label="Copy comparison link" title="Copy comparison link"><svg><use href="#link"/></svg></button>
+    </div>
+  </dialog>
+  <dialog id="pilot" aria-labelledby="pilot-title">
+    <div class="bar">
+      <div class="title"><h2 id="pilot-title">Cold Front · Crouch walk</h2><small><a id="pilot-plus" target="_blank" rel="noopener" title="npm run compare:operators:plus">C / C+ / D8 in game ↗</a> · Phase 1 · 24 full-body sprites</small></div>
+      <a id="pilot-reference" target="_blank" rel="noopener" title="Buy menu artwork · Open the matching first-person view in a new tab"><span></span>First person ↗</a>
+      <select id="pilot-item" aria-label="Pilot weapon"></select>
+      <select id="pilot-direction" aria-label="Pilot direction" title="Choose an angle (1–3)"></select>
+      <button id="pilot-close" class="bare dismiss" aria-label="Close pilot" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="pilot-stage">
+      <div class="pilot-pane">
+        <canvas id="pilot-original" width="288" height="256" aria-label="Original game sprite"></canvas>
+        <div class="caption">Original <span>Upper body + legs</span></div>
+      </div>
+      <div class="pilot-pane">
+        <canvas id="pilot-new" width="288" height="256" aria-label="Full-body pilot sprite"></canvas>
+        <div class="caption">Pilot <span>Full body</span></div>
+      </div>
+      <div id="pilot-status" role="status">Loading comparison…</div>
+    </div>
+    <div id="pilot-phases" role="group" aria-label="Crouch walk keyframes"></div>
+    <div id="pilot-controls">
+      <button id="pilot-prev" class="bare" aria-label="Previous keyframe" title="Previous keyframe (←)"><svg><use href="#prev"/></svg></button>
+      <button id="pilot-toggle" class="primary" aria-label="Play" title="Play / pause (Space)"><svg><use href="#play"/></svg></button>
+      <button id="pilot-next" class="bare" aria-label="Next keyframe" title="Next keyframe (→)"><svg><use href="#next"/></svg></button>
+      <select id="pilot-speed" aria-label="Pilot playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <span id="pilot-key"></span>
+      <small>Game height · Drag to pan</small>
+      <select id="pilot-zoom" aria-label="Pilot zoom"><option value="0">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+      <button id="pilot-crisp" aria-pressed="false" title="Toggle nearest-neighbor scaling (P)">Crisp</button>
+      <button id="pilot-copy" class="bare" aria-label="Copy comparison link" title="Copy comparison link"><svg><use href="#link"/></svg></button>
+    </div>
+  </dialog>
   <dialog id="lineup" aria-label="Compare operators">
     <div class="bar">
       <div class="title"><h2 id="compare-name"></h2><small>Choose an operator to inspect this frame</small></div>
       <div class="group">
         <button id="line-prev" aria-label="Previous lineup frame"><svg><use href="#prev"/></svg></button>
-        <span id="line-frame"></span>
+        <button id="line-toggle" aria-label="Play lineup" title="Play / pause (Space)" disabled><svg><use href="#play"/></svg></button>
         <button id="line-next" aria-label="Next lineup frame"><svg><use href="#next"/></svg></button>
       </div>
+      <span id="line-frame"></span>
       <select id="line-direction" aria-label="Lineup direction"></select>
       <button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
     </div>
@@ -149,6 +234,8 @@
       <p id="summary"></p>
       <div class="tools"><select id="filter" aria-label="Review filter"><option value="flag">Flagged</option><option value="pass">Passed</option><option value="all">All reviews</option></select><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden id="file" type="file" accept=".json,application/json"></div>
       <div id="log"></div>
+      <button id="export-original" hidden>Export original reviews</button>
+      <button id="export-v1" hidden>Export whole-v1 reviews</button>
       <p id="storage">Reviews are saved in this browser. Export a backup to keep or share them.</p>
     </div>
   </dialog>

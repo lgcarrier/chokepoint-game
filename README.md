@@ -172,7 +172,7 @@ Run `npm run inspector` and open the [First-Person Animation Inspector](http://1
 
 ### Inspect operator sprites
 
-Run `npm run inspector:operators` or open the [Operator Inspector](http://127.0.0.1:8768/operator-inspector.html) on the running local server. Choose an operator, item and pose to compare all eight directions. Step through the frames to check weapon identity, hand placement and sharpness. See the [operator review guide](docs/operator-inspector.md).
+Run `npm run inspector:operators` or open the [Operator Inspector](http://127.0.0.1:8768/operator-inspector.html) on the running local server. Choose an operator, item and pose to compare eight directions and the views from above and below. The [C++++ lineup](http://127.0.0.1:8768/operator-inspector.html?operator=navtac&item=kestrel_m4&action=run&direction=1&lineup=1&play=1) shows the same action on all eight combat operators. See the [operator review guide](docs/operator-inspector.md) and [whole-body art workflow](docs/operator-art.md).
 
 ### Inspect weapon and equipment sounds
 

@@ -1,36 +1,184 @@
 // Run directly with Node. The real atlas reader sees only local project files.
 // The texture stand-ins inspect headers, so this check does not need a GPU.
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync, openSync, readSync, closeSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {resolve, dirname, join, sep} from 'node:path';
+import {resolve, dirname, join, sep, basename} from 'node:path';
 import test from 'node:test';
+import {CP_WEAPON_DATA} from '../engine/combat/arsenal.js';
+import {hitBounds} from '../engine/simulation/hit-volumes.js';
+import {size} from './sprite-size.js';
 
 const root = fileURLToPath(new URL('../assets/vintage/', import.meta.url));
 const json = file => JSON.parse(readFileSync(file,'utf8'));
-const dimensions = new Map();
-const counts = {actors:0, gait:0, views:0, layers:0, clips:0, poses:0, rectangles:0};
+const counts = {actors:0, gait:0, views:0, layers:0, clips:0, poses:0, rectangles:0, tiled:0};
 
-function size(file) {
-  if (dimensions.has(file)) return dimensions.get(file);
-  const header = Buffer.alloc(30);
-  const fd = openSync(file,'r');
-  try { assert.equal(readSync(fd,header), header.length, file); }
-  finally { closeSync(fd); }
-  let width, height;
-  if (file.endsWith('.webp')) {
-    assert.equal(header.toString('ascii',8,16), 'WEBPVP8X', file);
-    width = header.readUIntLE(24,3)+1;
-    height = header.readUIntLE(27,3)+1;
-  } else {
-    assert.equal(header.toString('ascii',1,4), 'PNG', file);
-    width = header.readUInt32BE(16);
-    height = header.readUInt32BE(20);
+// Derive firearm coverage from the armory, independently of the sprite
+// manifests. The ordinary shield includes a Kron P28 by default.
+const teams = {
+  OPS:['gi_7','sonder_9','c_squadron','navtac'],
+  MRC:['jackal_crew','red_cell','free_rifles','cold_front'],
+};
+const operators = [...teams.OPS, ...teams.MRC];
+const heldItems = [...Object.keys(CP_WEAPON_DATA.guns),'rh_45_covert_suppressed','kestrel_m4_suppressed',
+  'combat_knife','frag_grenade','stun_grenade','smoke_grenade','c4','ballistic_shield','defusal_kit','unarmed'];
+const companions = ['rh_45_covert','rh_45_covert_suppressed','volk_9x19','falcon_50','arden_57','combat_knife'];
+const variants = [...heldItems,...companions.map(item => 'ballistic_shield_'+item)];
+const standing = hitBounds({crouching:false}).top;
+const kneeling = hitBounds({crouching:true}).top;
+
+function expectedClips(item) {
+  const counts = {idle:2,walk:8,run:8,crouch:2,crouchWalk:8,jump:4,crouchJump:4};
+  const shield = item.startsWith('ballistic_shield');
+  if (shield) Object.assign(counts, {raised:2,raisedWalk:8,raisedRun:8,raisedCrouch:2,raisedCrouchWalk:8,
+    raisedJump:4,raisedCrouchJump:4});
+  if (item === 'unarmed') Object.assign(counts, {death:4,objectiveOverheadKneeling:2,objectiveShelfStanding:2});
+  if (item === 'unarmed' || item === 'defusal_kit') Object.assign(counts, {objective:3,objectiveLowStanding:2,
+    objectiveStanding:2,objectiveRaisedKneeling:2,objectiveRaisedStanding:2});
+  if (item === 'c4') counts.objective = 3;
+  function action(name, stages) {
+    const suffix = name[0].toUpperCase()+name.slice(1);
+    counts[name] = counts['crouch'+suffix] = stages;
+    for (const gait of ['walk','run','crouchWalk','jump','crouchJump']) counts[gait+suffix] = counts[gait]*stages;
   }
-  assert.ok(width && height,file);
-  const result = {width,height};
-  dimensions.set(file,result);
-  return result;
+  action('hit',2);
+  if (item.endsWith('combat_knife')) action('fire',3);
+  else if (item.endsWith('_grenade')) {
+    action('prime',1);
+    action('throw',2);
+  } else if (shield || CP_WEAPON_DATA.guns[item.replace(/_suppressed$/,'')]) {
+    action('fire',2);
+    if (item === 'moretti_twin_40') action('fireLeft',2);
+    action('reload',3);
+  }
+  return counts;
+}
+
+function tileCount({width,height}, key) {
+  assert.ok(width % 16 === 0 && height % 16 === 0,key+' tile atlas');
+  return width/16 * (height/16);
+}
+
+// Check stationary fallbacks before applying the moving hit/reload patches.
+// Each patch stores compact IDs for the base tiles shared with that page.
+function applyMotion(file, sheet, capacity) {
+  const {grid,tiles} = sheet;
+  assert.deepEqual(grid.poles,['top','bottom'],file);
+  assert.equal(grid.supplement,sheet.image.replace('.webp','.motion.json'),file);
+  const {image,baseCount,shared,cells} = json(join(dirname(file),grid.supplement));
+  assert.equal(image,grid.supplement.replace('.json','.webp'),file);
+  assert.equal(shared.length,baseCount,file);
+  assert.equal(new Set(shared).size,baseCount,file);
+  assert.ok(shared.every(id=>Number.isInteger(id) && id>0 && id<=capacity),file);
+  const limit = baseCount + tileCount(size(join(dirname(file),image)),image);
+  const patched = new Set();
+  for (const [i,frame,codes,anchor] of cells) {
+    assert.ok(Number.isInteger(tiles[i]) && !patched.has(i),file+' patch '+i);
+    patched.add(i);
+    tiles[i] = codes;
+    sheet.frames[i] = frame;
+    sheet.satchelAnchors[i] = anchor;
+  }
+  const expected = new Set();
+  for (const [name,{row,count,strideCount}] of Object.entries(grid.actions)) {
+    if (!strideCount || !/(Hit|Reload)$/.test(name)) continue;
+    // The second stage of a hit returns to the original stride.
+    const n = name.endsWith('Hit') ? strideCount : count;
+    for (let i=0;i<n*grid.columns;i++) expected.add(row*grid.columns+i);
+  }
+  assert.deepEqual(patched,expected,file);
+  return {patched,limit};
+}
+
+function checkOperatorSheet(file, sheet, imageSize) {
+  const {grid,frames,tiles} = sheet;
+  const key = basename(file,'.json');
+  const [name,pole] = key.split('.');
+  const [skin, item = 'unarmed'] = name.split('-');
+  const columns = pole ? 1 : 8;
+  if (pole) assert.ok(['top','bottom'].includes(pole),key);
+  assert.ok(operators.includes(skin) && variants.includes(item),key);
+  assert.equal(sheet.image,skin+'-'+item+(pole?'.'+pole:'')+'.webp',key);
+  assert.ok(!sheet.locomotion && grid.rearPistolRow == null,key);
+  assert.deepEqual([grid.columns,grid.directions,grid.cellWidth,grid.cellHeight],[columns,columns,192,128],key);
+  assert.equal(grid.worldWidth/grid.worldHeight,grid.cellWidth/grid.cellHeight,key);
+  assert.equal(grid.crouchHeight,kneeling,key);
+  assert.ok(grid.footY > 0 && grid.footY <= 1,key);
+  const capacity = tileCount(imageSize,key);
+  assert.equal(tiles?.length,frames.length,key+' tile maps');
+  for (const [i,ref] of tiles.entries()) {
+    if (typeof ref==='string') continue;
+    assert.ok(Number.isInteger(ref) && ref>=0 && ref<i && typeof tiles[ref]==='string',key+' alias '+i);
+    assert.deepEqual(frames[i],frames[ref],key+' alias crop '+i);
+    assert.deepEqual(sheet.satchelAnchors[i],sheet.satchelAnchors[ref],key+' alias anchor '+i);
+  }
+  const motion = pole ? null : applyMotion(file,sheet,capacity);
+  const codes = tiles.map(ref=>typeof ref==='number'?tiles[ref]:ref);
+  const actual = {}, expected = expectedClips(item), actionAt = [];
+  let next = 0;
+  for (const [name,{row,count,strideCount,fps}] of Object.entries(grid.actions).sort((a,b) => a[1].row-b[1].row)) {
+    assert.equal(row,next,key+'/'+name+' gap or overlap');
+    const gait = /^(walk|run|crouchWalk|jump|crouchJump)[A-Z]/.exec(name)?.[1];
+    assert.equal(strideCount,gait ? expected[gait] : undefined,key+'/'+name+' stride');
+    if (gait) assert.equal(fps,grid.actions[gait].fps,key+'/'+name+' cadence');
+    actual[name] = count;
+    const poses = new Set();
+    for (let i=0;i<count;i++) {
+      actionAt.push(name);
+      const start = columns*(row+i);
+      const views = codes.slice(start,start+columns);
+      assert.equal(new Set(views).size,columns,key+'/'+name+' frame '+i+' duplicate yaw');
+      // One angle can hide a hand or magazine. Compare the whole turn.
+      poses.add(views.join(','));
+    }
+    if (/walk|run|jump/i.test(name)) assert.equal(poses.size,count,key+'/'+name+' repeated step');
+    next += count;
+  }
+  assert.deepEqual(actual,expected,key);
+  assert.equal(next,grid.rows,key);
+  assert.equal(sheet.satchelAnchors?.length,frames.length,key);
+  const metres = grid.worldHeight/grid.cellHeight, feet = grid.footY*grid.cellHeight;
+  for (const [index,cell] of frames.entries()) {
+    const row = Math.floor(index/columns), name = actionAt[row];
+    const label = key+'/'+name+' row '+row+' direction '+index%columns;
+    assert.ok(cell,label);
+    const [[x,y,w,h],left,top,right,bottom,[dx,dy]] = cell;
+    assert.ok(x === 0 && y === 0 && Number.isInteger(w) && w > 0 && Number.isInteger(h) && h > 0,label);
+    // Vertical cameras offset their canvas forward for long barrels.
+    const margin = pole ? 20 : 0;
+    assert.ok(left >= 0 && top >= -margin && right <= grid.cellWidth && bottom <= grid.cellHeight,label);
+    assert.ok(w === (right-left)*2 && h === (bottom-top)*2,label+' density');
+    assert.ok(Number.isInteger(dx) && dx >= 0 && dx < 16 && Number.isInteger(dy) && dy >= 0 && dy < 16,label+' inset');
+    // The tight crop can start inside the first tile. Code 0 is transparent.
+    // Every other little-endian code is one plus its index in the WebP.
+    const bytes = Buffer.from(codes[index],'base64');
+    assert.equal(bytes.length,2*Math.ceil((w+dx)/16)*Math.ceil((h+dy)/16),label+' map size');
+    assert.equal(bytes.toString('base64'),codes[index],label+' encoding');
+    let largest = 0;
+    for (let i=0;i<bytes.length;i+=2) largest = Math.max(largest,bytes.readUInt16LE(i));
+    const limit = motion?.patched.has(index) ? motion.limit : capacity;
+    assert.ok(largest > 0 && largest <= limit,label+' missing or out-of-range tiles');
+    counts.tiled++;
+    if (name !== 'death') {
+      // A tool may reach above the helmet. Use the crown anchor for height.
+      const [u,v] = sheet.satchelAnchors[index];
+      assert.ok(u >= left && u <= right && v >= top && v <= bottom,label+' satchel');
+      if (pole) continue;
+      const low = /crouch/i.test(name) || name === 'objective' || name.endsWith('Kneeling');
+      const phase = (row-grid.actions[name].row)%4;
+      const jumping = /jump/i.test(name), running = /run/i.test(name);
+      const compression = (low ? kneeling : standing) - (feet-v)*metres;
+      const lift = (feet-bottom)*metres;
+      // Catch vertical drift without pinning a landing or run to rest height.
+      const dip = running ? [.07,.12,.08,.02][phase] : jumping ?
+        (low ? [.02,.03,0,.06] : [.04,.05,.02,.11])[phase] : /walk/i.test(name) ? .025 : 0;
+      assert.ok(Math.abs(compression-dip) < (jumping || running ? .03 : .05),label+' crown');
+      if (jumping && phase===1) assert.ok(Math.abs(lift-(low ? .09 : .18)) < .03,label+' tuck');
+      else if (jumping && phase===3) assert.ok(Math.abs(lift)<.01,label+' landing');
+      else if (jumping) assert.ok(lift>=-.01 && lift<.06,label+' airborne');
+      else assert.ok(Math.abs(lift) < (low && !/walk/i.test(name) ? .041 : .03),label+' feet');
+    }
+  }
 }
 
 function rect(file, [x,y,w,h]) {
@@ -48,11 +196,10 @@ function* walk(folder) {
   }
 }
 
-function checkSheet(file) {
-  const sheet = json(file);
+function checkSheet(file, sheet) {
   const path = name => resolve(dirname(file), name);
   const image = path(sheet.image);
-  size(image);
+  const imageSize = size(image);
   if (sheet.upperOffsets || file.includes(sep+'locomotion'+sep)) {
     for (const [action,frames] of Object.entries(sheet.frames)) {
       if (sheet.upperOffsets) assert.equal(frames.length,sheet.upperOffsets[action].length,file);
@@ -63,7 +210,8 @@ function checkSheet(file) {
     }
     return;
   }
-  for (const cell of Object.values(sheet.frames)) if (cell) rect(image,cell[0]);
+  if (sheet.grid?.wholeBody) checkOperatorSheet(file,sheet,imageSize);
+  else for (const cell of Object.values(sheet.frames)) if (cell) rect(image,cell[0]);
   if (sheet.grid) {
     counts.actors++;
     const {columns,rows,actions} = sheet.grid;
@@ -99,14 +247,24 @@ function checkSheet(file) {
   assert.equal(used.size,Object.keys(sheet.frames).length,file);
 }
 
-test('All Vintage crops, paired gun layers, timings and actor grids fit the shipped artwork', () => {
+test('All Vintage crops, paired gun layers, timings and actor grids fit the shipped artwork', t => {
   for (const file of walk(root)) {
-    if (!file.endsWith('.json') || !json(file).image?.endsWith('.webp')) continue;
-    checkSheet(file);
+    if (!file.endsWith('.json')) continue;
+    if (file.endsWith('.motion.json')) continue; // read alongside the base sheet
+    const sheet = json(file);
+    if (sheet.image?.endsWith('.webp')) checkSheet(file,sheet);
   }
+  // Each skin also ships a direct base manifest for tools, sharing the
+  // unarmed bitmap. Count these duplicate references only in the disk audit.
+  const rows = item => Object.values(expectedClips(item)).reduce((n,count) => n+count,0);
+  const active = variants.reduce((n,item) => n+rows(item),0) * 10 * operators.length;
+  const aliases = rows('unarmed') * 8 * operators.length;
   assert.deepEqual(counts, {
-    actors:336,gait:276,views:341,layers:333,clips:4563,poses:26088,rectangles:77961
+    actors:61+8*(40*3+1),gait:1,views:341,layers:333,clips:4563,poses:26088,tiled:active+aliases,
+    // 28,761 first-person and world crops, 6,432 civilians/VIP, 8,544 split gait layers.
+    rectangles:43737
   });
+  t.diagnostic(active+' playable whole-body views across 320 loadouts, plus '+aliases+' base references');
 });
 
 test('Roster, held items, gait, scopes, shields, objectives, and practice gear resolve through the game loader', async t => {
@@ -134,15 +292,69 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
     async loadAsync(url) { return {image:size(local(url))}; }
   }};
   const roster = await art.getRoster();
+  assert.equal(roster.artRevision,'whole-v2');
   const ids = new Set(json(new URL('../registry.json',import.meta.url)).map(entry => entry.id));
   for (const id of Object.keys(roster.vintageHostageThemes)) assert.ok(ids.has(id),id);
   const cast = [...roster.OPS,...roster.MRC,...roster.special];
   const extras = Object.keys(roster.vintageNPCs);
   const {atlases} = await art.loadRoster(T,true,true,extras);
   for (const id of [...roster.OPS,...roster.MRC,...roster.hostages,...extras]) assert.ok(atlases[id],id);
-  for (const [id,items] of Object.entries(roster.heldItems)) for (const item of items) {
-    const actor = await art.loadHeldActor(T,id+'-'+item);
-    assert.ok(actor.gait,id+' '+item);
+  assert.equal(heldItems.length,34);
+  assert.equal(variants.length,40);
+  for (const [team,skins] of Object.entries(teams)) assert.deepEqual(roster[team],skins);
+  for (const skin of operators) {
+    assert.deepEqual(roster.heldItems[skin].toSorted(),heldItems.toSorted(),skin);
+    assert.deepEqual(roster.shieldCompanions[skin].toSorted(),companions.toSorted(),skin);
+    assert.equal(roster.aliases[skin],'roster/'+skin+'-unarmed');
+    assert.equal(atlases[skin],atlases[skin+'-unarmed'],skin);
+    assert.equal(await art.loadHeldActor(T,skin),atlases[skin],skin);
+    assert.deepEqual(json(join(root,'roster',skin+'.json')),json(join(root,'roster',skin+'-unarmed.json')),skin);
+    for (const item of variants) {
+      const key = skin+'-'+item;
+      const actor = await art.loadHeldActor(T,key);
+      const {rows,columns,wholeBody} = actor.frames;
+      assert.ok(wholeBody && !actor.gait,key);
+      const sheet = json(join(root,'roster',key+'.json'));
+      for (let row=0;row<rows;row++) for (let d=0;d<columns;d++) {
+        const index = row*columns+d, label = key+' row '+row+' direction '+d;
+        const cell = art.actorCell(actor,row,d), {tiles,insetX,insetY} = cell[5];
+        const expected = sheet.frames[index];
+        assert.deepEqual(cell.slice(0,5),expected.slice(0,5),label);
+        assert.deepEqual([insetX,insetY],expected[5],label);
+        assert.ok(tiles instanceof Uint16Array,label);
+        const entry = sheet.tiles[index];
+        const bytes = Buffer.from(Number.isInteger(entry)?sheet.tiles[entry]:entry,'base64');
+        assert.equal(tiles.length*2,bytes.length,label);
+        for (let i=0;i<tiles.length;i++) if (tiles[i] !== bytes.readUInt16LE(2*i)) assert.fail(label+' tile '+i);
+      }
+      await art.motion(actor);
+      assert.ok(actor.motionReady,key);
+      const {cells,shared} = json(join(root,'roster',actor.frames.supplement));
+      for (const [index,frame,codes,anchor] of cells) {
+        const cell = art.actorCell(actor,Math.floor(index/columns),index%columns);
+        assert.deepEqual(cell.slice(0,5),frame.slice(0,5),key);
+        assert.deepEqual(actor.satchelAnchors[index],anchor,key);
+        const {tiles,over} = cell[5];
+        const bytes = Buffer.from(codes,'base64');
+        assert.equal(tiles.length*2,bytes.length,key);
+        for (let i=0;i<tiles.length;i++) {
+          const id = bytes.readUInt16LE(2*i);
+          if (tiles[i] !== (shared[id-1] ?? 0) || over[i] !== Math.max(0,id-shared.length))
+            assert.fail(key+' moving cell '+index+' tile '+i);
+        }
+      }
+      for (const pole of ['top','bottom']) {
+        const camera = await art.loadHeldActor(T,key+'.'+pole);
+        assert.deepEqual(camera.frames.actions,actor.frames.actions,key+' '+pole+' timing');
+        assert.equal(camera.frames.columns,1,key);
+        for (let row=0;row<rows;row++) assert.ok(art.actorCell(camera,row,0)[5].tiles.length,key);
+      }
+    }
+  }
+  // The VIP remains on its original layered stride.
+  for (const id of roster.special) {
+    const actor = await art.loadHeldActor(T,id);
+    assert.ok(actor.gait,id);
     for (const [index,pose] of actor.gait.rows.entries()) {
       assert.equal(pose.feet.length,actor.frames.columns);
       for (let d=0;d<actor.frames.columns;d++) {
@@ -184,8 +396,10 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
         for (const {x,y,w,h} of view.frames.release) assert.ok(view.vintageCells[[x,y,w,h].join(',')],key);
       }
     }
-    for (const tool of ['rh_45_covert','falcon_50','combat_knife','arden_57','kron_p28','volk_9x19']) {
-      const key = art.viewKey(skin,'ballistic_shield',team,tool,true);
+    for (const companion of ['kron_p28',...companions]) {
+      const tool = companion.replace(/_suppressed$/,'');
+      const key = art.viewKey(skin,'ballistic_shield',team,tool,tool !== companion);
+      assert.equal(key,'equipment/'+skin+'/ballistic_shield_'+companion);
       assert.ok((await art.loadView(T,'ballistic_shield',key)).frames.raised,key);
     }
   }
@@ -218,7 +432,7 @@ test('VIP uniforms share their standing pose and wrap into additional lineup row
 test('The complete arsenal drives muzzle, recoil, reload and shell events without a view model', async () => {
   const THREE = await import('../vendor/three/three.module.min.js');
   const {dm} = await import('../engine/sprites/controller.js');
-  const {CP_WEAPON_DATA: {guns}} = await import('../engine/combat/arsenal.js');
+  const {guns} = CP_WEAPON_DATA;
   const {installCPFireModes} = await import('../engine/combat/firearms.js');
   assert.equal(Object.keys(guns).length,24);
   for (const profile of Object.values(guns)) {

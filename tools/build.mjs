@@ -23,6 +23,11 @@ const files=['index.html','chokepoint.html','analytics.js','registry.json','laun
   'gameplay-store.js','game-bridge.js','game-bridge.css','crossing.js','crossing.css',
   'maps/official/worlds.js','THIRD_PARTY_NOTICES.md'];
 const roots=['assets','engine','vendor','rendering','maps/community','maps/shared'];
+// Older operator files stay available to the art tools. Only the VIP still
+// references split locomotion. Combat operators share their unarmed bitmap
+// with the base manifest, so the old base bitmap is also unused.
+const roster=JSON.parse(await readFile(join(root,'assets/vintage/roster.json'),'utf8'));
+const retired=new Set([...roster.OPS,...roster.MRC].filter(id=>roster.aliases[id]==='roster/'+id+'-unarmed'));
 for(const map of registry) {
   if(!/^[a-z0-9-]+$/.test(map.id)||map.id.startsWith('mod-')||!Object.hasOwn(worlds,map.id))
     throw Error('Invalid official map '+map.id);
@@ -55,6 +60,8 @@ async function collect(dir) {
   for(const entry of await readdir(join(root,dir),{withFileTypes:true})) {
     if(entry.name.startsWith('.')) continue;
     if((dir === 'engine/sprites' || dir === 'engine/audio') && entry.name.startsWith('inspector-')) continue;
+    if(dir.startsWith('assets/vintage/locomotion') && retired.has(entry.name.split(/[-.]/)[0])) continue;
+    if(dir==='assets/vintage/roster' && entry.name.endsWith('.webp') && retired.has(entry.name.slice(0,-5))) continue;
     const path=join(dir,entry.name);
     if(entry.isDirectory()) await collect(path);
     else if(entry.isFile() && (allowed.has(extname(path))||['LICENSE','LICENSE.txt'].includes(entry.name))) files.push(path);
@@ -62,6 +69,19 @@ async function collect(dir) {
   }
 }
 for(const folder of roots) await collect(folder);
+// Every match needs the base pages. Steep camera angles and moving reactions
+// request the remaining files lazily, so a missing pair can escape a boot test.
+if(roster.artRevision==='whole-v2') {
+  const available=new Set(files);
+  for(const skin of [...roster.OPS,...roster.MRC]) {
+    const loadouts=[...roster.heldItems[skin],...roster.shieldCompanions[skin].map(id=>'ballistic_shield_'+id)];
+    for(const item of loadouts) for(const suffix of ['','.motion','.top','.bottom']) {
+      const name=join('assets/vintage/roster',skin+'-'+item+suffix);
+      for(const ext of ['.json','.webp']) if(!available.has(name+ext))
+        throw Error('Missing operator asset '+name+ext);
+    }
+  }
+}
 const digest=createHash('sha256');
 try {
   for(const file of files.sort()) {

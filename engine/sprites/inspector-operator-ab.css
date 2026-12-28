@@ -1,0 +1,136 @@
+#operator-ab {
+  position:fixed; top:max(env(safe-area-inset-top),14px); left:50%; transform:translateX(-50%);
+  z-index:10010; display:flex; align-items:center; gap:4px; width:max-content;
+  padding:5px; background:#0c1318ed; border:1px solid #74838a99; border-radius:6px;
+  box-shadow:0 3px 14px #0005; color:#eceae1; font:600 14px/1.2 Barlow,system-ui,sans-serif;
+  white-space:pre; font-variant-numeric:tabular-nums; user-select:none;
+}
+#operator-ab[hidden] { display:none }
+html.cz-capture-clean body #operator-ab, html.cz-capture-clean body #operator-ab * { visibility:visible !important }
+#operator-ab button {
+  font:inherit; white-space:inherit; min-height:32px; color:inherit; background:#29353c;
+  cursor:pointer; border:1px solid transparent; padding:4px 10px; border-radius:3px;
+}
+#operator-ab button:hover { border-color:#e8e4da }
+#operator-ab button[aria-pressed=true] { background:#f9bf70; color:#14181b }
+#operator-ab button[data-ab=clock] { min-width:82px; margin-left:5px }
+#operator-ab button[data-ab=target] { order:-1; min-width:115px; margin-right:5px }
+#operator-ab span { margin:0 6px; color:#c8d0d1; font:12px/1.3 var(--f-mono) }
+#operator-ab small {
+  position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%); border-radius:3px;
+  background:#0c1318cc; color:#e8e4da; font:500 13px/1.3 Barlow,system-ui,sans-serif; padding:4px 10px; pointer-events:none;
+}
+#operator-ab:not(.observing) { top:auto; bottom:max(env(safe-area-inset-bottom),12px); font-size:12px }
+#operator-ab:not(.observing) :is(small,[data-ab=target]), #operator-ab button:empty { display:none }
+@media(max-width:720px) {
+  #operator-ab span, #operator-ab small { display:none }
+  #operator-ab { font-size:12px }
+  #operator-ab button { padding:4px 6px }
+}
+@media(max-width:460px) {
+  #operator-ab button[data-ab=target] { position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%) }
+}
+#operator-ab select {
+  max-width:140px; border:1px solid #74838a; padding:5px 4px; border-radius:3px; cursor:pointer;
+  background:#1a2a32; color:inherit; font:inherit; height:32px;
+}
+#operator-ab select:has(option:checked:not([value=""])) { color:#ffcb83; border-color:#ffcb83 }
+#operator-ab select[data-ab=gear] { max-width:185px }
+#operator-ab:not(.observing) select { display:none }
+@media(max-width:1080px) {
+  #operator-ab:has(select) span { display:none }
+}
+@media(max-width:780px) {
+  #operator-ab select, #operator-ab select[data-ab=gear] { max-width:106px }
+  #operator-ab:has(select) { font-size:12px }
+  #operator-ab:has(select) button { padding:4px 6px }
+}
+@media(max-width:650px) {
+  #operator-ab:has(select) button[data-ab=target] { position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%) }
+  #operator-ab select, #operator-ab select[data-ab=gear] { max-width:96px }
+}
+@media(max-width:530px) {
+  #operator-ab:has(select) button[data-ab=target] { left:0; transform:none }
+  #operator-ab select { max-width:112px; position:absolute; top:calc(100% + 5px); right:0 }
+  #operator-ab select[data-ab=gear] { top:calc(100% + 41px); max-width:160px }
+}
+#operator-ab.painted button:disabled { opacity:.6; cursor:wait }
+#operator-ab.painted output {
+  min-width:8ch; padding:0 4px; color:#ffcb83; text-align:center;
+  font:600 12px/1.2 var(--f-mono); white-space:nowrap;
+}
+#operator-ab.painted button[data-ab=half] { min-width:38px }
+@media(min-width:531px) {
+  #operator-ab.painted select[data-ab=gear] { max-width:185px }
+}
+@media(max-width:720px) {
+  #operator-ab.painted small { display:block; white-space:normal; width:100%; text-align:center; font-size:12px }
+}
+@media(max-width:530px) {
+  #operator-ab.painted select[data-ab=gear] { top:calc(100% + 5px); left:50%; transform:translateX(-50%); max-width:190px }
+  #operator-ab.painted small { top:calc(100% + 42px) }
+}
+#operator-ab.stride select[data-ab=elevation] { max-width:155px }
+@media(max-width:700px) {
+  #operator-ab.stride select[data-ab=gear], #operator-ab.stride select[data-ab=elevation] {
+    position:absolute; top:calc(100% + 5px); transform:none; max-width:49%;
+  }
+  #operator-ab.stride select[data-ab=gear] { left:0; right:auto }
+  #operator-ab.stride select[data-ab=elevation] { right:0 }
+  #operator-ab.stride small { top:calc(100% + 42px) }
+}
+#operator-ab.plus select[data-ab] { position:static; transform:none; max-width:175px; min-width:0 }
+#operator-ab.plus select[data-ab=elevation] { max-width:116px }
+#operator-ab.plus button:disabled { opacity:.42; cursor:default }
+@media(max-width:1000px) {
+  #operator-ab.plus {
+    width:min(96vw,580px); box-sizing:border-box;
+    display:grid; grid-template-columns:.75fr 1fr 1.3fr 1fr 2.1fr 1fr 1.1fr 2.5fr; gap:3px;
+  }
+  #operator-ab.plus.boots { grid-template-columns:1fr 1.2fr 1.9fr 1fr 1fr 2.2fr }
+  #operator-ab.plus[hidden] { display:none }
+  #operator-ab.plus select[data-ab] { grid-row:2; width:100%; max-width:none }
+  #operator-ab.plus select[data-ab=gear] { grid-column:1/4 }
+  #operator-ab.plus select[data-ab=pose] { grid-column:4/7 }
+  #operator-ab.plus select[data-ab=elevation] { grid-column:-3/-1; max-width:none }
+  #operator-ab.plus.boots select[data-ab=gear] { grid-column:1/3 }
+  #operator-ab.plus.boots select[data-ab=pose] { grid-column:3/5 }
+  #operator-ab.plus button[data-ab] { min-width:0; margin:0; padding:2px 3px }
+  #operator-ab.plus output { padding:0; min-width:0; font-size:11px }
+  #operator-ab.plus small { top:calc(100% + 4px); white-space:normal; box-sizing:border-box; width:100%; text-align:center }
+}
+@media(max-width:390px) {
+  #operator-ab.plus { gap:2px; padding:4px }
+  #operator-ab.plus button[data-ab] { font-size:11px; padding:2px 0 }
+  #operator-ab.plus output { font-size:10px }
+}
+#operator-pair:not([hidden]) {
+  position:fixed; inset:0; z-index:10009; pointer-events:none; display:grid;
+  grid-template-columns:1fr 1fr; justify-items:center; align-items:end;
+  padding-bottom:max(env(safe-area-inset-bottom),4vh);
+  background:linear-gradient(90deg,transparent calc(50% - 1px),#10171cdd calc(50% - 1px),#10171cdd calc(50% + 1px),transparent calc(50% + 1px));
+}
+#operator-pair b {
+  background:#0c1318ed; border:1px solid #9eb0bdad; color:#e9f3fa;
+  font:700 16px/1.25 Barlow,system-ui,sans-serif; padding:5px 15px; border-radius:4px;
+  box-shadow:0 2px 6px #0004;
+}
+#operator-pair b:last-child { color:#ffcb83; border-color:#ffcb83 }
+html.cz-capture-clean body #operator-pair,html.cz-capture-clean body #operator-pair * { visibility:visible !important }
+@media(max-width:1120px) {
+  #operator-ab.plus:is(.anatomy,.motion):not([hidden]) {
+    width:min(97vw,650px); box-sizing:border-box; display:grid;
+    grid-template-columns:2fr 1fr 1.4fr 2fr 1fr 1fr 2fr; gap:3px;
+  }
+  #operator-ab.plus.motion:not([hidden]) { grid-template-columns:2fr 1.3fr 1.55fr 2fr 1fr 1fr 2.2fr }
+  #operator-ab.plus:is(.anatomy,.motion) select[data-ab] { grid-row:2; width:100%; max-width:none }
+  #operator-ab.plus:is(.anatomy,.motion) select[data-ab=operator] { grid-column:1/2 }
+  #operator-ab.plus:is(.anatomy,.motion) select[data-ab=gear] { grid-column:2/4 }
+  #operator-ab.plus:is(.anatomy,.motion) select[data-ab=pose] { grid-column:4/7 }
+  #operator-ab.plus:is(.anatomy,.motion) select[data-ab=elevation] { grid-column:7/8 }
+  #operator-ab.plus:is(.anatomy,.motion) button[data-ab] { min-width:0; margin:0; padding-inline:2px }
+  #operator-ab.plus:is(.anatomy,.motion) output { min-width:0 }
+}
+@media(max-width:480px) {
+  #operator-ab.plus:is(.anatomy,.motion) :is(button,select,output)[data-ab] { font-size:11px; padding-inline:0 }
+}

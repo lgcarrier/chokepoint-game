@@ -1,9 +1,11 @@
 import '../identity.js';
 import {CP_WEAPON_DATA} from '../combat/arsenal.js';
 import {VintageAssets} from './atlas.js';
-import {loadOperator} from './inspector-operator-render.js';
+import {loadOperator, hasItemSheet, shieldPrefix} from './inspector-operator-render.js';
 import {openLog, selection, tags} from './inspector-operator-log.js';
 import {createLineup} from './inspector-operator-lineup.js';
+import {createPilot} from './inspector-operator-pilot.js';
+import {createAnatomy} from './inspector-operator-anatomy.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, text, css) => {
@@ -25,29 +27,36 @@ const equipment = {base:'Base poses', unarmed:'Unarmed', c4:'C4', defusal_kit:'D
   ballistic_shield:'Ballistic shield', frag_grenade:'Frag grenade', stun_grenade:'Stun grenade',
   smoke_grenade:'Smoke grenade', combat_knife:'Combat knife'};
 const gunId = item => item.replace(/_suppressed$/,'');
+const companion = item => item.startsWith(shieldPrefix) ? item.slice(shieldPrefix.length) :
+  item==='ballistic_shield' && roster.shieldCompanions ? 'kron_p28' : null;
 function itemName(item) {
+  const partner = companion(item);
+  if (partner) return 'Shield + '+itemName(partner);
   const gun = guns[gunId(item)];
   return gun ? gun.name+(gun.id!==item?' · Suppressed':'') : equipment[item] || title(item);
 }
 function category(item) {
+  if (companion(item)) return 'Shield';
   return guns[gunId(item)]?.category || (['base','unarmed'].includes(item)?'Body':'Equipment');
 }
 const categories = {Rifle:'Rifles',Sniper:'Sniper rifles',SMG:'SMGs',Shotgun:'Shotguns',
-  'Machine gun':'Machine guns',Pistol:'Pistols',Equipment:'Equipment',Body:'Body'};
+  'Machine gun':'Machine guns',Pistol:'Pistols',Equipment:'Equipment',Shield:'Shield pairs',Body:'Body'};
 const intro = new URLSearchParams(location.search);
+const trial=intro.get('motion')==='1'?'motion':intro.get('anatomy')==='1'?'anatomy':null;
 const buy = new Image();
 buy.src = 'assets/hud/items/buy_atlas.png';
-const state = {operator:'gi_7',item:'kestrel_m4',action:'idle',frame:1,direction:0};
+const state = {operator:'gi_7',item:'kestrel_m4',action:'idle',frame:1,direction:0,elevation:'level'};
 let roster, characters, variants, log, model, clip, request = 0, playing = false;
 let elapsed = 0, tick = 0, raf, toastTimer, pan = {x:0,y:0}, drag;
 const poses = new Map();
 let lensPoint;
 const rows = new Map(), cells = new Map();
-const choices = operator => roster.heldItems[operator] ? variants : ['base'];
+const choices = operator => variants.get(operator) || ['base'];
 const activeDirections = () => clip.directions || everyAngle;
 const loop = (value,count) => (value%count+count)%count;
 const characterName = skin => characters.get(skin)?.name || skin;
-const fallback = (skin,item) => item!=='base' && !roster.heldItems[skin]?.includes(item);
+const fallback = (skin,item) => !hasItemSheet(roster,skin,item);
+const hasPoles = skin => roster.artRevision==='whole-v2' && !!roster.heldItems[skin];
 
 function notify(text) {
   $('toast').textContent = text;
@@ -56,7 +65,8 @@ function notify(text) {
   toastTimer = setTimeout(()=>$('toast').hidden=true,3000);
 }
 function icon(item) {
-  const rect = CPItemAtlas.sheets.buy.frames[item];
+  const frames=CPItemAtlas.sheets.buy.frames, partner=companion(item);
+  const rect = frames[partner?'ballistic_shield':item];
   if (!rect) {
     const mark = make('span');
     mark.innerHTML = '<svg aria-hidden="true"><use href="#mark"/></svg>';
@@ -65,7 +75,12 @@ function icon(item) {
   const image = make('canvas');
   image.width = rect[2];
   image.height = rect[3];
-  image.getContext('2d').drawImage(buy,...rect,0,0,rect[2],rect[3]);
+  const ctx=image.getContext('2d');
+  if (partner && frames[partner]) {
+    // The shield occupies only the central quarter of its buy-menu slot.
+    ctx.drawImage(buy,...rect,-86,0,256,128);
+    ctx.drawImage(buy,...frames[partner],76,19,180,90);
+  } else ctx.drawImage(buy,...rect,0,0,rect[2],rect[3]);
   image.setAttribute('aria-label',itemName(item)+' reference');
   return image;
 }
@@ -90,8 +105,11 @@ function buildCatalog() {
       group.append(new Option(name,skin));
     }
   }
-  const ids = [...new Set([...Object.values(roster.heldItems).flat(),'base'])];
-  variants = Object.keys(categories).flatMap(group=>ids.filter(id=>category(id)===group));
+  const shields = Object.values(roster.shieldCompanions||{}).flat().map(id=>shieldPrefix+id);
+  const ids = [...new Set([...Object.values(roster.heldItems).flat(),...shields,'base'])];
+  const ordered = Object.keys(categories).flatMap(group=>ids.filter(id=>category(id)===group));
+  variants = new Map(Object.keys(roster.heldItems).map(skin=>[skin,ordered.filter(id=>
+    !id.startsWith(shieldPrefix) || hasItemSheet(roster,skin,id))]));
 }
 function buildLibrary() {
   const {operator,item} = state;
@@ -155,7 +173,7 @@ function counts() {
     button.setAttribute('aria-current',String(id===item));
   }
   const count = log.item(operator,item);
-  const total = model && Object.values(model.actions).reduce((n,c)=>n+c.count*(c.directions?.length||8),0);
+  const total = model && Object.values(model.actions).reduce((n,c)=>n+c.count*(c.directions?.length||8),0)*(hasPoles(operator)?3:1);
   $('coverage').textContent = total ? count.seen+' / '+total+' views reviewed · '+count.flagged+' flagged' : '';
   $('flag-count').textContent = log.flagged;
   $('flag-count').classList.toggle('active',!!log.flagged);
@@ -168,6 +186,19 @@ function pageLink(cell,focus=true) {
   return url.href;
 }
 function syncLink() {
+  if ($('pilot').open || $('anatomy').open) return;
+  const {operator,item,action,frame,direction,elevation}=state;
+  for(const mode of ['anatomy','motion']){
+    const link=$('open-'+mode);
+    link.hidden=!['cold_front','gi_7'].includes(operator);
+    if(!link.hidden)link.href='/operator-inspector.html?'+
+      new URLSearchParams({[mode]:1,operator,item:item==='base'?'unarmed':item,action,frame,direction,elevation});
+  }
+  const d8=$('d8-link');
+  d8.hidden=!roster?.heldItems[operator];
+  if(!d8.hidden)d8.href='http://127.0.0.1:8773/?'+new URLSearchParams({
+    skin:operator,item:item==='base'?'unarmed':item,clip:action,tick:frame,dir:direction,elevation
+  });
   const url = new URL(pageLink(state,pressed('focus')));
   if (pressed('pixels')) url.searchParams.set('crisp','1');
   if (pressed('scale')) url.searchParams.set('height','1');
@@ -179,12 +210,13 @@ function linkPeers() {
   const sound = new URL('sound-inspector.html',location.href);
   if (roster.heldItems[operator] || operator==='vip') view.searchParams.set('operator',operator);
   if (!['unarmed','base'].includes(item)) {
-    view.searchParams.set('item',item==='ballistic_shield'?'ballistic_shield_kron_p28':item==='defusal_kit'?'defuse':gunId(item));
-    if (item!==gunId(item)) view.searchParams.set('action','idleSuppressed');
+    const shield=item==='ballistic_shield'||item.startsWith(shieldPrefix);
+    view.searchParams.set('item',shield?shieldPrefix+(companion(item)||'kron_p28'):item==='defusal_kit'?'defuse':gunId(item));
+    if (!shield && item!==gunId(item)) view.searchParams.set('action','idleSuppressed');
     else if (item==='rh_45_covert') view.searchParams.set('action','idle');
-    sound.searchParams.set('item',gunId(item));
+    sound.searchParams.set('item',shield?'ballistic_shield':gunId(item));
     sound.searchParams.set('operator',operator);
-    if (item!==gunId(item)) sound.searchParams.set('cue','suppressed');
+    if (!shield && item!==gunId(item)) sound.searchParams.set('cue','suppressed');
   }
   $('animations-link').href=view.href;
   $('sounds-link').href=sound.href;
@@ -202,10 +234,14 @@ async function choose(next) {
   pause();
   const newOperator = !rows.size || next.operator!==state.operator;
   const allowed = choices(next.operator);
+  if (next.item.startsWith(shieldPrefix) && !allowed.includes(next.item)) next.item='ballistic_shield';
   if (!allowed.includes(next.item)) next.item = allowed.includes('kestrel_m4')?'kestrel_m4':'base';
+  if (!hasPoles(next.operator) || !['top','bottom'].includes(next.elevation)) next.elevation='level';
+  const reuse=!newOperator && next.item===state.item && next.elevation===state.elevation && model;
+  if (!reuse) model?.close();
   if (newOperator || rows.get(next.item)?.button.hidden) $('search').value='';
   Object.assign(state,next);
-  const {operator,item} = state;
+  const {operator,item,elevation} = state;
   if (newOperator) buildLibrary();
   else filterItems();
   $('mobile-item').value = item;
@@ -215,6 +251,8 @@ async function choose(next) {
   $('loading').hidden=false;
   $('lens').hidden=true;
   $('action').disabled=true;
+  $('elevation').hidden=!hasPoles(operator);
+  $('elevation').value=elevation;
   $('compare').hidden=!roster.heldItems[operator];
   $('reference').replaceChildren(icon(item));
   $('name').textContent = itemName(item);
@@ -227,9 +265,12 @@ async function choose(next) {
   counts();
   rows.get(item).button.scrollIntoView({block:'nearest'});
   try {
-    const active = await loadOperator(operator,item);
-    if (id!==request) return;
+    const active = reuse || await loadOperator(operator,item,elevation);
+    if (id!==request) return active.close();
+    await active.prepare(state.action);
+    if (id!==request) return active.close();
     model=active;
+    if (model.wholeBody && !extra) $('variant').textContent=characterName(operator)+' · Full body'+(hasPoles(operator)?' · C++++':'');
     $('action').replaceChildren(...Object.keys(model.actions).map(action=>new Option(actionName(action),action)));
     $('action').disabled=false;
     setAction(state.action,state.frame);
@@ -252,7 +293,8 @@ function setAction(action,frame=1) {
   $('scrub').max=clip.count;
   $('fps').textContent=Number(clip.fps.toFixed(2))+' fps';
   for (const id of ['toggle','before','after','scrub']) $(id).disabled=clip.count===1;
-  $('scale').hidden = !['crouchWalk','raisedCrouchWalk'].includes(action) && !(state.item==='defusal_kit' && action==='objectiveRaisedKneeling');
+  $('scale').hidden = model.wholeBody || (!['crouchWalk','raisedCrouchWalk'].includes(action) &&
+    !(state.item==='defusal_kit' && action==='objectiveRaisedKneeling'));
   $('angles').classList.toggle('single',activeDirections().length===1);
   cells.forEach(({button},i)=>button.hidden=!activeDirections().includes(i));
   recenter();
@@ -297,9 +339,14 @@ function updateSelection() {
     button.title=directions[i]+' · '+(review===1?'Passed':review?'Flagged':'Unreviewed')+' · Double-click for detail';
   }
   const review=log.get(state);
-  $('angle').textContent=directions[direction]+' · '+direction*45+'°';
+  $('angle').textContent=(state.elevation==='level'?'':title(state.elevation)+' · ')+directions[direction]+' · '+direction*45+'°';
   $('angle').append(make('span',review===1?'Passed':review?'Flagged':'Unreviewed',review===1?'pass':review?'flag':''));
   $('source-info').textContent=pose.width+' × '+pose.height+' px · '+pose.layer+' · '+actionName(state.action);
+  if (clip.strideCount) {
+    const stage=Math.floor((state.frame-1)/clip.strideCount)+1;
+    const stride=(state.frame-1)%clip.strideCount+1;
+    $('source-info').prepend('Stage '+stage+'/'+(clip.count/clip.strideCount)+' · Step '+stride+'/'+clip.strideCount+' · ');
+  }
   $('source-info').title=pose.sources.join('\n')+'\nRow '+(pose.row+1)+', column '+(pose.column+1);
   $('clear').hidden=!review;
   $('pass').disabled=review===1;
@@ -333,7 +380,9 @@ function layout() {
   const detail=pressed('focus');
   const {button,canvas}=cells.get(activeDirections()[0]);
   const w=button.clientWidth,h=button.clientHeight;
-  const k = Math.min((h-(detail?3:Math.min(39,h*.20)))/(.87*canvas.height),w*.97/canvas.width);
+  const k = state.elevation==='level'
+    ? Math.min((h-(detail?3:Math.min(39,h*.20)))/(.87*canvas.height),w*.97/canvas.width)
+    : Math.min((detail ? .90 : .74)*h/canvas.height,w*.94/canvas.width);
   for (const i of activeDirections()) {
     const el=cells.get(i).canvas;
     el.style.width=Math.max(1,Math.round(el.width*k))+'px';
@@ -403,7 +452,7 @@ function itemStep(delta) {
 function nextPose(delta) {
   if (!model) return;
   const list=Object.keys(model.actions);
-  setAction(list[loop(list.indexOf(state.action)+delta,list.length)]);
+  choose({...state,action:list[loop(list.indexOf(state.action)+delta,list.length)],frame:1});
 }
 
 function reviewChanged() {
@@ -433,7 +482,7 @@ function describe(s) {
   return characterName(s.operator)+' · '+itemName(s.item);
 }
 function coordinates(s) {
-  return [actionName(s.action),directions[s.direction]+' '+s.direction*45+'°','Frame '+s.frame].join(' · ');
+  return [actionName(s.action),title(s.elevation),directions[s.direction]+' '+s.direction*45+'°','Frame '+s.frame].join(' · ');
 }
 function openFlag() {
   if (!clip) return;
@@ -522,9 +571,13 @@ function setupReview() {
     pause();showReviews();$('reviews').showModal();
   };
   $('filter').onchange=showReviews;
-  $('export').onclick=()=>{
-    download(new Blob([log.serialize(pageLink)],{type:'application/json'}),'chokepoint-operator-reviews.json');
-  };
+  const exportLog=(source,suffix)=>download(new Blob([source.serialize(pageLink)],{type:'application/json'}),
+    'chokepoint-operator-reviews'+(suffix?'-'+suffix:'')+'.json');
+  $('export').onclick=()=>exportLog(log,roster.artRevision);
+  $('export-original').hidden=!log.hasOriginal;
+  $('export-original').onclick=()=>exportLog(openLog(validReview,notify),'original');
+  $('export-v1').hidden=!log.hasV1;
+  $('export-v1').onclick=()=>exportLog(openLog(validReview,notify,'whole-v1'),'whole-v1');
   $('import').onclick=()=>$('file').click();
   $('file').onchange=async()=>{
     const file=$('file').files[0];
@@ -548,7 +601,7 @@ function setupReview() {
     if (!clip) return;
     pause();
     const {operator,item,action,frame,direction}=state;
-    const file=[operator,item,action,frame,direction*45+'deg'].join('-')+'.png';
+    const file=[operator,item,action,frame,direction*45+'deg',state.elevation].join('-')+'.png';
     model.render(action,frame-1,direction).canvas.toBlob(blob=>download(blob,file));
   };
 }
@@ -625,26 +678,46 @@ function keydown(e) {
   e.preventDefault();
   if (!e.repeat || key.startsWith('arrow')) commands[key]();
 }
+function validReview({operator,item,elevation}) {
+  return characters.has(operator) && choices(operator).includes(item) && (elevation==='level' || hasPoles(operator));
+}
 async function start() {
   [roster]=await Promise.all([VintageAssets.getRoster(),buy.decode()]);
   buildCatalog();
-  log=openLog(({operator,item})=>characters.has(operator)&&choices(operator).includes(item),message=>{
+  log=openLog(validReview,message=>{
     $('storage').textContent=message;
     notify(message);
-  });
+  },roster.artRevision);
   buildCells();
   setupReview();
   bindDisplay();
   const lineup=createLineup({roster,log,characterName,directions,choose,syncLink});
-  $('compare').onclick=()=>{
+  const pilot=createPilot({directions,itemName,icon,paint,syncLink});
+  const anatomy=createAnatomy({characterName,choices,directions,itemName,actionName,syncLink});
+  for(const mode of ['anatomy','motion'])$('open-'+mode).onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    pause();
+    $('lens').hidden=true;
+    anatomy(state,pressed('pixels'),state.elevation,mode);
+  };
+  $('open-pilot').onclick=()=>{
+    pause();
+    $('lens').hidden=true;
+    pilot(state,pressed('pixels'));
+  };
+  function openLineup(autoplay=false) {
     if (!clip || $('compare').hidden) return;
     pause();
     $('lens').hidden=true;
-    lineup(state,model,itemName(state.item)+' · '+actionName(state.action),pressed('scale'),pressed('pixels'));
-  };
+    lineup(state,model,[itemName(state.item),actionName(state.action),title(state.elevation)].join(' · '),
+      pressed('scale'),pressed('pixels'),autoplay);
+  }
+  $('compare').onclick=()=>openLineup();
   $('operator').onchange=e=>choose({...state,operator:e.target.value});
   $('mobile-item').onchange=e=>choose({...state,item:e.target.value});
-  $('action').onchange=e=>setAction(e.target.value);
+  $('action').onchange=e=>choose({...state,action:e.target.value,frame:1});
+  $('elevation').onchange=e=>choose({...state,elevation:e.target.value});
   $('search').oninput=filterItems;
   $('before').onclick=()=>step(-1);
   $('after').onclick=()=>step(1);
@@ -654,12 +727,19 @@ async function start() {
   for (const el of document.querySelectorAll('.dismiss')) el.onclick=()=>el.closest('dialog').close();
   document.addEventListener('keydown',keydown);
   document.addEventListener('visibilitychange',()=>{if (document.hidden) pause();});
-  const operator=characters.has(intro.get('operator'))?intro.get('operator'):state.operator;
+  const preview=intro.get('pilot')==='1';
+  const operator=characters.has(intro.get('operator'))?intro.get('operator'):preview||trial?'cold_front':state.operator;
   if (intro.get('crisp')==='1') $('pixels').click();
   press('scale',intro.get('height')==='1');
   focus(intro.get('detail')==='1');
-  await choose({operator,item:intro.get('item') || state.item,action:intro.get('action')||'idle',
+  await choose({operator,item:intro.get('item') || (trial?'unarmed':preview?'moretti_twin_40':state.item),
+    action:intro.get('action') || (trial==='motion'?'walk':preview?'crouchWalk':'idle'),
+    elevation:intro.get('elevation'),
     frame:parseInt(intro.get('frame'),10)||1,direction:parseInt(intro.get('direction'),10)||0});
-  if (intro.get('lineup')==='1') $('compare').click();
+  $('open-pilot').disabled=false;
+  if (trial) anatomy(state,pressed('pixels'),intro.get('elevation'),trial,
+    trial==='motion'&&!intro.has('frame')&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  else if (preview) $('open-pilot').click();
+  else if (intro.get('lineup')==='1') openLineup(intro.get('play')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 start().catch(fail);

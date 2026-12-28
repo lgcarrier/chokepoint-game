@@ -1,7 +1,58 @@
 import { openingRoster, openingSheets, imageVersions } from './opening-sheets.js';
 import { createViewCache } from './view-cache.js';
-// Each map owns its texture cache for the lifetime of the page. Hostage and
-// defusal maps share the same operator art and only request their own roster.
+import { createMotionPages, tileReferences } from './operator-pages.js';
+
+// These tiles deduplicate pixels of finished poses. The crop and all anchors
+// still belong to one complete frame, including on steps and weapon swaps.
+const tileSize = 16;
+
+function tiledCell(atlas, index, cell) {
+  const encoded = atlas.vintageTiles[index];
+  if (Array.isArray(encoded)) return encoded;
+  const [rect, left, top, right, bottom, [insetX, insetY] = [0,0]] = cell;
+  const columns = Math.ceil((rect[2] + insetX) / tileSize);
+  const rows = Math.ceil((rect[3] + insetY) / tileSize);
+  const {width, height} = atlas.image;
+  const data = atob(encoded);
+  if (data.length !== columns * rows * 2 || width % tileSize || height % tileSize ||
+      !Number.isInteger(insetX) || insetX < 0 || insetX >= tileSize ||
+      !Number.isInteger(insetY) || insetY < 0 || insetY >= tileSize)
+    throw Error('Invalid operator tile grid at cell ' + index);
+  const tiles = new Uint16Array(columns * rows);
+  const count = width * height / (tileSize * tileSize);
+  for (let i = 0; i < tiles.length; i++) {
+    const id = data.charCodeAt(i*2) | (data.charCodeAt(i*2+1) << 8);
+    if (id > count) throw Error('Invalid operator tile ' + id + ' at cell ' + index);
+    tiles[i] = id;
+  }
+  // Decode just the visited poses, without writing into a shared manifest.
+  return atlas.vintageTiles[index] = [rect, left, top, right, bottom, {tiles, insetX, insetY}];
+}
+
+function drawTiles(ctx, image, w, h, {insetX, insetY}, tiles) {
+  const stride = image.width / tileSize;
+  const columns = Math.ceil((w + insetX) / tileSize);
+  let i = 0;
+  for (let y = -insetY; y < h; y += tileSize) {
+    const dy = Math.max(0,y), height = Math.min(h, y + tileSize) - dy;
+    const end = i + columns;
+    for (let x = -insetX; i < end;) {
+      const id = tiles[i];
+      if (!id) { i++; x += tileSize; continue; }
+      const col = (id - 1) % stride, row = Math.floor((id - 1) / stride);
+      // Merge adjacent tiles without wrapping either the source or target row.
+      let run = 1;
+      while (i + run < end && col + run < stride && tiles[i+run] === id + run) run++;
+      const dx = Math.max(0,x), width = Math.min(w, x + run * tileSize) - dx;
+      ctx.drawImage(image, col * tileSize + dx - x, row * tileSize + dy - y,
+        width, height, dx, dy, width, height);
+      x += run * tileSize;
+      i += run;
+    }
+  }
+}
+
+// Hostage and defusal maps share operator art and request their own roster.
 export function createVintageAssets(root, revision) {
   const vintageRoot = new URL(root ?? 'assets/vintage/', location.href);
   const production = root == null;
@@ -77,6 +128,8 @@ export function createVintageAssets(root, revision) {
   const gaitSheets = new Map();
   const views = createViewCache(vintageRoot, read, undefined, assetURL);
   const recentViews = new Map();
+  const pages = createMotionPages(assetURL, read,
+    url => movementImage(url, {premultiplyAlpha:'none', colorSpaceConversion:'none'}));
   let rosterRequest, c4OverlayRequest;
 
   async function read(url) {
@@ -177,29 +230,34 @@ export function createVintageAssets(root, revision) {
 
   // Chrome may discard an HTMLImageElement's decoded pixels before the first
   // moving frame. Keep the decoded sheet itself as the canvas drawing source.
-  async function movementImage(url) {
+  async function movementImage(url, options) {
     if (window.createImageBitmap) {
       const response = await fetchSheet(url);
       if (!response.ok) throw Error('Missing movement sheet: ' + url.pathname);
-      try { return await window.createImageBitmap(await response.blob()); }
+      try { return await window.createImageBitmap(await response.blob(), options); }
       catch { /* Some browsers support the image format only on <img>. */ }
     }
     return imageFrom(url);
   }
 
-  function loadGaitSheet(key) {
+  async function readGaitSheet(key) {
+    const url = assetURL(key+'.json');
+    const sheet = await read(url);
+    const src = assetURL(sheet.image,url);
+    return {...sheet, src:src.href, image:await movementImage(src)};
+  }
+
+  function loadLegs(key) {
     if (!gaitSheets.has(key)) {
-      const url = assetURL(key+'.json');
-      gaitSheets.set(key, read(url).then(async sheet => {
-        const src = assetURL(sheet.image,url);
-        return {...sheet, src:src.href, image:await movementImage(src)};
-      }).catch(error => { gaitSheets.delete(key); throw error; }));
+      gaitSheets.set(key, readGaitSheet(key).catch(error => { gaitSheets.delete(key); throw error; }));
     }
     return gaitSheets.get(key);
   }
 
   async function loadActorGait({legs: legKey, upper: topKey}, grid) {
-    const [legs, upper] = await Promise.all([loadGaitSheet(legKey),loadGaitSheet(topKey)]);
+    // The legs are shared by an outfit. The upper belongs to one held sheet
+    // and must be collectable with that sheet when the weapon changes.
+    const [legs, upper] = await Promise.all([loadLegs(legKey),readGaitSheet(topKey)]);
     const actions = {...grid.actions}, rows = [], satchelAnchors = [];
     for (const [name, tops] of Object.entries(upper.frames)) {
       const gait = name.replace(/^raised([A-Z])/, (_, c) => c.toLowerCase());
@@ -234,8 +292,11 @@ export function createVintageAssets(root, revision) {
       return [[0,0,right-left,bottom-y], (g.cellWidth+left)/2,y/2,(g.cellWidth+right)/2,bottom/2,
         {foot, top, dx:-left, dy:-y, rise:dy}];
     }
+    const index = row * g.columns + column;
+    const cell = atlas.vintageCells[index];
+    if (atlas.vintageTiles && cell) return tiledCell(atlas, index, cell);
     // Unused columns in the rear-pistol row are transparent in the source.
-    return atlas.vintageCells[row * g.columns + column] || [[0,0,1,1],0,0,1,1];
+    return cell || [[0,0,1,1],0,0,1,1];
   }
 
   function createActorSurface(T) {
@@ -255,15 +316,23 @@ export function createVintageAssets(root, revision) {
         canvas.width = canvas.height = 2 ** Math.ceil(Math.log2(Math.max(w,h)));
       }
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      if (layers) {
+      const gait = layers?.foot && atlas.gait;
+      ctx.imageSmoothingEnabled = !layers?.tiles;
+      if (layers?.tiles) {
+        drawTiles(ctx, atlas.image, w, h, layers, layers.tiles);
+        // Extra tiles occupy only the holes left in the base drawing.
+        // Write both passes directly into the actor's existing canvas.
+        if (layers.extra) drawTiles(ctx, layers.extra.image, w, h, layers, layers.over);
+      } else if (gait) {
         const {foot, top, dx, dy, rise} = layers;
         ctx.drawImage(atlas.gait.legs,foot[0],foot[1],foot[2],foot[3],foot[4]+dx,foot[5]+dy,foot[2],foot[3]);
         ctx.drawImage(atlas.gait.upper,top[0],top[1],top[2],top[3],top[4]+dx,top[5]+dy+rise,top[2],top[3]);
       } else {
         ctx.drawImage(atlas.image,...rect,0,0,w,h);
       }
-      texture.userData.sourceURL = layers ? atlas.gait.upperURL : atlas.texture.userData.sourceURL || atlas.image.src;
-      texture.userData.legSourceURL = layers ? atlas.gait.legURL : null;
+      texture.userData.sourceURL = gait ? gait.upperURL : atlas.texture.userData.sourceURL || atlas.image.src;
+      texture.userData.motionSourceURL = layers?.extra?.src ?? null;
+      texture.userData.legSourceURL = gait ? gait.legURL : null;
       texture.needsUpdate = true;
     }
     return {texture,canvas,draw};
@@ -326,7 +395,8 @@ export function createVintageAssets(root, revision) {
         return {
           texture, image: texture.image, gunImage, arms,
           frames: gait?.grid || grid || clips, gait, hudSize, frameEnds, objectiveOverlay, codeEntry,
-          vintageCells: meta.frames, vintageGunCells: meta.gunFrames, vintageDensity: meta.density,
+          vintageCells: meta.frames, vintageTiles: tileReferences(meta.tiles), actorImage: meta.image,
+          vintageGunCells: meta.gunFrames, vintageDensity: meta.density,
           satchelAnchors: meta.satchelAnchors?.concat(gait?.satchelAnchors || []),
           vintageSourceFrames: meta.sourceMatches, vintageTotalFrames: meta.cells
         };
@@ -340,18 +410,67 @@ export function createVintageAssets(root, revision) {
     const roster = await getRoster();
     const entries = openingRoster(roster).filter(([skin]) =>
       includeHeldItems || roster.OPS.includes(skin) || roster.MRC.includes(skin));
+    const starters = entries.map(([name]) => name).filter(isHeldItem);
     if (includeHostages) for (const name of roster.hostages)
       entries.push([name, roster.aliases[name] || 'roster/' + name]);
     for (const skin of new Set(npcSkins)) {
       if (!Object.hasOwn(roster.vintageNPCs, skin)) throw Error('Unknown Vintage NPC: ' + skin);
       entries.push([skin, 'roster/' + skin]);
     }
-    const atlases = await Promise.all(entries.map(async ([name, path]) => [name, await load(T, path)]));
-    return {roster, atlases: Object.fromEntries(atlases)};
+    const atlases = await Promise.all(entries.map(async ([name, path]) =>
+      [name, liveHeld.get(name)?.atlas ?? await load(T, path)]));
+    return {roster, atlases: Object.fromEntries(atlases), starters};
   }
 
-  const loadHeldActor = (T, key) => load(T, 'roster/' + key);
-  const loadVintageNPC = loadHeldActor;
+  // The renderer and an observer can share a decoded sheet. Keep the current
+  // loadouts plus two recent swaps across both. Unarmed fallbacks, including
+  // any base alias, stay ready even when every weapon changes at once.
+  const liveHeld = new Map(), spareHeld = new Map();
+  function isHeldItem(key) {
+    return key.includes('-') && !key.endsWith('-unarmed');
+  }
+  function spare(key, atlas) {
+    spareHeld.delete(key);
+    spareHeld.set(key, atlas);
+    if (spareHeld.size > 2) {
+      const oldest = spareHeld.keys().next().value;
+      pages.drop(spareHeld.get(oldest));
+      spareHeld.delete(oldest);
+      // Drop references, never close an image a third-party caller may own.
+      cache.delete(assetURL('roster/' + oldest + '.json').href);
+    }
+  }
+  function retainHeldActor(key, atlas = spareHeld.get(key)) {
+    const current = liveHeld.get(key);
+    if (current) {
+      current.users++;
+      current.atlas ??= atlas;
+      return current.atlas;
+    }
+    // Reserve a slot before requesting a visible item. Several concurrent
+    // decodes can finish in one frame without displacing the recent swaps.
+    spareHeld.delete(key);
+    liveHeld.set(key, {users:1, atlas});
+    return atlas;
+  }
+  function releaseHeldActor(key) {
+    const current = liveHeld.get(key);
+    if (--current.users) return;
+    liveHeld.delete(key);
+    if (current.atlas) spare(key, current.atlas);
+  }
+  const loadVintageNPC = (T, key) => load(T, 'roster/' + key);
+  async function loadHeldActor(T, key) {
+    const ready = liveHeld.get(key)?.atlas;
+    if (ready) return ready;
+    const alias = production && !key.includes('-') && (await getRoster()).aliases?.[key];
+    const atlas = await load(T, alias || 'roster/' + key);
+    // A network warm-up, late response or inspector load may have no owner.
+    const current = liveHeld.get(key);
+    if (current) current.atlas = atlas;
+    else if (isHeldItem(key)) spare(key, atlas);
+    return atlas;
+  }
 
   async function loadItem(T, id) {
     // Legacy practice fallback for a skin without a painted charge.
@@ -408,7 +527,9 @@ export function createVintageAssets(root, revision) {
     return atlas;
   }
   return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewMetadata:views.metadata, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
-    loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer, scopeImage};
+    streamOperatorPages:production, motion:pages.motion, atlasBytes:pages.atlasBytes,
+    retainMotion:pages.retainMotion, releaseMotion:pages.releaseMotion,
+    retainHeldActor, releaseHeldActor, loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer, scopeImage};
 }
 
 export const VintageAssets = createVintageAssets();

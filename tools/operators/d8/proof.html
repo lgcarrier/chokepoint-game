@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All poses · D8 Operator Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio.css">
+<style>
+body {min-height:0;height:auto;display:block}
+#toolbar {position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line);background:#16191def;backdrop-filter:blur(12px)}
+#top,#motion {max-width:1440px;margin:auto;padding:18px 28px}
+#top {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#top h1 {display:block;padding:0;border:0;font-size:17px}
+#top a {margin-left:auto}
+#top select {max-width:210px;flex:1}
+#top input {max-width:145px}
+#motion {padding-top:24px}
+#motion h2 {font-size:22px}
+#motion h3 {font-size:14px;font-weight:560;overflow-wrap:anywhere}
+#motion p {color:var(--muted);margin:4px 0 14px}
+#motion article {display:grid;grid-template-columns:175px minmax(0,1fr);align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+#motion small {color:var(--muted);font:11px/1.4 var(--mono)}
+#motion .meta {padding:8px 14px 4px 0}
+#motion .strip {display:grid;gap:4px;grid-template-columns:repeat(8,minmax(0,1fr))}
+#motion a {position:relative;display:block;overflow:hidden;padding:0;background:#25292d;border:1px solid transparent;border-radius:3px;aspect-ratio:1.38;min-height:0}
+#motion a:hover,#motion a:focus-visible {background:#394149;border-color:var(--accent)}
+#motion a[data-paint] {border-bottom-color:var(--accent)}
+#motion canvas {height:100%;width:100%;object-fit:contain;display:block}
+#motion .tick {position:absolute;left:5px;top:4px;font:10px var(--mono);color:#b0bbc5}
+#motion a[data-paint] .tick {color:var(--accent)}
+#motion .strip+.strip {margin-top:6px}
+#motion .first {margin-top:0}
+#motion b {color:var(--accent);font-weight:500}
+@media(max-width:950px){#motion article{grid-template-columns:1fr}#motion .meta{display:flex;gap:12px;align-items:center;padding:0 0 8px}#top,#motion{padding:12px 14px}}
+@media(max-width:700px){#motion .strip{grid-template-columns:repeat(4,minmax(0,1fr))}#top{gap:7px}#top select,#top input{flex:1 1 40%;max-width:100%}#top a{order:-1;margin-left:0}#top h1{width:50%}}
+</style>
+<script type="module" src="proof.js"></script>
+</head>
+<body>
+<div id="toolbar"><div id="top">
+<h1><b>D8</b> All poses</h1>
+<select id="operator" aria-label="Operator"></select>
+<select id="equipment" aria-label="Loadout"></select>
+<input type="search" placeholder="Filter actions" aria-label="Filter actions" id="filter">
+<a href="/" id="back">← Studio</a>
+</div></div>
+<div id="motion">
+<h2 id="summary">Loading motion sheets…</h2>
+<p id="legend">3D pose guides · Front left · Level &nbsp; / &nbsp; Select a frame to compare any angle in the studio. <b>Gold</b> marks an available repaint in this view.</p>
+<div id="clips"></div>
+</div>
+</body>
+</html>

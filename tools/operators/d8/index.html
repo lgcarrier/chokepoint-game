@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D8 Operator Studio · Chokepoint</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" type="module"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9M3 20v9h9m8 0h9v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></symbol>
+    <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/></symbol>
+    <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1 6M15 11h5V6"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-2 8-3 3a4.25 4.25 0 0 1-6-6l3-3m4-4 3-3a4.25 4.25 0 0 1 6 6l-3 3"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="M5 4v16m14-15v14L9 12Z" fill="currentColor"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M19 4v16M5 5v14l10-7Z" fill="currentColor"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="sheet" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></symbol>
+    <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-4 3 2 5-6 4 5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  </svg>
+
+  <header>
+    <strong><svg><use href="#mark"/></svg>CHOKEPOINT</strong>
+    <h1><b>D8</b> Operator Studio</h1>
+    <div id="coverage" title="Unique paintings across the roster, counting shared poses once">Loading catalog…</div>
+    <nav id="browse" aria-label="Browse the roster">
+      <button id="painted-clips" title="Browse painted clips across all operators (P)" aria-haspopup="dialog" disabled><svg><use href="#play-icon"/></svg>Painted clips</button>
+      <a id="proof" title="Open the full pose book for this loadout" target="_blank" rel="noopener"><svg><use href="#grid"/></svg>All poses</a>
+    </nav>
+    <button id="refresh" class="icon" title="Reload catalog and paintings" aria-label="Reload catalog"><svg><use href="#refresh-icon"/></svg></button>
+    <button id="keys-button" class="icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg><use href="#keys"/></svg></button>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <main inert>
+    <aside>
+      <div class="choose">
+        <label for="skin" class="label">Operator <span id="skins"></span></label>
+        <select id="skin"></select>
+      </div>
+      <div class="library">
+        <label for="search" class="label">Weapons &amp; equipment <span id="item-count"></span></label>
+        <div class="search"><svg><use href="#find"/></svg><input id="search" type="search" placeholder="Find an item  /" autocomplete="off"></div>
+        <div class="filters tabs" role="group" aria-label="Filter loadouts">
+          <button id="all" aria-pressed="true">All</button>
+          <button id="painted" aria-pressed="false">Has paint</button>
+          <button id="pending" aria-pressed="false">Pending</button>
+        </div>
+      </div>
+      <div id="items" aria-label="Weapon and equipment list"></div>
+      <div class="mobile">
+        <label class="label" for="item">Loadout</label>
+        <select id="item"></select>
+      </div>
+      <div class="totals">
+        <span class="label" id="operator-name"></span>
+        <p id="skin-coverage"></p>
+        <progress id="skin-progress" aria-label="Current operator coverage"></progress>
+      </div>
+    </aside>
+
+    <section id="workspace" aria-label="D8 preview">
+      <div class="bar">
+        <div class="title"><h2 id="name"></h2><p id="item-coverage"></p></div>
+        <label class="clip">Clip <select id="clip"></select></label>
+        <button id="ref"><svg><use href="#photo"/></svg>References</button>
+      </div>
+      <div class="camera">
+        <div class="tabs" id="elevation" role="group" aria-label="Camera elevation"></div>
+        <div class="angle">
+          <button id="ccw" class="icon" title="Previous direction (↑)" aria-label="Previous direction"><svg><use href="#left"/></svg></button>
+          <select id="dir" aria-label="Direction"></select>
+          <button id="cw" class="icon" title="Next direction (↓)" aria-label="Next direction"><svg><use href="#right"/></svg></button>
+        </div>
+        <button id="crisp" title="Toggle nearest-neighbor scaling" aria-pressed="false">Crisp</button>
+        <button id="matte" aria-label="Change background" title="Change background"><i></i></button>
+      </div>
+
+      <div id="comparison">
+        <figure>
+          <figcaption><h3>Current</h3><span>Level</span></figcaption>
+          <div class="view"><canvas id="current" aria-label="Current level sprite"></canvas><p role="status"></p></div>
+        </figure>
+        <figure>
+          <figcaption><h3 id="source">D8</h3><span id="status"></span><button id="guide" aria-pressed="false" title="Inspect the 3D pose guide (G)">Guide</button></figcaption>
+          <div class="view"><canvas id="candidate" aria-label="D8 candidate"></canvas><p role="status"></p></div>
+        </figure>
+      </div>
+
+      <div class="transport">
+        <div class="controls">
+          <button class="icon" id="before" title="Previous tick (←)" aria-label="Previous tick"><svg><use href="#prev"/></svg></button>
+          <button id="play" class="primary" title="Play or pause (Space)"><svg><use href="#play-icon"/></svg><span>Play</span></button>
+          <button class="icon" id="after" title="Next tick (→)" aria-label="Next tick"><svg><use href="#next"/></svg></button>
+          <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          <span id="fps"></span>
+        </div>
+        <div id="position">
+          <label id="stages">Stage <select id="stage"></select></label>
+          <label id="strides">Stride <select id="stride"></select></label>
+          <button id="loop" aria-pressed="false" title="Loop only the selected stage">Loop stage</button>
+        </div>
+        <output id="tick" aria-live="off"></output>
+      </div>
+      <div id="timeline" aria-label="Animation ticks"></div>
+      <footer>
+        <p id="view-coverage"></p>
+        <button id="jump-paint" title="Jump to a finished D8 painting for this loadout" hidden>Find paint</button>
+        <button id="copy" title="Copy a link to the current tick" aria-label="Copy frame link"><svg><use href="#link"/></svg></button>
+        <button id="job"><svg><use href="#sheet"/></svg>Job sheet</button>
+        <a id="game" target="_blank" rel="noopener"><span>Compare in game</span><svg><use href="#out"/></svg></a>
+      </footer>
+    </section>
+  </main>
+
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <div class="dialog-head">
+      <h2 id="gallery-title">Painted clips</h2>
+      <span id="gallery-total"></span>
+      <button class="close icon" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <div class="gallery-tools">
+      <div class="tabs" role="group" aria-label="Painting type">
+        <button id="originals">Painted</button><button id="reused">Recovery only</button>
+      </div>
+      <div class="search"><svg><use href="#find"/></svg><input type="search" id="gallery-search" aria-label="Search painted clips" placeholder="Find operator, item or clip" autocomplete="off"></div>
+    </div>
+    <p id="recovery-info" hidden>Only the recovery is painted. These clips reuse movement poses and add no new paintings.</p>
+    <div id="gallery-grid"></div>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">Keyboard shortcuts</h2><button class="close icon" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <dl>
+      <dt>Play or pause</dt><dd>Space</dd><dt>Previous or next tick</dt><dd>← →</dd>
+      <dt>Pick a tick in this stage</dt><dd>1–8</dd><dt>Turn camera</dt><dd>↑ ↓</dd>
+      <dt>Previous or next clip</dt><dd>, .</dd><dt>Previous or next item</dt><dd>[ ]</dd>
+      <dt>Search loadouts</dt><dd>/</dd><dt>Show pose guide</dt><dd>G</dd>
+      <dt>Browse painted clips</dt><dd>P</dd><dt>Open job sheet</dt><dd>J</dd><dt>Keyboard shortcuts</dt><dd>?</dd>
+    </dl>
+    <p>Drag either preview to turn the operator. The current sprite always uses the level camera. The D8 side shows the 3D guide while paint is pending.</p>
+  </dialog>
+  <dialog id="reference" aria-labelledby="ref-title">
+    <div class="dialog-head"><h2 id="ref-title">References</h2><button class="close icon" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="tabs"><button id="gear-ref">Buy menu &amp; first person</button><button id="costume-ref">Costume</button><button id="original-ref">Original</button></div>
+    <p id="ref-status" role="status"></p>
+    <img id="sheet-image" alt="Operator reference">
+  </dialog>
+  <dialog id="details" aria-labelledby="job-title">
+    <div class="dialog-head"><h2 id="job-title">Job sheet</h2><button class="close icon" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p id="job-context"></p>
+    <p id="job-status" role="status"></p>
+    <div id="job-data" hidden>
+      <div class="label">Job ID</div><code id="job-id"></code>
+      <label for="command" class="label">Prepare sheet</label>
+      <textarea id="command" readonly rows="4" spellcheck="false"></textarea>
+      <div class="actions"><button id="copy-job"><svg><use href="#link"/></svg>Copy job link</button><button id="copy-command" class="primary">Copy command</button></div>
+    </div>
+  </dialog>
+  <div role="status" id="notice" hidden></div>
+</body>
+</html>

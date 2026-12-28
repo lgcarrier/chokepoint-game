@@ -219,7 +219,16 @@
   "special": [
     "vip"
   ],
-  "aliases": {},
+  "aliases": {
+    "gi_7": "roster/gi_7-unarmed",
+    "sonder_9": "roster/sonder_9-unarmed",
+    "c_squadron": "roster/c_squadron-unarmed",
+    "navtac": "roster/navtac-unarmed",
+    "jackal_crew": "roster/jackal_crew-unarmed",
+    "red_cell": "roster/red_cell-unarmed",
+    "free_rifles": "roster/free_rifles-unarmed",
+    "cold_front": "roster/cold_front-unarmed"
+  },
   "heldItems": {
     "gi_7": [
       "rh_45_covert",
@@ -372,7 +381,9 @@
       "falcon_50",
       "moretti_twin_40",
       "arden_57",
+      "moretti_12g",
       "moretti_auto12",
+      "rh_sub5",
       "bauer_s9",
       "m10_micro",
       "rh_u45",
@@ -400,6 +411,7 @@
       "kestrel_m4_suppressed"
     ],
     "red_cell": [
+      "rh_45_covert",
       "volk_9x19",
       "kron_p28",
       "falcon_50",
@@ -421,6 +433,7 @@
       "bauer_a77",
       "kron_552",
       "rh_308_auto",
+      "kron_550_dmr",
       "arden_saw249",
       "combat_knife",
       "frag_grenade",
@@ -430,6 +443,7 @@
       "ballistic_shield",
       "defusal_kit",
       "unarmed",
+      "rh_45_covert_suppressed",
       "kestrel_m4_suppressed"
     ],
     "free_rifles": [
@@ -516,5 +530,72 @@
     "red_cell",
     "free_rifles",
     "cold_front"
-  ]
+  ],
+  "artRevision": "whole-v2",
+  "shieldCompanions": {
+    "gi_7": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "sonder_9": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "c_squadron": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "navtac": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "jackal_crew": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "red_cell": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "free_rifles": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ],
+    "cold_front": [
+      "volk_9x19",
+      "rh_45_covert",
+      "rh_45_covert_suppressed",
+      "falcon_50",
+      "arden_57",
+      "combat_knife"
+    ]
+  }
 }

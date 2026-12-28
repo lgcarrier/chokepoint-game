@@ -1,6 +1,7 @@
 // Run node tools/operator-lineup.mjs after changing the roster or idle artwork.
 // Keep the selector independent of the large in-match animation sheets.
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { operatorLineup } from '../engine/sprites/operator-picker.js';
 
@@ -11,27 +12,31 @@ const width = 144, height = 216;
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
 try {
   const page = await browser.newPage();
-  const atlas = await page.evaluateHandle(([w, h]) => {
+  // Render through the game loader before a dist build exists. All requests
+  // are served in process, including the tile maps and VIP's legacy sheets.
+  await page.route('**/*', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/') return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
+    if (!/^\/(?:engine\/sprites|vendor\/three|assets\/vintage)\/[\w./-]+\.(?:js|json|webp|png)$/.test(path))
+      return route.abort();
+    return route.fulfill({path:fileURLToPath(new URL('..'+path,import.meta.url))});
+  });
+  await page.goto('http://lineup.invalid/');
+  const png = await page.evaluate(async ({rows,columns,width,height}) => {
+    const { VintageAssets: art } = await import('/engine/sprites/atlas.js');
+    const T = await import('/vendor/three/three.module.min.js');
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    return canvas;
-  }, [columns * width, rows.length * height]);
-
-  for (const [row, [team, pose]] of rows.entries()) {
-    for (const [column, id] of team.entries()) {
-      const url = new URL(`roster/${id}${pose ? '-' + pose : ''}.json`, root);
-      const { image, frames, grid } = JSON.parse(await readFile(url, 'utf8'));
-      const [rect] = frames[grid.actions.idle.row * grid.columns];
-      const src = 'data:image/webp;base64,' + await readFile(new URL(image, url), 'base64');
-      await atlas.evaluate(async (canvas, { src, rect, row, column, width, height, image }) => {
-        const sheet = new Image();
-        sheet.src = src;
-        await sheet.decode();
+    canvas.width = columns * width;
+    canvas.height = rows.length * height;
+    const surface = art.createActorSurface(T);
+    for (const [row, [team, pose]] of rows.entries()) {
+      for (const [column, id] of team.entries()) {
+        const key = pose ? id+'-'+pose : id;
+        const sheet = await art.loadHeldActor(T,key);
+        const [rect,,,,,layers] = art.actorCell(sheet,sheet.frames.actions.idle.row,0);
+        surface.draw(sheet,rect,layers);
         const [, , w, h] = rect;
-        const cell = new OffscreenCanvas(w, h);
-        const ctx = cell.getContext('2d');
-        ctx.drawImage(sheet, ...rect, 0, 0, w, h);
+        const ctx = surface.canvas.getContext('2d');
         // Anchor on the boots. The rifle changes the crop width, and the
         // feet in the two idle poses can differ by several pixels in-game.
         const boots = ctx.getImageData(0, h - 24, w, 24).data;
@@ -43,12 +48,12 @@ try {
         }
         const x = Math.round((width - left - right - 1) / 2);
         const y = height - h - 4;
-        if (right < 0 || x < 1 || y < 1 || x + w >= width) throw Error(`Invalid frame: ${image}`);
-        canvas.getContext('2d').drawImage(cell, column * width + x, row * height + y);
-      }, { src, rect, row, column, width, height, image });
+        if (right < 0 || x < 1 || y < 1 || x + w >= width) throw Error(`Invalid frame: ${key}`);
+        canvas.getContext('2d').drawImage(surface.canvas,0,0,w,h,column * width + x,row * height + y,w,h);
+      }
     }
-  }
-  const png = await atlas.evaluate(canvas => canvas.toDataURL('image/png').split(',')[1]);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, {rows,columns,width,height});
   await writeFile(new URL('ui/operator-lineup.png', root), png, 'base64');
 } finally {
   await browser.close();

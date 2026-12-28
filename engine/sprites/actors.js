@@ -1,6 +1,8 @@
 import { VintageAssets } from './atlas.js';
 import { createCarrierSatchel } from './carrier.js';
+import { elevationBand, isPole, jumpStage, operatorFrame, operatorPivot } from './operator-pose.js';
 import { isKneeling, poseYaw, spriteDirection } from '../simulation/hit-volumes.js';
+import { CPEquipmentRules, grenadeIds as grenadeItems } from '../simulation/equipment.js';
 
 // Distance is horizontal travel since the last simulation sample. Camera-only
 // redraws and airborne travel keep the current foot phase.
@@ -39,7 +41,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
   const placed = npcs.map(npc => npc.skin);
   const roster = await VintageAssets.getRoster();
   const initial = rotate ? match.state.objective.hostages.map(h=>h.skin).filter(skin => roster.vintageNPCs[skin]) : [];
-  const {atlases} = await VintageAssets.loadRoster(T, isRescue, true, [...placed, ...initial]);
+  const {atlases, starters = []} = await VintageAssets.loadRoster(T, isRescue, true, [...placed, ...initial]);
   if (match.state.objective.kind === 'vip') {
     await Promise.all(roster.special.map(async id => {
       atlases[id] ??= await VintageAssets.loadHeldActor(T,id);
@@ -49,20 +51,48 @@ async function createVintageActors(G, {match, localOnly = false}) {
   const satchel = isDefusal ? createCarrierSatchel(T) : null;
   const heldItems = roster.heldItems || {};
   const requestedAtlases = new Set();
+  const visibleHeld = new Set(), retainedHeld = new Set(starters);
+  for (const key of starters) VintageAssets.retainHeldActor(key, atlases[key]);
+  function releaseUnusedHeld() {
+    let changed = false;
+    for (const key of retainedHeld) {
+      if (visibleHeld.has(key)) continue;
+      retainedHeld.delete(key);
+      delete atlases[key];
+      VintageAssets.releaseHeldActor(key);
+      changed = true;
+    }
+    if (changed) diagnostics.assets = Object.keys(atlases);
+  }
   // Unauthored operator/item combinations use the weapon's native pickup artwork.
   const propFrames = new Map();
   const propPlane = new T.PlaneGeometry(1, 1);
-  const grenadeItems = new Set(['frag_grenade', 'stun_grenade', 'smoke_grenade']);
   const raisedPoses = {idle: 'raised', walk: 'raisedWalk', run: 'raisedRun',
     crouch: 'raisedCrouch', crouchWalk: 'raisedCrouchWalk'};
   function requestAtlas(key, load) {
-    if (atlases[key] || requestedAtlases.has(key)) return;
+    if (atlases[key]) return;
+    const held = load === VintageAssets.loadHeldActor;
+    // A recent swap or another viewport can provide this sheet immediately.
+    if (held) {
+      if (retainedHeld.has(key)) return;
+      retainedHeld.add(key);
+      const ready = VintageAssets.retainHeldActor(key);
+      if (ready) {
+        atlases[key] = ready;
+        diagnostics.assets.push(key);
+        return;
+      }
+    }
+    if (requestedAtlases.has(key)) return;
     requestedAtlases.add(key);
     load(T, key).then(atlas => {
-      if (disposed) return;
+      requestedAtlases.delete(key);
+      if (disposed || (held && !retainedHeld.has(key))) return;
       atlases[key] = atlas;
       diagnostics.assets.push(key);
     }).catch(error => {
+      // A failed held item can retry on the next equip, not every redraw.
+      if (held) requestedAtlases.delete(key);
       if (!disposed) diagnostics.errors.push(error.message);
     });
   }
@@ -112,13 +142,41 @@ async function createVintageActors(G, {match, localOnly = false}) {
   }
 
   function writeFrame(rec, key, row, column) {
-    if (rec.atlas === key && rec.row === row && rec.column === column) return;
+    const atlas = atlases[key];
+    // A pending motion page can arrive between two draws at the same tick.
+    if (rec.atlas === key && rec.row === row && rec.column === column &&
+        rec.motionReady === atlas.motionReady) return;
+    rec.motionReady = atlas.motionReady;
     rec.atlas = key;
     rec.row = row;
     rec.column = column;
-    VintageAssets.applyActorFrame(rec.mesh, atlases[key], row, column, rec.surface);
+    VintageAssets.applyActorFrame(rec.mesh, atlas, row, column, rec.surface);
+  }
+  function useMotion(rec, atlas) {
+    if (rec.motion === atlas) return;
+    if (rec.motion) VintageAssets.releaseMotion(rec.motion);
+    rec.motion = atlas;
+    if (atlas) VintageAssets.retainMotion(atlas)?.catch(error => {
+      // Keep the stationary drawing until another action can retry.
+      if (!disposed) diagnostics.errors.push(error.message);
+    });
+  }
+  function selectElevation(rec, key, pos, clip, frame) {
+    const atlas = atlases[key];
+    if (!atlas.frames.poles) return key;
+    rec.pivot = operatorPivot(clip, frame + 1);
+    rec.pitch = Math.atan2(cameraPos.y - pos.y - rec.pivot, Math.hypot(cameraPos.x - pos.x, cameraPos.z - pos.z));
+    rec.band = elevationBand(rec.pitch, rec.band);
+    if (!isPole(rec.band) || !atlas.frames.poles.includes(rec.band)) return key;
+    // Death and unarmed poses can use the operator's base alias. Follow
+    // the actual drawing so its pole always uses the same rows and item.
+    const pole = atlas.actorImage.slice(0, -5) + '.' + rec.band;
+    visibleHeld.add(pole);
+    requestAtlas(pole, VintageAssets.loadHeldActor);
+    return atlases[pole] ? pole : key;
   }
   function releaseActor(rec) {
+    useMotion(rec);
     rec.mesh.geometry.dispose();
     rec.heldProp?.material.dispose();
     rec.surface.texture.dispose();
@@ -156,7 +214,17 @@ async function createVintageActors(G, {match, localOnly = false}) {
 
   function heldItem(rec) {
     if (rec.hostage || rec.npc) return null;
-    return rec.actor.human ? G.cpEquipment.active ?? rec.actor.weapon : rec.actor.networkEquipment?.item ?? rec.actor.weapon;
+    const actor = rec.actor;
+    if (actor.human) return G.cpEquipment.active ?? actor.weapon;
+    if (actor.networkEquipment?.item) return actor.networkEquipment.item;
+    // A bot keeps its firearm selected while priming and throwing. Retain
+    // only a grenade we actually saw it hold, until recovery finishes.
+    if (atlases[rec.skin].frames.wholeBody) {
+      if (actor.primedGrenade) rec.grenade = actor.primedGrenade.type;
+      else if (!(actor.grenadeRecoveryUntil > match.state.elapsed)) rec.grenade = null;
+      if (rec.grenade) return rec.grenade;
+    }
+    return actor.weapon;
   }
 
   function plantPose(height, kneeling) {
@@ -172,23 +240,34 @@ async function createVintageActors(G, {match, localOnly = false}) {
   }
 
   function itemVariant(rec, item) {
+    if (item === 'ballistic_shield') {
+      const carrier = rec.actor.human ? G.cpEquipment : rec.actor;
+      const companion = carrier.ballisticShieldCompanion;
+      const silenced = companion === 'rh_45_covert' &&
+        (carrier.ballisticShieldSuppressed ?? carrier.ammo?.[companion]?.silenced);
+      const suffix = silenced ? companion + '_suppressed' : companion;
+      if (roster.shieldCompanions?.[rec.skin]?.includes(suffix)) return item + '_' + suffix;
+    }
     const suppressed = (item === 'rh_45_covert' || item === 'kestrel_m4') &&
       (rec.actor.human ? G.cpModes?.silenced : rec.actor.ammo?.[item]?.silenced);
     return suppressed ? item + '_suppressed' : item ?? 'unarmed';
   }
 
-  function atlasKey(rec, item, mode) {
-    const selected = itemVariant(rec, item);
+  function atlasKey(rec, item, mode, crouched = false, selected = itemVariant(rec, item)) {
     const items = heldItems[rec.skin];
     if (!items || mode === 'death') return rec.skin;
     const neutral = rec.skin + '-unarmed';
-    if (!items.includes(selected)) {
+    if (!items.includes(item === 'ballistic_shield' ? item : selected)) {
       return atlases[neutral] ? neutral : rec.skin;
     }
-    if (mode === 'hit') return rec.skin;
     const variant = rec.skin + '-' + selected;
-    if (atlases[variant]) return atlases[variant].frames.actions[mode] ? variant : rec.skin;
-    requestAtlas(variant, VintageAssets.loadHeldActor);
+    if (rec.mesh.visible && variant !== neutral) {
+      visibleHeld.add(variant);
+      if (!atlases[variant] && mode !== 'hit') requestAtlas(variant, VintageAssets.loadHeldActor);
+    }
+    const grid = atlases[variant]?.frames;
+    if (mode === 'hit') return grid?.wholeBody && grid.actions[crouched ? 'crouchHit' : 'hit'] ? variant : rec.skin;
+    if (grid) return grid.wholeBody || grid.actions[mode] ? variant : rec.skin;
     // A known item must not flash the outgoing or generic rifle during decode.
     return atlases[neutral] ? neutral : rec.skin;
   }
@@ -240,9 +319,16 @@ async function createVintageActors(G, {match, localOnly = false}) {
   }
 
   function impulse(rec, mode, item) {
-    const clip = atlases[atlasKey(rec, item, mode)].frames.actions[mode] ||
-      atlases[rec.skin].frames.actions[mode];
-    const seconds = clip ? clip.count / clip.fps : {prime: .45, throw: .65, fireLeft: 1 / 6}[mode];
+    const base = atlases[rec.skin].frames;
+    const clip = atlases[atlasKey(rec, item, mode)].frames.actions[mode] || base.actions[mode];
+    let seconds = clip ? clip.count / clip.fps : {prime: .45, throw: .65, fireLeft: 1 / 6}[mode];
+    if (base.wholeBody) {
+      // The unarmed fallback has no weapon clips. Start the clock now so
+      // the incoming sheet joins the action in progress, or skips it if late.
+      if (mode === 'throw') seconds = CPEquipmentRules.throwSeconds;
+      else if (!clip && mode === 'fire') seconds = itemVariant(rec, item).endsWith('combat_knife') ? 3/9 : 2/12;
+      else if (!clip && mode === 'reload') seconds = 3/3.3;
+    }
     if (!seconds) return;
     rec.impulse = mode;
     rec.impulseItem = mode === 'hit' ? null : item;
@@ -260,11 +346,13 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (!mode) continue;
       const player = event.player?.id ?? event.player ?? event.id;
       const rec = records.get(player);
-      if (rec?.hostage && rec.actor.hostagePose) continue;
-      if (rec?.actor.human && !localOnly) continue;
-      if (mode === 'fire' && event.weapon === 'moretti_twin_40' && heldItems[rec?.skin]?.includes('moretti_twin_40') &&
+      if (!rec?.actor.position) continue;
+      if (rec.hostage && rec.actor.hostagePose) continue;
+      if (rec.actor.human && !localOnly) continue;
+      if (mode === 'fire' && event.weapon === 'moretti_twin_40' && heldItems[rec.skin]?.includes('moretti_twin_40') &&
           rec.actor.ammo?.moretti_twin_40?.ammo % 2) mode = 'fireLeft';
-      if (rec) impulse(rec, mode, event.weapon ?? heldItem(rec));
+      const shield = rec.actor.weapon === 'ballistic_shield' && event.weapon === rec.actor.ballisticShieldCompanion;
+      impulse(rec, mode, mode === 'hit' || shield ? heldItem(rec) : event.weapon ?? heldItem(rec));
     }
   }
 
@@ -298,7 +386,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
     const sampleSeconds = Math.max(0, dt || 0);
     dt = Math.min(.1, sampleSeconds);
     events(match.state);
+    visibleHeld.clear();
     G.camera.getWorldPosition(cameraPos);
+    // Before deployment the camera starts at the player's eyes, directly
+    // above its own feet, then moves to a title flyover. Keep both on the
+    // opening sheets, while still updating orientation during the flyover.
+    const streamPages = VintageAssets.streamOperatorPages && (localOnly || G.game?.state !== 'title');
     const objective = match.state.objective;
     if (satchel) satchel.mesh.visible = false;
     diagnostics.animated = 0;
@@ -308,7 +401,24 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (rec.heldProp) rec.heldProp.visible = false;
       const firstPerson = player.human && !localOnly && player.alive && G.game.state !== 'title';
       rec.mesh.visible = rec.shadow.visible = !!pos && !player.rescued && !firstPerson && player.id !== hiddenId;
-      if (!pos || player.rescued || firstPerson) { diagnostics.poses[player.id].visible = false; continue; }
+      if (!pos || player.rescued || firstPerson) {
+        useMotion(rec);
+        rec.air = rec.grenade = null;
+        // A missing network position ends this observation. Hiding only
+        // the mesh for a spectator camera must still advance its animation.
+        if (!pos) {
+          rec.previous = rec.mode = rec.impulseItem = null;
+          rec.impulse = '';
+          rec.remaining = 0;
+          rec.shotAge = Infinity;
+          if (rec.stride) {
+            rec.stride.phase = rec.stride.speed = rec.stride.stillTime = 0;
+            rec.stride.running = false;
+          }
+        }
+        diagnostics.poses[player.id].visible = false;
+        continue;
+      }
       if (rec.pendingSkin && atlases[rec.pendingSkin]) {
         player.skin = rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
         rec.pendingSkin = null;
@@ -343,16 +453,28 @@ async function createVintageActors(G, {match, localOnly = false}) {
       // Match the collision stance even while the camera is still easing.
       const crouched = !rec.hostage && !rec.npc && alive && (player.human && !(objectiveAction && objective.stance)
         ? G.player.crouching : isKneeling(player, objective));
-      if (item !== rec.impulseItem) rec.shotAge = Infinity;
-      const rearShot = rec.shotAge < .26 && direction === baseGrid.directions / 2;
+      // The world mesh supplies the brick during the empty-handed plant pose.
+      const visualItem = planting ? null : item;
+      const variant = itemVariant(rec, visualItem);
+      const itemGrid = atlases[rec.skin + '-' + variant]?.frames ?? baseGrid;
+      const wholeBody = rec.stride && itemGrid.wholeBody;
+      if (item !== rec.impulseItem) {
+        rec.shotAge = Infinity;
+        if (wholeBody && rec.impulseItem != null) rec.remaining = 0;
+      }
+      const rearShot = !wholeBody && rec.shotAge < .26 && direction === baseGrid.directions / 2;
+      let jump = -1;
       let locomotion = crouched ? 'crouch' : moving ? 'walk' : rec.hostage && player.leader ? 'follow' : 'idle';
       if (hostagePose) locomotion = hostagePose.gait;
       else if (rec.stride) {
         const mover = player.human ? G.player : player;
         locomotion = advanceOperatorStride(rec.stride, distance, sampleSeconds,
           mover.onGround !== false, mover.walking ?? player.walking, crouched);
+        if (wholeBody && alive && !(player.human && G.level?.onLadder))
+          jump = jumpStage(rec, mover, pos.y, crouched, sampleSeconds);
+        else rec.air = null;
       }
-      let mode = locomotion, crouchAction = null;
+      let mode = locomotion, crouchAction = null, actionProgress = null, raised = false;
       if (rec.npc) mode = player.action || locomotion;
       else if (!alive) mode = 'death';
       else if (hostagePose) mode = hostagePose.mode;
@@ -370,87 +492,130 @@ async function createVintageActors(G, {match, localOnly = false}) {
         }
       }
       else {
-        if (player.networkEquipment && grenadeItems.has(item))
-          mode = player.networkEquipment.clip === 'throw' ? 'throw' : 'prime';
+        const reload = player.reload?.weapon === item ? player.reload : null;
+        const localReload = player.human && item === player.weapon ? G.weapon?.reloadProgress : null;
+        if (player.networkEquipment && grenadeItems.has(item)) {
+          const equipment = player.networkEquipment;
+          mode = equipment.clip === 'throw' ? 'throw' : 'prime';
+          if (mode === 'throw' && Number.isFinite(match.state.elapsed - equipment.start))
+            actionProgress = (match.state.elapsed - equipment.start) / CPEquipmentRules.throwSeconds;
+        }
+        else if (wholeBody && grenadeItems.has(item) &&
+            (player.human ? G.cpEquipment.grenadePrimed : player.primedGrenade)) mode = 'prime';
+        else if (wholeBody && rec.grenade && item === rec.grenade && player.grenadeRecoveryUntil > match.state.elapsed) {
+          mode = 'throw';
+          actionProgress = 1 - (player.grenadeRecoveryUntil - match.state.elapsed) / CPEquipmentRules.throwSeconds;
+        }
+        else if (wholeBody && rec.remaining > 0 && rec.impulse === 'hit') mode = 'hit';
+        else if (wholeBody && (reload || localReload != null ||
+            (player.human && item === 'ballistic_shield' && G.cpEquipment.ballisticShieldReloading))) {
+          mode = 'reload';
+          actionProgress = reload?.duration ? 1 - reload.remaining / reload.duration : localReload;
+          if (rec.impulse === 'reload') rec.remaining = 0;
+        }
         else if (rec.remaining > 0 && (rec.impulseItem == null || rec.impulseItem === item)) mode = rec.impulse;
         else if (rearShot && !crouched) mode = rec.impulse;
-        // Action sheets only have standing poses. Keep crouched feet on
-        // their stride and use the lower idle frame for a brief reaction.
-        if (crouched && mode !== locomotion) {
+        // Legacy action sheets have standing poses only.
+        if (!wholeBody && crouched && mode !== locomotion) {
           crouchAction = mode;
           mode = locomotion;
         }
-        if (mode === locomotion && item === 'ballistic_shield' && heldItems[rec.skin]?.includes(item) &&
-            (player.human ? G.cpEquipment.ballisticShieldRaised : rec.stride && player.ballisticShieldRaised))
-          mode = raisedPoses[locomotion];
+        raised = item === 'ballistic_shield' && heldItems[rec.skin]?.includes(item) &&
+          (player.human ? G.cpEquipment.ballisticShieldRaised : rec.stride && player.ballisticShieldRaised);
+        // Hit clips carry the shield lowered. Keep the protected silhouette
+        // and consume the reaction so it cannot play later on lowering.
+        if (wholeBody && raised && mode === 'hit') {
+          rec.remaining = 0;
+          mode = locomotion;
+        }
+        if (mode === locomotion && raised) mode = raisedPoses[locomotion];
       }
       const gaitFrame = mode===locomotion || mode===raisedPoses[locomotion];
       // Some sheets store one walking loop per item. Retain that item's
       // artwork while distance drives a distinct cadence for each gait.
-      if(!rec.extendedGaits) {
+      if(!wholeBody && !rec.extendedGaits) {
         if(mode==='run')mode='walk';
         else if(mode==='crouchWalk')mode='crouch';
         else if(mode==='raisedRun')mode='raisedWalk';
         else if(mode==='raisedCrouchWalk')mode='raisedCrouch';
       }
-      // The world mesh supplies the brick during the empty-handed plant pose.
-      const visualItem = planting ? null : item;
-      const variant = itemVariant(rec, visualItem);
       const propNeeded = alive && !objectiveAction && visualItem && CZ.weaponProfile(visualItem) &&
         heldItems[rec.skin] && !heldItems[rec.skin].includes(variant) && G.vintageAssets.createWorldProp;
-      let key = atlasKey(rec, visualItem, mode);
+      let key = atlasKey(rec, visualItem, mode, crouched, variant);
       if (!propNeeded && rearShot && mode === rec.impulse && !atlases[key].frames.actions[mode]) key = rec.skin;
       const grid = atlases[key].frames;
       lightAt(rec, pos);
-      if (mode !== rec.mode || key !== rec.atlas) { rec.mode = mode; rec.age = 0; }
+      if (mode !== rec.mode || (!grid.wholeBody && key !== rec.atlas)) { rec.mode = mode; rec.age = 0; }
+      const poseFrame = grid.wholeBody && rec.stride &&
+        operatorFrame(rec, grid.actions, mode, locomotion, crouched, raised, jump, actionProgress);
       const readyPose = propNeeded && ['fire','fireLeft','reload'].includes(mode) &&
         grid.actions[crouched ? 'objectiveRaisedKneeling' : 'objectiveShelfStanding'];
-      const clip = grid.actions[mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
+      const clip = grid.actions[poseFrame?.clip ?? mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
         (crouched && (grid.actions[locomotion] || grid.actions.crouch)) || grid.actions.idle;
       const step = Math.floor(rec.age * clip.fps);
       let frame = mode === 'death' ? Math.min(clip.count - 1, step) : step % clip.count;
-      if (hostagePose) frame = hostagePose.frame;
+      if (poseFrame) frame = poseFrame.frame;
+      else if (hostagePose) frame = hostagePose.frame;
       else if (rec.stride && rec.stride.speed > .12 && gaitFrame)
         frame = Math.floor(rec.stride.phase * clip.count);
       else if (crouchAction)
         frame = crouchAction === 'prime' || rec.age < .07 ? clip.count - 1 : 0;
       // From straight behind, the shoulders and recoil carry the animation.
-      const showRearFire = rearShot && mode === rec.impulse;
+      const showRearFire = !grid.wholeBody && rearShot && mode === rec.impulse;
       if (showRearFire)
         frame = rec.shotAge < .045 ? 0 : clip.count - 1;
       const sharedPistol = showRearFire && grid.rearPistolRow != null &&
         (CZ.weaponProfile(item)?.category === 'Pistol' || item === 'ballistic_shield');
+      const clipName = poseFrame?.clip ?? mode;
+      // Don't download an unarmed pole for a fallback that will disappear
+      // as soon as the equipped item's level drawing finishes decoding.
+      const waiting = variant !== 'unarmed' && mode !== 'death' && key.endsWith('-unarmed');
+      const stream = streamPages && rec.mesh.visible && !waiting && !propNeeded;
+      const drawing = stream ? selectElevation(rec, key, pos, clipName, frame) : key;
+      const vertical = drawing !== key;
+      // The pole sheet already owns its moving reactions. While waiting
+      // for that one view, don't also fetch the level supplement.
+      const supplement = stream && !isPole(rec.band) &&
+        grid.supplement && clip.strideCount && (mode === 'reload' || (mode === 'hit' && frame < clip.strideCount));
+      useMotion(rec, supplement ? atlases[key] : undefined);
       if (sharedPistol) writeFrame(rec, key, grid.rearPistolRow, frame);
-      else writeFrame(rec, key, clip.row + frame, direction);
+      else writeFrame(rec, drawing, clip.row + frame, vertical ? 0 : direction);
       if (propNeeded) fitHeldProp(rec, visualItem, variant, clip, frame, direction, mode, grid);
       if (satchel && player.id !== hiddenId && alive && player.team === 'MRC' && objective.carrier === player.id)
-        satchel.fit(rec, atlases[key], direction);
-      rec.mesh.rotation.y = facingCamera;
-      // Match the crouched crown around the foot anchor, retaining the bob.
-      // Only the raised defuse has a taller helmet. Planters can reach
-      // overhead with their hands while their head stays at normal height.
+        satchel.fit(rec, atlases[drawing], vertical ? 4 : direction);
+      const elevation = vertical ? rec.band : 'level';
+      rec.mesh.userData.elevation = elevation;
+      if (vertical) {
+        // A single top or underside painting rotates continuously with yaw.
+        const delta = facingCamera - rec.yaw;
+        rec.mesh.rotation.set(-rec.pitch, facingCamera, elevation === 'top' ? Math.PI - delta : delta, 'YXZ');
+      } else rec.mesh.rotation.set(0, facingCamera, 0, 'YXZ');
+      // Legacy gaits and raised defuses need height correction around the
+      // foot anchor. Whole-body clips already have the authored crown height.
       const crouchWalk = crouched && (clip === grid.actions.crouchWalk || clip === grid.actions.raisedCrouchWalk);
       const raisedDefuse = defusing && crouched && clip === grid.actions.objectiveRaisedKneeling;
       const drawnHeight = crouchWalk ? 1.40 : raisedDefuse ? 1.64 : null;
-      const worldHeight = drawnHeight ? grid.worldHeight * grid.crouchHeight / drawnHeight : grid.worldHeight;
+      const worldHeight = !grid.wholeBody && drawnHeight ? grid.worldHeight * grid.crouchHeight / drawnHeight : grid.worldHeight;
       rec.mesh.scale.set(grid.worldWidth, worldHeight, 1);
-      rec.mesh.position.set(pos.x, pos.y + (grid.footY-.5) * worldHeight, pos.z);
+      rec.mesh.position.set(pos.x, pos.y + (vertical ? rec.pivot : (grid.footY-.5) * worldHeight), pos.z);
       // The landing packet can arrive while the feet are still interpolating.
       // Keep the shadow on the map throughout the final descent, too.
-      const floor = player.networkHuman && rec.shadow.visible
+      const floor = (player.networkHuman || jump >= 0) && rec.shadow.visible && G.physics?.groundHeight
         ? G.physics.groundHeight(pos.x, pos.z, pos.y + .01) : pos.y;
       rec.shadow.position.set(pos.x, floor + .012, pos.z);
       rec.age += dt;
       rec.remaining = Math.max(0, rec.remaining-dt);
       rec.shotAge += dt;
       if (mode !== 'death' || step < clip.count) diagnostics.animated++;
-      const label = mode.startsWith('objective') ? objectiveAction : crouchAction || mode;
+      const visibleMode = poseFrame?.action || mode;
+      const label = visibleMode.startsWith('objective') ? objectiveAction : crouchAction || visibleMode;
       diagnostics.activeClips[label] = (diagnostics.activeClips[label] || 0) + 1;
       const pose = diagnostics.poses[player.id];
       Object.assign(pose, {team: player.team, skin: rec.skin, hostage: rec.hostage, visible: rec.mesh.visible,
-        action: label, gait:locomotion,stance: crouched ? 'kneeling' : 'standing', item, atlas: key, direction, frame, row: rec.row, illumination: rec.lighting,
+        action: label, clip:clipName, gait:locomotion,stance: crouched ? 'kneeling' : 'standing', item, atlas: key, direction, elevation, frame, row: rec.row, illumination: rec.lighting,
         heldProp: rec.heldProp?.visible ? variant : null});
     }
+    releaseUnusedHeld();
   }
 
   function reset(nextMatch = match) {
@@ -522,6 +687,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
     root.removeFromParent();
     for (const rec of records.values()) releaseActor(rec);
     records.clear();
+    visibleHeld.clear();
+    releaseUnusedHeld();
     satchel?.dispose();
     shadowMat.dispose(); shadowGeo.dispose(); shadowMap.dispose(); propPlane.dispose();
     diagnostics.ready = false;

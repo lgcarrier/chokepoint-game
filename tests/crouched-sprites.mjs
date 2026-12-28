@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import * as THREE from '../vendor/three/three.module.min.js';
 import { hitBounds } from '../engine/simulation/hit-volumes.js';
+import { size } from './sprite-size.js';
 import '../engine/rules/buy.js';
 
 async function fixture(t, objective = {}, extraSheets = []) {
-  // Use the actual atlas crops, layered gait offsets and Three.js geometry.
+  // Use the actual atlas crops, tile dimensions and Three.js geometry.
   // Texture decoding and canvas drawing do not affect the sprite bounds.
   const globals = {
     location:new URL('../chokepoint.html', import.meta.url),
-    window:{}, Image:class { async decode() {} },
+    window:{}, Image:class { async decode() { Object.assign(this,size(fileURLToPath(this.src))); } },
     // The defusal renderer draws a satchel once during scene setup.
     document:{createElement:() => ({getContext:() => new Proxy({}, {get:() => () => {}})})},
     fetch:async url => ({ok:true, json:async () => JSON.parse(readFileSync(url, 'utf8'))}),
@@ -25,7 +27,9 @@ async function fixture(t, objective = {}, extraSheets = []) {
   }
   const { VintageAssets } = await import('../engine/sprites/atlas.js');
   const { createVintageActors } = await import('../engine/sprites/actors.js');
-  const T = {...THREE, TextureLoader:class { async loadAsync() { return new THREE.Texture(); } }};
+  const T = {...THREE, TextureLoader:class {
+    async loadAsync(url) { return new THREE.Texture(size(fileURLToPath(url))); }
+  }};
   const skin = (await VintageAssets.getRoster()).OPS[0], atlases = {};
   for (const key of [skin, skin+'-kz_47', skin+'-frag_grenade', skin+'-ballistic_shield', ...extraSheets])
     atlases[key] = await VintageAssets.loadHeldActor(T, key);
@@ -47,13 +51,19 @@ async function fixture(t, objective = {}, extraSheets = []) {
   return {actors, state, player, pose, height, atlases, mesh};
 }
 
+function checkGround(height, crouched) {
+  // The turned rear boot adds one more native pixel of tread below the foot line.
+  const floor = height(2);
+  assert.ok(floor > (crouched ? -.041 : -.03) && floor < .03,'feet '+floor);
+}
+
 test('Crouched operators keep their crown and feet aligned through actions, walking and recovery', async t => {
-  const {actors, state, player, pose, height} = await fixture(t);
+  const {actors, state, player, pose, height, atlases} = await fixture(t);
   function check() {
     actors.update(.02);
     assert.equal(pose.stance, player.crouching ? 'kneeling' : 'standing');
     assert.ok(Math.abs(height(0) - hitBounds(player).top) < .05, pose.action+' crown '+height(0));
-    assert.ok(Math.abs(height(2)) < .03, pose.action+' feet '+height(2));
+    checkGround(height,player.crouching);
   }
   check();
   for (const [type, action] of [['shot','fire'], ['reload','reload'], ['damage','hit']]) {
@@ -76,7 +86,12 @@ test('Crouched operators keep their crown and feet aligned through actions, walk
       player.position.x += .04;
       check();
       assert.equal(pose.gait, 'crouchWalk');
-      frames.add(pose.frame);
+      // The last stage of an impact can overlap the first few steps.
+      // Count foot phases independently of the action stage.
+      const clip = atlases[pose.atlas].frames.actions[pose.clip];
+      const stride = clip.strideCount ?? clip.count;
+      assert.equal(stride,8);
+      frames.add(pose.frame % stride);
     }
     assert.equal(frames.size, 8);
     assert.equal(pose.action, player.ballisticShieldRaised ? 'raisedCrouchWalk' : 'crouchWalk');
@@ -84,6 +99,34 @@ test('Crouched operators keep their crown and feet aligned through actions, walk
   actors.update(.1);
   Object.assign(player, {networkHuman:false, crouching:false, crouchBlend:.9});
   check();
+});
+
+test('Jump and crouch jump tuck, compress on ground contact and recover to the same stance', async t => {
+  const {actors, player, pose, height} = await fixture(t);
+  for (const crouching of [false,true]) {
+    const clip = crouching ? 'crouchJump' : 'jump';
+    Object.assign(player,{crouching,onGround:true,vel:{y:0}});
+    actors.update(.1);
+    const rest = height(0);
+    checkGround(height,crouching);
+    const lift = [];
+    for (const [stage,speed] of [4,0,-4,0].entries()) {
+      player.vel.y = speed;
+      player.onGround = stage===3;
+      player.position.y = [3.2,3.6,3.2,3][stage];
+      actors.update(.02);
+      assert.equal(pose.clip,clip);
+      assert.equal(pose.frame,stage);
+      lift.push(height(2));
+    }
+    assert.ok(lift[1]>lift[0] && lift[1]>lift[2] && lift[1]>(crouching ? .06 : .14),clip+' tuck '+lift);
+    assert.ok(Math.abs(lift[3])<.01,clip+' landing '+lift[3]);
+    assert.ok(height(0)<rest-.035,clip+' landing compression');
+    actors.update(.1);
+    assert.equal(pose.clip,crouching?'crouch':'idle');
+    assert.equal(height(0),rest);
+    checkGround(height,crouching);
+  }
 });
 
 test('Elevated defuses align the helmet while overhead plants allow hands above the head', async t => {
@@ -100,7 +143,7 @@ test('Elevated defuses align the helmet while overhead plants allow hands above 
       assert.equal(pose.action, 'defuse');
       assert.equal(pose.atlas, hasDefusalKit ? 'sonder_9-defusal_kit' : 'sonder_9-unarmed');
       assert.ok(Math.abs(height(0) - hitBounds(player).top) < .03, stance+' helmet '+height(0));
-      assert.ok(Math.abs(height(2)) < .03);
+      checkGround(height,player.crouching);
     }
   }
   Object.assign(player, {team:'MRC', skin:'cold_front', crouching:true});

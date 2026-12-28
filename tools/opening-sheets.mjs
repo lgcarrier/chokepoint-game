@@ -7,11 +7,14 @@ import { openingRoster } from '../engine/sprites/opening-sheets.js';
 // layers. Uncommon poses, guest actors and weapon pickups still load on demand.
 export async function buildOpeningSheets(stage) {
   const root = join(stage, 'assets/vintage');
-  const sheets = {}, images = {};
+  const sheets = {}, images = {}, indexed = new Map();
   async function add(name) {
-    if (sheets[name]) return sheets[name];
+    if (indexed.has(name)) return indexed.get(name);
     const sheet = JSON.parse(await readFile(join(root, name), 'utf8'));
-    sheets[name] = sheet;
+    indexed.set(name,sheet);
+    // Keep large tile maps out of the blocking JS import. The roster loader
+    // requests each one in parallel, including on locally served builds.
+    if (!sheet.tiles) sheets[name] = sheet;
     if (sheet.image) {
       const path = posix.join(posix.dirname(name), sheet.image);
       images[path] = createHash('sha256').update(await readFile(join(root, path))).digest('hex').slice(0,16);

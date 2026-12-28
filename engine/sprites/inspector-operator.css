@@ -73,6 +73,7 @@ option,optgroup {background:var(--panel);color:var(--text)}
 .title h2,.title small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 small {display:block;font-size:12px;line-height:1.5;color:var(--muted)}
 #action {min-height:36px;font-weight:550;max-width:196px}
+#elevation {min-height:36px;padding-inline:6px}
 .group {gap:2px;padding:3px;border:1px solid var(--line);border-radius:6px;background:#101214}
 .group button {min-height:28px;border:0;border-radius:3px;color:var(--muted);padding:0 10px;font-size:12px;background:none}
 .group [aria-pressed=true] {background:#403425;color:var(--accent)}
@@ -238,7 +239,8 @@ dd {font:12px var(--mono);color:var(--accent);text-align:right}
 #lineup[open] {display:flex;flex-direction:column}
 #lineup .bar {flex:none}
 #lineup .group {padding:2px;gap:4px}
-#line-frame {font:12px var(--mono)}
+#line-toggle {background:var(--accent);color:#211707}
+#line-frame {font:12px var(--mono);min-width:7ch;text-align:center}
 #comparison {flex:1;display:grid;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:2px;background:var(--bg)}
 #comparison button {border:0;border-radius:0;min-height:0;position:relative;display:block;text-align:left;padding:0;color:var(--ink);background:radial-gradient(ellipse,var(--tone),var(--rim))}
 #comparison button[aria-current=true] {box-shadow:inset 0 0 0 2px var(--selection)}
@@ -266,7 +268,19 @@ dd {font:12px var(--mono);color:var(--accent);text-align:right}
   .toolbar .swatches {display:none}
   #reference,#reference canvas {width:46px;height:24px}
   #action {width:24vw}
+  .toolbar:has(#elevation:not([hidden])) {
+    display:grid;grid-template-columns:auto 1fr auto;
+    grid-template-areas:"ref name group" "clip clip view";
+  }
+  .toolbar:has(#elevation:not([hidden])) #reference {grid-area:ref}
+  .toolbar:has(#elevation:not([hidden])) .title {grid-area:name;min-width:0}
+  .toolbar:has(#elevation:not([hidden])) .group {grid-area:group}
+  .toolbar:has(#elevation:not([hidden])) #action {grid-area:clip;width:100%;max-width:none}
+  #elevation {grid-area:view}
   #lineup .title h2 {font-size:14px}
+  #lineup .group {gap:0}
+  #lineup .group button {padding-inline:5px}
+  #line-direction {flex:1;max-width:36vw;padding-inline:4px}
 }
 @media(max-width:370px) {
   #reference,nav span {display:none}
@@ -274,4 +288,158 @@ dd {font:12px var(--mono);color:var(--accent);text-align:right}
   .review button {padding-inline:5px}
   nav {gap:4px}
   .group button {padding:0 4px}
+}
+
+/* Cold Front full-body comparison */
+#open-pilot svg {color:var(--accent)}
+#pilot-plus {color:var(--accent);text-underline-offset:2px}
+#pilot {width:min(1190px,96vw);height:min(790px,94dvh);max-height:94dvh}
+#pilot[open] {display:flex;flex-direction:column}
+#pilot .bar {flex:none}
+#pilot-reference {display:flex;align-items:center;gap:8px;margin-right:8px;font-size:12px;text-decoration:none;color:var(--muted)}
+#pilot-reference:hover {color:var(--accent)}
+#pilot-reference span {display:flex;background:#838779;border-radius:4px;overflow:hidden}
+#pilot-reference canvas {width:76px;height:38px;filter:brightness(1.45)}
+#pilot-stage,#anatomy-stage {position:relative;display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:180px;gap:2px;background:var(--bg);cursor:grab;touch-action:none;user-select:none}
+#pilot-stage:active,#anatomy-stage:active {cursor:grabbing}
+.pilot-pane {position:relative;overflow:hidden;color:var(--ink);background:radial-gradient(ellipse,var(--tone),var(--rim))}
+.pilot-pane::before {content:"";position:absolute;inset:0;background:radial-gradient(circle,#89919b44 .75px,transparent 1px) center / 20px 20px}
+.pilot-pane::after {content:"";position:absolute;top:calc(50% + var(--ground));left:0;right:0;height:1px;background:var(--dim);opacity:.34}
+.pilot-pane canvas {position:absolute;width:var(--sprite-width);left:calc(50% + var(--pan-x));top:calc(50% + var(--pan-y));transform:translateX(-50%);pointer-events:none}
+.pilot-pane .caption {font-size:14px;max-width:none}
+.pilot-pane:nth-child(2) .caption {color:var(--selection)}
+#pilot-stage.crisp canvas,#anatomy-stage.crisp canvas {image-rendering:pixelated}
+#pilot-status,#anatomy-status {position:absolute;inset:0;display:grid;place-content:center;padding:20px;background:var(--panel);color:var(--muted);z-index:1}
+#pilot-phases {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--bg);border-block:2px solid var(--bg)}
+#pilot-phases button {flex-direction:column;border:0;border-radius:0;padding:3px 0 8px;gap:1px;color:var(--dim);background:var(--rim);font:11px var(--mono)}
+#pilot-phases button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--selection);color:var(--selection);background:var(--tone)}
+#pilot-phases button:hover:enabled {box-shadow:inset 0 0 0 1px var(--ink)}
+#pilot-phases canvas {display:block;max-width:100%;height:clamp(52px,9dvh,90px);object-fit:contain}
+#pilot[aria-busy=true] #pilot-phases canvas {visibility:hidden}
+#pilot-controls {display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
+#pilot-toggle {padding:0;width:35px}
+#pilot-key {font:12px var(--mono);margin-left:6px;margin-right:auto;white-space:nowrap}
+#pilot-controls small {margin-right:6px}
+@media(max-width:860px) {
+  #open-pilot span,#pilot-controls small {display:none}
+  #pilot .bar {padding:9px 12px}
+  #pilot-controls {padding:8px;gap:5px}
+  #pilot-key {font-size:11px}
+}
+@media(max-width:740px) {
+  #pilot .bar {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+  #pilot .title {grid-column:1}
+  #pilot-reference {grid-column:2;grid-row:1;font-size:0;gap:0;margin:0;justify-self:end}
+  #pilot-reference canvas {width:60px;height:30px}
+  #pilot-item {grid-column:1/2;max-width:100%}
+  #pilot-direction {grid-column:2/4;max-width:37vw}
+  #pilot-close {grid-column:3;grid-row:1}
+  #pilot .caption {left:9px;top:8px;font-size:12px}
+  #pilot .caption span {display:inline;font-size:10px}
+  #pilot-controls button,#pilot-controls select,#pilot .bar select {font-size:12px;padding-inline:5px}
+}
+@media(max-width:650px) {
+  #open-pilot {padding:0 7px}
+  #open-pilot svg {display:none}
+  #pilot {height:min(560px,94dvh)}
+  #pilot-key {display:none}
+  #pilot-zoom {margin-left:auto}
+  #pilot .caption {display:block}
+  #pilot .caption span {display:block;margin-top:2px}
+  #pilot-phases button {font-size:10px}
+  #pilot-phases canvas {height:clamp(28px,7.6vw,48px)}
+}
+@media(max-width:470px) {
+  header {gap:6px;padding-inline:7px}
+  h1 {padding-left:6px;font-size:12px}
+  #open-pilot {font-size:12px}
+  #pilot-controls {gap:3px;padding-inline:5px}
+  #pilot-controls .bare {padding-inline:3px}
+  #pilot-controls select {padding-inline:2px}
+}
+@media(max-width:390px) {
+  header strong {display:none}
+  h1 {border:0;padding-left:0}
+  #pilot-crisp {display:none}
+}
+@media(max-height:520px) {
+  #pilot-phases canvas {display:none}
+  #pilot-phases button {padding-block:3px}
+}
+
+/* Local anatomy and animation comparisons */
+#open-anatomy,#open-motion,#anatomy-game {color:var(--accent);white-space:nowrap;text-underline-offset:3px}
+#anatomy {width:min(1180px,96vw);height:min(825px,94dvh);max-height:94dvh;max-width:96vw}
+#anatomy[open] {display:flex;flex-direction:column}
+#anatomy .bar {flex:none}
+#anatomy-studies {margin-right:12px}
+#anatomy-studies button {min-height:32px;font-size:12px}
+#anatomy-game {font-size:13px;font-weight:600;margin-right:8px}
+#anatomy-game:not([href]) {visibility:hidden}
+#anatomy-choices {display:grid;grid-template-columns:1fr 2fr 1.6fr 1.35fr .86fr;gap:12px;padding:12px 19px 15px}
+#anatomy-choices label {min-width:0;margin:0}
+#anatomy-choices select {display:block;width:100%;margin-top:6px;color:var(--text);text-overflow:ellipsis}
+#anatomy-stage.pole .pilot-pane::after {display:none}
+#anatomy-controls {display:flex;align-items:center;gap:8px;padding:12px 15px}
+#anatomy-toggle {padding:0;width:35px}
+#anatomy-scrub {flex:1;min-width:45px}
+#anatomy-frame {font:12px var(--mono);text-align:center;min-width:8ch}
+@media(max-width:1320px) {
+  #open-anatomy span,#open-motion span {display:none}
+}
+@media(max-width:962px) {
+  header:has(#open-anatomy:not([hidden])) #open-pilot span {display:none}
+  #anatomy-choices {gap:7px;padding-inline:10px}
+  #anatomy select {padding-inline:5px}
+}
+@media(max-width:780px) {
+  header:has(#open-anatomy:not([hidden])) h1 {display:none}
+  #anatomy .bar {padding:8px}
+  #anatomy .title {display:none}
+  #anatomy-studies {margin-right:auto}
+  #anatomy-game {font-size:12px;margin-right:0}
+  #anatomy-choices {grid-template-columns:1.4fr 1fr 1.3fr 1fr;padding:8px;gap:8px}
+  #anatomy-choices label {font-size:10px;letter-spacing:.06em}
+  #anatomy-choices label:nth-child(2) {grid-column:2/-1}
+  #anatomy-choices label:nth-child(3) {grid-column:1/3}
+  #anatomy-choices select {font-size:12px;margin-top:4px}
+  #anatomy-controls {display:grid;grid-template-columns:auto auto auto 1fr auto auto;gap:4px;padding:8px}
+  #anatomy-controls select,#anatomy-controls button {font-size:12px;padding-inline:4px}
+  #anatomy-scrub {grid-column:4/6}
+  #anatomy-speed {grid-column:1/3}
+  #anatomy-zoom {grid-column:3/5}
+}
+@media(max-width:530px) {
+  header:has(#open-anatomy:not([hidden])) strong {display:none}
+  header:has(#open-anatomy:not([hidden])) nav {gap:6px}
+  #anatomy .bar {gap:4px;padding-inline:6px}
+  #anatomy-studies button {font-size:11px;padding-inline:6px}
+  #anatomy-close {padding-inline:4px}
+}
+@media(max-width:470px) {
+  #anatomy {height:min(640px,96dvh)}
+  #anatomy .caption {font-size:12px}
+  #anatomy-game {font-size:11px}
+  #anatomy-choices {grid-template-columns:1.1fr 1fr .85fr;gap:6px}
+  #anatomy-choices label:nth-child(3) {grid-column:1}
+}
+@media(max-width:470px) and (min-height:540px) {
+  #anatomy-choices {grid-template-columns:1fr 1.35fr}
+  #anatomy-choices label:nth-child(3) {grid-column:1/-1}
+}
+@media(max-width:370px) {
+  header:has(#open-anatomy:not([hidden])) nav {gap:4px}
+  #open-motion,#open-anatomy {font-size:11px}
+}
+@media(max-height:520px) {
+  #anatomy-stage {min-height:134px}
+  #anatomy .bar,#anatomy-controls {padding:4px 8px}
+  #anatomy-choices {padding:5px 8px;gap:5px}
+  #anatomy-choices select {margin-top:3px}
+}
+@media(max-height:520px) and (min-width:540px) and (max-width:780px) {
+  #anatomy-choices {grid-template-columns:1.15fr 1.6fr 1.65fr 1.35fr .9fr}
+  #anatomy-choices label:nth-child(n) {grid-column:auto}
+  #anatomy-choices select {font-size:11px;padding-inline:3px}
+  #anatomy-controls {display:flex}
 }

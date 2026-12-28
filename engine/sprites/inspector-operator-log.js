@@ -1,10 +1,11 @@
 // Review the exact artwork that was on screen, even when two views share an atlas.
-const storageKey = 'chokepoint.operator-inspector.v1';
+const originalKey = 'chokepoint.operator-inspector.v1';
 export const tags = ['Missing weapon', 'Wrong item', 'Grip or fingers', 'Arm or wrist', 'Blur or low detail', 'Clipping or seam', 'Pose or direction', 'Other'];
-export const cellId = ({operator, item, action, frame, direction}) => [operator,item,action,frame,direction].join('/');
+export const cellId = ({operator, item, action, frame, direction, elevation='level'}) =>
+  [operator,item,action,frame,direction].join('/')+(elevation==='level'?'':'/'+elevation);
 export function selection(id) {
-  const [operator,item,action,frame,direction] = id.split('/');
-  return {operator,item,action,frame:Number(frame),direction:Number(direction)};
+  const [operator,item,action,frame,direction,elevation='level'] = id.split('/');
+  return {operator,item,action,frame:Number(frame),direction:Number(direction),elevation};
 }
 function clean(entry) {
   if (entry === 1) return 1;
@@ -14,7 +15,10 @@ function clean(entry) {
   }
   return {tags:[...new Set(entry.tags)], note:entry.note.trim()};
 }
-export function openLog(validItem, warn) {
+export function openLog(validItem, warn, artRevision) {
+  // Frame coordinates may be reused in a new bake. Keep the pre-upgrade
+  // decisions intact and isolated, including any manually imported flags.
+  const storageKey = artRevision ? originalKey+'.'+artRevision : originalKey;
   const reviews = new Map();
   const counts = new Map();
   let flags = 0;
@@ -35,15 +39,19 @@ export function openLog(validItem, warn) {
     catch { warn('Browser storage unavailable. Export your reviews before leaving.'); }
   }
   function validate(id,entry) {
-    if (!/^[a-zA-Z0-9_]+\/[a-z0-9_]+\/[a-zA-Z0-9_]+\/[1-9]\d{0,2}\/[0-7]$/.test(id) ||
+    if (!/^[a-zA-Z0-9_]+\/[a-z0-9_]+\/[a-zA-Z0-9_]+\/[1-9]\d{0,2}\/[0-7](?:\/(top|bottom))?$/.test(id) ||
         !validItem(selection(id))) throw Error('This file contains an unavailable operator or item.');
     return [id,clean(entry)];
   }
+  let hasOriginal = false,hasV1 = false;
   try {
+    hasOriginal = !!artRevision && !!localStorage.getItem(originalKey);
+    hasV1 = artRevision==='whole-v2' && !!localStorage.getItem(originalKey+'.whole-v1');
     const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
     for (const [id,entry] of Object.entries(stored)) set(...validate(id,entry));
   } catch { warn('Some saved entries could not be loaded.'); }
   return {
+    hasOriginal,hasV1,
     get size() { return reviews.size; },
     get flagged() { return flags; },
     item(operator,item) { return counts.get(operator+'/'+item) || {seen:0, flagged:0}; },
@@ -64,6 +72,8 @@ export function openLog(validItem, warn) {
       })},null,2);
     },
     merge(data) {
+      if (typeof data?.format==='string' && data.format.startsWith(originalKey) && data.format!==storageKey)
+        throw Error('These reviews belong to another art revision.');
       if (data?.format !== storageKey || !Array.isArray(data.reviews)) throw Error('Choose an Operator Inspector review file.');
       const records = data.reviews.map(entry=>{
         if (!['passed','flagged'].includes(entry?.status)) throw Error('Invalid review status.');
