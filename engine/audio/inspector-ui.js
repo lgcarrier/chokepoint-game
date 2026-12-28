@@ -4,6 +4,7 @@ import { createPlayer } from './inspector-player.js';
 
 const $ = id => document.getElementById(id);
 const isRadio = location.pathname === '/radio-inspector.html';
+const operator = new URLSearchParams(location.search).get('operator');
 const review = isRadio ? createRadioReview() : createSoundReview();
 const statuses = {unreviewed:'Unreviewed', passed:'Passed', defect:'Defect'};
 let radio, catalog, player, refresh, matches, items, current, batch, delay, noticeTimer;
@@ -99,6 +100,12 @@ function soundPreview() {
   const variant = {defusal_kit:'defuse',ballistic_shield:'ballistic_shield_rh_45_covert'}[icon] || icon;
   const target = icon === 'nvg' ? '?nvg=1' : icon && item !== 'armor' ? '?item='+variant : '';
   document.querySelector('a[href^="inspector.html"]').href = 'inspector.html'+target;
+  const sprite = new URLSearchParams();
+  if (operator) sprite.set('operator',operator);
+  if (icon && item !== 'armor' && icon !== 'nvg') {
+    sprite.set('item',suppressed && ['rh_45_covert','kestrel_m4'].includes(icon) ? icon+'_suppressed' : icon);
+  }
+  document.querySelector('a[href^="operator-inspector.html"]').href = 'operator-inspector.html'+(sprite.size ? '?'+sprite : '');
 }
 
 function showSelection() {
@@ -354,7 +361,8 @@ async function init() {
   bindings();
   const query = new URLSearchParams(location.search);
   const id = query.get('take');
-  const take = catalog.find(t => id ? t.id === id : t.item === query.get('item'));
+  const take = !id && query.has('cue') && catalog.find(t => t.item === query.get('item') && t.cue === query.get('cue')) ||
+    catalog.find(t => id ? t.id === id : t.item === query.get('item'));
   filterLibrary(take);
   if (id && !take) notify('Unknown take. Showing the first recording.');
 }

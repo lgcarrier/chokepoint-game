@@ -170,13 +170,17 @@ The images and animation data are source files. To change an animation, edit the
 
 Run `npm run inspector` and open the [First-Person Animation Inspector](http://127.0.0.1:8768/inspector.html). The same page is available with `npm start`. Pick an operator and item, step through the animation, and use **Guides** to locate possible cuts. Use [Comparison](http://127.0.0.1:8768/inspector.html?mode=comparison) to play the game build and the latest local art bake side by side. See the [review guide](docs/animation-inspector.md) for setup, keyboard controls and checklist backups. The inspector runs on the local development server and stays out of the static release.
 
+### Inspect operator sprites
+
+Run `npm run inspector:operators` or open the [Operator Inspector](http://127.0.0.1:8768/operator-inspector.html) on the running local server. Choose an operator, item and pose to compare all eight directions. Step through the frames to check weapon identity, hand placement and sharpness. See the [operator review guide](docs/operator-inspector.md).
+
 ### Inspect weapon and equipment sounds
 
-Run `npm run inspector:sounds` and open the [Sound Inspector](http://127.0.0.1:8768/sound-inspector.html). The animation inspector’s **Sounds** link opens the selected item. Click a take to hear it, or use **Play batch** to listen through an effect, an item or all filtered results. **Shift + P** passes one take and plays the next unreviewed one. **D** flags a defect with notes. See the [sound review guide](docs/sound-inspector.md) for coverage, playback and checklist backups. Both inspectors share the local development server.
+Run `npm run inspector:sounds` and open the [Sound Inspector](http://127.0.0.1:8768/sound-inspector.html). The animation inspector’s **Sounds** link opens the selected item. Click a take to hear it, or use **Play batch** to listen through an effect, an item or all filtered results. **Shift + P** passes one take and plays the next unreviewed one. **D** flags a defect with notes. See the [sound review guide](docs/sound-inspector.md) for coverage, playback and checklist backups. All inspectors share the local development server.
 
 ### Inspect radio messages
 
-Run `npm run inspector:radio` or open the [Radio Inspector](http://127.0.0.1:8768/radio-inspector.html) from either inspector on a running development server. Compare OPS and MRC recordings in English and Québec French, switch between **Original** and **In-game radio**, and play a batch by message, voice or filtered results. The [radio review guide](docs/radio-inspector.md) covers navigation and separate checklist backups.
+Run `npm run inspector:radio` or open the [Radio Inspector](http://127.0.0.1:8768/radio-inspector.html) on a running development server. Compare OPS and MRC recordings in English and Québec French, switch between **Original** and **In-game radio**, and play a batch by message, voice or filtered results. The [radio review guide](docs/radio-inspector.md) covers navigation and separate checklist backups.
 
 ## Test a change
 

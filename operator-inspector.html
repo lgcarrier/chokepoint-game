@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Operator Inspector · Chokepoint</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="engine/sprites/inspector-operator.css">
+  <script src="assets/hud/items/index.js"></script>
+  <script type="module" src="engine/sprites/inspector-operator.js"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mark" viewBox="0 0 32 32"><path d="M3 12V3h9m8 0h9v9M3 20v9h9m8 0h9v-9"/><path d="m16 8 8 8-8 8-8-8Z" fill="currentColor" stroke="none"/><path stroke="#161819" d="M12 16h8m-4-4v8"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5ZM15 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></symbol>
+    <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.3"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="M5 4v16m14-15v14L9 12Z" fill="currentColor"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M19 4v16M5 5v14l10-7Z" fill="currentColor"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4c4-4 9 4 15 0v11c-6 4-11-4-15 0"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="m2 6 1.5 1.5L7 4m-5 9 1.5 1.5L7 11m-5 9 1.5 1.5L7 18M11 6h11m-11 7h11m-11 7h11"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-2 8-3 3a4.25 4.25 0 0 1-6-6l3-3m4-4 3-3a4.25 4.25 0 0 1 6 6l-3 3"/></symbol>
+    <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+  </svg>
+  <header>
+    <strong><svg><use href="#mark"/></svg>CHOKEPOINT</strong>
+    <h1>Operator Inspector</h1>
+    <nav>
+      <a id="animations-link" href="inspector.html" title="Animation inspector" aria-label="Animation inspector"><svg><use href="#film"/></svg><span>Animations</span></a>
+      <a id="sounds-link" href="sound-inspector.html" title="Sound inspector" aria-label="Sound inspector"><svg><use href="#audio"/></svg><span>Sounds</span></a>
+      <a href="radio-inspector.html" title="Radio inspector" aria-label="Radio inspector"><svg><use href="#mic"/></svg><span>Radio</span></a>
+    </nav>
+    <button id="help" class="bare" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg><use href="#keys"/></svg></button>
+    <button id="checklist" aria-label="Reviews"><svg><use href="#list"/></svg><span>Reviews</span><b id="flag-count">0</b></button>
+  </header>
+  <main>
+    <aside>
+      <div class="choose">
+        <label for="operator">Operator</label>
+        <div class="picker"><i id="portrait"></i><select id="operator" aria-label="Operator"></select><svg><use href="#down"/></svg></div>
+      </div>
+      <div class="library">
+        <label for="search">Weapons &amp; equipment <span id="total"></span></label>
+        <div class="search"><svg><use href="#find"/></svg><input type="search" placeholder="Find an item" id="search" autocomplete="off"></div>
+      </div>
+      <div id="items" aria-label="Weapon and equipment list"></div>
+      <select id="mobile-item" aria-label="Weapon or equipment"></select>
+      <div id="coverage"></div>
+    </aside>
+    <section id="workspace" aria-label="Operator sprites" aria-busy="true">
+      <div class="toolbar">
+        <div id="reference" title="Expected item from the buy menu"></div>
+        <div class="title"><h2 id="name">Loading…</h2><small id="variant"></small></div>
+        <select id="action" aria-label="Animation"></select>
+        <div class="group">
+          <button id="all" aria-label="Views" aria-pressed="true" title="Show all directions (G)"><svg><use href="#grid"/></svg>Views</button>
+          <button id="focus" aria-label="Detail" aria-pressed="false" title="Enlarge selected direction (Enter)"><svg><use href="#expand"/></svg>Detail</button>
+          <button id="compare" aria-label="Compare operators" title="Compare all operators at this angle (C)"><svg><use href="#people"/></svg>Lineup</button>
+        </div>
+        <button id="zoomLens" title="Magnify under the pointer (M)" aria-label="Magnifier" aria-pressed="false"><svg><use href="#loupe"/></svg></button>
+        <div class="swatches" aria-label="Stage background">
+          <button data-bg="slate" title="Slate background" aria-label="Slate background" aria-pressed="true"></button>
+          <button data-bg="ink" title="Dark background" aria-label="Dark background"></button>
+          <button data-bg="light" title="Light background" aria-label="Light background"></button>
+        </div>
+      </div>
+      <div id="stage" data-bg="slate">
+        <div id="angles" role="group" aria-label="Directions"></div>
+        <div id="detail" hidden>
+          <button class="turn" id="turn-prev" aria-label="Previous angle"><svg><use href="#left"/></svg></button>
+          <div id="viewport"><canvas id="big"></canvas></div>
+          <button class="turn" id="turn-next" aria-label="Next angle"><svg><use href="#right"/></svg></button>
+          <div id="zooms">
+            <button id="smaller" aria-label="Zoom out"><svg><use href="#minus"/></svg></button>
+            <select id="zoom" aria-label="Zoom"><option value="0">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="6">6×</option><option value="8">8×</option></select>
+            <button id="larger" aria-label="Zoom in"><svg><use href="#plus"/></svg></button>
+            <button id="center">Center</button>
+          </div>
+        </div>
+        <canvas id="lens" width="200" height="200" hidden></canvas>
+        <div id="loading" role="status">Loading sprites…</div>
+      </div>
+      <div id="transport">
+        <button id="before" class="bare" title="Previous frame (←)" aria-label="Previous frame"><svg><use href="#prev"/></svg></button>
+        <button id="toggle" class="primary" title="Play / pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
+        <button id="after" class="bare" title="Next frame (→)" aria-label="Next frame"><svg><use href="#next"/></svg></button>
+        <div class="frame">Frame <b id="frame"></b></div>
+        <input type="range" min="1" step="1" value="1" id="scrub" aria-label="Animation frame">
+        <span id="fps"></span>
+        <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select>
+        <button id="pixels" aria-pressed="false" title="Toggle nearest-neighbor scaling (P)">Crisp</button>
+        <button id="scale" aria-pressed="false" title="Preview the crouch height adjustment" hidden>Game height</button>
+      </div>
+      <footer>
+        <div id="selection"><div id="angle"></div><div id="source-info"></div></div>
+        <button id="copy" class="bare" title="Copy frame link" aria-label="Copy frame link"><svg><use href="#link"/></svg></button>
+        <button id="save" class="bare" title="Download selected sprite at native size" aria-label="Download selected sprite"><svg><use href="#download"/></svg></button>
+        <div class="review">
+          <button id="clear" class="bare" hidden>Clear</button>
+          <button id="flag" title="Flag this angle and frame (F)"><svg><use href="#flag-icon"/></svg>Flag</button>
+          <button id="pass" title="Pass this angle and frame (A)"><svg><use href="#tick"/></svg>Pass</button>
+          <button id="batch" class="primary" title="Pass visible unreviewed angles and advance one frame (Shift+A)">Pass 8 &amp; next<svg><use href="#right"/></svg></button>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <dialog id="lineup" aria-label="Compare operators">
+    <div class="bar">
+      <div class="title"><h2 id="compare-name"></h2><small>Choose an operator to inspect this frame</small></div>
+      <div class="group">
+        <button id="line-prev" aria-label="Previous lineup frame"><svg><use href="#prev"/></svg></button>
+        <span id="line-frame"></span>
+        <button id="line-next" aria-label="Next lineup frame"><svg><use href="#next"/></svg></button>
+      </div>
+      <select id="line-direction" aria-label="Lineup direction"></select>
+      <button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="comparison"></div>
+  </dialog>
+  <dialog id="defect" aria-label="Flag a frame">
+    <div class="bar"><h2>Flag a frame</h2><button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <div class="flag-context"><canvas id="proof"></canvas><div><h3 id="context"></h3><p id="location"></p><p id="source"></p></div></div>
+      <form id="issue-form">
+        <fieldset id="tags"><legend>What needs attention?</legend></fieldset>
+        <label for="note">Notes</label><textarea id="note" rows="3" placeholder="Describe the problem or the expected pose…" maxlength="2000"></textarea>
+        <div class="end"><button type="button" class="dismiss">Cancel</button><button class="primary">Save flag</button></div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="reviews">
+    <div class="bar"><h2>Review log</h2><button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <p id="summary"></p>
+      <div class="tools"><select id="filter" aria-label="Review filter"><option value="flag">Flagged</option><option value="pass">Passed</option><option value="all">All reviews</option></select><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden id="file" type="file" accept=".json,application/json"></div>
+      <div id="log"></div>
+      <p id="storage">Reviews are saved in this browser. Export a backup to keep or share them.</p>
+    </div>
+  </dialog>
+  <dialog id="shortcuts">
+    <div class="bar"><h2>Keyboard shortcuts</h2><button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <dl>
+        <dt>Play or pause</dt><dd>Space</dd><dt>Step one frame</dt><dd>←  →</dd>
+        <dt>Choose an angle</dt><dd>1 – 8</dd><dt>Compare operators</dt><dd>C</dd><dt>Previous or next item</dt><dd>J / K</dd>
+        <dt>Previous or next animation</dt><dd>[ / ]</dd>
+        <dt>Detail or all views</dt><dd>Enter / G</dd><dt>Magnifier / crisp edges</dt><dd>M / P</dd>
+        <dt>Flag or pass selection</dt><dd>F / A</dd><dt>Pass unreviewed views and advance</dt><dd>Shift A</dd>
+      </dl>
+      <p>Click a direction to select it. Double-click to enlarge. Drag in Detail to pan. The magnifier shows native pixels at 4×.</p>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

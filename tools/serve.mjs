@@ -7,13 +7,14 @@ import { createCandidatePreview } from './inspector-candidates.mjs';
 
 const startInspector = process.argv.includes('--radio-inspector') ? '/radio-inspector.html' :
   process.argv.includes('--sound-inspector') ? '/sound-inspector.html' :
+  process.argv.includes('--operator-inspector') ? '/operator-inspector.html' :
   process.argv.includes('--inspector') && '/inspector.html';
 const root = await realpath(fileURLToPath(new URL('../dist/',import.meta.url)));
 // Development UI only. No private files go through the static build.
 const source = await realpath(fileURLToPath(new URL('../',import.meta.url)));
 const candidate = createCandidatePreview(root,
   process.env.CHOKEPOINT_ART_ROOT || resolve(source,'../chokepoint-game-art'));
-const inspector = /^\/(?:(?:sound-)?inspector\.html|engine\/(?:sprites|audio)\/inspector-[a-z-]+\.(?:js|css))$/;
+const inspector = /^\/(?:(?:(?:sound|operator)-)?inspector\.html|engine\/(?:sprites|audio)\/inspector-[a-z-]+\.(?:js|css))$/;
 const types = {'.js':'text/javascript','.json':'application/json','.cpmap':'application/json','.css':'text/css','.html':'text/html',
   '.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml',
   '.wav':'audio/wav','.mp3':'audio/mpeg','.ogg':'audio/ogg','.woff2':'font/woff2'};
