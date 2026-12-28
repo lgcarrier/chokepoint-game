@@ -67,7 +67,7 @@ node tools/frimas-reference.cjs --visual --compare docs/pre-saltline-rewrite-v1 
 node tools/frimas-reference.cjs --timing --out "$out"
 ```
 
-Run the timing capture by itself. Follow the [Furnace instructions](cpmap-v2.md) for the optional V1 comparison, using the updated harness from the game main branch. Use the paired game build for server `sites-browser/build.mjs`, `sites-browser/test.mjs`, `tools/browser.mjs --round --reconnect`, `tools/private.mjs`, `tools/latency.mjs` and `tools/soak.mjs`. Run the soak separately. Exact loopback preview settings and additional profiles are recorded in the local archive.
+Run the timing capture by itself. For the optional V1 comparison, use the [Furnace instructions and test harness from commit `ca120ee`](https://github.com/lgcarrier/chokepoint-game/blob/ca120ee1c004954fd46551322569094536501b83/docs/cpmap-v2.md). Use the paired game build for server `sites-browser/build.mjs`, `sites-browser/test.mjs`, `tools/browser.mjs --round --reconnect`, `tools/private.mjs`, `tools/latency.mjs` and `tools/soak.mjs`. Run the soak separately. Exact loopback preview settings and additional profiles are recorded in the local archive.
 
 ## Rollback and scope
 

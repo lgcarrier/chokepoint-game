@@ -1,4 +1,4 @@
-// Authoring data only. The game reads the resulting JSON, never this generator.
+// Detailed industrial decorations for the cpmap/2 validator and renderer tests.
 function machinery() {
   const panels = [];
   function face(x,y,z,yaw,top=false) {
@@ -22,7 +22,7 @@ function machinery() {
     for (const at of [-1.65,0,1.65]) jacket.bar(at,-.06,.045,1.46,0x687c76);
     jacket.bar(0,.80,3.45,.06,0x89978e);
   }
-  // Each furnace door is mounted to an existing solid side wall. The hut's
+  // Each burner door is mounted to an existing solid side wall. The hut's
   // north and south ends stay open across the full source aperture.
   for (const [x,a] of [[18.5,Math.PI/2],[14.5,-Math.PI/2]]) {
     const door = face(x,1.37,-6.25,a); door.panel(2.9,2.38,'burner');

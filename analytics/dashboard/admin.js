@@ -170,7 +170,7 @@
       : t('No games in progress','Aucune partie en cours');
     for (const {map,liveGames,livePlayers,liveSpectators,liveInMenu} of live?.liveMaps || []) {
       const item = node('li'), info = node('div'), line = node('p');
-      if (map) item.append(thumbnail(map));
+      appendThumbnail(item,map);
       info.append(node('strong',map ? name('map',map) : t('Unknown map','Carte inconnue')));
       const players = livePlayers===1 ? t('player','joueur') : t('players','joueurs');
       const spectators = liveSpectators===1 ? t('spectator','spectateur') : t('spectators','spectateurs');
@@ -236,6 +236,9 @@
         // Live games can appear on a later poll even without round reports.
         if (!maps.size) {
           const registry = await json('/registry.json',signal);
+          // Reports and menu entries can outlive a map for 30 days. Keep
+          // its name and valid variants here only, outside the game catalog.
+          maps.set('furnace',{names:{en:'Furnace',fr:'Fournaise'},variants:[{id:'defusal'}]});
           for (const map of registry) maps.set(map.id,map);
         }
         const stamp = new Date(page.asOf).toISOString();
@@ -406,17 +409,18 @@
     if (key==='stalledMs') return value<1000 ? number(value)+' ms' : time(value/1000);
     return number(value)+(percentages.includes(key) ? t('%',' %') : '');
   }
-  function thumbnail(id) {
+  function appendThumbnail(item,id) {
+    if (!maps.get(id)?.image) return;
     const image = node('img');
     image.alt = '';
     image.loading = 'lazy';
     image.src = '/assets/launcher/vintage-maps/'+encodeURIComponent(id)+'.jpg';
-    return image;
+    item.append(image);
   }
   function identity(by,id) {
     const drill = view==='maps', label = name(by,id);
     const item = node(drill ? 'button' : 'span',null,'identity');
-    if (by==='map') item.append(thumbnail(id));
+    if (by==='map') appendThumbnail(item,id);
     item.append(node('span',label));
     if (drill) {
       item.type = 'button';

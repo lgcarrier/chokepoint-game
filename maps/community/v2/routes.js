@@ -1,5 +1,5 @@
 // Installation-time preflight for validated cpmap/2 solids, in metres.
-// A half navigation cell is short enough to sample every Furnace stair tread.
+// Sample stair treads at half the navigation cell size.
 // The running game still builds its own graph and checks capsule movement.
 const CELL = .375, RADIUS = .32, HEIGHT = 1.8, STEP = .42, EPS = 1e-6;
 

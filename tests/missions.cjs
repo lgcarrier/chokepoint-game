@@ -1,5 +1,5 @@
 // Run against a served build. Without arguments every official mission is checked.
-// Examples: node tests/missions.cjs furnace frontenac/vip
+// Examples: node tests/missions.cjs chasm frontenac/vip
 //           CHOKEPOINT_JOBS=2 CHOKEPOINT_SHOTS=output/shots node tests/missions.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -171,8 +171,8 @@ async function run() {
   assert(response.ok,'Cannot read the official registry');
   assert.deepEqual(await response.json(),registry, 'Served build differs from local registry');
   const missions = registry.flatMap(map=>map.variants.map(variant=>({map,variant,key:map.id+'/'+variant.id})));
-  assert.equal(registry.length,27);
-  assert.equal(missions.length,93);
+  assert.equal(registry.length,26);
+  assert.equal(missions.length,92);
   assert.equal(new Set(missions.map(m=>m.key)).size,missions.length);
   const matches = (mission,filter) => mission.key===filter || mission.map.id===filter;
   for (const filter of filters) assert(missions.some(m=>matches(m,filter)),'Unknown map or variant '+filter);

@@ -215,7 +215,7 @@ import { validateV2, previewPlan } from './maps/community/v2/format.js';
     }));
     return {id,version,author,names,description,hash,enabled,mod:true,format:data.format,variants,
       ...(isDistrict(data)&&data.climate==='sandstone'&&data.variants[0].id==='defusal'?{sandstorm:true,timeOfDay:true}:{}),
-      image:preview,vintageImage:preview,...(art ? {hd:true} : {})};
+      image:preview,vintageImage:preview};
   }
 
   async function digest(text) {

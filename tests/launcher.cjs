@@ -41,7 +41,11 @@ async function credits(page, french) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:25,hostage:18,vip:3,solo:46,all:27};
+  await page.goto(base+'#extras');
+  await page.waitForSelector('#extras a[href="#solo"]');
+  assert.equal(await page.locator('#extras a, #extras button').count(),1);
+  assert.equal(await page.locator('#learn[href*="map=proving-grounds"]').count(),1);
+  const counts = {defusal:24,hostage:18,vip:3,solo:46,all:26};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -56,6 +60,9 @@ async function gallery(page) {
       };
     })));
     assert.equal(cards.length,count,group);
+    assert(!cards.some(card => card.id === 'furnace'));
+    assert.equal(await page.locator('#hd-only, #maps [data-hd], #maps [aria-description="HD"]').count(),0);
+    assert.equal(await page.locator('#maps').getByText('HD',{exact:true}).count(),0);
     const locale = await page.evaluate(() => CZMapLanguage.language);
     for (const card of cards) {
       const entry = official.find(m => m.id === card.id);
@@ -69,6 +76,11 @@ async function gallery(page) {
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),group);
   }
+  await page.fill('#map-search','beton');
+  assert.deepEqual(await page.locator('#maps .card:visible').allTextContents(),['Béton']);
+  await page.fill('#map-search','Furnace');
+  await page.click('#clear-filters');
+  assert.equal(await page.locator('#maps .card:visible').count(),counts.all);
   const allLinks = await page.evaluate(() => {
     const urls = [];
     for (const card of document.querySelectorAll('#maps .card')) {
@@ -83,7 +95,7 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,93);
+  assert.equal(expected.length,92);
   assert.deepEqual(allLinks,expected);
   await page.click('#maps [data-map="gorge"]');
   const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
@@ -243,18 +255,15 @@ async function packages(page) {
   assert.deepEqual(await page.evaluate(() => ChokepointMods.list()),[]);
   assert.deepEqual(await page.evaluate(() => fetch('registry.json').then(r => r.json())),official);
 
-  // A local district has both badges. Neither may cover the other.
+  // Imported maps retain their origin label even with embedded artwork.
   const {square} = await import('./district-fixture.js');
   await page.setInputFiles('#map-file',{name:'square.cpmap',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(square()))});
   await page.click('#package-confirm');
   await page.waitForSelector('#mod-list .gold');
   await page.goto(base+'#all');
-  const badges = page.locator('[data-map="mod-square"] .map-badges span');
-  await badges.first().waitFor();
-  assert.deepEqual(await badges.allTextContents(),['HD','Local']);
-  const [hd,local] = await badges.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-  assert.equal(hd.top,local.top);
-  assert(hd.right < local.left,'Local badge overlaps HD');
+  const squareCard = page.locator('#maps [data-map="mod-square"]');
+  assert.equal(await squareCard.locator('.map-origin').innerText(),'Local');
+  assert.equal(await squareCard.getByText('HD',{exact:true}).count(),0);
 }
 
 async function run() {
@@ -283,11 +292,15 @@ async function run() {
     await credits(page,false);
     await gallery(page);
     await packages(page);
-    await page.goto(base+'chokepoint.html?map=mod-missing&variant=defusal');
-    await page.locator('#boot a').click();
-    await page.waitForSelector('#play');
+    await page.goto(base+'index.html?map=proving-grounds&variant=practice');
+    await page.waitForSelector('body[data-page="all"] #maps [data-map="proving-grounds"]');
+    for (const map of ['furnace','mod-missing']) {
+      await page.goto(base+'chokepoint.html?map='+map+'&variant=defusal');
+      await page.locator('#boot a').click();
+      await page.waitForSelector('#play');
+    }
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 27 maps, 93 variants, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 26 maps, 92 variants, search, Extras, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

@@ -16,7 +16,7 @@ For controls and setup, see [Custom matches](player-manual.md#custom-matches). T
 | `npm run test:solo:all` | Bot rounds throughout the official catalog and an inventory check on the practice range |
 | `npm run test:frimas:parity` and `npm run test:frimas:parity -- --match` | Deterministic headless Frimas traces against stored browser references |
 
-The lineup test forces the initial elimination and the round deadline. The player must use a teammate and regain control of the original operator on a new round or redeployment. Parallel test pages use the browser's drag fallback to avoid competing for pointer lock. Use `CHOKEPOINT_JOBS=1 npm run test:solo:lineups -- furnace` to exercise mouse capture separately.
+The lineup test forces the initial elimination and the round deadline. The player must use a teammate and regain control of the original operator on a new round or redeployment. Parallel test pages use the browser's drag fallback to avoid competing for pointer lock. Use `CHOKEPOINT_JOBS=1 npm run test:solo:lineups -- chasm` to exercise mouse capture separately.
 
 ## Loading and frame times
 
@@ -31,7 +31,7 @@ The preload queue prioritizes the player's loadout, purchases and objectives. Ne
 
 ## Reading a bot run
 
-The catalog has 38 regular team scenarios, 38 single-round missions and one practice range. The side assigned to the player in a mission stays fixed. Neutral observation lets two bot squads play the same objective. The Retake Pit scrimmage reuses Proving Grounds and has a distinct test key. The default run pairs Scripted with V3-B for each of the 77 team scenarios. A separate check equips and reloads 24 weapons and checks 10 equipment items in training. Together these make 155 checks.
+The catalog has 45 regular team scenarios, 46 single-round missions and one practice range. The side assigned to the player in a mission stays fixed. Neutral observation lets two bot squads play the same objective. The Retake Pit scrimmage reuses Proving Grounds and has a distinct test key. The default run pairs Scripted with V3-B for each of the 92 team scenarios, including the scrimmage. A separate check equips and reloads 24 weapons and checks 10 equipment items in training. Together these make 185 checks.
 
 ```sh
 npm run test:solo:all -- --jobs 4 --report output/solo-validation/all.json

@@ -73,7 +73,7 @@ function createIndustrialKit(THREE, seed, sourceOnly, prefix) {
       addGrain(ctx, s, rnd, 12);
     }, { tileMeters: 2.5 }),
 
-    // Furnace floor slabs
+    // Concrete floor slabs
     concreteFloor: makeTexture(256, (ctx, s, rnd) => {
       ctx.fillStyle = '#6f7370';
       ctx.fillRect(0, 0, s, s);

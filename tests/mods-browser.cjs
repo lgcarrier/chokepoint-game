@@ -37,6 +37,7 @@ async function install(page,sample) {
 async function deploy(page,map,variant) {
   await page.goto(base.href+'#all');
   const card=page.locator('#maps [data-map="'+map.id+'"]');
+  assert.equal(await card.locator('.map-origin').textContent(),'Locale');
   await card.click();
   await page.locator('#map-activities [data-variant="'+variant.id+'"]').click();
   await page.waitForURL(url=>url.searchParams.get('map')===map.id &&
@@ -154,17 +155,19 @@ async function run() {
     await page.reload();
     // A distinct ID with a relocated radio and a changed surface must work
     // without an official scene or any name-based audio/material overrides.
-    const v2=JSON.parse(fs.readFileSync(path.join(__dirname,'../maps/official/furnace/furnace.cpmap'),'utf8'));
+    const v2=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/industrial.cpmap'),'utf8'));
     v2.names={en:'Factory',fr:'Manufacture'};
     v2.audio.emitters[0].position=[1,1.32,1.64];
     v2.audio.floorOverrides[0].surface='metal';
     const requests=[];
-    page.on('request',r=>{if (r.url().includes('/maps/official/furnace/')) requests.push(r.url());});
+    page.on('request',r=>{
+      if (/\/maps\/official\/[^/]+\//.test(r.url())) requests.push(r.url());
+    });
     const imported=await install(page,v2);
     await deploy(page,imported,imported.variants[0]);
     const result=await page.evaluate(()=>{
       const g=window.__G, audio=g.audio;
-      const radio=g.level.root.getObjectByName('radio-booth-radio');
+      const radio=g.level.root.getObjectByName('radio-yard-radio');
       const hit={point:radio.position.clone()};
       const first=audio.hitWorldEmitter(hit);
       const repeat=audio.hitWorldEmitter(hit);
@@ -175,9 +178,9 @@ async function run() {
         scene:window.__cpmap.version, material:g.level.root.children[0].material.userData.cpFinish,
         count:g.level.stats.brushes, shots:Object.keys(window.__cpmap.shots).length};
     });
-    assert.deepEqual(result,{sources:['booth-radio','cooling-vat'],first:true,repeat:false,
-      brokenRadios:['booth-radio'],restored:[],floor:'metal',position:[1,1.32,1.64],
-      scene:2,material:'deck',count:74,shots:6});
+    assert.deepEqual(result,{sources:['yard-radio','generator'],first:true,repeat:false,
+      brokenRadios:['yard-radio'],restored:[],floor:'metal',position:[1,1.32,1.64],
+      scene:2,material:'deck',count:v2.brushes.length,shots:Object.keys(v2.shots).length});
     assert.deepEqual(requests,[]);
     console.log('Renamed V2 map, modified radio, impact, reset and footstep override passed');
     assert.deepEqual(errors,[]);

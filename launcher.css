@@ -188,12 +188,8 @@ details p{line-height:1.65}
 .gallery header{padding-bottom:12px;border-color:#f0eadc40}
 .gallery .page-title{align-items:center;gap:16px;margin:clamp(20px,3.6vh,44px) 0 18px}
 .gallery h2{margin:0;font-size:clamp(2.3rem,4.1vw,4rem);line-height:1.04}
-#map-filters,.hd-filter,.map-search,#map-bar,#match-rules,#match-rules label{display:flex;align-items:center}
-#map-filters{gap:clamp(12px,1.6vw,24px);font-size:.94rem}
-.hd-filter{gap:8px;cursor:pointer;white-space:nowrap;min-height:40px}
-.hd-filter input{width:17px;height:17px;margin:0}
-.hd-filter:has(:checked){color:var(--gold)}
-.map-search{gap:10px;background:#101613c9;border:1px solid #f0eadc55;color:#d3d5cd;padding:0 13px}
+.map-search,#map-bar,#match-rules,#match-rules label{display:flex;align-items:center}
+.map-search{gap:10px;font-size:.94rem;background:#101613c9;border:1px solid #f0eadc55;color:#d3d5cd;padding:0 13px}
 .map-search:focus-within{border-color:var(--gold);outline:1px solid var(--gold)}
 #map-search{height:40px;width:clamp(156px,15vw,240px);min-width:0;max-width:none;outline:none;background:none;border:0;color:var(--ink)}
 #map-search::placeholder{color:#b9beb5}
@@ -210,18 +206,11 @@ details p{line-height:1.65}
 .map-grid{display:grid;gap:clamp(12px,1.3vw,22px);grid-template-columns:repeat(4,minmax(0,1fr))}
 body[data-page=vip] .map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .map-tile,.map-cover{position:relative;isolation:isolate;min-width:0}
-.map-tile{container-type:inline-size}
 .map-tile .card,.map-cover{display:flex;align-items:flex-end;position:relative;width:100%;aspect-ratio:16/9;padding:0;text-align:left;isolation:isolate;border-color:#f0eadc40}
 .map-tile .card img,.map-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .4s ease}
 .map-tile .card:before,.map-cover:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060e0fef,rgba(8,14,15,.54) 24%,transparent 55%)}
 .map-tile .card strong,.map-cover h3{display:block;font:400 clamp(1.3rem,2vw,2rem)/1.08 Impact,"Arial Narrow",Helvetica,sans-serif;letter-spacing:.015em;text-shadow:0 2px 5px #0009;padding:14px 16px;color:#fffaf1}
-.map-badges{position:absolute;top:11px;left:11px;display:flex;gap:6px;pointer-events:none}
-.map-badges span{font:800 12px/1 Arial,sans-serif;color:#ffe0a0;background:#101710de;border:1px solid #ffce8280;padding:3px 5px;border-radius:3px}
-.map-badges span[aria-hidden]{letter-spacing:.05em}
-/* The custom hour adds a third control on narrow cards. */
-@container (max-width:275px){
-  .map-tile:has(.conditions [data-value=custom]) .map-badges{flex-direction:column;align-items:flex-start;gap:4px}
-}
+.map-origin{position:absolute;top:11px;left:11px;pointer-events:none;font:800 12px/1 Arial,sans-serif;color:#ffe0a0;background:#101710de;border:1px solid #ffce8280;padding:3px 5px;border-radius:3px}
 .map-tile .card:is(:hover,:focus-visible){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .map-tile .card:is(:hover,:focus-visible) img{transform:scale(1.055)}
 .map-tile .card:is(:hover,:focus-visible) strong{color:var(--gold)}
@@ -257,7 +246,6 @@ body:has(#map-dialog[open]){overflow:hidden}
   .map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   #match-rules{order:3;width:100%;justify-content:space-between}
   #map-bar{gap:6px 14px}
-  #map-filters{flex:1}
   .map-search{flex:1;min-width:140px}
   #map-search{width:100%}
   .gallery .page-title{margin-bottom:10px}
@@ -266,7 +254,7 @@ body:has(#map-dialog[open]){overflow:hidden}
   .map-grid,body[data-page=vip] .map-grid{grid-template-columns:1fr}
   .gallery h2{font-size:clamp(1.85rem,8vw,2.35rem);width:100%}
   .map-tile .card strong{font-size:1.55rem}
-  #map-filters{font-size:.86rem}
+  .map-search{font-size:.86rem}
   .conditions .weather-choice{height:40px;min-width:42px}
   #match-rules{gap:6px}
   #match-rules label{width:100%;justify-content:space-between}

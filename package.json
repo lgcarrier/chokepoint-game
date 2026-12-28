@@ -6,11 +6,6 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "pack:furnace": "node tools/furnace.mjs",
-    "serve:furnace-reference": "node tools/serve.mjs --furnace-reference",
-    "test:furnace:gameplay": "node tests/furnace-gameplay.cjs",
-    "test:furnace:fpv": "node tests/furnace-fpv.cjs",
-    "test:furnace:visual": "node tests/furnace-visual.cjs",
     "build": "node tools/build.mjs",
     "build:solo": "node tools/build.mjs --audio-packs",
     "start": "node tools/build.mjs && node tools/serve.mjs",

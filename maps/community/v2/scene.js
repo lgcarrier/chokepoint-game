@@ -148,7 +148,6 @@ async function buildLevel(api,G,data,prefix,sourceOnly) {
   const diagnostics = () => ({map: prefix, sourceOnly, sourceGeometry: stats, equipment,
     nav: G.physics.matchDebug.stats(), lighting});
   window.__cpmap = {version: 2, shots, diagnostics};
-  if (prefix==='furnace') window.__furnace = window.__cpmap;
   return {
     root, brushes, crates, stats, cinematicPath, diagnostics, packageAudio:data.audio,
     playerStart: {pos: vector(...data.playerStart), yaw: 0},

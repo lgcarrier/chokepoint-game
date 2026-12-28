@@ -4,7 +4,7 @@
 
 Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
-- **Solo** offers 27 maps, 46 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
+- **Solo** offers 26 maps, 46 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
 - **Multiplayer** supports Bomb Defusal on Frimas, Gorge, Line 42, Spillway, Ruelle, Ferry, Béton and Sugar Shack. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
 
 [Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
@@ -96,9 +96,7 @@ To try a community map, replace `--map Frimas` with `--package ../chokepoint-gam
 
 ## Maps
 
-The 27 official maps offer 93 variants, including 25 Bomb Defusal scenarios, 18 Hostage Rescue scenarios, 3 VIP Escort scenarios, 46 solo missions and the Proving Grounds training course.
-
-[Furnace](maps/official/furnace/furnace.cpmap) is the only official map in the [V2 format](docs/cpmap-v2.md). The game uses the same loader for the official map and a copy installed through **Additional maps**. The package describes the stairs, walkways, scenery, lighting, sounds and objectives. The remaining official maps use their existing modules.
+The 26 official maps offer 92 variants, including 24 Bomb Defusal scenarios, 18 Hostage Rescue scenarios, 3 VIP Escort scenarios, 46 solo missions and the Proving Grounds training course.
 
 [Béton](docs/beton.md) links a rooftop birch garden to a two-storey duplex by a glass bridge. [Trace the routes](docs/beton-plan.svg) from the riverfront garage to the terraces, then choose a time of day and clear skies, rain, light snow or a snowstorm.
 
@@ -131,7 +129,7 @@ Return to **Additional maps** to **Disable**, **Enable** or **Remove** a map. In
 
 ### Create and test a map
 
-Copy Kiln Gardens to a personal folder outside the repository. Give it a unique ID such as `mod-my-courtyard`, update the author, names and version, then move a block. Use the format guides below to choose terrain and mission types.
+Copy Kiln Gardens or the multilevel [Loading Yard](examples/industrial.cpmap) example to a personal folder outside the repository. Give it a unique ID such as `mod-my-courtyard`, update the author, names and version, then move a block. Use the format guides below to choose terrain and mission types.
 
 | Format | Terrain and modes | Maximum size |
 |---|---|---|
@@ -145,7 +143,7 @@ Run either example from the repository root, then substitute the path to your ow
 
 ```sh
 npm run check:map -- examples/kiln-gardens.cpmap
-npm run check:map -- maps/official/furnace/furnace.cpmap
+npm run check:map -- examples/industrial.cpmap
 ```
 
 Install your file through **Additional maps**. For team modes, play on both sides and watch the bots as a spectator. Check that they can leave spawn, reach the objectives and use cover.
@@ -190,7 +188,7 @@ npm test
 npm run test:browser
 ```
 
-The browser suite tests the launcher, map installation and replays, then starts all 93 variants. Use the map ID `frontenac` to test Bomb Defusal and VIP Escort on Frimas. You can also save screenshots or test a different server.
+The browser suite tests the launcher, map installation and replays, then starts all 92 variants. Use the map ID `frontenac` to test Bomb Defusal and VIP Escort on Frimas. You can also save screenshots or test a different server.
 
 ```sh
 npm run test:rounds
@@ -199,7 +197,7 @@ CHOKEPOINT_SHOTS=output/screenshots npm run test:missions -- proving-grounds
 CHOKEPOINT_URL=http://127.0.0.1:9441/ npm run test:mods
 ```
 
-The additional `npm run test:rounds` suite simulates a full 5v5 round on Furnace, Frimas and Rig 09. It checks movement, scoring and the return to play in round two. The tests use temporary browser profiles. A successful launch confirms that the scene loads and the first frames are playable. Play a full round to assess movement, objectives and team behavior.
+The additional `npm run test:rounds` suite simulates a full 5v5 round on Chasm, Frimas and Rig 09. It checks movement, scoring and the return to play in round two. The tests use temporary browser profiles. A successful launch confirms that the scene loads and the first frames are playable. Play a full round to assess movement, objectives and team behavior.
 
 Use the [solo validation guide](docs/solo-validation.md) to check custom teams and takeovers, compare Scripted and V3-B on every official map, and inspect movement stalls, round results and timing.
 

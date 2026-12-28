@@ -1,9 +1,8 @@
 // Exercise the same declarative decorative geometry as the game without a GPU.
-// Pixel comparisons of the complete scene run separately in the browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../vendor/three/three.module.min.js';
-import {art} from '../tools/furnace-art.mjs';
+import {art} from './industrial-art-fixture.js';
 import {validateArt, backdrop, paintEquipment, paintSigns} from '../maps/community/v2/art.js';
 
 const sample = () => JSON.parse(JSON.stringify(art));

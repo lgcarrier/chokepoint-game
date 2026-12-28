@@ -1,6 +1,6 @@
 # Additional maps · cpmap/1
 
-For overlapping surfaces, stairs, and the Furnace pilot map, see the [V2 guide](cpmap-v2.md).
+For overlapping surfaces, stairs, and the Loading Yard example, see the [V2 guide](cpmap-v2.md).
 
 Players can install a `.cpmap` file locally from the menu. The `cpmap/1` format describes an outdoor courtyard, its obstacles, and one or two missions. Chokepoint supplies the characters, animations, weapons, sounds, rendering, and game rules.
 

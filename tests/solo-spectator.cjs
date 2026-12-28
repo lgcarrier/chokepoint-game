@@ -304,7 +304,7 @@ async function classic(page) {
     await run(browser,'frontenac','defusal',true,null,neutral);
     await run(browser,'rig09','hostage',true,'OPS',teammate);
     await run(browser,'frontenac','vip',false,'MRC',teammate);
-    await run(browser,'furnace','defusal',true,'MRC',chain,{ops:2,mrc:3});
-    await run(browser,'furnace','defusal',false,'OPS',classic,{takeover:'off'});
+    await run(browser,'chasm','defusal',true,'MRC',chain,{ops:2,mrc:3});
+    await run(browser,'chasm','defusal',false,'OPS',classic,{takeover:'off'});
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

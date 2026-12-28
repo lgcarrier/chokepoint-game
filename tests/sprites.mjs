@@ -116,7 +116,7 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
     return file;
   };
   const globals = {
-    location:new URL('../chokepoint.html?map=furnace&variant=defusal',import.meta.url),
+    location:new URL('../chokepoint.html?map=chasm&variant=defusal',import.meta.url),
     window:{},
     fetch:async url => ({ok:true, json:async () => json(local(url))}),
     Image:class { async decode() { Object.assign(this, size(local(this.src))); } }

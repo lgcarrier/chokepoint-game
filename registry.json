@@ -53,31 +53,7 @@
       "en": "Sandstone",
       "fr": "Sandstone"
     },
-    "vintageImage": "assets/launcher/vintage-maps/sandstone.jpg",
-    "hd": true
-  },
-  {
-    "id": "furnace",
-    "package": "cpmap/2",
-    "legacyBuild": "65f60dcad55648e4bc8c",
-    "description": "Cross the mid control booth or take the catwalk to Smelter Floor (A). The west lane leads to Cooling Vat (B).",
-    "image": "assets/launcher/vintage-maps/furnace.jpg",
-    "variants": [
-      {
-        "id": "defusal",
-        "label": "Bomb Defusal",
-        "url": "chokepoint.html?map=furnace&variant=defusal",
-        "defaultBots": "tactical",
-        "group": "defusal"
-      }
-    ],
-    "names": {
-      "en": "Furnace",
-      "fr": "Fournaise"
-    },
-    "vintageImage": "assets/launcher/vintage-maps/furnace.jpg",
-    "version": "1.0.0",
-    "hash": "8072999d7dd0a89a7bce94238d8cee234bf366403c0a29574d5e6fa18e44788e"
+    "vintageImage": "assets/launcher/vintage-maps/sandstone.jpg"
   },
   {
     "id": "beton",
@@ -88,7 +64,6 @@
     "description": "Fight across the glass skybridge between a rooftop birch garden and a split-level duplex. Below, a parking garage connects the riverfront to the sunken courtyard.",
     "image": "assets/launcher/vintage-maps/beton.jpg",
     "vintageImage": "assets/launcher/vintage-maps/beton.jpg",
-    "hd": true,
     "rainstorm": true,
     "timeOfDay": true,
     "winter": true,
@@ -153,7 +128,6 @@
     "description": "Cross a Montréal alley above the sheds or below the street. Fight for the triplex yard at A or the corner dépanneur at B.",
     "image": "assets/launcher/vintage-maps/ruelle.jpg",
     "vintageImage": "assets/launcher/vintage-maps/ruelle.jpg",
-    "hd": true,
     "rainstorm": true,
     "timeOfDay": true,
     "variants": [
@@ -216,7 +190,6 @@
     "description": "Follow the blue sap lines to the boiler barn at A or take the taffy porch into B. Three stone stairways meet beneath the tractor yard.",
     "image": "assets/launcher/vintage-maps/sugar-shack.jpg",
     "vintageImage": "assets/launcher/vintage-maps/sugar-shack.jpg",
-    "hd": true,
     "rainstorm": true,
     "snowstorm": true,
     "timeOfDay": true,
@@ -280,7 +253,6 @@
     "description": "Three bridges cross the river below the hillside church. Bring both hostages down to the extraction dock on the west bank.",
     "image": "assets/launcher/vintage-maps/gorge.jpg",
     "vintageImage": "assets/launcher/vintage-maps/gorge.jpg",
-    "hd": true,
     "rainstorm": true,
     "timeOfDay": true,
     "variants": [
@@ -343,7 +315,6 @@
     "description": "Climb the west abutment to the high-voltage yard or enter the turbine hall from the bridge and the gallery below.",
     "image": "assets/launcher/vintage-maps/spillway.jpg",
     "vintageImage": "assets/launcher/vintage-maps/spillway.jpg",
-    "hd": true,
     "rainstorm": true,
     "timeOfDay": true,
     "variants": [
@@ -406,7 +377,6 @@
     "description": "Descend through the turnstiles to the west locker hall or cross the tracks through two open trains. A service tunnel connects the lower landings.",
     "image": "assets/launcher/vintage-maps/line42.jpg",
     "vintageImage": "assets/launcher/vintage-maps/line42.jpg",
-    "hd": true,
     "rainstorm": true,
     "timeOfDay": true,
     "variants": [
@@ -477,8 +447,7 @@
       "en": "Dry Dock",
       "fr": "Cale sèche"
     },
-    "vintageImage": "assets/launcher/vintage-maps/dry-dock.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/dry-dock.jpg"
   },
   {
     "id": "chasm",
@@ -497,8 +466,7 @@
       "en": "Chasm",
       "fr": "Gouffre"
     },
-    "vintageImage": "assets/launcher/vintage-maps/chasm.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/chasm.jpg"
   },
   {
     "id": "whiteout",
@@ -554,8 +522,7 @@
       "en": "Whiteout",
       "fr": "Whiteout"
     },
-    "vintageImage": "assets/launcher/vintage-maps/whiteout.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/whiteout.jpg"
   },
   {
     "id": "isotope",
@@ -607,8 +574,7 @@
       "en": "Isotope",
       "fr": "Isotope"
     },
-    "vintageImage": "assets/launcher/vintage-maps/isotope.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/isotope.jpg"
   },
   {
     "id": "bayou",
@@ -669,8 +635,7 @@
       "en": "Bayou",
       "fr": "Bayou"
     },
-    "vintageImage": "assets/launcher/vintage-maps/bayou.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/bayou.jpg"
   },
   {
     "id": "nocturne",
@@ -729,8 +694,7 @@
       "en": "Nocturne",
       "fr": "Nocturne"
     },
-    "vintageImage": "assets/launcher/vintage-maps/nocturne.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/nocturne.jpg"
   },
   {
     "id": "nightshift",
@@ -789,8 +753,7 @@
       "en": "Nightshift",
       "fr": "Nightshift"
     },
-    "vintageImage": "assets/launcher/vintage-maps/nightshift.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/nightshift.jpg"
   },
   {
     "id": "switchback",
@@ -849,8 +812,7 @@
       "en": "Switchback",
       "fr": "Switchback"
     },
-    "vintageImage": "assets/launcher/vintage-maps/switchback.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/switchback.jpg"
   },
   {
     "id": "marquee",
@@ -907,8 +869,7 @@
       "en": "Marquee",
       "fr": "Marquee"
     },
-    "vintageImage": "assets/launcher/vintage-maps/marquee.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/marquee.jpg"
   },
   {
     "id": "canopy",
@@ -971,8 +932,7 @@
           "fr": "Gardez les portes en bois de l’aqueduc. Écoutez les pas dans l’eau en contrebas pour intercepter l’escorte avant qu’elle atteigne la clairière au sud."
         }
       }
-    ],
-    "hd": true
+    ]
   },
   {
     "id": "cloister",
@@ -1036,8 +996,7 @@
       "en": "Cloister",
       "fr": "Cloister"
     },
-    "vintageImage": "assets/launcher/vintage-maps/cloister.jpg",
-    "hd": true
+    "vintageImage": "assets/launcher/vintage-maps/cloister.jpg"
   },
   {
     "id": "bastion",
@@ -1051,7 +1010,6 @@
     "description": "A narrow bridge spans the flooded cistern of an Atlantic sea fort. The west stairs lead to the watchtower and the eastern cells open into the treasury.",
     "image": "assets/launcher/vintage-maps/bastion.jpg",
     "vintageImage": "assets/launcher/vintage-maps/bastion.jpg",
-    "hd": true,
     "variants": [
       {
         "id": "defusal",
@@ -1167,8 +1125,7 @@
           "fr": "Montez du boulevard à l’esplanade. Lancez un fumigène devant le portique et empruntez la crypte pendant que votre escouade traverse le narthex. Posez la bombe au site B, dans la nef."
         }
       }
-    ],
-    "hd": true
+    ]
   },
   {
     "id": "frontenac",
@@ -1235,8 +1192,7 @@
           "fr": "Partez du P’tit Grelot et remontez le tunnel du funiculaire. Masquez le kiosque avec un fumigène pendant que votre escouade traverse la terrasse. Posez la bombe au site B, dans la salle de bal."
         }
       }
-    ],
-    "hd": true
+    ]
   },
   {
     "id": "tarmac",
@@ -1248,7 +1204,6 @@
     "rainstorm": true,
     "defaultWeather": "coastal-wind",
     "timeOfDay": true,
-    "hd": true,
     "description": "Cross the glass jetway to the departure lounge or follow the baggage belts to the freighter on the apron.",
     "image": "assets/launcher/vintage-maps/tarmac.jpg",
     "vintageImage": "assets/launcher/vintage-maps/tarmac.jpg",
@@ -1316,7 +1271,6 @@
     "rainstorm": true,
     "defaultWeather": "coastal-wind",
     "timeOfDay": true,
-    "hd": true,
     "description": "Board a St. Lawrence ferry. Take the port promenade to the café or slip through the engine room to the vehicle deck.",
     "image": "assets/launcher/vintage-maps/ferry.jpg",
     "vintageImage": "assets/launcher/vintage-maps/ferry.jpg",
@@ -1381,7 +1335,6 @@
     "rainstorm": true,
     "defaultWeather": "coastal-wind",
     "timeOfDay": true,
-    "hd": true,
     "description": "Climb from the supply dock to the derrick, or take the lower pipe gallery into the processing hall.",
     "image": "assets/launcher/vintage-maps/rig09.jpg",
     "vintageImage": "assets/launcher/vintage-maps/rig09.jpg",
@@ -1447,7 +1400,6 @@
     "rainstorm": true,
     "defaultWeather": "rainstorm",
     "timeOfDay": true,
-    "hd": true,
     "description": "Cross the catwalk above the night market, or take the subway beneath the stalls to reach the covered hall.",
     "image": "assets/launcher/vintage-maps/kowloon.jpg",
     "vintageImage": "assets/launcher/vintage-maps/kowloon.jpg",
@@ -1505,7 +1457,6 @@
   },
   {
     "id": "proving-grounds",
-    "hd": true,
     "coastalWind": true,
     "rainstorm": true,
     "timeOfDay": true,

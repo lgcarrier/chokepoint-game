@@ -43,7 +43,7 @@ body > .cp-crossing {position:fixed; z-index:2000}
 [data-weather="embers"] .cp-sky::before {
   animation-direction:reverse; animation-duration:18s;
 }
-[data-weather="embers"]:not([data-scene="sandstone"],[data-scene="furnace"]) .cp-sky {
+[data-weather="embers"]:not([data-scene="sandstone"]) .cp-sky {
   top:44%; mask-image:linear-gradient(transparent,#000 55%)
 }
 @keyframes cp-drift {to {transform:translateY(448px)}}
@@ -302,7 +302,7 @@ body > .cp-crossing {position:fixed; z-index:2000}
 /* Small moving details between the map painting and the walkway.
    One em is half a strip (155 design pixels). Animate only transform and opacity.
    The shared reduced-motion rule in crossing.css leaves these as static poses. */
-:where([data-signal="train"],[data-signal="harbour"],[data-signal="gantry"],[data-signal="packets"],[data-signal="impeller"],[data-scene="furnace"],[data-scene="dry-dock"],
+:where([data-signal="train"],[data-signal="harbour"],[data-signal="gantry"],[data-signal="packets"],[data-signal="impeller"],[data-scene="dry-dock"],
  [data-scene="isotope"],[data-scene="nightshift"],[data-scene="tarmac"],[data-scene="rig09"],[data-scene="bastion"])
  :is(.cp-signal,.cp-signal-detail) {
   font-size:calc(.5 * var(--deck-height));
@@ -422,35 +422,6 @@ body > .cp-crossing {position:fixed; z-index:2000}
   &::after {left:55%; animation-delay:-.85s}
 }
 @keyframes cp-rack {from {transform:translateY(350%)} to {transform:translateY(-100%)}}
-
-/* A hot tap and two staggered showers of sparks above the casting bed. */
-[data-scene="furnace"] .cp-signal {
-  left:57%; bottom:.11em; height:1.07em; width:1.6em;
-  background:radial-gradient(ellipse at 58% 90%,#fff6b5 1%,#ffb32c 5%,#ff660293 23%,transparent 66%),
-    linear-gradient(90deg,#25141c,#64321f 11%,#281921 16%,#8f4022 21%,transparent 21%);
-  &::before {
-    top:4%;
-    background:linear-gradient(166deg,#1f1b20,#85401c 17%,#ffe8a0 19% 26%,#ff9921 41%,#fffad6 91%);
-    clip-path:polygon(0 5%,48% 14%,55% 24%,57% 39%,60% 98%,55% 98%,53% 46%,50% 30%,44% 23%,0 15%);
-    transform-origin:50% 0; animation:cp-pour 1.06s ease-in-out infinite alternate;
-  }
-  &::after {inset:0 77% 92% -2%; background:linear-gradient(#ffb641,#782c17 32%,#1b191e)}
-}
-@keyframes cp-pour {to {transform:skewX(-3deg); opacity:.76}}
-[data-scene="furnace"] .cp-signal-detail {
-  z-index:0; left:calc(57% + .91em); bottom:.23em; width:.02em; height:.032em;
-  &::before, &::after {
-    box-shadow:-.31em -.36em #ffac39, .1em -.29em #ffdca0, .48em -.23em #ff8c4e,
-      -.2em -.11em #ffaa16, -.44em -.19em #ff8607, .17em -.1em #ffffcd, .29em -.5em #ffd271;
-    animation:cp-sparks 1.23s ease-out infinite;
-  }
-  &::after {animation-delay:-.64s; left:.07em}
-}
-@keyframes cp-sparks {
-  from {transform:scale(.12)}
-  55% {transform:translateY(-.11em) scale(.95)}
-  to {transform:translateY(.08em) scale(1.4); opacity:0}
-}
 
 /* A capstan takes up the mooring cable. The helix and spokes travel together. */
 [data-scene="dry-dock"] .cp-signal {

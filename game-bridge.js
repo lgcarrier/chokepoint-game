@@ -7,7 +7,7 @@
   const map = window.__CHOKEPOINT_MAP;
   const practice = map.variant === 'practice' && !map.scrimmage;
   const query = new URLSearchParams(location.search);
-  const fromHome = practice && query.get('from') === 'home';
+  const fromHome = map.variant === 'practice' && query.get('from') === 'home';
   const mode = map.objective || map.variant;
   const language = window.CZMapLanguage;
   const t = (fr,en) => language.language === 'fr' ? fr : en;
@@ -18,7 +18,6 @@
     else {
       url.searchParams.set('map',map.id);
       url.searchParams.set('variant',map.variant);
-      if (practice || map.scrimmage) url.hash = 'extras';
     }
     return url.href;
   };

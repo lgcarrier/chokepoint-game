@@ -35,7 +35,7 @@ assert.throws(()=>mods.parse('[]'));
 assert.throws(()=>mods.parse('bad json'));
 assert.throws(()=>mods.parse('{"__proto__":{},'+raw.slice(1)));
 for (const change of [
-  d=>d.id='furnace', d=>d.id='mod-../other', d=>d.id='mod-x?y=1',
+  d=>d.id='chasm', d=>d.id='mod-../other', d=>d.id='mod-x?y=1',
   d=>d.format='cpmap/2', d=>d.script='launch()', d=>d.shader='shader',
   d=>d.texture='https://invalid.example/', d=>d.names.en='<img>',
   d=>delete d.description.fr, d=>d.description.en='x'.repeat(181),

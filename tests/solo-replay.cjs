@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
-const title = new URL('chokepoint.html?map=furnace&variant=defusal&q=low&team=OPS&seed=4207&dynres=0',base);
+const title = new URL('chokepoint.html?map=chasm&variant=defusal&q=low&team=OPS&seed=4207&dynres=0',base);
 const editor = '.cz-custom';
 const select = (page,name,value)=>page.locator(editor+' input[name="'+name+'"][value="'+value+'"]').check();
 const apply = page=>page.click(editor+' [type=submit]');

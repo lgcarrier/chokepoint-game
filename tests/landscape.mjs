@@ -18,8 +18,8 @@ const indices = [0,1,2, 0,2,3];
 const raw = Buffer.concat([Buffer.from(new Float32Array(points).buffer),
   Buffer.from(new Uint16Array(indices).buffer), Buffer.from([160,180,200,255])]);
 const art = {
-  cover:image('vintage-maps/furnace.jpg'), poster:image('loading/posters/furnace.webp'),
-  deck:image('loading/decks/furnace.webp'), ops:'navtac', mrc:'red_cell', first:'OPS',
+  cover:image('vintage-maps/chasm.jpg'), poster:image('loading/posters/chasm.webp'),
+  deck:image('loading/decks/chasm.webp'), ops:'navtac', mrc:'red_cell', first:'OPS',
   signal:'none', weather:'rain', haze:'#445566', landmark:['Cour','Yard']
 };
 function zone(x,z) {

@@ -5,8 +5,8 @@ import { finishes, parameterCount } from '../maps/community/v2/mineral.js';
 
 const image = path => readFileSync(new URL('../assets/launcher/'+path, import.meta.url), 'base64');
 const artwork = {
-  cover:image('vintage-maps/furnace.jpg'), poster:image('loading/posters/furnace.webp'),
-  deck:image('loading/decks/furnace.webp'), ops:'navtac', mrc:'red_cell', first:'OPS',
+  cover:image('vintage-maps/chasm.jpg'), poster:image('loading/posters/chasm.webp'),
+  deck:image('loading/decks/chasm.webp'), ops:'navtac', mrc:'red_cell', first:'OPS',
   signal:'none', weather:'embers', haze:'#445566', landmark:['Place','Square']
 };
 const pack = bytes => gzipSync(bytes).toString('base64');

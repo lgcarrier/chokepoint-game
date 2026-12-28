@@ -188,7 +188,7 @@
   }
   function choices(group) {
     return registry.flatMap(map => {
-      if (group === 'all') return [{map,variant:map.variants.find(v => v.hd)}];
+      if (group === 'all') return [{map}];
       return map.variants.filter(v => v.group === group && v.id !== 'practice').map(variant => ({map,variant}));
     });
   }
@@ -198,7 +198,7 @@
     const query = new URLSearchParams(location.search);
     const map = registry.find(item => item.id === query.get('map'));
     const variant = map?.variants.find(item => item.id === query.get('variant')) || map?.variants[0];
-    return variant?.id === 'practice' ? 'extras' : variant?.group || 'home';
+    return variant?.id === 'practice' ? 'all' : variant?.group || 'home';
   }
   const translated = [...document.querySelectorAll('[data-fr]')].map(node => [node,node.textContent]);
   function localize() {
@@ -258,7 +258,7 @@
   function showMap(map,cover) {
     $('map-name').textContent = language.name(map.id);
     $('map-photo').src = cover;
-    const variants = map.variants.filter(v => (!$('hd-only').checked || map.hd || v.hd));
+    const variants = map.variants;
     const links = variants.map(variant => {
       const link = document.createElement('a');
       link.dataset.map = map.id;
@@ -282,7 +282,7 @@
     const query = searchKey($('map-search').value);
     let count = 0;
     for (const tile of $('maps').children) {
-      tile.hidden = ($('hd-only').checked && !tile.hasAttribute('data-hd')) || !tile.dataset.search.includes(query);
+      tile.hidden = !tile.dataset.search.includes(query);
       if (!tile.hidden) count++;
     }
     const solo = route() === 'solo';
@@ -317,25 +317,11 @@
       }
       const tile = document.createElement('div');
       tile.className = 'map-tile';
-      const hd = !!(map.hd || variant?.hd);
-      tile.toggleAttribute('data-hd', hd);
-      if (hd || map.mod) {
-        const badges = document.createElement('span');
-        badges.className = 'map-badges';
-        if (hd) {
-          const quality = document.createElement('span');
-          quality.textContent = 'HD';
-          quality.setAttribute('aria-hidden','true');
-          badges.append(quality);
-          link.setAttribute('aria-description','HD');
-        }
-        if (map.mod) {
-          const origin = document.createElement('span');
-          origin.className = 'map-origin';
-          origin.textContent = text('Locale', 'Local');
-          badges.append(origin);
-        }
-        link.append(badges);
+      if (map.mod) {
+        const origin = document.createElement('span');
+        origin.className = 'map-origin';
+        origin.textContent = text('Locale', 'Local');
+        link.append(origin);
       }
       const terms = [map.names.en,map.names.fr];
       if (mission) terms.push(variant.names.en,variant.names.fr);
@@ -526,10 +512,7 @@
     localize(); readSettings();
     const page = route();
     if ($('map-dialog').open) $('map-dialog').close();
-    if (document.body.dataset.page !== page) {
-      $('map-search').value = '';
-      $('hd-only').checked = false;
-    }
+    if (document.body.dataset.page !== page) $('map-search').value = '';
     document.body.dataset.page = page;
     if (page === 'options') import('./engine/combat/slots.js').then(({mountSwitchSettings}) => {
       const host = $('switch-options');
@@ -598,14 +581,9 @@
       if (selected) selected.scrollIntoView({block:'nearest'});
     }
   }
-  $('proving-grounds').onclick = () => {
-    const map = registry.find(entry => entry.id === 'proving-grounds');
-    if (map) showMap(map,thumbnail(map));
-  };
-  $('map-search').oninput = $('hd-only').onchange = filterMaps;
+  $('map-search').oninput = filterMaps;
   $('clear-filters').onclick = () => {
     $('map-search').value = '';
-    $('hd-only').checked = false;
     filterMaps();
     $('map-search').focus();
   };

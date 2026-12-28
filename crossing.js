@@ -15,19 +15,6 @@
       "poster": "backgrounds/sandstone.webp",
       "deck": "loading/sandstone.webp"
     },
-    "furnace": {
-      "ops": "gi_7",
-      "mrc": "red_cell",
-      "weather": "embers",
-      "haze": "#320d07",
-      "landmark": [
-        "Passerelle du four",
-        "Smelter catwalk"
-      ],
-      "first": "MRC",
-      "poster": "loading/posters/furnace.webp",
-      "deck": "loading/decks/furnace.webp"
-    },
     "beton": {
       "ops": "navtac", "mrc": "red_cell", "weather": "embers", "haze": "#484238",
       "landmark": ["Jardin sur le toit · Site A", "Rooftop garden · Site A", "A"],
@@ -418,7 +405,7 @@
     ops:'gi_7', mrc:'red_cell', weather:'embers', haze:'#1d2622',
     landmark:['Préparation du terrain','Preparing the field'],
     hostage:'field_biologist', exit:['Zone de sauvetage','Rescue zone'],
-    poster:'vintage-squad.jpg', deck:scenes.furnace.deck
+    poster:'vintage-squad.jpg', deck:scenes.cloister.deck
   };
   const sceneFor = id => id?.startsWith('mod-') ? community : scenes[id];
   const assets = new URL('assets/launcher/', document.baseURI);

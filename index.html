@@ -55,17 +55,14 @@
             <span data-fr="Toutes les cartes">All maps</span>
           </a>
         </nav>
-        <div id="map-filters" hidden>
-          <label class="hd-filter"><input type="checkbox" id="hd-only"><span data-fr="HD seulement">HD only</span></label>
-          <label class="map-search">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-            <input id="map-search" type="search" autocomplete="off">
-          </label>
-        </div>
+        <label class="map-search" id="map-filters" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input id="map-search" type="search" autocomplete="off">
+        </label>
       </div>
       <div id="modes" class="mode-grid" hidden></div>
       <div id="map-bar" hidden>
-        <output id="map-count" for="hd-only map-search"></output>
+        <output id="map-count" for="map-search"></output>
         <div id="match-rules" hidden>
           <label><span data-fr="Règles de la partie">Match rules</span>
             <select id="rules"><option value="chokepoint">Chokepoint</option><option value="legacy" data-fr="Règles d’époque">Legacy Rules</option></select>
@@ -76,7 +73,7 @@
       </div>
       <div id="maps" class="map-grid" hidden></div>
       <div id="no-maps" hidden><span data-fr="Aucun résultat">No matches</span>
-        <button type="button" id="clear-filters" data-fr="Effacer les filtres">Clear filters</button>
+        <button type="button" id="clear-filters" data-fr="Effacer la recherche">Clear search</button>
       </div>
       <dialog id="map-dialog" aria-labelledby="map-name">
         <form method="dialog"><button type="submit" id="close-map" autofocus>×</button></form>
@@ -86,7 +83,6 @@
       </dialog>
       <div class="list" id="extras" hidden>
         <a href="#solo" data-fr="Missions solo">Solo missions</a>
-        <button id="proving-grounds" aria-haspopup="dialog" data-fr="Proving Grounds · Arsenal libre">Proving Grounds · Free arsenal</button>
       </div>
       <section id="mods" hidden>
         <div id="drop-zone">

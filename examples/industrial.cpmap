@@ -1,0 +1,67 @@
+{
+  "format": "cpmap/2",
+  "id": "mod-loading-yard",
+  "version": "1.0.0",
+  "author": "Chokepoint",
+  "names": {"en":"Loading Yard","fr":"Cour de chargement"},
+  "description": {
+    "en":"Pass the crates to reach A or climb the loading platform overlooking B.",
+    "fr":"Passez entre les caisses pour atteindre A ou montez sur le quai de chargement qui surplombe B."
+  },
+  "kit": "industrial/1",
+  "seed": 312,
+  "world": {
+    "min":[-20,-4,-20], "max":[20,16,20], "bounds":[-20,20,-20,20],
+    "shadow":[[-18,-1,-18],[18,8,18],[-22,-4,-22],[22,16,22]]
+  },
+  "brushes": [
+    {"min":[-18,-0.5,-18],"max":[18,0,18],"material":"concreteFloor","castShadow":false},
+    {"min":[-19,0,-19],"max":[19,5,-18],"material":"concreteWall","castShadow":true},
+    {"min":[-19,0,18],"max":[19,5,19],"material":"concreteWall","castShadow":true},
+    {"min":[-19,0,-18],"max":[-18,5,18],"material":"industrialBrick","castShadow":true},
+    {"min":[18,0,-18],"max":[19,5,18],"material":"industrialBrick","castShadow":true},
+    {"min":[-4,0,-10],"max":[4,3,-8],"material":"industrialBrick","castShadow":true},
+    {"min":[-4,0,8],"max":[4,3,10],"material":"industrialBrick","castShadow":true},
+    {"min":[-7,0,-2],"max":[-5,2,4],"material":"sheetMetal","castShadow":true},
+    {"min":[5,0,-4],"max":[7,2,2],"material":"sheetMetal","castShadow":true},
+    {"min":[-2,0,1],"max":[2,1.2,2],"material":"steelCrate","castShadow":true},
+    {"min":[10,0,-9],"max":[14,1.5,-7],"material":"steelCrate","castShadow":true},
+    {"min":[13,0,-4],"max":[15,1.5,-2],"material":"steelCrate","castShadow":true},
+    {"min":[-14,0,-12],"max":[-8,0.9,-9],"material":"concreteFloor","castShadow":true},
+    {"min":[-13,0,-9],"max":[-9,0.6,-8],"material":"metalGrate","castShadow":true},
+    {"min":[-13,0,-8],"max":[-9,0.3,-7],"material":"metalGrate","castShadow":true}
+  ],
+  "sourceBrushes": null,
+  "art": {"equipment":null,"signs":null,"skyline":null},
+  "environment": {
+    "sun":{"direction":[-0.48,0.77,0.42],"color":[1,0.9,0.75],"intensity":4.2},
+    "sky":{"zenith":[0.23,0.36,0.45],"horizon":[0.67,0.63,0.54],"horizonAway":[0.47,0.54,0.58],"fog":[0.54,0.57,0.57]},
+    "tune":{"volSigma":0.0011,"volInteriorDustDensity":1,"volFarHaze":0.18,"aoRadius":0.27,"aoIntensity":0.65,"aoStrength":0.55,"grain":0.003,"ca":0.0001,"bloom":0.036,"vignette":0.11,"lookSat":1.02}
+  },
+  "audio": {
+    "emitters":[
+      {"id":"yard-radio","position":[0,1.32,1.5],"yaw":0,"synth":"waltz","eqProfile":"am_radio","range":9,"gain":0.22,"breakable":true},
+      {"id":"generator","position":[-17,1,-10],"synth":"hum","range":12,"gain":0.08}
+    ],
+    "floorOverrides":[{"zone":[-4,-0.2,-1,4,0.2,1],"surface":"grate"}]
+  },
+  "playerStart": [0,0,14],
+  "vantage": {"stairsFoot":[-11,0,-6],"roof":[-11,0.9,-10]},
+  "zones": [{"name":"yard","min":[-18,-18],"max":[18,18]}],
+  "shots": {
+    "mid":[3,3,6,0,1,0],
+    "site_a":[16,3,-11,11,1,-5],
+    "site_b":[-15,3,-4,-11,1,-10]
+  },
+  "spawns": {
+    "OPS":[[-4,0,-14],[-2,0,-14],[0,0,-14],[2,0,-14],[4,0,-14]],
+    "MRC":[[-4,0,14],[-2,0,14],[0,0,14],[2,0,14],[4,0,14]]
+  },
+  "buyZones": {"OPS":[-6,0,-17,6,2.5,-12],"MRC":[-6,0,12,6,2.5,17]},
+  "variants": [
+    {"id":"defusal","sites":{
+      "A":{"zone":[9,0,-6,12,2.5,-2],"posts":[[11,0,-5],[15,0,-8]]},
+      "B":{"zone":[-13,0,-6,-9,2.5,-2],"posts":[[-11,0,-5],[-11,0.9,-10]]}
+    }}
+  ]
+}

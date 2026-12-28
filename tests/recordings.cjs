@@ -5,16 +5,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
-const packages = ['examples/kiln-gardens.cpmap','maps/official/furnace/furnace.cpmap']
+const packages = ['examples/kiln-gardens.cpmap','examples/industrial.cpmap']
   .map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 
-async function record(page,id,variant,example,baseURL=base) {
-  await page.goto(baseURL+'#options');
+async function record(page,id,variant,example) {
+  await page.goto(base+'#options');
   await page.check('#record-gameplay');
   if (id.startsWith('mod-')) {
     await page.evaluate(text=>ChokepointMods.install(new File([text],'example.cpmap')),example);
   }
-  const url = new URL('chokepoint.html',baseURL);
+  const url = new URL('chokepoint.html',base);
   url.search = new URLSearchParams({map:id,variant,q:'low',look:'drag',seed:4207,dynres:0});
   await page.goto(url.href);
   await page.click('[data-s="title"] [data-act="deploy"]');
@@ -82,28 +82,26 @@ async function availability(page,meta,example) {
   }
 }
 
+async function retiredMap(page,meta) {
+  // Old recordings remain exportable even after a built-in map is retired.
+  const id=await page.evaluate(async id=>{
+    const clip=await CPGameplayStore.read(id);
+    clip.meta.map='furnace';
+    const saved=await CPGameplayStore.importFile(new Blob([JSON.stringify(clip)]));
+    return saved.id;
+  },meta.id);
+  await page.reload();
+  const row=page.locator('[data-recording-id="'+id+'"]');
+  await row.locator('[data-action=export]').waitFor();
+  assert.equal(await row.locator('strong').textContent(),'Map unavailable');
+  assert.equal(await row.locator('[data-action=watch]').count(),0);
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome'});
   try {
-    if (process.env.CHOKEPOINT_REFERENCE) {
-      const page=await browser.newPage({viewport:{width:960,height:540},locale:'en-CA'});
-      try {
-        const reference=new URL('./',process.env.CHOKEPOINT_REFERENCE);
-        const original=await record(page,'furnace','defusal',null,reference);
-        assert.equal(original.mapHash,undefined);
-        const bytes=await page.evaluate(async id=>{
-          const file=await CPGameplayStore.exportFile(id);
-          return Array.from(new Uint8Array(await file.arrayBuffer()));
-        },original.id);
-        await page.goto(base.href);
-        const imported=await page.evaluate(data=>
-          CPGameplayStore.importFile(new Blob([Uint8Array.from(data)])),bytes);
-        await play(page,imported);
-        console.log('Furnace pre-migration recording replayed on V2',original.build);
-      } finally { await page.context().close(); }
-    }
     for (const example of [null,...packages]) {
-      const id=example ? JSON.parse(example).id : 'furnace';
+      const id=example ? JSON.parse(example).id : 'chasm';
       const page=await browser.newPage({viewport:{width:960,height:540},locale:'en-CA'});
       const errors=[];
       page.on('pageerror',error=>errors.push(String(error)));
@@ -114,7 +112,7 @@ async function run(){
         const meta=await record(page,id,'defusal',example);
         await play(page,meta);
         if (id.startsWith('mod-')) await availability(page,meta,example);
-        else assert.equal(meta.mapHash,require('../registry.json').find(m=>m.id===id).hash);
+        else await retiredMap(page,meta);
         assert.deepEqual(errors,[]);
         console.log(id,meta.frameCount,'frames recorded, exported, imported and replayed');
       } catch(error) {

@@ -13,7 +13,7 @@ const marker = '<img onerror=alert(1)>';
 const audience = days => ({uniqueVisitors:days*34,returningVisitors:days*11,visits:days*62,uniquePlayers:days*21});
 const live = {liveGames:15,livePlayers:10,liveSpectators:2,liveInMenu:1,liveMaps:[
   {map:'frontenac',livePlayers:5,liveSpectators:2,liveInMenu:1,liveGames:8},
-  {map:'furnace',livePlayers:3,liveSpectators:0,liveInMenu:0,liveGames:3},
+  {map:'chasm',livePlayers:3,liveSpectators:0,liveInMenu:0,liveGames:3},
   {map:'proving-grounds',livePlayers:2,liveSpectators:0,liveInMenu:0,liveGames:2},
   {map:'basilique',livePlayers:0,liveSpectators:1,liveInMenu:0,liveGames:2}
 ]};
@@ -28,7 +28,7 @@ const watching = {liveGames:1,livePlayers:0,liveSpectators:1,liveInMenu:0,liveMa
 ]};
 const entries = [
   {map:'frontenac',entered:20,played:10,spectated:4,pending:3,left:2,timedOut:1},
-  {map:'furnace',entered:10,played:4,spectated:3,pending:0,left:1,timedOut:2}
+  {map:'chasm',entered:10,played:4,spectated:3,pending:0,left:1,timedOut:2}
 ];
 const pending = {map:'frontenac',entered:1,played:0,spectated:0,pending:1,left:0,timedOut:0};
 const started = {...pending,pending:0,spectated:1};
@@ -51,7 +51,7 @@ function fixtures(days) {
     rows.push(sample(i,'proving-grounds','practice',4));
     rows.push(sample(i,'basilique','vip',3,{team:'MRC',policy:'mixed',ops:3,mrc:3}));
   }
-  rows.push(sample(0,'furnace','defusal',4,{fps:120,team:'MRC',plants:2,weapons:[
+  rows.push(sample(0,'chasm','defusal',4,{fps:120,team:'MRC',plants:2,weapons:[
     {id:'kz_47',shots:19,hits:10,kills:1,buys:3},{id:'defusal_kit',buys:5},{id:marker,buys:1}
   ]}));
   return rows;
@@ -90,6 +90,12 @@ async function check(browser,mobile) {
       if (!after) json.audience = {...audience(days),...live,ignored:marker,
         liveMaps:live.liveMaps.map(row=>({...row,ignored:marker}))};
       if (!after) json.mapEntries = entries.map(row=>({...row,ignored:marker}));
+      if (scenario==='retired') {
+        json.audience.liveMaps[1].map = 'furnace';
+        json.mapEntries[1].map = 'furnace';
+        json.rows = [rows[0],sample(0,'furnace','defusal',1)];
+        json.next = null;
+      }
       if (scenario==='empty') Object.assign(json,{rows:[],next:null,mapEntries:[pending],audience:{...audience(days),...menu}});
       if (scenario==='zero') Object.assign(json,{rows:[],next:null,mapEntries:[],audience:{...audience(0),liveGames:0,livePlayers:0,liveSpectators:0,liveInMenu:0,liveMaps:[]}});
       if (scenario==='bad-count') json.audience.returningVisitors=marker;
@@ -141,11 +147,12 @@ async function check(browser,mobile) {
     assert.equal(await page.locator('[style],[onclick],script:not([src])').count(),0);
     assert.equal(await page.locator('html').getAttribute('lang'),mobile?'fr':'en');
     assert.equal(await page.locator('tbody tr').count(),5);
+    assert.equal(await page.locator('#map option[value=furnace]').count(),0);
     assert.equal(await page.locator('.bar').count(),7);
     assert.match(await text('#audience'),mobile?/Visiteurs de retour/:/Returning visitors/);
     assert.deepEqual(await page.locator('#audience dd').allTextContents(),['238','77','434','147','15','10','2','1']);
     assert.deepEqual(await page.locator('#live-map-list strong').allTextContents(),
-      ['Frimas',mobile?'Fournaise':'Furnace','Proving Grounds','Basilique']);
+      ['Frimas',mobile?'Gouffre':'Chasm','Proving Grounds','Basilique']);
     assert.equal(await text('#live-map-list li:first-child p'),mobile?'5 joueurs · 2 spectateurs · 1 au menu · 8 parties':'5 players · 2 spectators · 1 in menu · 8 games');
     assert.equal(await text('#live-map-list li:nth-child(2) p'),mobile?'3 joueurs · 3 parties':'3 players · 3 games');
     assert.equal(await text('#live-map-list li:last-child p'),mobile?'1 spectateur · 2 parties':'1 spectator · 2 games');
@@ -156,7 +163,7 @@ async function check(browser,mobile) {
     assert.equal(await text('#map-entry-period'),mobile?'7 jours':'7 days');
     assert.deepEqual(await page.locator('#map-entry-totals dd').allTextContents(),['30','14','7','3','3','3']);
     await click('#map-entry-breakdown summary');
-    assert.deepEqual(await page.locator('#map-entry-list h3').allTextContents(),['Frimas',mobile?'Fournaise':'Furnace']);
+    assert.deepEqual(await page.locator('#map-entry-list h3').allTextContents(),['Frimas',mobile?'Gouffre':'Chasm']);
     assert.deepEqual(await page.locator('#map-entry-list li:first-child dd').allTextContents(),['20','10','4','3','2','1']);
     await click('.entry-details details:last-child summary');
     assert.match(await text('.entry-details'),/30 minutes/);
@@ -172,9 +179,9 @@ async function check(browser,mobile) {
     assert.match(await text('#readout'),mobile?/Manches terminées/:/Rounds finished/);
     await page.selectOption('#metric','first');
     await click('[data-sort=seconds]');
-    assert.equal(await text('tbody tr:first-child td:first-child'),mobile?'Fournaise':'Furnace');
+    assert.equal(await text('tbody tr:first-child td:first-child'),mobile?'Gouffre':'Chasm');
     await click('tbody tr:first-child button');
-    assert.equal(await page.locator('#map').inputValue(),'furnace');
+    assert.equal(await page.locator('#map').inputValue(),'chasm');
     assert.equal(await page.locator('#group').inputValue(),'variant');
     assert.match(await text('#summary'),mobile?/Échantillon réduit/:/Small sample/);
     await click('#clear');
@@ -212,7 +219,7 @@ async function check(browser,mobile) {
     await click('#clear');
     await click('#language');
     assert.equal(await page.locator('html').getAttribute('lang'),mobile?'en':'fr');
-    assert.equal(await text('#live-map-list li:nth-child(2) strong'),mobile?'Furnace':'Fournaise');
+    assert.equal(await text('#live-map-list li:nth-child(2) strong'),mobile?'Chasm':'Gouffre');
     assert.equal(calls.length,2);
     await page.clock.fastForward(15000);
     await page.waitForFunction(()=>document.querySelector('#liveGames').textContent==='3');
@@ -235,6 +242,15 @@ async function check(browser,mobile) {
     await wait();
     assert.equal(await page.locator('.bar').count(),4);
     assert.equal(await text('#uniqueVisitors'),'34');
+    scenario = 'retired';
+    await click('#refresh');
+    await wait();
+    const retired = mobile ? 'Furnace' : 'Fournaise';
+    assert.equal(await text('#map option[value=furnace]'),retired);
+    assert.equal(await text('#live-map-list li:nth-child(2) strong'),retired);
+    assert.equal(await page.locator('#map-entry-list h3').last().textContent(),retired);
+    assert.equal(await page.locator('img[src*="furnace"]').count(),0);
+    assert.deepEqual((await download()).rows.map(row=>row.map),['frontenac','furnace']);
     if (!mobile) await click('#language');
     for (const key of ['zero','empty']) {
       scenario = key;
