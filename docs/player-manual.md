@@ -144,7 +144,9 @@ With a **standard gamepad**, use the sticks to move and look, the left trigger t
 
 ### Spectating
 
-Press **Space** for the next player or **Shift + Space** for the previous one. **V** switches cameras, **I** toggles stats and **H** hides or shows the display. Hold **Tab** for a quick look at team stats. After dying you can follow surviving teammates in first or third person. If you entered as a spectator, select **Both teams** to unlock **Ghost**. Fly with **W A S D**, rise with **E** and descend with **Q**.
+Spectating starts in first person. Press **V** to switch to third person. After elimination, you can follow surviving teammates. Press **Space** for the next player or **Shift + Space** for the previous one.
+
+Press **I** to toggle stats or hold **Tab** for a quick look. Press **H** to hide or show the display. If you entered as a spectator, select **Both teams** to unlock **Ghost**. Fly with **W A S D**, rise with **E** and descend with **Q**.
 
 On a touchscreen, tap the arrows or pick a player by name. Use the stats button to open or close the team tables. In Ghost, drag the movement stick, swipe to look and use the up and down buttons to change altitude.
 

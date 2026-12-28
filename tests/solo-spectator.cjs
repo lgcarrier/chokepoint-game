@@ -135,13 +135,14 @@ async function equipmentReticles(page) {
 async function neutral(page) {
   const spec = key => control(page,key);
   assert.equal(await spec('mode').getAttribute('aria-label'),'Caméra');
+  assert.equal(await spec('mode').inputValue(),'fpv');
+  assert.equal((await state(page)).mode,'fpv');
   assert.equal(await spec('takeover').isVisible(),false);
   const start = (await state(page)).target;
   await spec('next').tap();
   assert.notEqual((await state(page)).target,start);
   await spec('prev').tap();
   assert.equal((await state(page)).target,start);
-  await spec('mode').selectOption('fpv');
   await draw(page,'first-person');
   assert.ok(await page.locator('.sp-fpv').isVisible());
   // Bots have a single scoped state. A first-person observer sees step one
@@ -205,13 +206,13 @@ async function neutral(page) {
   const box = await row.locator('td').nth(3).boundingBox();
   await page.touchscreen.tap(box.x + box.width/2,box.y + box.height/2);
   assert.equal((await state(page)).target,id);
-  assert.equal((await state(page)).mode,'third');
+  assert.equal((await state(page)).mode,'fpv');
   assert.equal(await page.locator('.sp-board').isVisible(),false);
-  assert.ok(await page.locator('.sp-fpv').isHidden());
+  assert.ok(await page.locator('.sp-fpv').isVisible());
   await spec('mode').selectOption('ghost');
   await draw(page,'flight-landscape');
   await spec('side').selectOption('OPS');
-  assert.equal((await state(page)).mode,'third');
+  assert.equal((await state(page)).mode,'fpv');
   assert.equal(await spec('move').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.__spectator.setMode('ghost')),false);
   assert.equal(await page.evaluate(id=>window.__spectator.follow(id),id),false);
@@ -228,6 +229,7 @@ async function teammate(page,touch,team) {
   });
   const before = await state(page);
   assert.ok(before.active && !before.neutral && before.side === team);
+  assert.equal(before.mode,'fpv');
   const opponent = before.roster.find(p=>p.team!==team);
   assert.deepEqual(await page.evaluate(id=>{
     const view = window.__spectator;
@@ -244,7 +246,7 @@ async function teammate(page,touch,team) {
   } else {
     await page.keyboard.press('Space');
     await page.keyboard.press('v');
-    assert.equal((await state(page)).mode,'fpv');
+    assert.equal((await state(page)).mode,'third');
     await page.keyboard.down('Tab');
     assert.ok(await page.locator('.sp-board').isVisible());
     await page.keyboard.up('Tab');
@@ -296,6 +298,18 @@ async function classic(page) {
     return [r.human.id, r.human.alive, window.__G.spectator.active, r.takeOver(r.watched.id)];
   }),['human',false,true,false]);
   assert(!await control(page,'takeover').isVisible());
+  // A manual camera choice lasts until respawn. Start the next death in first person.
+  await control(page,'mode').selectOption('third');
+  await page.evaluate(()=>{
+    const rounds=window.__G.matchRounds, view=window.__spectator;
+    rounds.state.remaining=.01;
+    view.step(700);
+    if (rounds.state.round!==2 || !rounds.human.alive) throw Error('Expected a new life');
+    rounds.damageEnvironment('human',1000);
+    view.step();
+  });
+  assert.ok((await state(page)).active);
+  assert.equal((await state(page)).mode,'fpv');
 }
 
 (async()=>{

@@ -139,11 +139,11 @@ The [temporary Cloudflare tunnel](https://developers.cloudflare.com/tunnel/get-s
 
 ### Spectating a private match
 
-After elimination, **Space** follows the next surviving teammate and **Shift + Space** goes back. **V** switches between first and third person. Drag to orbit and scroll to zoom. The camera automatically moves on if the selected teammate dies. If nobody survives, it waits for the next round. Click inside the game when your player returns.
+Spectating starts in first person, both after elimination and when joining through a spectator link. Press **V** to switch to third person, then drag to orbit and scroll to zoom. After elimination, **Space** follows the next surviving teammate and **Shift + Space** goes back. The camera automatically moves on if the selected teammate dies. If nobody survives, it waits for the next round. Click inside the game when your player returns.
 
 To invite a separate viewer, select **Create spectator link** in the waiting room or open the host menu with **I**. For an internet match, the viewer can scan the QR code under **Spectator** with their phone camera, open the link and tap **Watch match**. **Copy link** shares the same single-use invitation. The code disappears on redemption, revocation or expiry after five minutes. Keep it out of public streams and screenshots. **Revoke access** disconnects the spectator independently of the two players.
 
-On a phone, tap the arrows to change players, drag to orbit and tap the scene to hide or restore the controls. In **Free flight**, drag to look and hold **Forward** or **Back** to move. Tap **Scores** to open the scoreboard and tap again to dismiss it. A loopback-only match cannot be reached from a phone, so the local launcher only shows a link in that mode.
+On a phone, tap the arrows to change players and tap the scene to hide or restore the controls. In third person, drag to orbit. In **Free flight**, drag to look and hold **Forward** or **Back** to move. Tap **Scores** to open the scoreboard and tap again to dismiss it. A loopback-only match cannot be reached from a phone, so the local launcher only shows a link in that mode.
 
 The invited viewer can see both teams live, including their equipment. Share the link only with someone you trust. With **Both teams** selected, choose **Free flight** and use **WASD** to move, **E** to rise and **Q** to descend. Drag to look around and scroll to adjust speed. Press **H** to hide or restore the HUD, hold **Tab** for scores or hold **F4** for controls.
 

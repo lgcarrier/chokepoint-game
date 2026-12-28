@@ -336,7 +336,8 @@ function firstPersonItem(actor, objective) {
 /* Match observer. Only the host advances the match or draws the world. */
 (function (root) {
   'use strict';
-  const modes = ['third', 'fpv', 'ghost'];
+  const defaultMode = 'fpv';
+  const modes = [defaultMode, 'third', 'ghost'];
   const sides = ['both', 'OPS', 'MRC'];
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'KeyE', 'KeyQ'];
@@ -516,6 +517,7 @@ function firstPersonItem(actor, objective) {
   root.CZ.createSpectator = function (host) {
     const {THREE, camera} = host;
     const params = new URLSearchParams(location.search);
+    const initialMode = modes.includes(params.get('cam')) ? params.get('cam') : defaultMode;
     // The network renderer owns its spectator controls and keeps this dock hidden.
     const touch = !params.has('localMatch') && (navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches);
     const panel = makePanel(touch);
@@ -586,7 +588,7 @@ function firstPersonItem(actor, objective) {
     function reset() {
       if (botScope) botScope.hidden = true;
       side = sides.includes(params.get('side')) ? params.get('side') : 'both';
-      mode = modes.includes(params.get('cam')) ? params.get('cam') : 'third';
+      mode = initialMode;
       selected = null;
       hud = true;
       distance = 2.7;
@@ -605,7 +607,7 @@ function firstPersonItem(actor, objective) {
       statsOpen = statsHeld = false;
       panel.dock.hidden = panel.bar.hidden = true;
     }
-    function effectiveMode() { return mode === 'ghost' && !canFly() ? 'third' : mode; }
+    function effectiveMode() { return mode === 'ghost' && !canFly() ? defaultMode : mode; }
     function followPose(p, firstPerson) {
       const eye = host.eyeHeight?.(p) ?? (p.crouching ? .80 : 1.55);
       focus.set(p.position.x, p.position.y + eye, p.position.z);
@@ -644,7 +646,7 @@ function firstPersonItem(actor, objective) {
             camera.fov = originalFov;
             camera.updateProjectionMatrix();
             hud = true;
-            mode = 'third';
+            mode = initialMode;
             selected = null;
             hasPose = false;
           }
@@ -740,7 +742,7 @@ function firstPersonItem(actor, objective) {
       return true;
     }
     function watchPlayer(id) {
-      if (follow(id) && mode === 'ghost') setMode('third');
+      if (follow(id) && mode === 'ghost') setMode(defaultMode);
     }
     function canTakeOver(p) {
       return active() && !neutral() && !!p && allowed(p) && host.canTakeOver?.(p.id);
@@ -782,8 +784,8 @@ function firstPersonItem(actor, objective) {
     panel.side.onchange = () => setSide(panel.side.value);
     panel.mode.onchange = () => setMode(panel.mode.value);
     panel.target.onchange = () => watchPlayer(panel.target.value);
-    panel.prev.onclick = () => { if (next(-1) && mode === 'ghost') setMode('third'); };
-    panel.next.onclick = () => { if (next(1) && mode === 'ghost') setMode('third'); };
+    panel.prev.onclick = () => { if (next(-1) && mode === 'ghost') setMode(defaultMode); };
+    panel.next.onclick = () => { if (next(1) && mode === 'ghost') setMode(defaultMode); };
     let requestedOperator;
     panel.takeover.onpointerdown = () => { requestedOperator = panel.target.value; };
     panel.takeover.onclick = e => takeOver(e.detail ? requestedOperator : undefined);
