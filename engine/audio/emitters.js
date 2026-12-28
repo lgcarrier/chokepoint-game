@@ -66,6 +66,17 @@
         switch(synth){
           case 'hum': value=.34*Math.sin(tau*60*t)+.13*Math.sin(tau*120*t+.09*Math.sin(tau*.5*t)); break;
           case 'fan': value=low*(.72+.13*Math.cos(tau*24*t))+.11*Math.sin(tau*144*t)+.04*Math.sin(tau*288*t); break;
+          case 'steam': {
+            const pressure=.74+.18*Math.sin(tau*t*.5)+.08*Math.sin(tau*t*2.25);
+            value=pressure*(.46*(noise-low)+.06*Math.sin(tau*1690*t+.6*low));
+            break;
+          }
+          case 'wood_fire': {
+            // Sparse bursts of cracking resin over the roar of the draft.
+            previous=noise>.997?.92:previous*.985;
+            value=.83*low+previous*(noise-low)*.89;
+            break;
+          }
           case 'pipe': value=.34*Math.sin(tau*47*t+.38*Math.sin(tau*.5*t))+.14*Math.sin(tau*141*t)+.18*low; break;
           case 'rain': value=.40*noise+.40*low; break;
           case 'crickets': value=.25*Math.sin(tau*3200*t)*Math.max(0,Math.sin(tau*8*t))**4*Math.max(0,Math.sin(tau*.5*t)); break;

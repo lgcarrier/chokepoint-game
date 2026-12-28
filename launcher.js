@@ -141,7 +141,7 @@
     const names = {summer:['Été','Summer'],autumn:['Automne','Autumn'],
       winter:['Hiver · Neige légère','Winter · Light snow'],
       snowstorm:['Tempête de neige','Snowstorm'], sandstorm:['Tempête de sable','Sandstorm'],
-      rainstorm:map.coastalWind || ['spillway','line42'].includes(map.id) ? ['Pluie d’orage','Rainstorm'] : ['Orage tropical','Tropical rainstorm']};
+      rainstorm:map.coastalWind || ['spillway','line42','beton','ruelle','sugar-shack'].includes(map.id) ? ['Pluie d’orage','Rainstorm'] : ['Orage tropical','Tropical rainstorm']};
     for (const layer of weatherLayers(map)) select.add(new Option(text(...names[layer]), layer));
     select.value = weatherFor(map);
     select.onchange = () => {

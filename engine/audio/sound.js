@@ -15,6 +15,7 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
     metal:[675,1000,8700,.085], grate:[965,1500,8800,.07], vent:[208,350,4800,.13],
     ladder:[1200,1250,8400,.065], wood:[161,500,4100,.056], glass:[2470,1900,9000,.095],
     stone:[138,1400,8200,.039], asphalt:[92,750,5300,.035], sand:[64,170,1750,.067],
+    thaw_mud:[68,135,1630,.105], slush:[87,315,3900,.093],
     gravel:[116,840,7100,.082], snow:[82,300,2700,.11], water_deep:[97,350,4700,.13]
   };
   async function warmContacts(ctx, requested, stopped) {
@@ -38,6 +39,14 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
     const layers = [noise(0,step?.52:.85,decay*.6,low,high), tone(.002,.43,decay,fundamental*weight,fundamental*.65)];
     if (step) {
       layers.push(tone(.012,.34,.044,100*weight,54),noise(left?.074:.088,.36,decay*.7,low*.7,high*.65));
+      if (material === 'thaw_mud') {
+        layers.push(noise(.028,.44,.073,275,3300),tone(.048,.31,.054,163,63),
+          tone(.101,.17,.026,290,107),noise(.122,.27,.036,540,3100));
+      }
+      if (material === 'slush') {
+        for (const at of [.006,.021,.037,.064,.08]) layers.push(noise(at,.34,.013,1240,7500));
+        layers.push(noise(.045,.45,.074,290,4220),tone(.072,.21,.029,403,173));
+      }
       if (material === 'water' || material === 'water_deep') layers.push(noise(.033,.65,.085,440,5100),tone(.06,.22,.035,630,190));
       if (material === 'dirt' || material === 'sand' || material === 'gravel') layers.push(noise(.046,.38,.071,880,4800));
     } else if (bounce) {

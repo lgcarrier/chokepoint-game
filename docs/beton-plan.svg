@@ -1,0 +1,399 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1728" height="1320" viewBox="0 0 1728 1320" role="img" aria-labelledby="title description">
+<title id="title">Béton · Habitat 67 · Tactical plan</title>
+<desc id="description">North is up. Ten zones, the thirteen two-way links in the draft, two more connections to the skybridge, and the interior stairs at B. Spec-Ops start at the elevator plaza and Mercs at the river. The courtyard lies four metres below the glass bridge. The garage connects the quay to the courtyard and the eastern stairs. At B the loft overlooks the lower planting floor. In Hostage Rescue the teams change ends.</desc>
+<defs>
+  <style>
+    text { font-family:"Helvetica Neue",Arial,sans-serif; fill:#f8f3e5 }
+    .zones { font-size:1.85px; font-weight:700; letter-spacing:-.035px }
+    .height { font-size:1.44px; font-weight:500; fill:#bad5cb }
+    .team { font-size:1.37px; font-weight:800; letter-spacing:.12px }
+    .leader { stroke:#a7c4be; stroke-width:.115; fill:none }
+    .slabs { stroke:#92b2aa; stroke-width:.19; stroke-linejoin:round }
+    .material { fill:#58695e }
+    .court { fill:#306063 }
+    .glass { fill:#42868a; stroke:#86cecc; stroke-width:.18 }
+    .flight { fill:url(#riser); stroke:#bfa275; stroke-width:.16 }
+    .walls { stroke:#10282c; stroke-width:.48; fill:none; stroke-linejoin:round }
+    .trace { stroke-linecap:round; stroke-linejoin:round; stroke:#fbf0d1; stroke-width:.36; fill:none }
+    .shadow { stroke:#122629; stroke-width:.73; stroke-linecap:round; stroke-linejoin:round; fill:none }
+    .extra { stroke:#ffb94f; stroke-dasharray:.82 .48 }
+    .pin circle { fill:#fbf0d1; stroke:#122629; stroke-width:.18 }
+    .pin text { fill:#0c272b; font-size:1.32px; text-anchor:middle; font-weight:800 }
+    .added circle { fill:#ffb94f }
+    .key text { fill:#122e30 }
+    .key .name { font-size:21px; font-weight:550 }
+    .key .num { font-size:16px; font-weight:800; fill:#fcf2d7; text-anchor:middle }
+    .key .new { fill:#122e30 }
+    .key .note { font-size:18px; fill:#345052 }
+    .key .cap { font-size:15px; font-weight:800; letter-spacing:2px; fill:#425f5e }
+    .caps { font-size:16px; font-weight:700; letter-spacing:2px }
+  </style>
+  <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+    <path d="M5 0H0V5" fill="none" stroke="#254044" stroke-width=".085"/>
+    <circle r=".105" fill="#476365"/>
+  </pattern>
+  <pattern id="riser" width="4" height=".67" patternUnits="userSpaceOnUse">
+    <rect width="4" height=".67" fill="#785f47"/>
+    <path d="M0 .1H4" stroke="#c4a375" stroke-width=".088"/>
+  </pattern>
+  <pattern id="plant" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="1.2" height="1.2" fill="#9f503d" opacity=".55"/>
+    <path d="M.3 0V1.2" stroke="#ff9976" stroke-width=".16" opacity=".63"/>
+  </pattern>
+  <pattern id="river" width="5" height="1.4" patternUnits="userSpaceOnUse">
+    <path d="M0 .5Q1.25 .08 2.5 .5T5 .5" stroke="#5994a1" stroke-width=".085" fill="none"/>
+  </pattern>
+  <g id="tree">
+    <rect x="-1.4" y="-1.4" width="2.8" height="2.8" rx=".16" fill="#334936" stroke="#a5b599" stroke-width=".13"/>
+    <circle r="1.09" fill="#94be72"/>
+    <path d="M0-.96V.86M-.69-.36L0 .1 .64-.58M-.55 .53L0 .86" stroke="#3d6045" stroke-width=".145" fill="none"/>
+  </g>
+  <g id="dome">
+    <rect width="2.8" height="2.8" x="-1.4" y="-1.4" fill="#223e42" rx=".26"/>
+    <circle r="1.15" fill="#a9ced6" stroke="#d3ebe8" stroke-width=".12"/>
+    <path d="M0-1.15V1.15M-1.15 0H1.15M-.81-.81L.81 .81M-.81 .81L.81-.81" stroke="#46686f" stroke-width=".12"/>
+  </g>
+  <g id="box">
+    <rect x="-1.07" y="-.86" width="2.14" height="1.72" fill="#694f3e" stroke="#c79e72" stroke-width=".13"/>
+    <path d="M-1-.8L1 .8M1-.8L-1 .8" stroke="#c79e72" stroke-width=".11"/>
+  </g>
+  <g id="van">
+    <rect x="-2.7" y="-1.05" width="5.4" height="2.1" rx=".32" fill="#132528" stroke="#92aea8" stroke-width=".12"/>
+    <path d="M-2.25-.76H.83V.76H-2.25Z" fill="#38484a"/>
+    <path d="M1-.76L1.8-.66V.66L1 .76Z" fill="#6f9caa"/>
+  </g>
+  <g id="container">
+    <rect x="-3" y="-1.25" width="6" height="2.5" rx=".12" stroke="#9eaba5" stroke-width=".1" fill="currentColor"/>
+    <path d="M-2.25-.9V.9M-1.5-.9V.9M-.75-.9V.9M0-.9V.9M.75-.9V.9M1.5-.9V.9M2.25-.9V.9" stroke="#142f32" stroke-width=".2" opacity=".5"/>
+  </g>
+  <g id="park">
+    <rect width=".92" height=".92" x="-.46" y="-.46" stroke="#f9c66c" stroke-width=".16" fill="#122629"/>
+  </g>
+  <g id="squad" stroke="#122629" stroke-width=".13">
+    <circle cx="-3" r=".65"/><circle r=".65"/><circle cx="3" r=".65"/>
+    <circle cx="-1.5" cy="-2" r=".65"/><circle cx="1.5" cy="-2" r=".65"/>
+  </g>
+  <!-- Traversal centre lines, in metres. The three junctions at B share the approach around the divider. -->
+  <path id="main" d="M46 14L38 20H30V28L27.5 32.7 22 34
+    M46 14L48 23V50
+    M46 14L54 21H61
+    M61 21H84V25H75V30
+    M22 34L31.6 30.75H35.6V40H50
+    M50 40L79.8 41 80.2 34 78 32V25H75V30
+    M50 90H45.6V83.5H22V62
+    M22 62H18V41H32.3V33.5L22 34
+    M22 62H27.2L28 56H38L48 50
+    M50 90V72
+    M50 72L46 76.4H42V51L48 50
+    M50 72H74L78 73
+    M78 73V61.5H82V51.5H78V39L80.2 37V33.6L78 32V25H75V30"/>
+  <path id="more" d="M48 50V53.5H52V40H50M46 14L53.4 20V40H50"/>
+  <path id="loft-path" d="M80.2 36L86 38V25L83 24"/>
+</defs>
+
+<rect width="1728" height="1320" fill="#0e272b"/>
+<g>
+  <text x="50" y="89" font-size="78" font-weight="800" letter-spacing="-3">Béton</text>
+  <text x="290" y="54" class="caps" style="fill:#f2b45c">MONTRÉAL   /   QUÉBEC</text>
+  <text x="290" y="89" font-size="27" font-weight="500">Habitat 67</text>
+  <text x="1142" y="54" class="caps" text-anchor="end">CHOKEPOINT   /   DEFUSAL</text>
+  <text x="1142" y="90" font-size="22" text-anchor="end" style="fill:#b9d3cd">10 zones   ·   15 links   ·   5 levels</text>
+  <path d="M50 118H1142" stroke="#517377" stroke-width="1.5"/>
+</g>
+
+<!-- North is −Z. Every unit in this group represents one metre. -->
+<g transform="translate(0 72) scale(12)">
+  <rect x="4" y="5" width="91" height="91" fill="url(#grid)"/>
+  <path d="M4 96H95V100H4Z" fill="#214b58"/>
+  <rect x="4" y="96" width="91" height="4" fill="url(#river)" opacity=".62"/>
+  <text x="50" y="98.73" text-anchor="middle" font-size="1.45" letter-spacing=".36" font-weight="600">FLEUVE SAINT-LAURENT</text>
+  <g transform="translate(7.3 9.8)">
+    <text text-anchor="middle" y="-2.5" font-size="1.75" font-weight="700">N</text>
+    <path d="M0-1.7L1.44 2 0 1.25-1.44 2Z" fill="#f7edd5"/>
+    <path d="M0-1.7L1.44 2 0 1.25Z" fill="#78aaa7"/>
+  </g>
+  <g transform="translate(74 90)">
+    <path d="M0 0H15" stroke="#f5f0db" stroke-width=".52"/>
+    <path d="M5 0H10" stroke="#71918d" stroke-width=".52"/>
+    <g text-anchor="middle" font-size="1.45">
+      <text x="0" y="2.2">0</text><text x="5" y="2.2">5</text>
+      <text x="10" y="2.2">10</text><text x="15" y="2.2">15 m</text>
+    </g>
+  </g>
+
+  <!-- Structural footprints and stair flights -->
+  <g class="slabs">
+    <path d="M38 58H64V71H82V75H64V78H38Z" fill="#504c63"/>
+    <path d="M14 78H69V96H14Z" fill="#3d5057"/>
+    <path d="M14 57H26V54H36V35H64V58H30V68H14Z" class="court"/>
+    <path d="M38 6.8H58V24H38ZM10 22H36V30H37.8V46H10ZM64 18H90V44H64Z" class="material"/>
+    <path d="M28 18H38V22H28ZM58 19H64V23H58Z" class="glass"/>
+    <path d="M73 60H86V63H73Z" fill="#3d5057"/>
+    <path d="M74 50H86V53H74Z" class="court"/>
+    <path class="flight" d="M45.9 24H50.1V35H45.9ZM16 46H20V57H16ZM19.8 68H24.2V78H19.8Z
+      M40 58H44V75H40ZM76 63H80V71H76ZM80 53H84V60H80ZM76 44H80V50H76ZM84 27H88V36H84Z"/>
+    <path d="M47.6 78H52.4V88H47.6Z" fill="#424358" stroke="#dfbb78"/>
+  </g>
+  <g fill="none" stroke="#f8c874" stroke-width=".16">
+    <path d="M48.4 86.8L50 85.8 51.6 86.8M48.4 81L50 80 51.6 81"/>
+  </g>
+  <g fill="url(#plant)" stroke="#ffac8a" stroke-width=".17">
+    <rect x="16" y="28" width="12" height="12"/><rect x="68" y="24" width="14" height="12"/>
+  </g>
+  <path class="walls" d="M64.32 23H82.4M64.32 34.7H79.1M69 25.6H73.6M79.8 27V30.5M76.3 26.5V34.5M67.4 29V33.8M64.15 23V38.3"/>
+  <path d="M64 44H72M80 44H90V31" fill="none" stroke="#91d6d7" stroke-width=".34"/>
+  <path d="M40 7.5H44M46 7.5H50M52 7.5H56" stroke="#c9d0ad" stroke-width=".64"/>
+  <path d="M40.3 38V42M59.8 38V42" stroke="#152c2e" stroke-width=".62"/>
+  <g stroke="#8fc47b" stroke-width="1.05">
+    <path d="M10.15 38.5H31.25M33.9 31.5V45.8M10.5 23H15.5M11 34.5V43.5M30.4 45H33.2M51.5 10H56.5M56.8 11V17M38 46.5V51.5M62 46V52"/>
+  </g>
+  <g fill="none" stroke="#9db0ab" stroke-width=".12" opacity=".6">
+    <path d="M32 82V88.65H34.5M39 82V89.65H42.5M57 82V89.65H60.5M64 82V89.65H67.5"/>
+    <path d="M14 92.5H23M36 92.5H69" stroke-dasharray="1.7 2.6" stroke-width=".17"/>
+    <path d="M18 89H22.3M18 89.9H22.3M18 90.8H22.3M18 91.7H22.3M18 92.6H22.3M18 93.5H22.3
+       M47 89H51.3M47 89.9H51.3M47 90.8H51.3M47 91.7H51.3M47 92.6H51.3M47 93.5H51.3" stroke-width=".4"/>
+  </g>
+  <use xlink:href="#tree" x="14" y="26"/>
+  <use xlink:href="#tree" x="14.5" y="34.6"/>
+  <use xlink:href="#tree" x="24.5" y="26.4"/>
+  <use xlink:href="#tree" x="33.5" y="28.55"/>
+  <use xlink:href="#tree" x="26.7" y="44.3"/>
+  <use xlink:href="#tree" x="41" y="11"/>
+  <use xlink:href="#tree" x="46" y="46"/>
+  <use xlink:href="#tree" x="23.1" y="59.2"/>
+  <use xlink:href="#dome" x="19" y="30.4"/>
+  <use xlink:href="#dome" x="25" y="30.4"/>
+  <use xlink:href="#box" x="14" y="42"/>
+  <use xlink:href="#box" x="27" y="36"/>
+  <use xlink:href="#box" x="29.1" y="36"/>
+  <use xlink:href="#box" x="14" y="40.2"/>
+  <use xlink:href="#box" x="67" y="24.5"/>
+  <use xlink:href="#box" x="69.3" y="33"/>
+  <use xlink:href="#box" x="82" y="32"/>
+  <use xlink:href="#box" x="74.8" y="39"/>
+  <use xlink:href="#box" x="84" y="41"/>
+  <use xlink:href="#box" x="27.6" y="64"/>
+  <use xlink:href="#box" x="57.2" y="55"/>
+  <use xlink:href="#box" x="60" y="64"/>
+  <use xlink:href="#box" x="70" y="74"/>
+  <use xlink:href="#box" x="40" y="80.2"/>
+  <use xlink:href="#box" x="42" y="21"/>
+  <use xlink:href="#park" x="46.2" y="61"/>
+  <use xlink:href="#park" x="46.2" y="68.5"/>
+  <use xlink:href="#park" x="46.2" y="75.5"/>
+  <use xlink:href="#park" x="54.2" y="61"/>
+  <use xlink:href="#park" x="54.2" y="68.5"/>
+  <use xlink:href="#park" x="54.2" y="75.5"/>
+  <use xlink:href="#park" x="61.4" y="61"/>
+  <use xlink:href="#park" x="61.4" y="68.5"/>
+  <use xlink:href="#park" x="61.4" y="75.5"/>
+  <use xlink:href="#van" x="37.4" y="87.8"/>
+  <use xlink:href="#van" x="59" y="87.8"/>
+  <use xlink:href="#container" x="33.1" y="80.3" color="#607988"/>
+  <use xlink:href="#container" x="63.8" y="80.3" color="#a4543e"/>
+  <path d="M29.4 85.2H30M35.4 85.2H36M43.6 85.2H44.2M55.4 85.2H56M63.4 85.2H64M68.2 85.2H68.8" stroke="#e0c68f" stroke-width=".65"/>
+
+  <!-- Trace the lower street under the glass. The bridge walk is four metres higher. -->
+  <path class="flight" d="M50 42H54V52H50Z"/>
+  <use class="shadow" xlink:href="#main"/>
+  <use class="trace" xlink:href="#main"/>
+  <path d="M37.8 38H51.5V24H55.3V38H64V42H54M50 42H37.8" fill="none" stroke="#9de1de" stroke-width=".21"/>
+  <path d="M37.8 38.1H51.5V24H55.3V38.1H64V41.9H37.8Z" fill="#42868a"/>
+  <path d="M48 37V43" stroke="#10272a" stroke-width=".7" stroke-dasharray=".75 .4"/>
+  <path d="M48 37V43" stroke="#fff2ce" stroke-width=".32" stroke-dasharray=".75 .4"/>
+  <path class="shadow" d="M37 40H50L65 40.5"/>
+  <path class="trace" d="M37 40H50L65 40.5"/>
+  <use class="shadow" xlink:href="#more"/>
+  <use class="trace extra" xlink:href="#more"/>
+  <use class="shadow" xlink:href="#loft-path"/>
+  <use class="trace extra" xlink:href="#loft-path"/>
+  <use xlink:href="#squad" fill="#84d3ff" transform="translate(46 14)"/>
+  <use xlink:href="#squad" fill="#fa926e" transform="translate(50 90) scale(1 -1)"/>
+  <g stroke="#10282c" stroke-width=".18" fill="#f9f2de">
+    <circle cx="22" cy="62" r=".53"/><circle cx="48" cy="50" r=".53"/><circle cx="50" cy="40" r=".53"/>
+    <circle cx="50" cy="72" r=".53"/><circle cx="78" cy="73" r=".53"/><circle cx="61" cy="21" r=".53"/>
+    <circle cx="83" cy="24" r=".53" fill="#ffb94f"/>
+  </g>
+  <g stroke="#ffe7c9" fill="#c3442a" stroke-width=".18">
+    <circle cx="22" cy="34" r="2.2"/><circle cx="75" cy="30" r="2.2"/>
+  </g>
+  <g text-anchor="middle" font-size="2.8" font-weight="800">
+    <text x="22" y="35">A</text><text x="75" y="31">B</text>
+  </g>
+  <g class="pin" data-link="north A" transform="translate(33.8 20)"><title>Plaza ↔ Garden</title><circle r="1.37"/><text y=".48">01</text></g>
+  <g class="pin" data-link="north mid" transform="translate(48 29.7)"><title>Plaza ↔ Courtyard</title><circle r="1.37"/><text y=".48">02</text></g>
+  <g class="pin" data-link="north rear" transform="translate(58.2 21)"><title>Plaza ↔ East gallery</title><circle r="1.37"/><text y=".48">03</text></g>
+  <g class="pin" data-link="rear B" transform="translate(65.9 21)"><title>East gallery ↔ Duplex</title><circle r="1.37"/><text y=".48">04</text></g>
+  <g class="pin" data-link="A sky" transform="translate(40.8 40)"><title>Garden ↔ Skybridge</title><circle r="1.37"/><text y=".48">05</text></g>
+  <g class="pin" data-link="sky B" transform="translate(61 40.37)"><title>Skybridge ↔ Duplex</title><circle r="1.37"/><text y=".48">06</text></g>
+  <g class="pin" data-link="south west" transform="translate(22 73)"><title>Quay ↔ West terraces</title><circle r="1.37"/><text y=".48">07</text></g>
+  <g class="pin" data-link="west A" transform="translate(18 51.6)"><title>West terraces ↔ Garden</title><circle r="1.37"/><text y=".48">08</text></g>
+  <g class="pin" data-link="west mid" transform="translate(32.4 56)"><title>West terraces ↔ Courtyard</title><circle r="1.37"/><text y=".48">09</text></g>
+  <g class="pin" data-link="south garage" transform="translate(50 83.5)"><title>Quay ↔ Garage ramp</title><circle r="1.37"/><text y=".48">10</text></g>
+  <g class="pin" data-link="garage mid" transform="translate(42 66.3)"><title>Garage ↔ Courtyard</title><circle r="1.37"/><text y=".48">11</text></g>
+  <g class="pin" data-link="garage east" transform="translate(66.3 72)"><title>Garage ↔ East stairs</title><circle r="1.37"/><text y=".48">12</text></g>
+  <g class="pin" data-link="east B" transform="translate(78 47)"><title>East stairs ↔ Duplex</title><circle r="1.37"/><text y=".48">13</text></g>
+  <g class="pin added" data-link="mid sky" transform="translate(52 47)"><title>Courtyard ↔ Skybridge</title><circle r="1.37"/><text y=".48">14</text></g>
+  <g class="pin added" data-link="north sky" transform="translate(53.4 29.7)"><title>Plaza ↔ Skybridge</title><circle r="1.37"/><text y=".48">15</text></g>
+  <g class="pin added" data-link="B loft" transform="translate(86 31.5)"><title>Duplex ↔ Loft</title><circle r="1.37"/><text y=".48">L</text></g>
+
+  <!-- In-game French callouts and elevations. -->
+  <path class="leader" d="M35.5 11H38M13 21V22M61 16V19M86 16V18M10 54V60H14M69.2 55V61H73"/>
+  <g class="zones">
+    <g text-anchor="end">
+      <text x="34.8" y="10.7">Place des ascenseurs</text>
+      <text x="34.8" y="13.05" class="team" style="fill:#84d3ff">SPEC-OPS  ·  +7.5 m</text>
+    </g>
+    <text x="10" y="17.8">Jardin sur le toit</text>
+    <text x="10" y="20.12" class="height">Site A  ·  +7.5 m</text>
+    <text x="61" y="12.8">Rue intérieure</text>
+    <text x="61" y="15.12" class="height">East gallery  ·  +7.5 m</text>
+    <g text-anchor="end">
+      <text x="90" y="12.8">Duplex</text>
+      <text x="90" y="15.12" class="height">Site B  ·  +7.5 m</text>
+    </g>
+    <g text-anchor="middle" style="font-size:1.6px">
+      <text x="59.6" y="28.7">Passerelle</text>
+      <text x="59.6" y="30.6">vitrée</text>
+      <text x="59.6" y="32.7" class="height">+7.5 m</text>
+      <path class="leader" d="M59.6 33.6V38"/>
+    </g>
+    <text x="6.5" y="49.7">Terrasses</text>
+    <text x="6.5" y="51.9">ouest</text>
+    <text x="18" y="65.1" text-anchor="middle" class="height">+3.5 m</text>
+    <g text-anchor="middle">
+      <text x="57.65" y="46.4">Cour</text><text x="57.65" y="48.5" font-size="1.64">centrale</text>
+      <text x="57.65" y="50.9" class="height">+3.5 m</text>
+      <text x="52.15" y="64" font-size="1.66">Stationnement</text>
+      <text x="52.15" y="66.25" class="height">−3.5 m</text>
+      <text x="69.2" y="51.6">Escalier</text><text x="69.2" y="53.8">est</text>
+    </g>
+    <g class="height">
+      <text x="87.2" y="52.1">+3.5 m</text>
+      <text x="87.2" y="62">0 m</text>
+      <text x="83.2" y="73.5">−3.5 m</text>
+    </g>
+    <text x="24" y="90.7">Quai du fleuve</text>
+    <text x="24" y="93.3" class="team" style="fill:#ffb99f">MERCS  ·  0 m</text>
+  </g>
+</g>
+
+<g class="key">
+  <rect x="1188" width="540" height="1320" fill="#ece6d8"/>
+  <text x="1234" y="71" font-size="43" font-weight="750" letter-spacing="-1.3">Route key</text>
+  <text x="1234" y="110" class="cap">13 LINKS FROM THE DRAFT</text>
+  <g transform="translate(1250 154)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">01</text>
+    <text x="34" y="7" class="name">Plaza</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Garden</text>
+  </g>
+  <g transform="translate(1250 193)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">02</text>
+    <text x="34" y="7" class="name">Plaza</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Courtyard</text>
+  </g>
+  <g transform="translate(1250 232)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">03</text>
+    <text x="34" y="7" class="name">Plaza</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">East gallery</text>
+  </g>
+  <g transform="translate(1250 271)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">04</text>
+    <text x="34" y="7" class="name">East gallery</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Duplex</text>
+  </g>
+  <g transform="translate(1250 310)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">05</text>
+    <text x="34" y="7" class="name">Garden</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Skybridge</text>
+  </g>
+  <g transform="translate(1250 349)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">06</text>
+    <text x="34" y="7" class="name">Skybridge</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Duplex</text>
+  </g>
+  <g transform="translate(1250 388)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">07</text>
+    <text x="34" y="7" class="name">Quay</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">West terraces</text>
+  </g>
+  <g transform="translate(1250 427)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">08</text>
+    <text x="34" y="7" class="name">West terraces</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Garden</text>
+  </g>
+  <g transform="translate(1250 466)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">09</text>
+    <text x="34" y="7" class="name">West terraces</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Courtyard</text>
+  </g>
+  <g transform="translate(1250 505)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">10</text>
+    <text x="34" y="7" class="name">Quay</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Garage ramp</text>
+  </g>
+  <g transform="translate(1250 544)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">11</text>
+    <text x="34" y="7" class="name">Garage</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Courtyard</text>
+  </g>
+  <g transform="translate(1250 583)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">12</text>
+    <text x="34" y="7" class="name">Garage</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">East stairs</text>
+  </g>
+  <g transform="translate(1250 622)">
+    <circle r="16" fill="#16383b"/>
+    <text y="6" class="num">13</text>
+    <text x="34" y="7" class="name">East stairs</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Duplex</text>
+  </g>
+  <path d="M1234 655H1682M1234 930H1682M1234 1240H1682" stroke="#adae9e" stroke-width="1.5"/>
+  <text x="1234" y="684" class="cap">ADDITIONAL PASSAGES</text>
+  <g transform="translate(1250 722)">
+    <circle r="16" fill="#ffb94f"/>
+    <text y="6" class="num new">14</text>
+    <text x="34" y="7" class="name">Courtyard</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Skybridge</text>
+  </g>
+  <g transform="translate(1250 762)">
+    <circle r="16" fill="#ffb94f"/>
+    <text y="6" class="num new">15</text>
+    <text x="34" y="7" class="name">Plaza</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Skybridge</text>
+  </g>
+  <g transform="translate(1250 802)">
+    <circle r="16" fill="#ffb94f"/>
+    <text y="6" class="num new">L</text>
+    <text x="34" y="7" class="name">Duplex</text><text x="196" y="7" font-size="25">↔</text><text x="245" y="7" class="name">Loft</text>
+  </g>
+  <g class="note">
+    <text x="1234" y="851">02 passes beneath the bridge to the courtyard.</text>
+    <text x="1234" y="877">14 climbs from the courtyard to the bridge.</text>
+    <text x="1234" y="903">15 stays at bridge level from the plaza.</text>
+  </g>
+  <text x="1234" y="965" class="cap">DUPLEX  /  UPPER LEVEL</text>
+  <g transform="translate(1234 988) scale(8.8) translate(-64 -18)">
+    <rect x="64" y="18" width="26" height="26" fill="#d2cdbf" stroke="#758683" stroke-width=".24"/>
+    <path d="M64 18H90V27H84V35H80V27H64Z" fill="#58695e" stroke="#16383b" stroke-width=".22"/>
+    <path d="M70 18V22.5M78 22.5V27M79.8 27V30.5" class="walls"/>
+    <use xlink:href="#box" x="73.5" y="21"/>
+    <use xlink:href="#box" x="81.5" y="33"/>
+    <path d="M84 27H88V36H84Z" class="flight"/>
+    <path d="M80.2 36L86 38V25L83 24" class="shadow"/>
+    <path d="M80.2 36L86 38V25L83 24" class="trace extra"/>
+    <circle cx="83" cy="24" r=".53" fill="#ffb94f"/>
+    <circle cx="86" cy="31.5" r="1.75" fill="#ffb94f" stroke="#122629" stroke-width=".22"/>
+    <text x="86" y="32.2" font-size="1.9" font-weight="800" text-anchor="middle">L</text>
+    <rect x="68" y="27.1" width="11.9" height="8.9" rx=".35" fill="url(#plant)" opacity=".34"/>
+    <text x="73.5" y="32.2" font-size="1.79" font-weight="700" text-anchor="middle">B below</text>
+  </g>
+  <g class="note">
+    <text x="1492" y="1013" font-size="22" font-weight="700">Loft  ·  +11 m</text>
+    <text x="1492" y="1046">Take the east stairs</text>
+    <text x="1492" y="1071">inside the duplex</text>
+    <text x="1492" y="1096">to the balcony.</text>
+    <text x="1492" y="1151">Plant at +7.5 m in</text>
+    <text x="1492" y="1176">the striped area on</text>
+    <text x="1492" y="1201">the main plan.</text>
+  </g>
+  <text x="1234" y="1281" class="note">In Hostage Rescue, the teams swap ends.</text>
+</g>
+</svg>

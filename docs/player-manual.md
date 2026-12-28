@@ -9,7 +9,7 @@
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
 | Compare damage, zoom, recoil and equipment timers | [Appendix A — Weapons and equipment](weapon-reference.md) · [Sortable data (CSV)](weapon-reference.csv) |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
-| Play Bomb Defusal online | **Play Multiplayer** → Frimas, Gorge, Line 42 or Spillway → **Create private match** |
+| Play Bomb Defusal online | **Play Multiplayer** → choose a map and teams → **Create private match** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
 | Play a single round with a briefing | **Extras → Solo missions** → mission → **Enter match** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |

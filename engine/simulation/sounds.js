@@ -29,6 +29,7 @@ function surface(value, fallback='concrete') {
 function footstepSurface(value, fallback='concrete') {
   const s = String(value || '').toLowerCase();
   const base = surface(s,null);
+  if (s==='thaw_mud'||s==='slush') return s;
   if (/water_deep|deep.?water/.test(s)) return 'water_deep';
   if (base==='concrete') {
     if (/asphalt|road/.test(s)) return 'asphalt';

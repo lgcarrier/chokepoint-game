@@ -1,0 +1,555 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1280" viewBox="0 0 1600 1280" lang="fr-CA" role="img" aria-labelledby="titre description">
+<title id="titre">Ruelle · Plan des 10 zones et des 15 liaisons</title>
+<desc id="description">Le nord est en haut. Du boulevard, on rejoint la cour arrière A, la ruelle verte ou la livraison du dépanneur B. Au sud, l’intersection mène aux deux rues et au sous-sol. Les tracés crème passent par la rue, les tracés doubles dorés par la passerelle et les pointillés bleus par le sous-sol. L’escalier extérieur du dépanneur mène à un logement qui surplombe B.</desc>
+<defs>
+<style>text{font-family:Arial,Helvetica,sans-serif} path{stroke-linejoin:round;stroke-linecap:round}</style>
+<pattern id="carreaux" patternUnits="userSpaceOnUse" width="1.5" height="1.5"><path d="M0 1.5V0H1.5" fill="none" stroke="#afccbd" stroke-width=".065" opacity=".45"/></pattern>
+<pattern id="toits" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="rotate(35)"><path d="M0 0V1" stroke="#aec9c6" stroke-width=".11" opacity=".17"/></pattern>
+<pattern id="auvent" patternUnits="userSpaceOnUse" width=".96" height="1"><rect width=".48" height="1" fill="#e27b5c"/><rect x=".48" width=".48" height="1" fill="#efd4ab"/></pattern>
+<g id="erable">
+ <circle r="1.53" fill="#182b2e"/>
+ <path d="M0-1.4l.31.4.52-.1.09.42.43.3-.18.43.06.51-.47.12-.33.43-.44-.18-.47.18-.31-.37-.56-.25.19-.49-.16-.44.5-.24.12-.53.39.19Z" fill="currentColor"/>
+ <path d="M0 1.52V-.96M-.8-.47 0 .35 .86-.5" fill="none" stroke="#192d31" stroke-width=".11"/>
+</g>
+<g id="fourgon">
+ <rect x="-2.7" y="-1.06" width="5.4" height="2.12" rx=".39" fill="#1d3034" stroke="#8ba19d" stroke-width=".13"/>
+ <rect x="-2.39" y="-.83" width="3.31" height="1.66" rx=".16" fill="#516360"/>
+ <path d="M1-.83L1.68-.72L1.68.72L1 .83Z" fill="#85a3a2"/><path d="M2.66-.69v.31M2.66.69V.38" stroke="#efce88" stroke-width=".19"/>
+</g>
+</defs>
+<rect x="0" y="0" width="1600" height="1280" fill="#101f23" />
+<text x="49" y="90" fill="#faeed8" font-size="76" font-weight="700" text-anchor="start" letter-spacing="-3">Ruelle</text>
+<text x="313" y="60" fill="#ffc363" font-size="17" font-weight="700" text-anchor="start" letter-spacing="2">MONTRÉAL  /  LE PLATEAU</text>
+<text x="313" y="90" fill="#faeed8" font-size="24" font-weight="400" text-anchor="start" >Plan des passages</text>
+<text x="1056" y="85" fill="#faeed8" font-size="23" font-weight="700" text-anchor="end" >10 zones   /   15 liaisons</text>
+<path d="M1096 44V1235" fill="none" stroke="#395354" stroke-width="1.7" />
+<g transform="translate(-46 58) scale(12)">
+<!-- Emprise de jeu en mètres. Le nord correspond à −Z. -->
+<rect x="8" y="6" width="84" height="90" fill="#415754" />
+<rect x="8" y="6" width="84" height="90" fill="url(#carreaux)" />
+<rect x="8" y="24" width="28" height="26" fill="#635343" />
+<rect x="8" y="24" width="28" height="26" fill="url(#carreaux)" />
+<rect x="36" y="24" width="18" height="56" fill="#31484a" />
+<path d="M16 50H24V82H74V47H82V82H92M8 82H16M8 94H92" fill="none" stroke="#9ab1a9" stroke-width="0.23" />
+<rect x="8" y="82" width="84" height="12" fill="#304345" />
+<rect x="16" y="50" width="8" height="32" fill="#304345" />
+<rect x="74" y="47" width="8" height="35" fill="#304345" />
+<rect x="16.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="17.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="18.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="19.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="20.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="21.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="22.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="23.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="16.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="17.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="18.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="19.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="20.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="21.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="22.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="23.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="17.85" y="83.17" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="84.27" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="85.37" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="86.47" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="87.57" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="88.67" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="89.77" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="90.87" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="17.85" y="91.97" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="74.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="75.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="76.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="77.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="78.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="79.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="80.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="81.28" y="52.15" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="74.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="75.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="76.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="77.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="78.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="79.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="80.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="81.28" y="75.45" width="0.46" height="2.7" fill="#6a7974" />
+<rect x="75.85" y="83.17" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="84.27" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="85.37" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="86.47" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="87.57" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="88.67" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="89.77" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="90.87" width="4.3" height="0.54" fill="#6a7974" />
+<rect x="75.85" y="91.97" width="4.3" height="0.54" fill="#6a7974" />
+<path d="M9 88H91" fill="none" stroke="#b99b63" stroke-width="0.14" stroke-dasharray="3 3"/>
+<!-- Immeubles, clôtures et locaux du rez-de-chaussée -->
+<rect x="8" y="6" width="7" height="18" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="8.35" y="6.35" width="6.3" height="17.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="15" y="6" width="7" height="18" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="15.35" y="6.35" width="6.3" height="17.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="22" y="6" width="6" height="18" fill="#2b403a" stroke="#8b9385" stroke-width=".15"/>
+<rect x="22.35" y="6.35" width="5.3" height="17.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="36" y="24" width="8" height="8" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="36.35" y="24.35" width="7.3" height="7.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="36" y="32" width="6" height="8" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="36.35" y="32.35" width="5.3" height="7.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="32" y="18" width="12" height="6" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="32.35" y="18.35" width="11.3" height="5.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="48.4" y="18" width="8.6" height="10" fill="#2b403a" stroke="#8b9385" stroke-width=".15"/>
+<rect x="48.75" y="18.35" width="7.9" height="9.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="61.8" y="6" width="4.2" height="14" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="62.15" y="6.35" width="3.5" height="13.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="66" y="6" width="26" height="12" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="66.35" y="6.35" width="25.3" height="11.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="53.6" y="28" width="12.4" height="12" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="53.95" y="28.35" width="11.7" height="11.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="57" y="26" width="9" height="2" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="57.35" y="26.35" width="8.3" height="1.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="54" y="40" width="7" height="18" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="54.35" y="40.35" width="6.3" height="17.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="54" y="58" width="7" height="18" fill="#2b403a" stroke="#8b9385" stroke-width=".15"/>
+<rect x="54.35" y="58.35" width="6.3" height="17.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="28" y="50" width="9" height="26" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="28.35" y="50.35" width="8.3" height="25.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="28" y="76" width="18" height="4" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="28.35" y="76.35" width="17.3" height="3.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="49.4" y="76" width="14.6" height="4" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="49.75" y="76.35" width="13.9" height="3.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="8" y="53" width="6" height="25" fill="#2b403a" stroke="#8b9385" stroke-width=".15"/>
+<rect x="8.35" y="53.35" width="5.3" height="24.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="24" y="59" width="4" height="16" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="24.35" y="59.35" width="3.3" height="15.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="83" y="56" width="9" height="22" fill="#402f2d" stroke="#8b9385" stroke-width=".15"/>
+<rect x="83.35" y="56.35" width="8.3" height="21.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="64" y="68" width="8" height="12" fill="#403c31" stroke="#8b9385" stroke-width=".15"/>
+<rect x="64.35" y="68.35" width="7.3" height="11.3" fill="url(#toits)" stroke="#6e776c" stroke-width=".075"/>
+<rect x="66" y="18" width="26" height="26" fill="#515550" />
+<rect x="66" y="18" width="26" height="26" fill="url(#carreaux)" />
+<rect x="8" y="49.8" width="10" height="0.2" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="22.2" y="49.8" width="14" height="0.2" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="36" y="40" width="0.2" height="1" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="36" y="45" width="0.2" height="4.8" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="61" y="40" width="5" height="0.2" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="65.8" y="40.2" width="0.2" height="3.8" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="91.6" y="18.4" width="0.4" height="25.2" fill="#d3bea0" />
+<rect x="66" y="18" width="26" height="0.4" fill="#d3bea0" />
+<rect x="66" y="18.4" width="0.4" height="2.6" fill="#d3bea0" />
+<rect x="66" y="24.6" width="0.4" height="19" fill="#d3bea0" />
+<rect x="66" y="43.6" width="10" height="0.4" fill="#d3bea0" />
+<rect x="80" y="43.6" width="12" height="0.4" fill="#d3bea0" />
+<rect x="72.44" y="24.44" width="0.56" height="0.56" fill="#d3bea0" />
+<rect x="72.44" y="35" width="0.56" height="0.56" fill="#d3bea0" />
+<rect x="83" y="24.44" width="0.56" height="0.56" fill="#d3bea0" />
+<rect x="83" y="35" width="0.56" height="0.56" fill="#d3bea0" />
+<rect x="72.15" y="19.475" width="0.8" height="4.965" fill="#d3bea0" />
+<rect x="72.15" y="25" width="0.8" height="2.2" fill="#d3bea0" />
+<rect x="44.5" y="72.25" width="6" height="0.3" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="53.8" y="40" width="0.2" height="18" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="60.8" y="40" width="0.2" height="10" fill="#ceb28a" stroke="#b7a080" stroke-width=".13"/>
+<rect x="9.9" y="43" width="4.6" height="3.6" fill="#665849" stroke="#bf9366" stroke-width=".14"/>
+<path d="M9.899999999999999 44.8h4.6" fill="none" stroke="#c6a376" stroke-width="0.18" />
+<rect x="26.5" y="31.5" width="3.8" height="4.2" fill="#665849" stroke="#bf9366" stroke-width=".14"/>
+<path d="M26.5 33.6h3.8" fill="none" stroke="#c6a376" stroke-width="0.18" />
+<rect x="23.7" y="52.85" width="3.8" height="3.3" fill="#665849" stroke="#bf9366" stroke-width=".14"/>
+<path d="M23.700000000000003 54.5h3.8" fill="none" stroke="#c6a376" stroke-width="0.18" />
+<rect x="42.15" y="33.3" width="3.3" height="4.2" fill="#665849" stroke="#bf9366" stroke-width=".14"/>
+<path d="M42.15 35.4h3.3" fill="none" stroke="#c6a376" stroke-width="0.18" />
+<rect x="50.15" y="63.85" width="3.5" height="4.3" fill="#665849" stroke="#bf9366" stroke-width=".14"/>
+<path d="M50.15 66h3.5" fill="none" stroke="#c6a376" stroke-width="0.18" />
+<rect x="67.55" y="44.05" width="16.9" height="1.19" fill="url(#auvent)" />
+<rect x="72.2" y="37.4" width="3.6" height="0.8" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="80.2" y="37.4" width="3.6" height="0.8" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="83.2" y="26.6" width="3.6" height="0.8" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="83.2" y="32.6" width="3.6" height="0.8" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="68.5" y="24.6" width="3.6" height="0.8" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="72" y="18.425" width="4" height="1.05" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="77" y="18.425" width="5" height="1.05" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="83" y="18.425" width="6" height="1.05" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="71.9" y="27.2" width="1.2" height="5.6" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="67.25" y="19.3" width="1.5" height="1.4" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M67.25 19.3l1.5 1.4m0 -1.4l-1.5 1.4" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="88.3" y="34.3" width="1.4" height="1.4" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M88.3 34.3l1.4 1.4m0 -1.4l-1.4 1.4" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="83.675" y="40.275" width="1.65" height="1.45" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M83.675 40.275l1.65 1.45m0 -1.45l-1.65 1.45" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="72.275" y="33.075" width="1.45" height="1.45" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M72.275 33.075l1.45 1.45m0 -1.45l-1.45 1.45" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="67.5" y="39.15" width="2" height="1.7" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M67.5 39.15l2 1.7m0 -1.7l-2 1.7" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="14" y="39.1" width="2.4" height="1.8" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M14 39.1l2.4 1.8m0 -1.8l-2.4 1.8" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="24.1" y="34" width="1.8" height="2" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M24.1 34l1.8 2m0 -2l-1.8 2" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="26.2" y="41.65" width="2.4" height="1.9" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M26.2 41.65l2.4 1.9m0 -1.9l-2.4 1.9" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="14.4" y="58.6" width="2.8" height="1.6" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M14.4 58.6l2.8 1.6m0 -1.6l-2.8 1.6" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="21.7" y="70" width="2.2" height="2" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M21.7 70l2.2 2m0 -2l-2.2 2" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="39.45" y="46.85" width="2.3" height="1.5" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M39.45 46.85l2.3 1.5m0 -1.5l-2.3 1.5" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="50.3" y="33.95" width="2.6" height="2.1" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M50.3 33.95l2.6 2.1m0 -2.1l-2.6 2.1" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="72.4" y="62.95" width="2.8" height="2.1" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M72.4 62.95l2.8 2.1m0 -2.1l-2.8 2.1" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="80.65" y="53.95" width="2.3" height="2.1" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M80.65 53.95l2.3 2.1m0 -2.1l-2.3 2.1" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="68.15" y="46.75" width="2.1" height="1.7" fill="#815b40" stroke="#b7ab89" stroke-width=".1"/>
+<path d="M68.15 46.75l2.1 1.7m0 -1.7l-2.1 1.7" fill="none" stroke="#cca777" stroke-width="0.115" />
+<rect x="89.24" y="44.125" width="2.7" height="1.45" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<use xlink:href="#fourgon" transform="translate(37.5 89) rotate(0)"/>
+<use xlink:href="#fourgon" transform="translate(62 89) rotate(180)"/>
+<use xlink:href="#fourgon" transform="translate(25.9 80.6) rotate(0)"/>
+<use xlink:href="#fourgon" transform="translate(72.3 80.6) rotate(180)"/>
+<rect x="33.41" y="10.7" width="0.78" height="2.6" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="54.11" y="10.7" width="0.78" height="2.6" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="9.61" y="84.7" width="0.78" height="2.6" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="81.61" y="89.7" width="0.78" height="2.6" fill="#253a3a" stroke="#b7ab89" stroke-width=".1"/>
+<use xlink:href="#erable" x="38.5" y="9" color="#a76943"/>
+<use xlink:href="#erable" x="51.5" y="9" color="#ce8850"/>
+<use xlink:href="#erable" x="57.8" y="15" color="#bc684a"/>
+<use xlink:href="#erable" x="31.2" y="15" color="#cfac56"/>
+<use xlink:href="#erable" x="9.2" y="36" color="#a76943"/>
+<use xlink:href="#erable" x="31" y="48.3" color="#ce8850"/>
+<use xlink:href="#erable" x="10" y="51.8" color="#bc684a"/>
+<use xlink:href="#erable" x="16.4" y="66" color="#cfac56"/>
+<use xlink:href="#erable" x="26" y="78" color="#a76943"/>
+<use xlink:href="#erable" x="51.2" y="29.2" color="#ce8850"/>
+<use xlink:href="#erable" x="52.4" y="42" color="#bc684a"/>
+<use xlink:href="#erable" x="38.2" y="61" color="#cfac56"/>
+<use xlink:href="#erable" x="69.8" y="52" color="#a76943"/>
+<use xlink:href="#erable" x="81" y="61" color="#ce8850"/>
+<use xlink:href="#erable" x="81.2" y="75" color="#bc684a"/>
+<use xlink:href="#erable" x="16" y="92" color="#cfac56"/>
+<use xlink:href="#erable" x="30" y="82" color="#a76943"/>
+<use xlink:href="#erable" x="70" y="93" color="#ce8850"/>
+<use xlink:href="#erable" x="89" y="85" color="#bc684a"/>
+<rect x="16.41" y="47.56" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="22.51" y="51.56" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="44.21" y="29.56" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="42.61" y="37.86" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="50.91" y="61.56" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="62.01" y="24.96" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="81.61" y="77.56" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="72.01" y="45.06" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<rect x="26.81" y="56.96" width="0.78" height="0.88" fill="#548465" stroke="#b7ab89" stroke-width=".1"/>
+<!-- Niveaux superposés, galeries et marches -->
+<path d="M39 63H65V65H69V70H39Z" fill="#234959" stroke="#6ab2c9" stroke-width=".16" stroke-dasharray=".55 .4"/>
+<path d="M8 24H36V44H64V50H36V49.8H32.8V27.2H8ZM45 50V52.4H48V50ZM85 44V46.4H87.8V44Z" fill="#755c3e" fill-opacity=".75" stroke="#dfaa61" stroke-width=".16"/>
+<path d="M85 44H88V35.22H91.6V18.4H66.4V43.6H85M73 25H83V35H73V25" fill="none" stroke="#ffc363" stroke-width="0.16" opacity=".72" stroke-dasharray=".55 .35"/>
+<g id="escalier-bulkhead">
+<path d="M40 53L40 53.476L40 53.952L40 54.429L40 54.905L40 55.381L40 55.857L40 56.333L40 56.81L40 57.286L40 57.762L40 58.238L40 58.714L40 59.19L40 59.667L40 60.143L40 60.619L40 61.095L40 61.571L40 62.048L40 62.524L40 63L43.2 63L43.2 62.524L43.2 62.048L43.2 61.571L43.2 61.095L43.2 60.619L43.2 60.143L43.2 59.667L43.2 59.19L43.2 58.714L43.2 58.238L43.2 57.762L43.2 57.286L43.2 56.81L43.2 56.333L43.2 55.857L43.2 55.381L43.2 54.905L43.2 54.429L43.2 53.952L43.2 53.476L43.2 53Z" fill="#245163" stroke="#72e4ff" stroke-width=".13"/>
+<path d="M40 53L43.2 53" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 53.952L43.2 53.952" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 54.905L43.2 54.905" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 55.857L43.2 55.857" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 56.81L43.2 56.81" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 57.762L43.2 57.762" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 58.714L43.2 58.714" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 59.667L43.2 59.667" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 60.619L43.2 60.619" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 61.571L43.2 61.571" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M40 62.524L43.2 62.524" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-south">
+<path d="M46 80L46 79.524L46 79.048L46 78.571L46 78.095L46 77.619L46 77.143L46 76.667L46 76.19L46 75.714L46 75.238L46 74.762L46 74.286L46 73.81L46 73.333L46 72.857L46 72.381L46 71.905L46 71.429L46 70.952L46 70.476L46 70L49.4 70L49.4 70.476L49.4 70.952L49.4 71.429L49.4 71.905L49.4 72.381L49.4 72.857L49.4 73.333L49.4 73.81L49.4 74.286L49.4 74.762L49.4 75.238L49.4 75.714L49.4 76.19L49.4 76.667L49.4 77.143L49.4 77.619L49.4 78.095L49.4 78.571L49.4 79.048L49.4 79.524L49.4 80Z" fill="#245163" stroke="#72e4ff" stroke-width=".13"/>
+<path d="M46 80L49.4 80" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 79.048L49.4 79.048" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 78.095L49.4 78.095" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 77.143L49.4 77.143" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 76.19L49.4 76.19" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 75.238L49.4 75.238" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 74.286L49.4 74.286" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 73.333L49.4 73.333" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 72.381L49.4 72.381" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 71.429L49.4 71.429" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M46 70.476L49.4 70.476" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-service">
+<path d="M65 55L65 55.476L65 55.952L65 56.429L65 56.905L65 57.381L65 57.857L65 58.333L65 58.81L65 59.286L65 59.762L65 60.238L65 60.714L65 61.19L65 61.667L65 62.143L65 62.619L65 63.095L65 63.571L65 64.048L65 64.524L65 65L68.2 65L68.2 64.524L68.2 64.048L68.2 63.571L68.2 63.095L68.2 62.619L68.2 62.143L68.2 61.667L68.2 61.19L68.2 60.714L68.2 60.238L68.2 59.762L68.2 59.286L68.2 58.81L68.2 58.333L68.2 57.857L68.2 57.381L68.2 56.905L68.2 56.429L68.2 55.952L68.2 55.476L68.2 55Z" fill="#245163" stroke="#72e4ff" stroke-width=".13"/>
+<path d="M65 55L68.2 55" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 55.952L68.2 55.952" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 56.905L68.2 56.905" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 57.857L68.2 57.857" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 58.81L68.2 58.81" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 59.762L68.2 59.762" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 60.714L68.2 60.714" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 61.667L68.2 61.667" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 62.619L68.2 62.619" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 63.571L68.2 63.571" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+<path d="M65 64.524L68.2 64.524" fill="none" stroke="#72e4ff" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-porch">
+<path d="M11.2 35.2L11.2 34.819L11.2 34.438L11.2 34.057L11.2 33.676L11.2 33.295L11.2 32.914L11.2 32.533L11.2 32.152L11.2 31.771L11.2 31.39L11.2 31.01L11.2 30.629L11.2 30.248L11.2 29.867L11.2 29.486L11.2 29.105L11.2 28.724L11.2 28.343L11.2 27.962L11.2 27.581L11.2 27.2L14 27.2L14 27.581L14 27.962L14 28.343L14 28.724L14 29.105L14 29.486L14 29.867L14 30.248L14 30.629L14 31.01L14 31.39L14 31.771L14 32.152L14 32.533L14 32.914L14 33.295L14 33.676L14 34.057L14 34.438L14 34.819L14 35.2Z" fill="#765636" stroke="#ffc363" stroke-width=".13"/>
+<path d="M11.2 35.2L14 35.2" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 34.438L14 34.438" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 33.676L14 33.676" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 32.914L14 32.914" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 32.152L14 32.152" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 31.39L14 31.39" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 30.629L14 30.629" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 29.867L14 29.867" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 29.105L14 29.105" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 28.343L14 28.343" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M11.2 27.581L14 27.581" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-mid-iron">
+<path d="M48 56L48.235 55.985L48.466 55.939L48.689 55.863L48.9 55.759L49.096 55.628L49.273 55.473L49.428 55.296L49.559 55.1L49.663 54.889L49.739 54.666L49.785 54.435L49.8 54.2L49.785 53.965L49.739 53.734L49.663 53.511L49.559 53.3L49.428 53.104L49.273 52.927L49.096 52.772L48.9 52.641L48.689 52.537L48.466 52.461L48.235 52.415L48 52.4L48 50L48.548 50.036L49.087 50.143L49.607 50.32L50.1 50.563L50.557 50.868L50.97 51.23L51.332 51.643L51.637 52.1L51.88 52.593L52.057 53.113L52.164 53.652L52.2 54.2L52.164 54.748L52.057 55.287L51.88 55.807L51.637 56.3L51.332 56.757L50.97 57.17L50.557 57.532L50.1 57.837L49.607 58.08L49.087 58.257L48.548 58.364L48 58.4Z" fill="#765636" stroke="#ffc363" stroke-width=".13"/>
+<path d="M48 56L48 58.4" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M48.466 55.939L49.087 58.257" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M48.9 55.759L50.1 57.837" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.273 55.473L50.97 57.17" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.559 55.1L51.637 56.3" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.739 54.666L52.057 55.287" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.8 54.2L52.2 54.2" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.739 53.734L52.057 53.113" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.559 53.3L51.637 52.1" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M49.273 52.927L50.97 51.23" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M48.9 52.641L50.1 50.563" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M48.466 52.461L49.087 50.143" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M48 52.4L48 50" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-shop-iron">
+<path d="M87.8 50L88.035 49.985L88.266 49.939L88.489 49.863L88.7 49.759L88.896 49.628L89.073 49.473L89.228 49.296L89.359 49.1L89.463 48.889L89.539 48.666L89.585 48.435L89.6 48.2L89.585 47.965L89.539 47.734L89.463 47.511L89.359 47.3L89.228 47.104L89.073 46.927L88.896 46.772L88.7 46.641L88.489 46.537L88.266 46.461L88.035 46.415L87.8 46.4L87.8 44L88.348 44.036L88.887 44.143L89.407 44.32L89.9 44.563L90.357 44.868L90.77 45.23L91.132 45.643L91.437 46.1L91.68 46.593L91.857 47.113L91.964 47.652L92 48.2L91.964 48.748L91.857 49.287L91.68 49.807L91.437 50.3L91.132 50.757L90.77 51.17L90.357 51.532L89.9 51.837L89.407 52.08L88.887 52.257L88.348 52.364L87.8 52.4Z" fill="#765636" stroke="#ffc363" stroke-width=".13"/>
+<path d="M87.8 50L87.8 52.4" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M88.266 49.939L88.887 52.257" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M88.7 49.759L89.9 51.837" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.073 49.473L90.77 51.17" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.359 49.1L91.437 50.3" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.539 48.666L91.857 49.287" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.6 48.2L92 48.2" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.539 47.734L91.857 47.113" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.359 47.3L91.437 46.1" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M89.073 46.927L90.77 45.23" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M88.7 46.641L89.9 44.563" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M88.266 46.461L88.887 44.143" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M87.8 46.4L87.8 44" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+</g>
+<g id="escalier-interior">
+<path d="M61 58L61 57.619L61 57.238L61 56.857L61 56.476L61 56.095L61 55.714L61 55.333L61 54.952L61 54.571L61 54.19L61 53.81L61 53.429L61 53.048L61 52.667L61 52.286L61 51.905L61 51.524L61 51.143L61 50.762L61 50.381L61 50L64 50L64 50.381L64 50.762L64 51.143L64 51.524L64 51.905L64 52.286L64 52.667L64 53.048L64 53.429L64 53.81L64 54.19L64 54.571L64 54.952L64 55.333L64 55.714L64 56.095L64 56.476L64 56.857L64 57.238L64 57.619L64 58Z" fill="#765636" stroke="#ffc363" stroke-width=".13"/>
+<path d="M61 58L64 58" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 57.238L64 57.238" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 56.476L64 56.476" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 55.714L64 55.714" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 54.952L64 54.952" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 54.19L64 54.19" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 53.429L64 53.429" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 52.667L64 52.667" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 51.905L64 51.905" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 51.143L64 51.143" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+<path d="M61 50.381L64 50.381" fill="none" stroke="#ffc363" stroke-width="0.11" opacity=".8"/>
+</g>
+<rect x="14" y="30" width="12" height="12" fill="#ff8062" fill-opacity=".14" stroke="#ff8062" stroke-width=".15" stroke-dasharray=".55 .37"/>
+<circle cx="20" cy="36" r="3.67" fill="none" stroke="#ff8062" stroke-width="0.21" />
+<rect x="72" y="24" width="12" height="12" fill="#ff8062" fill-opacity=".14" stroke="#ff8062" stroke-width=".15" stroke-dasharray=".55 .37"/>
+<circle cx="78" cy="30" r="3.67" fill="none" stroke="#ff8062" stroke-width="0.21" />
+<g id="trajets-sous-sol">
+<g id="trajet-south-cellar"><title>Intersection – Sous-sol</title>
+<path d="M50 91 L47.7 82 V66.7" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M50 91 L47.7 82 V66.7" fill="none" stroke="#72e4ff" stroke-width="0.49" stroke-dasharray=".82 .81"/>
+</g>
+<g id="trajet-cellar-mid"><title>Sous-sol – Ruelle verte</title>
+<path d="M47.7 66.7 H41.6 V51 L42.55 48 V44 L46 39" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M47.7 66.7 H41.6 V51 L42.55 48 V44 L46 39" fill="none" stroke="#72e4ff" stroke-width="0.49" stroke-dasharray=".82 .81"/>
+</g>
+<g id="trajet-cellar-east"><title>Sous-sol – Rue du commerce</title>
+<path d="M47.7 66.7 H66.6 V54 H72 L78 60" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M47.7 66.7 H66.6 V54 H72 L78 60" fill="none" stroke="#72e4ff" stroke-width="0.49" stroke-dasharray=".82 .81"/>
+</g>
+</g>
+<g id="trajets-rue">
+<g id="trajet-north-A"><title>Boulevard – Cour arrière</title>
+<path d="M46 12 H38 L33.5 16.9 H30 V25 L20 36" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M46 12 H38 L33.5 16.9 H30 V25 L20 36" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-north-mid"><title>Boulevard – Ruelle verte</title>
+<path d="M46 12 V39" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M46 12 V39" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-north-rear"><title>Boulevard – Livraison</title>
+<path d="M46 12 H51 L55.8 16.9 H59 V22.8" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M46 12 H51 L55.8 16.9 H59 V22.8" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-rear-B"><title>Livraison – Dépanneur</title>
+<path d="M59 22.8 H67.45 V36.5 H75 L78 30" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M59 22.8 H67.45 V36.5 H75 L78 30" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-mid-A"><title>Ruelle verte – Cour arrière</title>
+<path d="M46 39 L40.5 43 H30 V40 H24 L20 36" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M46 39 L40.5 43 H30 V40 H24 L20 36" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-south-west"><title>Intersection – Rue ouest</title>
+<path d="M50 91 L44 85.3 H23 L20 82 V64" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M50 91 L44 85.3 H23 L20 82 V64" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-west-A"><title>Rue ouest – Cour arrière</title>
+<path d="M20 64 V36" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M20 64 V36" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-south-east"><title>Intersection – Rue du commerce</title>
+<path d="M50 91 L56 85.3 H75 L78 82 V60" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M50 91 L56 85.3 H75 L78 82 V60" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+<g id="trajet-east-B"><title>Rue du commerce – Dépanneur</title>
+<path d="M78 60 V30" fill="none" stroke="#101f23" stroke-width="0.86" />
+<path d="M78 60 V30" fill="none" stroke="#faeed8" stroke-width="0.49" />
+</g>
+</g>
+<g id="trajets-passerelle">
+<g id="trajet-mid-sky"><title>Ruelle verte – Passerelle</title>
+<path d="M46 39 L44.45 45 V57.2 H48 A3 3 0 0 0 48 51.2 H46 V47" fill="none" stroke="#101f23" stroke-width="0.94" />
+<path d="M46 39 L44.45 45 V57.2 H48 A3 3 0 0 0 48 51.2 H46 V47" fill="none" stroke="#ffc363" stroke-width="0.67" />
+<path d="M46 39 L44.45 45 V57.2 H48 A3 3 0 0 0 48 51.2 H46 V47" fill="none" stroke="#101f23" stroke-width="0.25" />
+</g>
+<g id="trajet-sky-A"><title>Passerelle – Cour arrière</title>
+<path d="M46 47 H34.35 V25.6 H12.6 V36 H20" fill="none" stroke="#101f23" stroke-width="0.94" />
+<path d="M46 47 H34.35 V25.6 H12.6 V36 H20" fill="none" stroke="#ffc363" stroke-width="0.67" />
+<path d="M46 47 H34.35 V25.6 H12.6 V36 H20" fill="none" stroke="#101f23" stroke-width="0.25" />
+</g>
+<g id="trajet-sky-east"><title>Passerelle – Rue du commerce</title>
+<path d="M46 47 L55 47.65 H62.5 V59 L63.5 64.9 H74 L78 60" fill="none" stroke="#101f23" stroke-width="0.94" />
+<path d="M46 47 L55 47.65 H62.5 V59 L63.5 64.9 H74 L78 60" fill="none" stroke="#ffc363" stroke-width="0.67" />
+<path d="M46 47 L55 47.65 H62.5 V59 L63.5 64.9 H74 L78 60" fill="none" stroke="#101f23" stroke-width="0.25" />
+</g>
+</g>
+<path d="M86.5 51.2H87.8A3 3 0 0 0 87.8 45.2H86.5V38.5" fill="none" stroke="#ffc363" stroke-width="0.4" stroke-dasharray=".12 .81"/>
+<circle cx="86.5" cy="38.5" r="0.62" fill="#ffc363" stroke="#101f23" stroke-width="0.14" />
+<circle cx="46" cy="12" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="46" cy="12" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="50" cy="91" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="50" cy="91" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="20" cy="36" r="2.28" fill="#ff8062" stroke="#101f23" stroke-width="0.31" />
+<circle cx="78" cy="30" r="2.28" fill="#ff8062" stroke="#101f23" stroke-width="0.31" />
+<circle cx="20" cy="64" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="20" cy="64" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="46" cy="39" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="46" cy="39" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="46" cy="47" r="1.07" fill="#ffc363" stroke="#101f23" stroke-width="0.26" />
+<circle cx="46" cy="47" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="47.7" cy="66.7" r="1.07" fill="#72e4ff" stroke="#101f23" stroke-width="0.26" />
+<circle cx="47.7" cy="66.7" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="59" cy="22.8" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="59" cy="22.8" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<circle cx="78" cy="60" r="1.07" fill="#faeed8" stroke="#101f23" stroke-width="0.26" />
+<circle cx="78" cy="60" r="0.44" fill="#101f23" stroke="none" stroke-width="0.2" />
+<rect x="8" y="6" width="84" height="90" fill="none" stroke="#a6b8ab" stroke-width=".17"/>
+</g>
+<text x="194" y="501" fill="#101f23" font-size="33" font-weight="700" text-anchor="middle" >A</text>
+<text x="890" y="429" fill="#101f23" font-size="33" font-weight="700" text-anchor="middle" >B</text>
+<g id="zone-north">
+<rect x="438" y="144" width="112" height="32" fill="#101f23" rx="4"/>
+<text x="494" y="167" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Boulevard</text>
+</g>
+<g id="zone-south">
+<rect x="478.5" y="1170" width="151" height="32" fill="#101f23" rx="4"/>
+<text x="554" y="1193" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Intersection</text>
+</g>
+<g id="zone-A">
+<rect x="107.4" y="396" width="148" height="32" fill="#101f23" rx="4"/>
+<text x="181.4" y="419" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Cour arrière</text>
+</g>
+<g id="zone-B">
+<rect x="817" y="306" width="146" height="32" fill="#101f23" rx="4"/>
+<text x="890" y="329" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Dépanneur</text>
+</g>
+<g id="zone-west">
+<rect x="60.5" y="872.4" width="123" height="32" fill="#101f23" rx="4"/>
+<text x="122" y="895.4" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Rue ouest</text>
+</g>
+<g id="zone-east">
+<rect x="835.5" y="860.4" width="211" height="32" fill="#101f23" rx="4"/>
+<text x="941" y="883.4" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Rue du commerce</text>
+</g>
+<g id="zone-mid">
+<rect x="330.3" y="510" width="151" height="32" fill="#101f23" rx="4"/>
+<text x="405.8" y="533" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Ruelle verte</text>
+</g>
+<g id="zone-sky">
+<rect x="538.5" y="578.4" width="139" height="32" fill="#101f23" rx="4"/>
+<text x="608" y="601.4" fill="#ffc363" font-size="20" font-weight="700" text-anchor="middle" >Passerelle</text>
+</g>
+<g id="zone-cellar">
+<rect x="463.9" y="790.8" width="125" height="32" fill="#101f23" rx="4"/>
+<text x="526.4" y="813.8" fill="#72e4ff" font-size="20" font-weight="700" text-anchor="middle" >Sous-sol</text>
+</g>
+<g id="zone-rear">
+<rect x="679" y="255.6" width="122" height="32" fill="#101f23" rx="4"/>
+<text x="740" y="278.6" fill="#faeed8" font-size="20" font-weight="700" text-anchor="middle" >Livraison</text>
+</g>
+<path d="M1000 169L985 211L1000 202L1015 211Z" fill="#faeed8"/>
+<text x="1000" y="239" fill="#faeed8" font-size="21" font-weight="700" text-anchor="middle" >N</text>
+<path d="M51 1229V1238H171V1229M111 1234V1238" fill="none" stroke="#faeed8" stroke-width="2" />
+<text x="186" y="1244" fill="#faeed8" font-size="19" font-weight="400" text-anchor="start" >10 m</text>
+<text x="1058" y="1244" fill="#aec9c6" font-size="19" font-weight="400" text-anchor="end" >Échelle du plan    /    Trajets indicatifs</text>
+<text x="1136" y="61" fill="#aec9c6" font-size="17" font-weight="700" text-anchor="start" letter-spacing="2">CHOKEPOINT  /  RUELLE</text>
+<text x="1134" y="104" fill="#faeed8" font-size="37" font-weight="700" text-anchor="start" >Liaisons par niveau</text>
+<path d="M1138 158h50" fill="none" stroke="#faeed8" stroke-width="5" />
+<text x="1206" y="165" fill="#faeed8" font-size="24" font-weight="700" text-anchor="start" >Rue</text>
+<text x="1550" y="165" fill="#faeed8" font-size="22" font-weight="700" text-anchor="end" >0 m</text>
+<path d="M1136 182H1550" fill="none" stroke="#415b5d" stroke-width="1.5" />
+<text x="1136" y="220" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Boulevard</text>
+<path d="M1319 213h21m-5 -5l5 5 -5 5 M1324 208l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="220" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Cour arrière</text>
+<text x="1136" y="260" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Boulevard</text>
+<path d="M1319 253h21m-5 -5l5 5 -5 5 M1324 248l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="260" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Ruelle verte</text>
+<text x="1136" y="300" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Boulevard</text>
+<path d="M1319 293h21m-5 -5l5 5 -5 5 M1324 288l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="300" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Livraison</text>
+<text x="1136" y="340" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Livraison</text>
+<path d="M1319 333h21m-5 -5l5 5 -5 5 M1324 328l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="340" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Dépanneur</text>
+<text x="1136" y="380" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Ruelle verte</text>
+<path d="M1319 373h21m-5 -5l5 5 -5 5 M1324 368l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="380" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Cour arrière</text>
+<text x="1136" y="420" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Intersection</text>
+<path d="M1319 413h21m-5 -5l5 5 -5 5 M1324 408l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="420" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue ouest</text>
+<text x="1136" y="460" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue ouest</text>
+<path d="M1319 453h21m-5 -5l5 5 -5 5 M1324 448l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="460" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Cour arrière</text>
+<text x="1136" y="500" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Intersection</text>
+<path d="M1319 493h21m-5 -5l5 5 -5 5 M1324 488l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="500" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue du commerce</text>
+<text x="1136" y="540" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue du commerce</text>
+<path d="M1319 533h21m-5 -5l5 5 -5 5 M1324 528l-5 5 5 5" fill="none" stroke="#faeed8" stroke-width="1.9" />
+<text x="1357" y="540" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Dépanneur</text>
+<path d="M1138 601h50" fill="none" stroke="#ffc363" stroke-width="8" />
+<path d="M1138 601h50" fill="none" stroke="#101f23" stroke-width="3" />
+<text x="1206" y="608" fill="#ffc363" font-size="24" font-weight="700" text-anchor="start" >Passerelle</text>
+<text x="1550" y="608" fill="#ffc363" font-size="22" font-weight="700" text-anchor="end" >+3,4 m</text>
+<path d="M1136 625H1550" fill="none" stroke="#415b5d" stroke-width="1.5" />
+<text x="1136" y="663" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Ruelle verte</text>
+<path d="M1319 656h21m-5 -5l5 5 -5 5 M1324 651l-5 5 5 5" fill="none" stroke="#ffc363" stroke-width="1.9" />
+<text x="1357" y="663" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Passerelle</text>
+<text x="1136" y="703" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Passerelle</text>
+<path d="M1319 696h21m-5 -5l5 5 -5 5 M1324 691l-5 5 5 5" fill="none" stroke="#ffc363" stroke-width="1.9" />
+<text x="1357" y="703" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Cour arrière</text>
+<text x="1136" y="743" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Passerelle</text>
+<path d="M1319 736h21m-5 -5l5 5 -5 5 M1324 731l-5 5 5 5" fill="none" stroke="#ffc363" stroke-width="1.9" />
+<text x="1357" y="743" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue du commerce</text>
+<path d="M1138 805h50" fill="none" stroke="#72e4ff" stroke-width="5" stroke-dasharray="9 10"/>
+<text x="1206" y="812" fill="#72e4ff" font-size="24" font-weight="700" text-anchor="start" >Sous-sol</text>
+<text x="1550" y="812" fill="#72e4ff" font-size="22" font-weight="700" text-anchor="end" >−3,5 m</text>
+<path d="M1136 829H1550" fill="none" stroke="#415b5d" stroke-width="1.5" />
+<text x="1136" y="867" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Intersection</text>
+<path d="M1319 860h21m-5 -5l5 5 -5 5 M1324 855l-5 5 5 5" fill="none" stroke="#72e4ff" stroke-width="1.9" />
+<text x="1357" y="867" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Sous-sol</text>
+<text x="1136" y="907" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Sous-sol</text>
+<path d="M1319 900h21m-5 -5l5 5 -5 5 M1324 895l-5 5 5 5" fill="none" stroke="#72e4ff" stroke-width="1.9" />
+<text x="1357" y="907" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Ruelle verte</text>
+<text x="1136" y="947" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Sous-sol</text>
+<path d="M1319 940h21m-5 -5l5 5 -5 5 M1324 935l-5 5 5 5" fill="none" stroke="#72e4ff" stroke-width="1.9" />
+<text x="1357" y="947" fill="#faeed8" font-size="20" font-weight="400" text-anchor="start" >Rue du commerce</text>
+<text x="1136" y="1035" fill="#ffc363" font-size="17" font-weight="700" text-anchor="start" letter-spacing="2">AU-DESSUS DU DÉPANNEUR</text>
+<path d="M1136 1052H1550" fill="none" stroke="#415b5d" stroke-width="1.5" />
+<path d="M1137 1085H1188" fill="none" stroke="#ffc363" stroke-width="5" stroke-dasharray="1 10"/>
+<text x="1206" y="1092" fill="#faeed8" font-size="22" font-weight="700" text-anchor="start" >Escalier extérieur</text>
+<text x="1136" y="1134" fill="#aec9c6" font-size="21" font-weight="400" text-anchor="start" >Depuis la rue du commerce, l’escalier</text>
+<text x="1136" y="1166" fill="#aec9c6" font-size="21" font-weight="400" text-anchor="start" >en colimaçon mène au logement.</text>
+<text x="1136" y="1198" fill="#aec9c6" font-size="21" font-weight="400" text-anchor="start" >La galerie donne sur le site B,</text>
+<text x="1136" y="1230" fill="#aec9c6" font-size="21" font-weight="400" text-anchor="start" >3,4 m plus bas.</text>
+</svg>

@@ -28,6 +28,24 @@
       "poster": "loading/posters/furnace.webp",
       "deck": "loading/decks/furnace.webp"
     },
+    "beton": {
+      "ops": "navtac", "mrc": "red_cell", "weather": "embers", "haze": "#484238",
+      "landmark": ["Jardin sur le toit · Site A", "Rooftop garden · Site A", "A"],
+      "hostage": "janitor", "exit": ["Quai du fleuve", "Riverfront quay"],
+      "poster": "vintage-maps/beton.jpg", "deck": "loading/decks/cloister.webp"
+    },
+    "ruelle": {
+      "ops": "gi_7", "mrc": "red_cell", "weather": "embers", "haze": "#36201a",
+      "landmark": ["Cour arrière · Site A", "Backyard · Site A", "A"],
+      "hostage": "janitor", "exit": ["Intersection sud", "South intersection"],
+      "poster": "vintage-maps/ruelle.jpg", "deck": "loading/decks/cloister.webp"
+    },
+    "sugar-shack": {
+      "ops": "navtac", "mrc": "free_rifles", "weather": "snow", "haze": "#423527",
+      "landmark": ["Salle à manger", "Dining hall"],
+      "hostage": "quebec_guide", "exit": ["Fourgonnettes", "Grove vans"],
+      "poster": "vintage-maps/sugar-shack.jpg", "deck": "loading/decks/switchback.webp"
+    },
     "gorge": {
       "ops": "navtac", "mrc": "free_rifles", "weather": "rain", "haze": "#16302b",
       "landmark": ["Parvis de l’église", "Church courtyard"],
@@ -292,6 +310,12 @@
       "poster": "backgrounds/tarmac.webp",
       "deck": "loading/decks/tarmac.webp"
     },
+    "ferry": {
+      "ops": "navtac", "mrc": "jackal_crew", "weather": "rain", "haze": "#172c43",
+      "landmark": ["Cafétéria · Site A", "Passenger lounge · Site A", "A"],
+      "hostage": "janitor", "exit": ["Poupe", "Stern apron"],
+      "poster": "vintage-maps/ferry.jpg", "deck": "loading/decks/rig09.webp"
+    },
     "rig09": {
       "ops": "navtac",
       "mrc": "cold_front",
@@ -354,6 +378,12 @@
     bayou_culvert_ambush:['Sous le pont couvert','Under the covered bridge'],
     nocturne_night_extract:['Ruelle des Oliviers','Olive lane'],
     nocturne_manor_siege:['Balcon du manoir','Manor balcony'],
+    beton_skybridge_watch:['Passerelle vitrée','Glass skybridge'],
+    beton_garage_breach:['Duplex · Site B','Duplex · Site B','B'],
+    ruelle_balcony_watch:['Passerelle · Site A','Apartment bridge · Site A','A'],
+    ruelle_cellar_infil:['Sous-sol · Site A','Cellar · Site A','A'],
+    sugar_boiler_hold:['Évaporateurs · Site A','Boiler barn · Site A','A'],
+    sugar_forest_flank:['Érablière · Site A','Maple grove · Site A','A'],
     gorge_church_siege:['Pont nord','North arch bridge'],
     gorge_high_ground_hold:['Clocher','Bell tower'],
     line42_platform_hold:['Passerelle · Site B','Footbridge · Site B','B'],
@@ -376,6 +406,8 @@
     frontenac_funicular_breach:['Funiculaire · Site B','Funicular · Site B','B'],
     tarmac_jetway_hold:['Rampe de l’avion','Boarding ramp'],
     tarmac_conveyor_breach:['Convoyeurs · Site B','Baggage belts · Site B','B'],
+    ferry_bridge_watch:['Pont-garage · Site B','Vehicle deck · Site B','B'],
+    ferry_stern_breach:['Salle des machines','Engine room','B'],
     rig09_helipad_defense:['Tour de contrôle','Control tower'],
     rig09_rhib_assault:['Galerie de conduites · Site B','Pipe gallery · Site B','B'],
     kowloon_catwalk_watch:['Passerelle du marché','Market catwalk'],

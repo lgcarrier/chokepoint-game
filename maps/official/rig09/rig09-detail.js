@@ -1,7 +1,7 @@
 
 // The service sheet uses one sRGB texture. Only the instrument faces and
 // the interior glimpses behind the glass use the backlit material.
-function rig09ServiceSheet(T){
+function rig09ServiceSheet(T,daylight=window.CZRig09Climate.daylight){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=2048;
   const c=canvas.getContext('2d'),charts={};
   const ink='#132431',paper='#ece7d6',ochre='#ffb828',red='#c34329',cyan='#5fe3df';
@@ -149,7 +149,7 @@ function rig09ServiceSheet(T){
   for(let i=0;i<29000;i++)c.clearRect(rand()*2048,1024+rand()*1024,rand()**4*12+1,rand()*3);
   const map=new T.CanvasTexture(canvas);map.name='rig09-service';map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   const paint=new T.MeshStandardMaterial({name:'rig09-details',vertexColors:true,map,alphaTest:.45,roughness:.66});
-  const night=1-window.CZRig09Climate.daylight;
+  const night=1-daylight;
   const lit=paint.clone();lit.name='rig09-instruments';lit.emissiveMap=map;lit.emissive.setHex(0xffffff);lit.emissiveIntensity=.84+.44*night;
   const windowGlass=lit.clone();windowGlass.name='rig09-windows';windowGlass.roughness=.16;
   windowGlass.color.setHex(0x597586);windowGlass.emissiveIntensity=.32+night*.57;windowGlass.envMapIntensity=1.38;

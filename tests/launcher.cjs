@@ -41,7 +41,7 @@ async function credits(page, french) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:21,hostage:14,vip:3,solo:38,all:23};
+  const counts = {defusal:25,hostage:18,vip:3,solo:46,all:27};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -83,7 +83,7 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,77);
+  assert.equal(expected.length,93);
   assert.deepEqual(allLinks,expected);
   await page.click('#maps [data-map="gorge"]');
   const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
@@ -287,7 +287,7 @@ async function run() {
     await page.locator('#boot a').click();
     await page.waitForSelector('#play');
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 23 maps, 77 variants, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 27 maps, 93 variants, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

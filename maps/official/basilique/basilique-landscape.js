@@ -480,4 +480,4 @@ function basiliqueBoulevard(T,k,draw,cub,lathe,prop,note,random,climate){
   cub(k.shadow,50,sidewalk+22.4,217,40.17,.39,12.15);
 }
 
-export { basiliqueBackdrop, basiliqueLandscape };
+export { basiliqueBackdrop, basiliqueLandscape, basiliqueMaples };

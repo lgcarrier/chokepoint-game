@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFrimasSimulation, MULTIPLAYER_MAPS } from '../engine/simulation/frimas.js';
 
-test('multiplayer accepts only the four supported official maps and defaults to Frimas', () => {
-  assert.deepEqual(MULTIPLAYER_MAPS, ['frontenac', 'gorge', 'line42', 'spillway']);
+test('multiplayer accepts only the supported official maps and defaults to Frimas', () => {
+  assert.deepEqual(MULTIPLAYER_MAPS, ['frontenac', ...Object.keys(sites)]);
   assert.equal(createFrimasSimulation().mapId, 'frontenac');
   for (const mapId of [null, '', 'furnace', 'mod-gorge', 'constructor', ['line42']])
     assert.throws(() => createFrimasSimulation({ mapId }), RangeError);
@@ -15,6 +15,10 @@ const sites = {
   gorge: { A:[65,9.5,20.5], B:[74,1.5,71] },
   line42: { A:[14.4,-4,40.65], B:[67.65,-8.5,71.05] },
   spillway: { A:[18,12,33], B:[83,0,51] },
+  ruelle: { A:[20,0,36], B:[78,0,30] },
+  ferry: { A:[46,3.8,18], B:[77,0,27] },
+  beton: { A:[22,7.5,34], B:[75,7.5,30] },
+  'sugar-shack': { A:[26,0,31], B:[79,0,35] },
 };
 for (const [mapId, goals] of Object.entries(sites)) {
   test(mapId + ' supports a human plant and kit defuse at both sites across rounds', () => {

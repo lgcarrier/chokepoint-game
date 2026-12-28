@@ -80,6 +80,198 @@
     "hash": "8072999d7dd0a89a7bce94238d8cee234bf366403c0a29574d5e6fa18e44788e"
   },
   {
+    "id": "beton",
+    "names": {
+      "en": "Béton",
+      "fr": "Béton"
+    },
+    "description": "Fight across the glass skybridge between a rooftop birch garden and a split-level duplex. Below, a parking garage connects the riverfront to the sunken courtyard.",
+    "image": "assets/launcher/vintage-maps/beton.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/beton.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "winter": true,
+    "snowstorm": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=beton&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=beton&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "beton_skybridge_watch",
+        "label": "Modular Lockdown",
+        "url": "chokepoint.html?map=beton&variant=beton_skybridge_watch",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Modular Lockdown",
+          "fr": "Verrouillage des modules"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the glass skybridge above the courtyard. Listen for footsteps in the garage to anticipate the attack on the garden or the duplex.",
+          "fr": "Tenez la passerelle vitrée au-dessus de la cour. Écoutez les pas dans le stationnement pour prévoir une attaque au jardin ou au duplex."
+        }
+      },
+      {
+        "id": "beton_garage_breach",
+        "label": "Expo Breach",
+        "url": "chokepoint.html?map=beton&variant=beton_garage_breach",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Expo Breach",
+          "fr": "Percée à l’Expo"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 from the quay through the garage. Climb the east stairs and clear both floors of the duplex before planting at B.",
+          "fr": "Transportez le C4 du quai au stationnement. Montez l’escalier est et sécurisez les deux étages du duplex avant de poser la bombe au site B."
+        }
+      }
+    ]
+  },
+  {
+    "id": "ruelle",
+    "names": {
+      "en": "Ruelle",
+      "fr": "Ruelle"
+    },
+    "description": "Cross a Montréal alley above the sheds or below the street. Fight for the triplex yard at A or the corner dépanneur at B.",
+    "image": "assets/launcher/vintage-maps/ruelle.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/ruelle.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=ruelle&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=ruelle&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "ruelle_balcony_watch",
+        "label": "Plateau Sweep",
+        "url": "chokepoint.html?map=ruelle&variant=ruelle_balcony_watch",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Plateau Sweep",
+          "fr": "Surveillance du Plateau"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold the apartment above the alley. Listen for boots on the iron stairs and protect the backyard at A.",
+          "fr": "Tenez la passerelle au-dessus de la ruelle. Surveillez l’escalier de fer et protégez la cour arrière au site A."
+        }
+      },
+      {
+        "id": "ruelle_cellar_infil",
+        "label": "Back-Alley Split",
+        "url": "chokepoint.html?map=ruelle&variant=ruelle_cellar_infil",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Back-Alley Split",
+          "fr": "Percée par le sous-sol"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 through the cellar while your squad takes the west lane. Come up behind the sheds and plant at A.",
+          "fr": "Passez par le sous-sol avec le C4 pendant que votre escouade prend la rue ouest. Ressortez derrière les cabanons et posez la bombe au site A."
+        }
+      }
+    ]
+  },
+  {
+    "id": "sugar-shack",
+    "names": {
+      "en": "Sugar Shack",
+      "fr": "Cabane à sucre"
+    },
+    "description": "Follow the blue sap lines to the boiler barn at A or take the taffy porch into B. Three stone stairways meet beneath the tractor yard.",
+    "image": "assets/launcher/vintage-maps/sugar-shack.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/sugar-shack.jpg",
+    "hd": true,
+    "rainstorm": true,
+    "snowstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=sugar-shack&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=sugar-shack&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "sugar_boiler_hold",
+        "label": "Spring Thaw",
+        "url": "chokepoint.html?map=sugar-shack&variant=sugar_boiler_hold",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Spring Thaw",
+          "fr": "Le dégel"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "briefing": {
+          "en": "Hold A behind the evaporators. Listen for boots in the mud at the barn doors and the echo of a second team coming up from the cellar.",
+          "fr": "Défendez le site A derrière les évaporateurs. Surveillez les grandes portes et tendez l’oreille pour repérer la deuxième équipe qui remonte du caveau."
+        }
+      },
+      {
+        "id": "sugar_forest_flank",
+        "label": "Sapline Breach",
+        "url": "chokepoint.html?map=sugar-shack&variant=sugar_forest_flank",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Sapline Breach",
+          "fr": "Percée dans l’érablière"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "briefing": {
+          "en": "Carry the C4 along the blue sap lines. As your teammates emerge from the cellar, breach the double doors and plant beside the evaporators at A.",
+          "fr": "Suivez les tubulures bleues avec le C4. Quand vos coéquipiers sortent du caveau, passez par les grandes portes et posez la bombe près des évaporateurs, au site A."
+        }
+      }
+    ]
+  },
+  {
     "id": "gorge",
     "names": {
       "en": "Gorge",
@@ -1108,6 +1300,73 @@
         "briefing": {
           "en": "Follow the baggage belts to the east ramp. Screen the airside gate with smoke and plant beside the freighter at B.",
           "fr": "Suivez les convoyeurs à bagages jusqu’à la rampe est. Lancez un fumigène devant la grille et posez la bombe près de l’avion au site B."
+        }
+      }
+    ]
+  },
+  {
+    "id": "ferry",
+    "names": {
+      "en": "Ferry",
+      "fr": "Ferry"
+    },
+    "coastalWind": true,
+    "winter": true,
+    "snowstorm": true,
+    "rainstorm": true,
+    "defaultWeather": "coastal-wind",
+    "timeOfDay": true,
+    "hd": true,
+    "description": "Board a St. Lawrence ferry. Take the port promenade to the café or slip through the engine room to the vehicle deck.",
+    "image": "assets/launcher/vintage-maps/ferry.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/ferry.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=ferry&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=ferry&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "ferry_bridge_watch",
+        "label": "St. Lawrence Crossing",
+        "group": "solo",
+        "url": "chokepoint.html?map=ferry&variant=ferry_bridge_watch",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "side": "OPS",
+        "names": {
+          "en": "St. Lawrence Crossing",
+          "fr": "Traversée du Saint-Laurent"
+        },
+        "briefing": {
+          "en": "Descend from the bridge and defend the vehicle deck at B. Listen for footsteps on the engine grates beneath the cars.",
+          "fr": "Descendez de la passerelle pour défendre le pont-garage au site B. Tendez l’oreille aux bruits de pas sur le caillebotis sous les voitures."
+        }
+      },
+      {
+        "id": "ferry_stern_breach",
+        "label": "Aft Boarding",
+        "group": "solo",
+        "url": "chokepoint.html?map=ferry&variant=ferry_stern_breach",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "side": "MRC",
+        "names": {
+          "en": "Aft Boarding",
+          "fr": "Abordage à la poupe"
+        },
+        "briefing": {
+          "en": "Carry the C4 through the engine room. Surface beside the white truck while your team rushes B from the stern ramp.",
+          "fr": "Traversez la salle des machines avec le C4. Remontez près du camion blanc pendant que votre équipe fonce au site B par la rampe arrière."
         }
       }
     ]

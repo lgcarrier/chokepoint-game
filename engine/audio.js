@@ -5,6 +5,13 @@
   const xyz = p => Array.isArray(p) ? {x:p[0], y:p[1], z:p[2]} : p;
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
   const valid = p => p && Number.isFinite(p.x+p.y+p.z);
+  // Early reflections in seconds and relative amplitude. Keep them on the
+  // original voice so the spatial cue and bot stimulus fire just once.
+  const reflections = {
+    stone_vault: [[.034,.25],[.068,.13]],
+    glass_gallery: [[.012,.21],[.026,.15],[.047,.08]],
+    parking_garage: [[.036,.31],[.064,.24],[.101,.17],[.148,.10]],
+  };
 
   function menuBuffer(ctx) {
     // A quiet four-bar title phrase. Both channels end on the same zero crossing.
@@ -175,12 +182,11 @@
         filter('highpass',name==='am_radio'?350:400);filter('lowpass',name==='am_radio'?3200:3500);
         if(name==='am_radio'){const sh=ctx.createWaveShaper();sh.curve=Float32Array.from({length:129},(_,i)=>Math.tanh((i/64-1)*1.4));tail.connect(sh);list.push(sh);tail=sh;}
       }else if(name==='muffled_wall')filter('lowpass',750);
-      else if(name==='stone_vault'){
+      else if(Object.hasOwn(reflections,name)){
         const mix=ctx.createGain();
         tail.connect(mix);
-        // Short early reflections from the stone vault sit under the dry step.
-        for(const [seconds,level] of [[.034,.25],[.068,.13]]){
-          const delay=ctx.createDelay(.1), reflection=ctx.createGain();
+        for(const [seconds,level] of reflections[name]){
+          const delay=ctx.createDelay(.16), reflection=ctx.createGain();
           delay.delayTime.value=seconds;reflection.gain.value=level;
           tail.connect(delay);delay.connect(reflection);reflection.connect(mix);
           list.push(delay,reflection);

@@ -117,7 +117,7 @@ function rig09Graphics(T){
   return {material,charts};
 }
 
-function rig09Materials(T){
+function rig09Materials(T,daylight){
   const enamel=drydockFinish(T,'enamel',2.8,1024);
   function paint(name,color,roughness=1){
     const m=enamel.clone();m.name='rig09-'+name;m.color.setHex(color);m.roughness=roughness;return m;
@@ -141,7 +141,7 @@ function rig09Materials(T){
   stripe.map.wrapS=stripe.map.wrapT=T.RepeatWrapping;stripe.map.repeat.setScalar(1.5);
   stripe.map.generateMipmaps=true;stripe.map.minFilter=T.LinearMipmapLinearFilter;stripe.map.magFilter=T.LinearFilter;stripe.map.needsUpdate=true;
   return {plate:rig09WalkingSurface(T,false),grate:rig09WalkingSurface(T,true),deck:drydockFinish(T,'deck',1.6,1024),
-    service:rig09ServiceSheet(T),signs:rig09Graphics(T),steel,zinc,stripe,iron:paint('iron',0x59636b),white:paint('white',0xe5e3d9),
+    service:rig09ServiceSheet(T,daylight),signs:rig09Graphics(T),steel,zinc,stripe,iron:paint('iron',0x59636b),white:paint('white',0xe5e3d9),
     yellow:paint('yellow',0xffbd38),rust:paint('rust',0xb3513b),blue:paint('blue',0x437089),red:paint('red',0xe13c24),
     dark:paint('dark',0x343b40),orange:paint('orange',0xff7028),band:paint('kickplate',0x29343e),
     black:basic('black',0x1b2023),rubber:basic('rubber',0x25282a,{roughness:.88}),

@@ -55,6 +55,11 @@ const finishes = {
   cloister,bastion:cloister,basilique:cloister,frontenac:cloister,
   'proving-grounds':{stone:['proving-section-granite','proving-moraine','switchback-glacial-granite'],
     cement:['drydock-concrete'],deck:['drydock-deck','basilique-asphalt'],brick:['proving-brick'],steel:['proving-gunmetal']},
+  ferry: {
+    deck:['drydock-deck','rig09-plate','rig09-grate'],
+    steel:['drydock-zinc','rig09-steel','rig09-iron','ferry-kickplate'],
+    enamel:['rig09-white','ferry-navy','ferry-cream','rig09-blue','rig09-rust','rig09-yellow']
+  },
   rig09: {
     deck:['drydock-deck','rig09-plate','rig09-grate'],
     steel:['drydock-zinc','rig09-steel','rig09-iron','rig09-kickplate'],

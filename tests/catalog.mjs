@@ -7,9 +7,9 @@ import { worlds } from '../maps/official/worlds.js';
 const root = new URL('../', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('registry.json', root), 'utf8'));
 const official = [
-  'basilique', 'bastion', 'bayou', 'canopy', 'chasm', 'cloister', 'dry-dock',
-  'frontenac', 'furnace', 'gorge', 'isotope', 'kowloon', 'line42', 'marquee', 'nightshift',
-  'nocturne', 'proving-grounds', 'rig09', 'sandstone', 'spillway', 'switchback', 'tarmac', 'whiteout'
+  'basilique', 'bastion', 'bayou', 'beton', 'canopy', 'chasm', 'cloister', 'dry-dock',
+  'ferry', 'frontenac', 'furnace', 'gorge', 'isotope', 'kowloon', 'line42', 'marquee', 'nightshift',
+  'nocturne', 'proving-grounds', 'rig09', 'ruelle', 'sandstone', 'spillway', 'sugar-shack', 'switchback', 'tarmac', 'whiteout'
 ];
 
 test('Official maps have a single scene entry point, bounds and cover art', async () => {
@@ -30,7 +30,7 @@ test('Official maps have a single scene entry point, bounds and cover art', asyn
   }
 });
 
-test('All 77 missions link to the common game page and declare their objectives', () => {
+test('All 93 missions link to the common game page and declare their objectives', () => {
   const urls = new Set();
   const counts = {defusal:0, hostage:0, vip:0, solo:0, practice:0};
   for (const map of catalog) {
@@ -55,8 +55,8 @@ test('All 77 missions link to the common game page and declare their objectives'
       }
     }
   }
-  assert.equal(urls.size, 77);
-  assert.deepEqual(counts, {defusal:21, hostage:14, vip:3, solo:38, practice:1});
+  assert.equal(urls.size, 93);
+  assert.deepEqual(counts, {defusal:25, hostage:18, vip:3, solo:46, practice:1});
 });
 
 test('Replay identifiers match the package version and the bundled bot policy', async () => {

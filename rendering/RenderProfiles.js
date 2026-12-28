@@ -6,10 +6,10 @@ const groups = {
   tarmac: ['tarmac'],
   kowloon: ['kowloon'],
   canopy: ['canopy','gorge'],
-  harbour: ['rig09','dry-dock','bastion','furnace'],
+  harbour: ['ferry','rig09','dry-dock','bastion','furnace'],
   sandstone: ['sandstone'],
-  limestone: ['limestone','clay','cloister','basilique'],
-  alpine: ['alpine','spillway','switchback','proving-grounds','frontenac'],
+  limestone: ['limestone','clay','cloister','basilique','beton','ruelle'],
+  alpine: ['alpine','sugar-shack','spillway','switchback','proving-grounds','frontenac'],
   frost: ['loft','whiteout','chasm'],
   marsh: ['bayou'],
   dusk: ['line42','isotope','nocturne','nightshift','marquee']

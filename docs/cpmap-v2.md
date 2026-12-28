@@ -1,6 +1,6 @@
 # Multilevel maps · cpmap/2
 
-[Furnace](../maps/official/furnace/furnace.cpmap) is the pilot map for V2. Play its bomb defusal mission from the official catalog or install the same file under **Additional maps**. The official catalog still contains 23 maps and 77 variants. Only the browser that installed the copy shows an extra local map.
+[Furnace](../maps/official/furnace/furnace.cpmap) is the pilot map for V2. Play its bomb defusal mission from the official catalog or install the same file under **Additional maps**. Only the browser that installed the copy shows an extra local map. The official catalog stays unchanged.
 
 ## Choose a kit
 
@@ -81,6 +81,6 @@ unset CHOKEPOINT_INSTALL
 - The visual test checks ten camera angles at 1,920 × 1,080 and compares geometry, textures, materials, lights, views, and rendering settings. `CHOKEPOINT_CPU_CANVAS=1` makes Canvas 2D texture painting consistent. The world still uses WebGL. With Chrome’s native settings, two texture pixels on the A sign can vary between identical loads. Unset this variable to inspect native behavior. `CHOKEPOINT_SANITY=1` compares the reference against itself.
 - The first-person test checks ten frames, including one shot from each team. It compares the world, the Vintage arms and weapons, and the composite image separately. The test fixes the random sequence and excludes menus and HUD text.
 - The gameplay test follows two 5v5 matches for one round each. It compares events, all ten players’ states at 4 Hz, collisions, surface sounds, 50 paths, crossings in both directions, and four scripted C4 outcomes.
-- The replay test also checks that V2 can play a match recorded on the reference build. The `npm run test:browser` suite covers the launcher, both map formats, replays, and startup for all 77 missions.
+- The replay test also checks that V2 can play a match recorded on the reference build. The `npm run test:browser` suite covers the launcher, both map formats, replays, and startup for every official mission.
 
 These checks cover the sampled scenes and situations. Before moving on to another map, inspect the views and play a match at each site.
