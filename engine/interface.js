@@ -143,6 +143,15 @@ function installMatchRoundUI(G, rounds, radar) {
     replayButton.addEventListener('click', () => replayAs(side));
     replay.append(replayButton);
   }
+  if (window.CPMissions) {
+    replay.prepend(make('p','cz-mission-name'));
+    const retry = make('button','btn primary');
+    retry.type = 'button';
+    retry.dataset.czRetry = '';
+    retry.setAttribute('aria-keyshortcuts','R');
+    retry.addEventListener('click', () => replayAs());
+    replay.append(retry);
+  }
   const actions = title?.querySelector('.m-actions');
   const operatorPickers = document.querySelectorAll('.menu .operator-picker');
   if (actions) (title.querySelector('.operator-picker') || actions).before(titleTeam);
@@ -347,6 +356,7 @@ function installMatchRoundUI(G, rounds, radar) {
     if (!playing) { closeRadio(); return; }
     updateRadio();
     const { state: s, human } = rounds;
+    const mission = !!(window.CPMissions && human);
     if (s !== feedMatchState || s.round !== feedRound) {
       feed.clear();
       feedMatchState = s; feedRound = s.round;
@@ -364,12 +374,19 @@ function installMatchRoundUI(G, rounds, radar) {
     }
     if (s.phase === 'matchEnd') {
       const winner = s.score.OPS === s.score.MRC ? null : s.score.OPS > s.score.MRC ? 'OPS' : 'MRC';
-      headline = winner ? CPIdentity.victory(winner) + ' · Match' : t('Match tied','Match nul');
+      headline = winner ? CPIdentity.victory(winner) + (mission ? '' : ' · Match') : t('Match tied','Match nul');
+      if (window.CPMissions) {
+        const outcome = !winner ? t('Draw','Manche nulle') : winner === human?.team
+          ? t('Mission complete','Mission réussie') : t('Mission failed','Échec de la mission');
+        write(replayTitle,mission ? outcome : t('Play again','Rejouer'));
+      }
       if (!replayOpened || replay.dataset.match !== rounds.matchId) {
+        replay.classList.toggle('cz-mission-end',mission);
         replay.querySelector('.cp-breakdown')?.remove();
         replay.dataset.match = rounds.matchId;
         if (human) {
-          const recap = CPCombatUI.breakdown(s.weaponStats[rounds.statsOwner ?? human.id],t('Your match','Votre partie'));
+          const recap = CPCombatUI.breakdown(s.weaponStats[rounds.statsOwner ?? human.id],
+            mission ? t('Weapon stats','Statistiques des armes') : t('Your match','Votre partie'));
           if (rounds.careerSaved === false) recap.append(make('p','',t('Career storage unavailable','Stockage de la carrière inaccessible')));
           replay.append(recap);
         }
@@ -397,15 +414,17 @@ function installMatchRoundUI(G, rounds, radar) {
     }
 
     const hint = human?.alive && !buyMenu.open && !showScore && s.phase !== 'matchEnd' ? rounds.interactionHint() : null;
-    write(promptText, s.phase === 'matchEnd' ? t('R · New match','R · Nouvelle partie') : hint?.text || '');
+    write(promptText, s.phase === 'matchEnd' && !mission ? t('R · New match','R · Nouvelle partie') : hint?.text || '');
     prompt.hidden = !promptText.textContent;
     progress.hidden = !(hint?.progress > 0);
     if (!progress.hidden) {
       progress.value = hint.progress;
       progress.setAttribute('aria-label', hint.text);
     }
-    write(promptLive, s.phase === 'matchEnd' ? t('Tab · Scoreboard','Tab · Tableau des scores') : '');
+    write(promptLive, s.phase === 'matchEnd' && !mission ? t('Tab · Scoreboard','Tab · Tableau des scores') : '');
+    const focusRetry = mission && replay.hidden && s.phase === 'matchEnd' && !showScore;
     replay.hidden = s.phase !== 'matchEnd' || showScore;
+    if (focusRetry) replay.querySelector('[data-cz-retry]').focus({preventScroll:true});
     scoreboard.hidden = !showScore || buyMenu.open;
     if (showScore && !buyMenu.open) {
       const carrier = defusal && human?.team === 'MRC' ? s.objective.carrier : '';
@@ -421,6 +440,11 @@ function installMatchRoundUI(G, rounds, radar) {
   function keydown(event) {
     if (G.game.state !== 'playing' || event.ctrlKey || event.metaKey || event.altKey) return;
     const { code } = event;
+    if (replay.classList.contains('cz-mission-end') && replay.contains(event.target) &&
+        ['Tab','Space','Enter','NumpadEnter'].includes(code)) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (G.spectator.active && event.target?.closest?.('select,input,button')) return;
     if (G.spectator.active && ['KeyB','Comma','Period'].includes(code)) return;
     // Browsers can report Escape and the resulting pointer unlock in either order.

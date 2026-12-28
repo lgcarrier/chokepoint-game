@@ -9,28 +9,20 @@
   const botPolicyKey = 'chokepoint.bot.policy.v1';
   const recordingKeys = {'record-gameplay':'chokepoint.record.v1', 'record-bots':'chokepoint.record.bots.v1'};
   const lastKey = 'chokepoint.last-match.v1';
-  const weatherKey = 'chokepoint.map-weather.v1';
-  const timeKey = 'chokepoint.map-time.v1';
-  const moments = [
-    {id:'default', names:['Éclairage de la carte','Map default']},
-    {id:'dawn', names:['Aube','Dawn'], hour:6},
-    {id:'midday', names:['Midi','Midday'], hour:12},
-    {id:'dusk', names:['Crépuscule','Dusk'], hour:18},
-    {id:'night', names:['Clair de lune','Moonlit night'], hour:22},
-    {id:'custom', names:['Heure au choix','Custom hour']}
-  ];
-  const pages = ['home','modes','all','defusal','hostage','vip','options','mods','extras','solo','career','recordings'];
+  const {moments, weatherKey, timeKey, read, write, urlFor, weatherLayers, weatherFor,
+    validHour, mapTime, mapURL, isMission, missions} = CPMapLinks;
+  const pages = ['home','modes','all','defusal','hostage','vip','options','mods','solo','career','recordings'];
   const descriptions = {
-    defusal:['Protégez les deux sites ou posez la bombe.','Defend the two sites or plant the bomb.'],
-    vip:['Escortez le VIP jusqu’à un véhicule ou interceptez son équipe.','Escort the VIP to a vehicle or intercept the escort team.'],
-    hostage:['Libérez les otages ou empêchez leur évacuation.','Rescue the hostages or prevent their escape.']
+    defusal:['Posez la bombe ou protégez les sites et désamorcez-la.','Plant the bomb or defend the sites and defuse it.'],
+    hostage:['Libérez les otages ou empêchez leur évacuation.','Rescue the hostages or prevent their escape.'],
+    vip:['Escortez le VIP jusqu’à un véhicule ou interceptez son équipe.','Escort the VIP to a vehicle or intercept the escort team.']
   };
   const titles = {
     all:['Toutes les cartes','All maps'],
     recordings:['Enregistrements','Recordings'],
-    career:['Statistiques de jeu','Game Statistics'], modes:['Choisir un mode','Choose a mode'], defusal:['Désamorçage','Bomb defusal'],
-    vip:['Escorte de VIP','VIP Escort'], hostage:['Sauvetage d’otages','Hostage rescue'], solo:['Missions solo','Solo missions'],
-    mods:['Cartes additionnelles','Additional maps'], extras:['Extras','Extras'], options:['Options','Options']
+    career:['Statistiques de jeu','Game Statistics'], modes:['Choisir un mode','Choose a mode'], defusal:['Désamorçage','Bomb Defusal'],
+    vip:['Escorte de VIP','VIP Escort'], hostage:['Sauvetage d’otages','Hostage Rescue'], solo:['Missions en une manche','Single-round missions'],
+    mods:['Cartes additionnelles','Additional maps'], options:['Options','Options']
   };
   let official = [], registry = [], failed = false;
   const library = createMapLibrary(text, map => showMap(map,thumbnail(map)), (maps, focus) => {
@@ -39,14 +31,6 @@
     for (const map of registry) language.register(map.id, map.names);
     render(focus);
   });
-  const visitSettings = new Map();
-  function read(key) {
-    try { return JSON.parse(localStorage.getItem(key)) || visitSettings.get(key) || {}; } catch { return visitSettings.get(key) || {}; }
-  }
-  function write(key, value) {
-    visitSettings.set(key,value);
-    try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
-  }
   function loadPoster() {
     const scenes = ['kowloon','frimas','canopy','marquee','sandstone','bayou','whiteout','tarmac'];
     const key = 'chokepoint.menu-art.v1';
@@ -68,31 +52,6 @@
     image.src = 'assets/launcher/backgrounds/'+current+'.webp';
   }
   loadPoster();
-  function urlFor(path, params = {}) {
-    const url = new URL(path,document.baseURI);
-    if (url.origin !== location.origin || !['http:','https:'].includes(url.protocol)) throw Error('Invalid map URL');
-    for (const [key,value] of Object.entries(params)) url.searchParams.set(key,value);
-    return url;
-  }
-  function weatherLayers(map) {
-    return ['rainstorm','winter','snowstorm','autumn','summer','sandstorm'].filter(id => map?.[id]);
-  }
-  function weatherFor(map) {
-    const saved = read(weatherKey)[map?.id];
-    const base = map?.coastalWind ? 'coastal-wind' : 'clear';
-    const layers = weatherLayers(map);
-    if (saved === base || layers.includes(saved)) return saved;
-    return layers.includes(map?.defaultWeather) ? map.defaultWeather : base;
-  }
-  function validHour(hour) {
-    return Number.isInteger(hour) && hour >= 0 && hour < 24;
-  }
-  function mapTime(id) {
-    const saved = read(timeKey)[id];
-    const moment = moments.find(item => item.id === saved?.moment) || moments[0];
-    const customHour = validHour(saved?.customHour) ? saved.customHour : 12;
-    return {moment, customHour, hour:moment.id === 'custom' ? customHour : moment.hour};
-  }
   function choiceLabel(map, name, select) {
     const label = document.createElement('label');
     label.className = 'weather-choice';
@@ -178,27 +137,21 @@
     if (map.timeOfDay) controls.push(...timeControls(map,updateLink));
     return controls;
   }
-  function mapURL(map, variant, rules, layer=weatherFor(map), hour=mapTime(map.id).hour) {
-    const url = urlFor('chokepoint.html',{map:map.id,variant:variant.id});
-    const profile = CZMatchRules.selected(variant.objective || variant.id, rules);
-    if (profile) url.searchParams.set('rules', profile);
-    if (weatherLayers(map).includes(layer) || (map.coastalWind && layer === 'coastal-wind')) url.searchParams.set('layer',layer);
-    if (map.timeOfDay && validHour(hour)) url.searchParams.set('hour',hour);
-    return url;
-  }
   function choices(group) {
+    if (group === 'solo') return missions(registry,language.language);
     return registry.flatMap(map => {
       if (group === 'all') return [{map}];
       return map.variants.filter(v => v.group === group && v.id !== 'practice').map(variant => ({map,variant}));
     });
   }
   function route() {
+    if (location.hash === '#extras') history.replaceState(history.state,'','#solo');
     const hash = location.hash.slice(1);
     if (pages.includes(hash)) return hash;
     const query = new URLSearchParams(location.search);
     const map = registry.find(item => item.id === query.get('map'));
     const variant = map?.variants.find(item => item.id === query.get('variant')) || map?.variants[0];
-    return variant?.id === 'practice' ? 'all' : variant?.group || 'home';
+    return variant?.group === 'solo' && !isMission(map,variant) ? 'all' : variant?.group || 'home';
   }
   const translated = [...document.querySelectorAll('[data-fr]')].map(node => [node,node.textContent]);
   function localize() {
@@ -206,8 +159,9 @@
     for (const [node,en] of translated) node.textContent = text(node.dataset.fr,en);
     $('map-language').value = language.language;
     $('multiplayer').search = '?lang=' + language.language;
-    $('map-search').placeholder = text('Rechercher','Search maps');
-    $('map-search').setAttribute('aria-label',text('Rechercher une carte','Search maps'));
+    const search = route() === 'solo' ? text('Rechercher une mission','Search missions') : text('Rechercher une carte','Search maps');
+    $('map-search').placeholder = search;
+    $('map-search').setAttribute('aria-label',search);
     $('close-map').setAttribute('aria-label',text('Fermer','Close'));
     for (const link of document.querySelectorAll('[data-weather-map]')) {
       const url = urlFor(link.href);
@@ -232,17 +186,20 @@
     return link;
   }
   function drawModes() {
-    $('modes').replaceChildren();
+    const quick = choices('solo');
+    const maps = new Set(quick.map(({map}) => map.id)).size;
+    $('mission-count').textContent = quick.length+' missions · '+maps+text(' cartes · 1 manche',' maps · 1 round');
+    $('full-modes').replaceChildren();
     for (const group of Object.keys(descriptions)) {
       const members = choices(group);
       if (!members.length) continue;
       const image = 'assets/launcher/vintage-'+group+'.jpg';
       const link = card('#'+group,image,text(...titles[group]));
       const summary = document.createElement('p'); summary.textContent = text(...descriptions[group]);
-      const count = members.length;
+      const count = new Set(members.map(({map}) => map.id)).size;
       const meta = document.createElement('small');
       meta.textContent = text('1 à 5 par équipe · '+count+(count === 1 ? ' carte' : ' cartes'),'1–5 per team · '+count+(count === 1 ? ' map' : ' maps'));
-      link.append(summary,meta); $('modes').append(link);
+      link.append(summary,meta); $('full-modes').append(link);
     }
   }
   function thumbnail(map,variant) {
@@ -264,8 +221,8 @@
       link.dataset.map = map.id;
       link.dataset.variant = variant.id;
       const name = activityName(variant);
-      const solo = variant.group === 'solo' && variant.id !== 'practice' && name !== text('Mission solo','Solo mission');
-      link.textContent = (solo ? 'Solo · ' : '') + name;
+      link.textContent = isMission(map,variant)
+        ? name+' · '+CPIdentity.name(variant.side)+text(' · 1 manche',' · 1 round') : name;
       return link;
     });
     const refresh = () => links.forEach((link,i) => { link.href = mapURL(map,variants[i]); });
@@ -286,6 +243,7 @@
       if (!tile.hidden) count++;
     }
     const solo = route() === 'solo';
+    $('random-mission').disabled = !count;
     const unit = solo ? 'mission' : text('carte','map');
     $('map-count').value = count+' '+unit+(count===1 ? '' : 's');
     $('no-maps').hidden = !registry.length || count > 0;
@@ -294,20 +252,37 @@
     $('maps').replaceChildren();
     const cardsByMap = new Map();
     const all = group === 'all';
+    const quick = group === 'solo';
     const items = choices(group);
-    const collator = new Intl.Collator(language.language);
-    items.sort((a,b) => collator.compare(language.name(a.map.id),language.name(b.map.id)));
+    if (!quick) {
+      const collator = new Intl.Collator(language.language);
+      items.sort((a,b) => collator.compare(language.name(a.map.id),language.name(b.map.id)));
+    }
     for (const {map,variant} of items) {
       const name = language.name(map.id);
-      const mission = !all && variant.names ? variant.names[language.language] : '';
+      const mission = variant?.names?.[language.language];
       const cover = thumbnail(map,variant);
-      const link = card(all ? null : mapURL(map,variant),cover,name);
+      const link = card(all ? null : mapURL(map,variant),cover,quick ? mission : name);
+      const terms = [map.names.en,map.names.fr];
+      if (mission) terms.push(variant.names.en,variant.names.fr);
       link.dataset.map = map.id;
       if (all) {
         link.setAttribute('aria-haspopup','dialog');
         link.onclick = () => showMap(map,cover);
       } else link.dataset.variant = variant.id;
-      if (mission) {
+      if (quick) {
+        const place = document.createElement('span');
+        place.className = 'mission-map';
+        place.textContent = name;
+        link.querySelector('strong').before(place);
+        const role = document.createElement('span');
+        role.className = 'mission-role';
+        role.textContent = CPIdentity.name(variant.side)+' · '+text(...titles[variant.objective]);
+        const assignment = document.createElement('p');
+        assignment.textContent = variant.summary[language.language];
+        link.append(role,assignment);
+        terms.push(CPIdentity.name(variant.side),...titles[variant.objective]);
+      } else if (mission) {
         const subtitle = document.createElement('span');
         subtitle.className = 'mission';
         const marker = document.createElement('i');
@@ -323,8 +298,6 @@
         origin.textContent = text('Locale', 'Local');
         link.append(origin);
       }
-      const terms = [map.names.en,map.names.fr];
-      if (mission) terms.push(variant.names.en,variant.names.fr);
       tile.dataset.search = terms.map(searchKey).join(' ');
       tile.append(link);
       if (!all && (weatherLayers(map).length || map.timeOfDay)) {
@@ -508,11 +481,33 @@
     }
     audio.setVolume(Number($('volume').value));
   }
+  const missionKey = 'chokepoint.mission-browser.v1';
+  function rememberMissions(link) {
+    const state = {map:link?.dataset.map,variant:link?.dataset.variant,search:$('map-search').value,
+      scroll:window.scrollY,width:innerWidth,height:innerHeight};
+    history.replaceState({...history.state,missions:state},'',location.href);
+    try { sessionStorage.setItem(missionKey,JSON.stringify(state)); } catch {}
+    return state;
+  }
+  function previousMissions(map,variant) {
+    if (history.state?.missions) return history.state.missions;
+    if (map && variant) {
+      try {
+        const state = JSON.parse(sessionStorage.getItem(missionKey));
+        if (state?.map === map && state.variant === variant) return state;
+      } catch {}
+    }
+  }
   function render(focus=true) {
     localize(); readSettings();
     const page = route();
+    const query = new URLSearchParams(location.search);
+    const map = history.state?.map || query.get('map');
+    const variant = history.state?.variant || query.get('variant');
+    const previous = focus && page === 'solo' && previousMissions(map,variant);
     if ($('map-dialog').open) $('map-dialog').close();
     if (document.body.dataset.page !== page) $('map-search').value = '';
+    if (previous) $('map-search').value = previous.search;
     document.body.dataset.page = page;
     if (page === 'options') import('./engine/combat/slots.js').then(({mountSwitchSettings}) => {
       const host = $('switch-options');
@@ -526,9 +521,10 @@
     document.body.classList.toggle('gallery',group);
     $('mode-actions').hidden = page !== 'modes';
     $('all-link').hidden = page === 'all';
+    $('random-mission').hidden = page !== 'solo';
     $('map-bar').hidden = $('map-filters').hidden = !group || !registry.length;
     $('no-maps').hidden = true;
-    for (const id of ['modes','maps','extras','mods','options','career','recordings']) $(id).hidden = id !== (group ? 'maps' : page);
+    for (const id of ['modes','maps','mods','options','career','recordings']) $(id).hidden = id !== (group ? 'maps' : page);
     $('status').replaceChildren();
     const last = read(lastKey);
     const replayMap = registry.find(item => item.id === last.map && (item.hash === last.mapHash ||
@@ -538,11 +534,13 @@
     $('replay').hidden = !replay;
     if (replay) {
       $('replay').href = withLineup(mapURL(replay.map,replay.variant,last.rules,last.layer || 'clear',last.hour ?? null),last.lineup,last.scrimmage);
-      $('replay').textContent = text('Rejouer sur ','Replay on ')+language.name(last.map);
+      $('replay').textContent = isMission(replay.map,replay.variant)
+        ? text('Rejouer · ','Replay · ')+activityName(replay.variant)
+        : text('Rejouer sur ','Replay on ')+language.name(last.map);
     }
     if (!home) {
       $('heading').textContent = text(...titles[page]);
-      $('back').href = '#'+({all:history.state?.from,defusal:'modes',hostage:'modes',vip:'modes',solo:'extras',recordings:'options'}[page] || 'home');
+      $('back').href = '#'+({all:history.state?.from,defusal:'modes',hostage:'modes',vip:'modes',solo:'modes',recordings:'options'}[page] || 'home');
     }
     const supportsRules = CZMatchRules.supported(page);
     $('match-rules').hidden = !supportsRules;
@@ -571,17 +569,27 @@
       $('status').append(text('Cartes indisponibles. ','Maps unavailable. '),retry);
     }
     if (focus) {
-      const query = new URLSearchParams(location.search);
-      const map = history.state?.map || query.get('map');
-      const variant = history.state?.variant || query.get('variant');
-      const selected = group && [...$('maps').querySelectorAll('.map-tile:not([hidden]) [data-map]')]
-        .find(link => link.dataset.map === map && (!variant || page==='all' || link.dataset.variant === variant));
+      const target = previous || {map,variant};
+      const selected = group && [...$('maps').querySelectorAll('[data-map]')]
+        .find(link => link.dataset.map === target.map &&
+          (page==='all' || !target.variant || link.dataset.variant === target.variant));
+      if (selected && selected.parentElement.hidden) {
+        $('map-search').value = '';
+        filterMaps();
+      }
       (selected || (home ? $('play') : $('heading'))).focus({preventScroll:true});
-      window.scrollTo(0,0);
+      const sameSize = previous && previous.width === innerWidth && previous.height === innerHeight;
+      window.scrollTo(0,sameSize ? previous.scroll : 0);
       if (selected) selected.scrollIntoView({block:'nearest'});
     }
   }
   $('map-search').oninput = filterMaps;
+  $('random-mission').onclick = () => {
+    const visible = [...$('maps').querySelectorAll('.map-tile:not([hidden]) a[data-variant]')];
+    const last = read(lastKey);
+    const choices = visible.length > 1 ? visible.filter(a => a.dataset.variant !== last.variant || a.dataset.map !== last.map) : visible;
+    choices[Math.floor(Math.random()*choices.length)]?.click();
+  };
   $('clear-filters').onclick = () => {
     $('map-search').value = '';
     filterMaps();
@@ -661,11 +669,23 @@
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link.hash && link.pathname === location.pathname && pages.includes(link.hash.slice(1))) {
       event.preventDefault();
-      if (location.href !== link.href) history.pushState(link.hash === '#all' ? {from:route()} : null,'',link.href);
+      if (location.href !== link.href) {
+        let state = null;
+        if (link.hash === '#all') {
+          state = {from:route()};
+          if (state.from === 'solo') state.missions = rememberMissions();
+        } else if (link.hash === '#solo' && route() === 'all') {
+          state = {missions:history.state?.missions};
+        }
+        history.pushState(state,'',link.href);
+      }
       render();
       return;
     }
-    if (link.dataset.map) history.replaceState({...history.state,map:link.dataset.map,variant:link.dataset.variant},'',location.href);
+    if (link.dataset.map) {
+      if (route() === 'solo') rememberMissions(link);
+      else history.replaceState({...history.state,map:link.dataset.map,variant:link.dataset.variant},'',location.href);
+    }
     const url = new URL(link.href);
     if (url.pathname !== location.pathname && url.origin === location.origin) {
       event.preventDefault();

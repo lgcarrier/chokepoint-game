@@ -59,6 +59,11 @@ async function enter() {
     worldBox: v2 ? data.world : mod ? worldFor(data.size) : worlds[id]
   };
   CZMapLanguage.openMap(window.__CHOKEPOINT_MAP);
+  if (!mod && CPMapLinks.isMission(map,mission) && !query.has('playback') && !query.has('localMatch')) {
+    window.CPMissions = {
+      nextMissionURL: () => CPMapLinks.nextMissionURL(catalog,window.__CHOKEPOINT_MAP,CZMapLanguage.language)
+    };
+  }
   await import('../crossing.js');
   await import('../game-bridge.js');
 

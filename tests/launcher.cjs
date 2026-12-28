@@ -40,11 +40,68 @@ async function credits(page, french) {
   assert(await open.evaluate(button=>document.activeElement===button));
 }
 
-async function gallery(page) {
-  await page.goto(base+'#extras');
-  await page.waitForSelector('#extras a[href="#solo"]');
-  assert.equal(await page.locator('#extras a, #extras button').count(),1);
+async function quickPlay(page) {
+  const fr = await page.evaluate(() => CZMapLanguage.language === 'fr');
+  assert.equal(await page.locator('#extras, a[href="#extras"]').count(),0);
   assert.equal(await page.locator('#learn[href*="map=proving-grounds"]').count(),1);
+  await page.click('#play');
+  await page.waitForSelector('#full-modes .card');
+  assert.deepEqual(await page.locator('#modes .card').evaluateAll(links => links.map(a=>a.hash)),
+    ['#solo','#defusal','#hostage','#vip']);
+  const quick = page.locator('#modes a[href="#solo"]');
+  assert.equal(await quick.locator('.mode-label').textContent(),fr ? 'Partie rapide' : 'Quick play');
+  assert.equal(await quick.locator('strong').textContent(),fr ? 'Missions en une manche' : 'Single-round missions');
+  assert.equal(await quick.locator('small').textContent(),fr ? '46 missions · 23 cartes · 1 manche' : '46 missions · 23 maps · 1 round');
+  assert.equal(await page.locator('.full-heading h3').textContent(),fr ? 'Parties complètes' : 'Full matches');
+  assert.match(await page.locator('.full-heading p').textContent(),/16/);
+  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[24,18,3]);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await quick.click();
+  const random = page.locator('#random-mission');
+  await random.waitFor();
+  assert.equal(await random.locator('span').textContent(),fr ? 'Mission au hasard' : 'Play a random mission');
+  assert.equal(await page.locator('#match-rules').isVisible(),false);
+  await page.fill('#map-search','Furnace');
+  assert(await random.isDisabled());
+  await page.click('#clear-filters');
+  await page.fill('#map-search',fr ? 'Forces spéciales' : 'Spec-Ops');
+  assert.equal(await page.locator('#maps a:visible').count(),23);
+  await page.fill('#map-search',fr ? 'Escorte de VIP' : 'VIP Escort');
+  assert.equal(await page.locator('#maps a:visible').count(),2);
+  // Return the same URL as Change mission. Gameplay itself is covered by test:solo:missions.
+  const game = base+'chokepoint.html?*';
+  await page.route(game, route => {
+    const url = new URL(route.request().url());
+    const params = new URLSearchParams({map:url.searchParams.get('map'),variant:url.searchParams.get('variant')});
+    return route.fulfill({status:302,headers:{location:base+'index.html?'+params+'#solo'}});
+  });
+  await page.fill('#map-search','Winter Ascent');
+  assert.equal(await page.locator('#maps a:visible').count(),1);
+  await random.click();
+  await page.waitForURL(url => url.searchParams.get('variant') === 'frontenac_funicular_breach' && url.hash === '#solo');
+  await page.waitForSelector('#maps a[data-variant="frontenac_funicular_breach"]:focus');
+  assert.equal(await page.inputValue('#map-search'),'Winter Ascent');
+  await page.fill('#map-search','Merc');
+  await page.click('#all-link');
+  await page.click('#back');
+  assert.equal(await page.inputValue('#map-search'),'Merc');
+  const target = page.locator('#maps a[data-variant="beton_garage_breach"]');
+  await target.evaluate(el => el.scrollIntoView({block:'center'}));
+  const scroll = await page.evaluate(()=>scrollY);
+  await target.click();
+  await page.waitForURL(url => url.searchParams.get('variant') === 'beton_garage_breach' && url.hash === '#solo');
+  await page.waitForSelector('#maps a[data-variant="beton_garage_breach"]:focus');
+  assert.equal(await page.inputValue('#map-search'),'Merc');
+  assert.equal(await page.evaluate(()=>scrollY),scroll);
+  await page.unroute(game);
+  await page.click('#back');
+  assert.equal(new URL(page.url()).hash,'#modes');
+  await page.goto(base+'#extras');
+  await page.waitForSelector('body[data-page=solo] #maps .card');
+  assert.equal(new URL(page.url()).hash,'#solo');
+}
+
+async function gallery(page) {
   const counts = {defusal:24,hostage:18,vip:3,solo:46,all:26};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
@@ -55,6 +112,8 @@ async function gallery(page) {
       const url = node.href && new URL(node.href);
       return {
         id:node.dataset.map, variant:node.dataset.variant, title:node.querySelector('strong').firstChild.textContent,
+        place:node.querySelector('.mission-map')?.textContent, role:node.querySelector('.mission-role')?.textContent,
+        summary:node.querySelector('p')?.textContent,
         map:url && url.searchParams.get('map'), key:url && url.searchParams.get('variant'),
         file:url && url.pathname.split('/').pop(), image:img.naturalWidth
       };
@@ -66,7 +125,16 @@ async function gallery(page) {
     const locale = await page.evaluate(() => CZMapLanguage.language);
     for (const card of cards) {
       const entry = official.find(m => m.id === card.id);
-      assert.equal(card.title,entry.names[locale]);
+      if (group === 'solo') {
+        const mission = entry.variants.find(v => v.id === card.key);
+        assert.equal(card.title,mission.names[locale]);
+        assert.equal(card.place,entry.names[locale]);
+        const roles = locale === 'fr' ? {OPS:'Forces spéciales',MRC:'Mercenaires'} : {OPS:'Spec-Ops',MRC:'Mercs'};
+        const modes = locale === 'fr' ? {defusal:'Désamorçage',hostage:'Sauvetage d’otages',vip:'Escorte de VIP'}
+          : {defusal:'Bomb Defusal',hostage:'Hostage Rescue',vip:'VIP Escort'};
+        assert.equal(card.role,roles[mission.side]+' · '+modes[mission.objective]);
+        assert.equal(card.summary,mission.summary[locale]);
+      } else assert.equal(card.title,entry.names[locale]);
       assert(card.image>0);
       if (group === 'all') continue;
       assert.equal(card.file,'chokepoint.html');
@@ -277,9 +345,7 @@ async function run() {
     await page.goto(base+'?style=invalid');
     await multiplayerLink(page,'fr');
     await credits(page,true);
-    await page.click('#play');
-    await page.waitForSelector('#modes .card');
-    assert.equal(await page.locator('#modes .card').count(),3);
+    await quickPlay(page);
     await gallery(page);
     await crossings(page);
     await crossingMotion(browser);
@@ -290,6 +356,7 @@ async function run() {
     await page.goto(base+'#home');
     await multiplayerLink(page,'en');
     await credits(page,false);
+    await quickPlay(page);
     await gallery(page);
     await packages(page);
     await page.goto(base+'index.html?map=proving-grounds&variant=practice');
@@ -300,7 +367,7 @@ async function run() {
       await page.waitForSelector('#play');
     }
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 26 maps, 92 variants, search, Extras, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 26 maps, 92 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

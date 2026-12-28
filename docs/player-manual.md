@@ -11,7 +11,7 @@
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
 | Play Bomb Defusal online | **Play Multiplayer** → choose a map and teams → **Create private match** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
-| Play a single round with a briefing | **Extras → Solo missions** → mission → **Enter match** |
+| Play a single round with a briefing | **Play Solo → Single-round missions** → choose a mission → **Start mission** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |
 
 For a guided start, try [your first round on Frimas](../README.md#your-first-round).
@@ -69,9 +69,13 @@ As the carrier, enter **A** or **B** and look for the plant prompt. Stop moving 
 
 Choose **Play as VIP** to control the VIP yourself. Stay with your escort and enter the marked exit. **Mercs** win by killing the VIP or preventing extraction until time runs out.
 
-### Solo missions
+### Single-round missions
 
-The 32 official solo missions each last one round. The briefing assigns your side and may change where you start or which sites you can use. You still have teammates, a buy menu and team radio. For example, in **Meltdown Retake** on Isotope, you start live play with a kit and the bomb already ticking at B.
+Under **Play Solo**, choose **Single-round missions** for a quick round with an assigned side and objective. Browse 46 missions across 23 maps or choose **Play a random mission**. Search by map, mission, side or mode to narrow the choices. Random play picks from the visible results.
+
+Each card shows your assignment. Open it to read the briefing, then choose **Start mission**. You still have teammates, a buy menu and team radio. A mission can change where you start or which sites you can use. In **Meltdown Retake** on Isotope, you start live play with a kit and the bomb already ticking at B.
+
+After the round, **Retry mission** keeps your assignment. **Next mission** opens the next briefing in the full list, returning to the first after the last. **Change mission** takes you back to the list.
 
 ## Operators
 

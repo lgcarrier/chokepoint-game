@@ -96,7 +96,9 @@ To try a community map, replace `--map Frimas` with `--package ../chokepoint-gam
 
 ## Maps
 
-The 26 official maps offer 92 variants, including 24 Bomb Defusal scenarios, 18 Hostage Rescue scenarios, 3 VIP Escort scenarios, 46 solo missions and the Proving Grounds training course.
+The 26 official maps offer 92 variants, including 24 Bomb Defusal scenarios, 18 Hostage Rescue scenarios, 3 VIP Escort scenarios, 46 single-round missions and the Proving Grounds training course.
+
+Under **Play Solo**, choose **[Single-round missions](docs/player-manual.md#single-round-missions)** for an assigned side and a short briefing. Pick a mission or play one at random. For a full match, choose Bomb Defusal, Hostage Rescue or VIP Escort and pick your side. The first team to win 16 rounds wins the match.
 
 [Béton](docs/beton.md) links a rooftop birch garden to a two-storey duplex by a glass bridge. [Trace the routes](docs/beton-plan.svg) from the riverfront garage to the terraces, then choose a time of day and clear skies, rain, light snow or a snowstorm.
 

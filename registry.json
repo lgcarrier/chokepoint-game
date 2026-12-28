@@ -25,6 +25,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Hold the gates at Mid and listen for footsteps under the bridge.",
+          "fr": "Tenez les portes du centre et guettez les pas sous le pont."
+        },
         "briefing": {
           "en": "Hold the paired gates at Mid. Listen for movement beneath the bridge as the attackers approach the sites.",
           "fr": "Tenez les doubles portes au centre. Écoutez les pas sous le pont pour repérer les adversaires qui approchent des sites."
@@ -42,6 +46,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Take Long A and plant the C4 by the ruined dome.",
+          "fr": "Suivez le passage long vers A et posez le C4 près du dôme en ruine."
+        },
         "briefing": {
           "en": "Carry the C4 up Long A to the ruined dome. Your teammates approach the belvedere by the short ramp.",
           "fr": "Emportez le C4 par le passage long vers A et posez-le près du dôme en ruine. Vos coéquipiers rejoignent le belvédère par la rampe courte."
@@ -95,6 +103,10 @@
         },
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Hold the glass skybridge and listen for boots in the garage.",
+          "fr": "Tenez la passerelle et guettez les pas dans le stationnement."
+        },
         "briefing": {
           "en": "Hold the glass skybridge above the courtyard. Listen for footsteps in the garage to anticipate the attack on the garden or the duplex.",
           "fr": "Tenez la passerelle vitrée au-dessus de la cour. Écoutez les pas dans le stationnement pour prévoir une attaque au jardin ou au duplex."
@@ -112,6 +124,10 @@
         },
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Cut through the garage and plant at B in the duplex.",
+          "fr": "Traversez le stationnement et posez le C4 au site B, dans le duplex."
+        },
         "briefing": {
           "en": "Carry the C4 from the quay through the garage. Climb the east stairs and clear both floors of the duplex before planting at B.",
           "fr": "Transportez le C4 du quai au stationnement. Montez l’escalier est et sécurisez les deux étages du duplex avant de poser la bombe au site B."
@@ -157,6 +173,10 @@
         },
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Watch the iron stairs and protect the backyard at A.",
+          "fr": "Surveillez l’escalier de fer et défendez la cour arrière au site A."
+        },
         "briefing": {
           "en": "Hold the apartment above the alley. Listen for boots on the iron stairs and protect the backyard at A.",
           "fr": "Tenez la passerelle au-dessus de la ruelle. Surveillez l’escalier de fer et protégez la cour arrière au site A."
@@ -174,6 +194,10 @@
         },
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Slip through the cellar and plant the C4 at A.",
+          "fr": "Passez par le sous-sol et posez le C4 au site A."
+        },
         "briefing": {
           "en": "Carry the C4 through the cellar while your squad takes the west lane. Come up behind the sheds and plant at A.",
           "fr": "Passez par le sous-sol avec le C4 pendant que votre escouade prend la rue ouest. Ressortez derrière les cabanons et posez la bombe au site A."
@@ -220,6 +244,10 @@
         },
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Defend site A from behind the evaporators.",
+          "fr": "Défendez le site A à l’abri des évaporateurs."
+        },
         "briefing": {
           "en": "Hold A behind the evaporators. Listen for boots in the mud at the barn doors and the echo of a second team coming up from the cellar.",
           "fr": "Défendez le site A derrière les évaporateurs. Surveillez les grandes portes et tendez l’oreille pour repérer la deuxième équipe qui remonte du caveau."
@@ -237,6 +265,10 @@
         },
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Follow the blue sap lines and plant by the evaporators at A.",
+          "fr": "Suivez les tubulures bleues et posez le C4 au site A."
+        },
         "briefing": {
           "en": "Carry the C4 along the blue sap lines. As your teammates emerge from the cellar, breach the double doors and plant beside the evaporators at A.",
           "fr": "Suivez les tubulures bleues avec le C4. Quand vos coéquipiers sortent du caveau, passez par les grandes portes et posez la bombe près des évaporateurs, au site A."
@@ -282,6 +314,10 @@
         },
         "objective": "hostage",
         "side": "OPS",
+        "summary": {
+          "en": "Escort both hostages from the church to the dock.",
+          "fr": "Ramenez les deux otages de l’église au quai."
+        },
         "briefing": {
           "en": "Cover the north bridge with smoke while your squad crosses the river. Clear the hillside church and escort both hostages to the dock.",
           "fr": "Lancez un fumigène sur le pont nord pour couvrir la traversée de votre équipe. Sécurisez l’église et escortez les deux otages jusqu’au quai."
@@ -299,6 +335,10 @@
         },
         "objective": "hostage",
         "side": "MRC",
+        "summary": {
+          "en": "Hold the church courtyard and watch all three bridges.",
+          "fr": "Tenez le parvis de l’église et surveillez les trois ponts."
+        },
         "briefing": {
           "en": "Hold the church courtyard and watch all three bridges. Cut off the rescue team before they reach the upper terrace.",
           "fr": "Tenez le parvis de l’église et surveillez les trois ponts. Interceptez l’équipe de sauvetage avant qu’elle atteigne la terrasse supérieure."
@@ -344,6 +384,10 @@
         },
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Hold the service bridge and protect the turbines at B.",
+          "fr": "Tenez le pont de service et protégez les turbines au site B."
+        },
         "briefing": {
           "en": "Hold the service bridge. Listen for boots on the steel deck below and protect the turbines at B.",
           "fr": "Tenez le pont de service. Écoutez les pas sur le plancher métallique en contrebas et protégez les turbines au site B."
@@ -361,6 +405,10 @@
         },
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Carry the C4 through the penstock gallery and plant at B.",
+          "fr": "Prenez la galerie des conduites forcées et posez le C4 au site B."
+        },
         "briefing": {
           "en": "Carry the C4 through the penstock gallery and plant at B while your squad takes the upper catwalk.",
           "fr": "Passez par la galerie des conduites forcées et posez le C4 au site B pendant que votre équipe emprunte la passerelle."
@@ -406,6 +454,10 @@
         },
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Cover the west platform at B from the footbridge.",
+          "fr": "Protégez le quai ouest au site B depuis la passerelle."
+        },
         "briefing": {
           "en": "Hold the footbridge above the trains. Watch the west platform at B and listen for footsteps in the service tunnel.",
           "fr": "Défendez la passerelle au-dessus des trains. Surveillez le quai ouest au site B et écoutez les pas dans le tunnel de service."
@@ -423,6 +475,10 @@
         },
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Take the C4 past the turnstiles and down the escalators to B.",
+          "fr": "Passez les tourniquets et descendez au site B avec le C4."
+        },
         "briefing": {
           "en": "Carry the C4 through the turnstiles. Take the escalators to B while your squad crosses the tracks.",
           "fr": "Franchissez les tourniquets avec le C4. Descendez au site B par les escaliers mécaniques pendant que votre équipe traverse les voies."
@@ -494,6 +550,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Hold the suspension bridge and listen for movement below.",
+          "fr": "Tenez le pont suspendu et guettez les pas en contrebas."
+        },
         "briefing": {
           "en": "Hold the suspension bridge. Listen for footsteps below to read which site the attackers are approaching.",
           "fr": "Tenez le pont suspendu. Écoutez les pas en contrebas pour savoir vers quel site se dirigent les adversaires."
@@ -512,6 +572,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Carry the C4 through the ice caves to the rescue village.",
+          "fr": "Apportez le C4 au village de secours par les grottes de glace."
+        },
         "briefing": {
           "en": "Take the C4 through the ice caves to the rescue village. Your teammates join you by the east switchback.",
           "fr": "Transportez le C4 jusqu’au village de secours par les grottes de glace. Vos coéquipiers vous y rejoignent par le sentier en lacets à l’est."
@@ -547,6 +611,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "MRC",
+        "summary": {
+          "en": "Drop through the vent and plant the C4 in Lower Containment.",
+          "fr": "Descendez par le conduit et posez le C4 dans l’enceinte inférieure."
+        },
         "briefing": {
           "en": "Carry the device through the reactor hall and down the floor vent. Plant it in Lower Containment and defend it.",
           "fr": "Transportez la bombe dans la salle du réacteur et descendez par le conduit au sol. Posez-la dans l’enceinte inférieure et protégez-la."
@@ -563,6 +631,10 @@
         "group": "solo",
         "objective": "defusal",
         "side": "OPS",
+        "summary": {
+          "en": "Reach the reactor core and defuse the bomb.",
+          "fr": "Désamorcez la bombe au cœur du réacteur."
+        },
         "briefing": {
           "en": "The device is already ticking in Lower Containment. Reach the core and defuse it with your team.",
           "fr": "La bombe est déjà amorcée dans l’enceinte inférieure. Rejoignez le cœur du réacteur et désamorcez-la avec votre équipe."
@@ -608,6 +680,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Bring all four hostages back to the airboat landing.",
+          "fr": "Ramenez les quatre otages au quai des hydroglisseurs."
+        },
         "briefing": {
           "en": "Take the west boardwalk to the sawmill, then cross to the compound. Bring all four hostages back to the airboat landing.",
           "fr": "Prenez la passerelle ouest jusqu’à la scierie, puis traversez jusqu’au camp. Ramenez les quatre otages au quai des hydroglisseurs."
@@ -624,6 +700,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Defend the sawmill and the compound against the rescue team.",
+          "fr": "Défendez la scierie et le camp contre l’équipe de sauvetage."
+        },
         "briefing": {
           "en": "Hold the sawmill and the compound. Listen for the rescue team in the canal below the covered bridge.",
           "fr": "Tenez la scierie et le camp. Écoutez les déplacements de l’équipe de sauvetage dans le canal sous le pont couvert."
@@ -667,6 +747,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Escort all four hostages from the manor to the bridge.",
+          "fr": "Escortez les quatre otages du manoir jusqu’au pont."
+        },
         "briefing": {
           "en": "Your squad draws attention in the market. Take Olive Alley to the manor and escort all four hostages to the bridge.",
           "fr": "Votre escouade fait diversion au marché. Prenez la ruelle des Oliviers jusqu’au manoir et ramenez les quatre otages au pont."
@@ -683,6 +767,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Hold the manor and watch the balcony and east stairs.",
+          "fr": "Tenez le manoir et surveillez le balcon et l’escalier est."
+        },
         "briefing": {
           "en": "Hold the manor. The rescue team is approaching through the balcony, the front steps and the east stair.",
           "fr": "Tenez le manoir. L’équipe de sauvetage approche par le balcon, le parvis et l’escalier est."
@@ -726,6 +814,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Escort all four employees to the south plaza.",
+          "fr": "Ramenez les quatre employés au parvis sud."
+        },
         "briefing": {
           "en": "Meet your team at the executive suite via the skybridge or cubicles. Bring all four employees back to the south plaza.",
           "fr": "Passez par la passerelle ou les cubicules pour rejoindre votre équipe au bureau de la direction. Ramenez les quatre employés au parvis sud."
@@ -742,6 +834,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Defend the executive wing and watch the skybridge.",
+          "fr": "Défendez l’aile de la direction et surveillez la passerelle."
+        },
         "briefing": {
           "en": "Hold the executive wing. The rescue team is coming through the main hall, the skybridge and the server room.",
           "fr": "Tenez l’aile de la direction. L’équipe de sauvetage arrive par le couloir principal, la passerelle et la salle des serveurs."
@@ -785,6 +881,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Rescue all four hostages and bring them to the turnout.",
+          "fr": "Libérez les quatre otages et ramenez-les au stationnement."
+        },
         "briefing": {
           "en": "Take the cave and storm drain to the furnace room while your squad draws attention on the road. Bring all four hostages back to the turnout.",
           "fr": "Passez par la grotte et le collecteur pluvial jusqu’à la chaufferie pendant que votre escouade fait diversion sur la route. Ramenez les quatre otages au stationnement."
@@ -802,6 +902,10 @@
         "objective": "hostage",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Defend the manor and watch the skylight and veranda.",
+          "fr": "Défendez le manoir et surveillez le puits de lumière et la véranda."
+        },
         "briefing": {
           "en": "Hold the manor with your four teammates. The rescue squad is approaching the garage, veranda, skylight and mechanical room.",
           "fr": "Défendez le manoir avec vos quatre coéquipiers. L’escouade de sauvetage approche par le garage, la véranda, le puits de lumière et la chaufferie."
@@ -842,6 +946,10 @@
         "objective": "vip",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Escort the VIP through the scenery workshop to the vans at B.",
+          "fr": "Escortez le VIP par l’atelier de décors jusqu’aux fourgons en B."
+        },
         "briefing": {
           "en": "Draw the guards toward the grand foyer. Escort the VIP through the scenery workshop to the vans at B.",
           "fr": "Attirez les gardes vers le grand foyer. Escortez le VIP par l’atelier de décors jusqu’aux fourgons au point B."
@@ -859,6 +967,10 @@
         "objective": "vip",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Intercept the VIP from the catwalk above the stage.",
+          "fr": "Interceptez le VIP depuis la passerelle au-dessus de la scène."
+        },
         "briefing": {
           "en": "Take the rigging catwalk above the stage. Listen for footsteps on the boards and intercept the VIP before either extraction.",
           "fr": "Prenez la passerelle des cintres au-dessus de la scène. Écoutez les pas sur les planches et interceptez le VIP avant son évacuation."
@@ -909,6 +1021,10 @@
         "objective": "hostage",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Escort all four hostages from the hangar through the gorge.",
+          "fr": "Ramenez les quatre otages du hangar en passant par la gorge."
+        },
         "briefing": {
           "en": "Your squad draws attention to the temple terrace. Take the eastern tunnels to the comm post, then escort all four hostages from the hangar back through the gorge.",
           "fr": "Votre escouade fait diversion à la terrasse du temple. Passez par les tunnels de l’est pour rejoindre le poste radio, puis ramenez les quatre otages du hangar par la gorge."
@@ -927,6 +1043,10 @@
         "objective": "hostage",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Guard the aqueduct doors and cut off the rescue team.",
+          "fr": "Bloquez l’équipe de sauvetage aux portes de l’aqueduc."
+        },
         "briefing": {
           "en": "Guard the aqueduct’s timber doors. Listen for footsteps in the water below to intercept a rescue before the escort reaches the southern clearing.",
           "fr": "Gardez les portes en bois de l’aqueduc. Écoutez les pas dans l’eau en contrebas pour intercepter l’escorte avant qu’elle atteigne la clairière au sud."
@@ -968,6 +1088,10 @@
         "objective": "defusal",
         "group": "solo",
         "side": "OPS",
+        "summary": {
+          "en": "Guard the cloister doors and cover the route to the wine cellar.",
+          "fr": "Gardez les portes du cloître et couvrez l’accès au chai."
+        },
         "briefing": {
           "en": "Hold the cloister doors. Listen for footsteps in the vaults and cover the approach to the wine cellar.",
           "fr": "Tenez les portes du cloître. Écoutez les pas sous les voûtes et couvrez l’accès au chai."
@@ -986,6 +1110,10 @@
         "objective": "defusal",
         "group": "solo",
         "side": "MRC",
+        "summary": {
+          "en": "Take the coastal road to the bell tower and plant at A.",
+          "fr": "Gagnez le clocher par le chemin côtier et posez le C4 au site A."
+        },
         "briefing": {
           "en": "Take the coastal lane to the bell tower while your squad climbs the terrace steps. Plant at A.",
           "fr": "Gagnez le clocher par le chemin côtier pendant que votre escouade monte l’escalier de la terrasse. Posez la bombe en A."
@@ -1037,6 +1165,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the cistern bridge and protect the treasury at B.",
+          "fr": "Tenez la passerelle et protégez la salle du trésor au site B."
+        },
         "briefing": {
           "en": "Hold the bridge over the cistern. Listen for footsteps in the galleries and stop the Mercs from reaching the treasury at B.",
           "fr": "Tenez la passerelle au-dessus de la citerne. Guettez les bruits de pas dans les galeries et bloquez l’accès à la salle du trésor, au site B."
@@ -1055,6 +1187,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Climb the west stairs and plant at A under the watchtower.",
+          "fr": "Montez l’escalier ouest et posez le C4 en A, au pied de la tour."
+        },
         "briefing": {
           "en": "Leave the Zodiac dock and climb the west stairs while your squad crosses the bridge. Plant at A, under the watchtower.",
           "fr": "Quittez le quai des Zodiacs et montez l’escalier ouest pendant que votre escouade traverse la passerelle. Posez la bombe au site A, au pied de la tour de guet."
@@ -1102,6 +1238,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the portico, then defend site B in the nave.",
+          "fr": "Tenez le portique, puis défendez le site B dans la nef."
+        },
         "briefing": {
           "en": "Hold the portico above the grand staircase. Listen for footsteps in the crypt and move to the nave to defend B.",
           "fr": "Tenez le portique en haut du grand escalier. Guettez les bruits de pas dans la crypte et rejoignez la nef pour défendre le site B."
@@ -1120,6 +1260,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Cross the crypt and plant at B in the nave.",
+          "fr": "Traversez la crypte et posez le C4 au site B, dans la nef."
+        },
         "briefing": {
           "en": "Climb from the boulevard to the esplanade. Screen the portico with smoke and take the crypt while your squad crosses the narthex. Plant at B in the nave.",
           "fr": "Montez du boulevard à l’esplanade. Lancez un fumigène devant le portique et empruntez la crypte pendant que votre escouade traverse le narthex. Posez la bombe au site B, dans la nef."
@@ -1169,6 +1313,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the terrace and defend the ballroom.",
+          "fr": "Tenez la terrasse et défendez la salle de bal."
+        },
         "briefing": {
           "en": "Hold the Terrasse des Flocons. Listen for the creak of the planks or echoes from the crypt, then fall back to defend B in the ballroom.",
           "fr": "Tenez la terrasse des Flocons. Guettez le craquement des planches ou l’écho des pas dans la crypte, puis repliez-vous vers la salle de bal pour défendre le site B."
@@ -1187,6 +1335,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Take the funicular tunnel and plant at B in the ballroom.",
+          "fr": "Prenez le tunnel du funiculaire et posez le C4 au site B."
+        },
         "briefing": {
           "en": "Climb from Le P’tit Grelot through the funicular tunnel. Use smoke to screen the gazebo as your squad crosses the boardwalk. Plant at B in the ballroom.",
           "fr": "Partez du P’tit Grelot et remontez le tunnel du funiculaire. Masquez le kiosque avec un fumigène pendant que votre escouade traverse la terrasse. Posez la bombe au site B, dans la salle de bal."
@@ -1234,6 +1386,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the glass jetway and protect the cargo ramp at B.",
+          "fr": "Tenez la passerelle et protégez la rampe de l’avion au site B."
+        },
         "briefing": {
           "en": "Hold the glass jetway. Listen for footsteps below the bridge and protect the cargo ramp at B.",
           "fr": "Tenez la passerelle vitrée. Guettez les bruits de pas sous la passerelle et protégez la rampe de l’avion au site B."
@@ -1252,6 +1408,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Follow the baggage belts and plant beside the freighter at B.",
+          "fr": "Suivez les convoyeurs et posez le C4 près de l’avion au site B."
+        },
         "briefing": {
           "en": "Follow the baggage belts to the east ramp. Screen the airside gate with smoke and plant beside the freighter at B.",
           "fr": "Suivez les convoyeurs à bagages jusqu’à la rampe est. Lancez un fumigène devant la grille et posez la bombe près de l’avion au site B."
@@ -1301,6 +1461,10 @@
           "en": "St. Lawrence Crossing",
           "fr": "Traversée du Saint-Laurent"
         },
+        "summary": {
+          "en": "Leave the bridge and defend the vehicle deck at B.",
+          "fr": "Descendez de la passerelle et défendez le pont-garage au site B."
+        },
         "briefing": {
           "en": "Descend from the bridge and defend the vehicle deck at B. Listen for footsteps on the engine grates beneath the cars.",
           "fr": "Descendez de la passerelle pour défendre le pont-garage au site B. Tendez l’oreille aux bruits de pas sur le caillebotis sous les voitures."
@@ -1317,6 +1481,10 @@
         "names": {
           "en": "Aft Boarding",
           "fr": "Abordage à la poupe"
+        },
+        "summary": {
+          "en": "Carry the C4 through the engine room to the white truck.",
+          "fr": "Passez par la salle des machines avec le C4 jusqu’au camion blanc."
         },
         "briefing": {
           "en": "Carry the C4 through the engine room. Surface beside the white truck while your team rushes B from the stern ramp.",
@@ -1365,6 +1533,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the bridge and defend the processing hall at B.",
+          "fr": "Tenez la passerelle et défendez la salle de traitement au site B."
+        },
         "briefing": {
           "en": "Hold the truss bridge below the control tower. Listen for footsteps on the grating and stop the Mercs from planting in the processing hall at B.",
           "fr": "Tenez la passerelle sous la tour de contrôle. Écoutez les pas sur le caillebotis et empêchez les Mercs de poser la bombe dans la salle de traitement au site B."
@@ -1383,6 +1555,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Climb the east stairs and plant by the separators at B.",
+          "fr": "Montez l’escalier est et posez le C4 près des séparateurs au site B."
+        },
         "briefing": {
           "en": "Slip through the lower pipe gallery from the boat dock. Take the east stairs while your squad crosses the bridge and plant beside the separators at B.",
           "fr": "Depuis le quai, traversez discrètement la galerie de conduites. Montez l’escalier est pendant que votre équipe franchit la passerelle et posez la bombe près des séparateurs au site B."
@@ -1430,6 +1606,10 @@
         "objective": "defusal",
         "side": "OPS",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Hold the catwalk and defend site B in the market hall.",
+          "fr": "Tenez la passerelle et défendez le site B dans le marché couvert."
+        },
         "briefing": {
           "en": "Hold the catwalk above the night market. Listen for footsteps in the subway and stop the Mercs from planting at B inside the market hall.",
           "fr": "Tenez la passerelle au-dessus du marché de nuit. Guettez les bruits de pas dans le métro et empêchez les mercenaires de poser la bombe au site B, dans le marché couvert."
@@ -1448,6 +1628,10 @@
         "objective": "defusal",
         "side": "MRC",
         "defaultBots": "tactical",
+        "summary": {
+          "en": "Take the subway route and plant at B in the market hall.",
+          "fr": "Remontez du métro et posez le C4 au site B, dans le marché couvert."
+        },
         "briefing": {
           "en": "Take the subway past the turnstiles. Climb the east stairs while your squad takes the escalators, then plant at B in the market hall.",
           "fr": "Passez les tourniquets du métro. Montez l’escalier est pendant que votre escouade emprunte les escaliers mécaniques, puis posez la bombe au site B dans le marché couvert."

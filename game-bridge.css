@@ -96,6 +96,30 @@
 }
 .chokepoint-game .m-title :focus-visible {outline:2px solid #ffbd60;outline-offset:3px}
 
+/* A played mission keeps its assigned role. A neutral observer can still choose a team. */
+.cp-match-replay:not(.cz-mission-end) :is(.cz-mission-name,[data-cz-retry],[data-cz-next]),
+.cz-mission-end [data-team] { display:none }
+body:has(> .cp-round-ui:not([hidden]) > .cz-mission-end:not([hidden]))
+  :is(.touch,.hud,.cp-touch-silencer,.cp-inventory,.cp-equipment-ui,.cp-pickup-prompt) { display:none!important }
+.cp-round-ui:has(> .cz-mission-end:not([hidden])) { z-index:50; background:#050a0d91; pointer-events:auto }
+.cp-round-ui:has(> .cz-mission-end:not([hidden])) > :not(.cz-mission-end) { display:none }
+.cp-match-replay.cz-mission-end {
+  display:flex; flex-wrap:wrap; gap:10px; width:min(680px,94vw); padding:clamp(14px,3vw,24px);
+  background:#11191cf5; border-color:var(--line); border-top:3px solid var(--signal);
+  touch-action:pan-y; overscroll-behavior:contain;
+}
+.cz-mission-end :is(.cz-mission-name,h2,.cp-breakdown) { flex-basis:100%; margin:0; min-width:0 }
+.cz-mission-name { color:var(--signal); font:600 14px/1.2 var(--f-label); letter-spacing:.12em; text-transform:uppercase }
+.cz-mission-end h2 { font:800 clamp(24px,4vw,36px)/1.1 var(--f-display); text-transform:uppercase }
+.cz-mission-end .btn {
+  flex:1 1 148px; margin:0; min-height:46px; padding:5px 8px;
+  font:650 15px/1.2 var(--f-label); letter-spacing:.075em;
+}
+.cz-mission-end .btn:focus-visible { outline:2px solid var(--bone); outline-offset:3px }
+@media (max-width:540px) {
+  .cz-mission-end .btn { flex-basis:100% }
+}
+
 .chokepoint-game #boot {background:linear-gradient(90deg,#0c1413eb,#17201dcc),var(--cz-map-image,none) center/cover,#15201d}
 .cz-loading-objective {color:#eee5cf;font:600 15px/1.5 sans-serif}
 .cz-error-actions p {flex-basis:100%;color:#f2e9da}

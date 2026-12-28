@@ -5,6 +5,7 @@
   window.__CHOKEPOINT_BRIDGE = true;
   document.documentElement.classList.add('chokepoint-game');
   const map = window.__CHOKEPOINT_MAP;
+  const missions = window.CPMissions;
   const practice = map.variant === 'practice' && !map.scrimmage;
   const query = new URLSearchParams(location.search);
   const fromHome = map.variant === 'practice' && query.get('from') === 'home';
@@ -18,10 +19,11 @@
     else {
       url.searchParams.set('map',map.id);
       url.searchParams.set('variant',map.variant);
+      if (missions) url.hash = 'solo';
     }
     return url.href;
   };
-  const backLabel = () => fromHome ? t('Menu principal','Main menu') : t('Retour aux cartes','Back to maps');
+  const backLabel = () => fromHome ? t('Menu principal','Main menu') : missions ? t('Retour aux missions','Back to missions') : t('Retour aux cartes','Back to maps');
   let menu, dialog, returnFocus, stopped = false;
   const safe = (object, method, ...args) => {
     try { const result = object?.[method]?.(...args); result?.catch?.(() => {}); } catch (_) { /* Navigation must still complete. */ }
@@ -41,12 +43,14 @@
     safe(g?.practiceContacts, 'dispose');
     safe(g?.renderer, 'setAnimationLoop', null);
   }
-  async function leave() {
+  async function navigate(url) {
+    if (stopped) return;
     stop();
     const game = window.__G;
     await Promise.allSettled([game?.gameplay?.finish?.('exit'), game?.botPolicy?.finish?.('exit')]);
-    location.assign(destination());
+    location.assign(url);
   }
+  const leave = () => navigate(destination());
   function confirmExit(button) {
     const screen = button.closest('[data-s]')?.dataset.s;
     if (!['title', 'paused', 'dead', 'complete'].includes(screen) || menu.dataset.screen !== screen || window.__G?.game?.state !== screen || !button.getClientRects().length) return;
@@ -319,10 +323,13 @@
     const group = title.querySelector('button[data-team]')?.parentElement;
     if (group && map.briefing && map.side) group.hidden = group.childElementCount < 2;
     group?.setAttribute('aria-label',t('Choisir son camp','Choose your side'));
-    put(title.querySelector('[data-act="deploy"]'), practice ? t('Entrer au centre','Enter training grounds') : observing ? t('Observer la partie','Watch match') : match ? t('Entrer en partie','Enter match') : t('Entrer en mission','Enter mission'));
-    for (const button of menu.querySelectorAll('.cz-return')) put(button,fromHome ? backLabel() : t('Changer de carte','Change map'));
+    put(title.querySelector('[data-act="deploy"]'), practice ? t('Entrer au centre','Enter training grounds') : observing ? t('Observer la partie','Watch match') : missions ? t('Commencer la mission','Start mission') : match ? t('Entrer en partie','Enter match') : t('Entrer en mission','Enter mission'));
+    const change = missions ? t('Changer de mission','Change mission') : t('Changer de carte','Change map');
+    const retry = t('Rejouer la mission','Retry mission');
+    for (const button of menu.querySelectorAll('.cz-return')) put(button,fromHome ? backLabel() : change);
     for (const [action,fr,en] of [['resume','Reprendre','Resume'],['retry','Rejouer','Play again'],['redeploy','Rejouer','Play again'],['restart','Recommencer','Restart'],['settings','Options','Options'],['controls','Commandes','Controls']]) {
-      for (const button of menu.querySelectorAll('[data-act="'+action+'"]')) put(button,t(fr,en));
+      const label = missions && !observing && ['restart','retry','redeploy'].includes(action) ? retry : t(fr,en);
+      for (const button of menu.querySelectorAll('[data-act="'+action+'"]')) put(button,label);
     }
     for (const screen of menu.querySelectorAll('[data-s="paused"],[data-s="dead"],[data-s="complete"]')) {
       put(screen.querySelector('.cz-brand'),'CHOKEPOINT · '+map.name);
@@ -330,20 +337,38 @@
       put(screen.querySelector('.m-h'),t(...labels[screen.dataset.s]));
     }
     if (dialog) {
-      put(dialog.querySelector('h2'),t('Quitter la partie?','Leave the game?'));
-      put(dialog.querySelector('p'),t('Votre progression dans cette partie sera perdue.','Your progress in this game will be lost.'));
+      put(dialog.querySelector('h2'),missions ? t('Quitter la mission?','Leave this mission?') : t('Quitter la partie?','Leave the game?'));
+      put(dialog.querySelector('p'),missions ? t('Votre progression dans cette mission sera perdue.','Your progress in this mission will be lost.') : t('Votre progression dans cette partie sera perdue.','Your progress in this game will be lost.'));
       put(dialog.querySelector('[data-cz-stay]'),t('Continuer de jouer','Keep playing'));
-      put(dialog.querySelector('[data-cz-leave]'),t('Quitter','Leave game'));
+      put(dialog.querySelector('[data-cz-leave]'),missions ? t('Quitter la mission','Leave mission') : t('Quitter','Leave game'));
     }
     const replay = document.querySelector('.cp-match-replay');
     if (replay) {
-      put(replay.querySelector('h2'),t('Rejouer','Play again'));
+      if (!missions || observing) put(replay.querySelector('h2'),t('Rejouer','Play again'));
       for (const button of replay.querySelectorAll('button[data-team]')) put(button,teams[button.dataset.team]);
       if (!replay.querySelector('.cz-return')) {
         const back = document.createElement('button'); back.className = 'btn cz-return';
         back.onclick = leave; replay.append(back);
       }
-      put(replay.querySelector('.cz-return'),t('Changer de carte','Change map'));
+      const back = replay.querySelector('.cz-return');
+      put(back,change);
+      if (missions) {
+        put(replay.querySelector('.cz-mission-name'),map.name+' · '+name);
+        put(replay.querySelector('[data-cz-retry]'),retry);
+        const url = missions.nextMissionURL();
+        let next = replay.querySelector('[data-cz-next]');
+        if (url) {
+          if (!next) {
+            next = document.createElement('button');
+            next.type = 'button';
+            next.className = 'btn';
+            next.dataset.czNext = '';
+            back.before(next);
+          }
+          put(next,t('Mission suivante','Next mission'));
+          next.onclick = () => navigate(url);
+        } else next?.remove();
+      }
     }
   }
   window.addEventListener('maplanguagechange',refreshCopy);

@@ -478,7 +478,9 @@ async function installMatchRounds(G, config, {
   const spectator = G.spectator = CZ.createSpectator({
     THREE: G.THREE, camera: G.camera, post: G.render.post, match: () => match, human: () => human,
     canTakeOver:id => takeover === 'manual' && canTakeOver(id), takeOver,
-    playing: () => G.game.state === 'playing',
+    // A fallen player follows teammates until the final result. Give the
+    // mission controls the screen even if the player hid the spectator HUD.
+    playing: () => G.game.state === 'playing' && !(window.CPMissions && human && match.state.phase === 'matchEnd'),
     collide: (origin, dir, max) => G.physics.raycast(origin, dir, max)?.dist,
     watchDebug:(actor,dir)=>({post:ai.watchPost(actor),ray:botCombat.inspectRay(actor,dir)}),
     aimPoint(actor) {

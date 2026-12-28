@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { worlds } from '../maps/official/worlds.js';
+import '../match-rules.js';
 
 const root = new URL('../', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('registry.json', root), 'utf8'));
@@ -47,6 +48,7 @@ test('All 92 missions link to the common game page and declare their objectives'
         assert.ok(['OPS','MRC'].includes(v.side), v.url);
         assert.ok(modes.has(v.objective), v.url);
         assert.ok(v.names.en && v.names.fr && v.briefing.en && v.briefing.fr, v.url);
+        for (const lang of ['en','fr']) assert.ok(v.summary[lang].trim() && v.summary[lang] !== v.briefing[lang],v.url);
         counts.solo++;
       } else {
         assert.ok(['defusal','hostage','vip'].includes(v.id), v.url);
@@ -57,6 +59,28 @@ test('All 92 missions link to the common game page and declare their objectives'
   }
   assert.equal(urls.size, 92);
   assert.deepEqual(counts, {defusal:24, hostage:18, vip:3, solo:46, practice:1});
+});
+
+test('Next mission follows localized map order, wraps and skips training and local maps', t => {
+  const list = [...catalog,{...catalog[0],mod:true,id:'mod-example'}];
+  globalThis.document = {baseURI:'https://example.org/index.html'};
+  globalThis.location = new URL(document.baseURI);
+  t.after(() => { delete globalThis.document; delete globalThis.location; });
+  for (const lang of ['en','fr']) {
+    const missions = CPMapLinks.missions(list,lang);
+    assert.equal(new Set(missions.map(m => m.map.id)).size,23);
+    assert.equal(missions.length,46);
+    assert.equal(new Set(missions.map(m => m.variant.summary[lang])).size,46);
+    for (const [i,{map,variant}] of missions.entries()) {
+      const next = missions[(i+1)%missions.length];
+      if (i) assert.ok(map.names[lang].localeCompare(missions[i-1].map.names[lang],lang)>=0);
+      const url = CPMapLinks.nextMissionURL(list,{id:map.id,variant:variant.id},lang);
+      assert.equal(url.searchParams.get('map'),next.map.id);
+      assert.equal(url.searchParams.get('variant'),next.variant.id);
+      assert.equal(url.searchParams.get('rules'),'chokepoint');
+    }
+    assert.equal(CPMapLinks.nextMissionURL(list,{id:'proving-grounds',variant:'practice'},lang),null);
+  }
 });
 
 test('Replay identifiers match the package version and the bundled bot policy', async () => {
