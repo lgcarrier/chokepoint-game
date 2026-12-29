@@ -21,6 +21,14 @@ const point=([x,y,z])=>({x,y,z});
 const vector=p=>new Vector3(p.x,p.y,p.z);
 const up=new Vector3(0,1,0);
 
+test('Abyss prepares opening site routes only for bomb defusal', () => {
+  assert.equal(map.prepareSiteRoutes,true);
+  for(const variant of ['hostage','abyss_pipe_extract','abyss_catwalk_lockdown']){
+    const rescue=abyssMap(game,'hostage',variant);
+    assert.ok(!rescue.prepareSiteRoutes);
+    assert.equal(rescue.hostages.length,layout.hostages.length);
+  }
+});
 
 // Mockup survey, independent of the bounds and nav graph. Every path
 // must cross its own aperture, including the three gallery flights.

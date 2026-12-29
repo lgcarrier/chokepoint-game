@@ -43,7 +43,8 @@ export function abyssMap(G,mode,variant=globalThis.__CHOKEPOINT_MAP?.variant){
   const A=at(l.siteGoals.A),B=at(l.siteGoals.B);
   const west=[floor(21.5,2.5,25),floor(18,2.5,31)];
   const east=[floor(79,2,21.8),floor(84.6,2,29.6)];
-  if(!rescue)return {...base,sites:l.sites,siteGoals:{A,B},crates,staging,
+  // Prime the long routes between decks during the first buy freeze.
+  if(!rescue)return {...base,prepareSiteRoutes:true,sites:l.sites,siteGoals:{A,B},crates,staging,
     sitePositions:{A:[A,...west],B:[B,...east]}};
   const missionTeam=variant==='abyss_pipe_extract'?'OPS':variant==='abyss_catwalk_lockdown'?'MRC':undefined;
   return {...base,id:'abyss',missionTeam,
