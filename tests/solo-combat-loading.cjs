@@ -71,6 +71,12 @@ async function check() {
     assert.equal(await page.evaluate(()=>window.__fatal),null);
     if (process.env.EXPECTED_BUILD)
       assert.equal(await page.evaluate(()=>window.CPGameplayBuild),process.env.EXPECTED_BUILD);
+    const effects = await page.evaluate(() => ({
+      advanced: !!(__G.fx && __G.render.advanced),
+      prepared: __G.matchPerformance?.warmup?.particleDepth,
+    }));
+    if (effects.advanced) assert.equal(effects.prepared, true,
+      'Soft particles must have a depth target before the first shot');
     const profiler = process.env.PROFILE && await page.context().newCDPSession(page);
     if (profiler) {
       await profiler.send('Profiler.enable');

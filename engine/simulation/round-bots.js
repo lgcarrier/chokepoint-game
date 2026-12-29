@@ -67,6 +67,13 @@ export function createRoundBots(G, {
     match = current;
     const objectiveStrategy = createBotObjective?.({ match, map, nav, tactical, visible:sensorSight, seed,
       defuseApproaches });
+    if (tactical && map.prepareSiteRoutes && match.state.phase === 'freeze' &&
+        match.state.round === 1 && objectiveStrategy?.prepareSiteRoutes) {
+      // Only share revision-checked physics paths with the active controllers.
+      // Discard approximate watch zones, navigation counters and actor state.
+      const paths = createMatchRoundNav(G, map, { tactical });
+      objectiveStrategy.prepareSiteRoutes(paths, createMatchBotTactics(G, map, paths));
+    }
     G.level?.connector?.orders(objectiveStrategy,tactical);
     ai = createMatchBotAI({ match, map, nav, tactics, visible:sensorSight, visiblePoint,
       soundClear: (listener, emitter) => nav.lineOfSight(listener, emitter, 1.2, .06), eyeHeight, aimHeight: botCombat.aimHeight,

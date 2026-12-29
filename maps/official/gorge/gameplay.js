@@ -30,7 +30,7 @@ export function roundMap(G,rescue,mission=globalThis.__CHOKEPOINT_MAP?.variant){
   const map={spawns,buyZones,playFootfall:footfalls(G)};
   if(!rescue){
     const A=floor(...l.goals.A),B=floor(...l.goals.B);
-    return {...map,sites:l.sites,crates:l.crates,staging,siteGoals:{A,B},
+    return {...map,prepareSiteRoutes:true,sites:l.sites,crates:l.crates,staging,siteGoals:{A,B},
       sitePositions:{A:[A,...at([[58,9.5,15],[69,9.5,24]])],B:[B,...at([[74,1.5,64],[81,1.5,72]])]}};
   }
   return {...map,missionTeam:mission==='gorge_church_siege'?'OPS':mission==='gorge_high_ground_hold'?'MRC':undefined,

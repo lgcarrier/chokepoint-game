@@ -239,6 +239,13 @@ async function matchPrewarm(i) {
       for (const texture of textures) {
         if (!resident(texture)) { renderer.initTexture(texture); diagnostics.texturesInitialized++; }
       }
+      // The first soft particle requests the scene depth copy. Allocate it
+      // before a live render so no shot can switch the active framebuffer.
+      if (i.fx && i.render.advanced) {
+        const color = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha();
+        try { diagnostics.particleDepth = !!i.render.depthTexture; }
+        finally { renderer.setClearColor(color, alpha); }
+      }
       renderer.setRenderTarget(owned.target);
       renderer.setViewport(0, 0, 8, 8);
       renderer.setScissorTest(false);

@@ -134,10 +134,10 @@ export function createBoxPhysics(worldBox, {
         let E = s.length();
         return E < 1e-4 ? !0 : (s.multiplyScalar(1 / E), !o.raycast(_, s, E - 0.05));
       },
-      groundHeight(_, M, E = 50) {
+      groundHeight(_, M, E = 50, candidates = e) {
         let w = _ <= bounds.quayX ? bounds.groundY : bounds.seaY;
-        for (let S = 0; S < e.length; S++) {
-          let z = e[S];
+        for (let S = 0; S < candidates.length; S++) {
+          let z = candidates[S];
           z.bulletOnly ||
             (_ >= z.min.x &&
               _ <= z.max.x &&

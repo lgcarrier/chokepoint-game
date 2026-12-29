@@ -187,7 +187,8 @@ async function installMatchRounds(G, config, {
         break;
       }
       case 'damage': {
-        if (who && !who.human && event.attacker && event.attacker !== who.id &&
+        // A snapshot hides other players' positions. Only the host runs bot perception.
+        if (!api.snapshotCues && who && !who.human && event.attacker && event.attacker !== who.id &&
             match.getPlayer(event.attacker)?.team !== who.team) ai?.observeDamage?.(who.id);
         if (who?.human && player.alive) {
           const attacker = match.getPlayer(event.attacker);
@@ -858,7 +859,7 @@ async function installMatchRounds(G, config, {
   };
   player.damage = (amount, from, type = 'world') => damageHuman(amount, from, { type });
   G.events.on('equipment:detonate', event => {
-    if (event.ownerId) ai?.grenadeDetonated?.(event.ownerId, event.type, event.position);
+    if (!api.snapshotCues && event.ownerId) ai?.grenadeDetonated?.(event.ownerId, event.type, event.position);
   });
   G.events.on('equipment:throw', event => {
     const sender = event.ownerId ? match.getPlayer(event.ownerId) : human;

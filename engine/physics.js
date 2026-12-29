@@ -1,6 +1,54 @@
 import { Vector3 as W } from '../vendor/three/three.module.min.js';
 import { asVector3, STEP_HEIGHT as STEP } from './simulation/collision.js';
 
+// One synchronous search at a time per world. Reuse the high-water mark of
+// the heap, including duplicate entries when a cheaper route is discovered.
+// Equal scores keep their old order (parent first, then the left child).
+function createFrontier() {
+  const ids = [], scores = [];
+  let size = 0;
+  function push(id, score) {
+    let i = size++;
+    while (i) {
+      const parent = (i - 1) >> 1;
+      if (scores[parent] <= score) break;
+      ids[i] = ids[parent];
+      scores[i] = scores[parent];
+      i = parent;
+    }
+    ids[i] = id;
+    scores[i] = score;
+  }
+  function pop() {
+    const out = ids[0], id = ids[--size], score = scores[size];
+    let i = 0;
+    while (i * 2 + 1 < size) {
+      let child = i * 2 + 1;
+      if (child + 1 < size && scores[child + 1] < scores[child]) child++;
+      if (scores[child] >= score) break;
+      ids[i] = ids[child];
+      scores[i] = scores[child];
+      i = child;
+    }
+    ids[i] = id;
+    scores[i] = score;
+    return out;
+  }
+  return { push, pop, reset() { size = 0; }, get size() { return size; } };
+}
+
+// On the standard half- and three-quarter-metre grids, cell centers and
+// their differences are exact multiples of 1/8 m. For arbitrary custom
+// grids keep evaluating the original coordinates to preserve tie breaks.
+function gridDistances({w,h,cell,minX,minZ}) {
+  if (!Number.isInteger(cell * 4) || !Number.isInteger(minX * 8) || !Number.isInteger(minZ * 8) ||
+      Math.max(Math.abs(minX),Math.abs(minZ)) + Math.max(w,h)*cell > 2**48) return null;
+  const distances = new Float64Array(w * h);
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++)
+    distances[z*w+x] = Math.hypot(x*cell,z*cell);
+  return distances;
+}
+
 /* Chokepoint collision adapter. Metres, Y-up, capsule position is the feet.
  * Geometry and navigation use the same triangles. The graph retains a node
  * for every walkable vertical layer instead of flattening the warehouse roofs.
@@ -195,8 +243,8 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     if(u< -1e-6||v< -1e-6||u+v>1+1e-6)return null;
     return T.ay-((x-T.ax)*T.nx+(z-T.az)*T.nz)/T.ny;
   }
-  function floorAt(x,z,ceiling,ids,realOnly=false) {
-    let y=realOnly?-Infinity:originalGround(x,z,ceiling),surface='concrete';
+  function floorAt(x,z,ceiling,ids,realOnly=false,candidates) {
+    let y=realOnly?-Infinity:originalGround(x,z,ceiling,candidates),surface='concrete';
     for(const id of ids||local(x,z)) {
       const T=tris[id];if((realOnly&&T.noNav)||T.ny<0.65||T.miny>ceiling+EPS)continue;
       const h=heightOn(T,x,z);if(h!==null&&h<=ceiling+EPS&&h>y){y=h;surface=T.surface;}
@@ -204,13 +252,13 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     if(realOnly)for(const b of boxes())if(!b.bulletOnly&&!b.noNav&&x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z&&b.max.y<=ceiling+EPS&&b.max.y>y){y=b.max.y;surface=b.surface;}
     return {y,surface};
   }
-  function ceilingAt(x,z,minimum,ids,ignoreNoNav=false) {
+  function ceilingAt(x,z,minimum,ids,ignoreNoNav=false,candidates=boxes()) {
     let y=Infinity;
     for(const id of ids||local(x,z)){
       const T=tris[id];if((ignoreNoNav&&T.noNav)||T.ny>-.65||T.maxy<minimum-EPS)continue;
       const h=heightOn(T,x,z);if(h!==null&&h>=minimum-EPS&&h<y)y=h;
     }
-    for(const b of boxes())if(!b.bulletOnly&&!(ignoreNoNav&&b.noNav)&&x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z&&b.min.y>=minimum-EPS&&b.min.y<y)y=b.min.y;
+    for(const b of candidates)if(!b.bulletOnly&&!(ignoreNoNav&&b.noNav)&&x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z&&b.min.y>=minimum-EPS&&b.min.y<y)y=b.min.y;
     return y;
   }
   o.groundHeight=(x,z,ceiling=50)=>floorAt(x,z,ceiling).y;
@@ -286,6 +334,20 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     if(!samples){samples=[[0,0],...Array.from({length:16},(_,n)=>[Math.cos(n*Math.PI/8)*rad,Math.sin(n*Math.PI/8)*rad])];radialSupport.set(rad,samples);}
     return samples;
   }
+  // All support probes in this substep share the swept footprint. Only
+  // reject boxes outside its XZ bounds. The exact point and height tests
+  // still run in their original order, including doors and movable boxes.
+  function supportBoxes(oldX,oldZ,x,z,r) {
+    const all=boxes();
+    if(all.length<8)return all;
+    const near=[], x0=Math.min(oldX,x)-r,x1=Math.max(oldX,x)+r;
+    const z0=Math.min(oldZ,z)-r,z1=Math.max(oldZ,z)+r;
+    for (const b of all) {
+      if(b.max.x<x0||b.min.x>x1||b.max.z<z0||b.min.z>z1)continue;
+      near.push(b);
+    }
+    return near;
+  }
   o.moveCapsule=function(pos,vel,dt,rad=.32,height=1.8,stepUp=true,stepOverLip=false){
     counters.movements++;
     const out={onGround:false,hitWall:false,hitCeil:false,surface:'concrete'};
@@ -307,14 +369,15 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
         stepSamples.push([dx,dz],[-dx,-dz]);
       }
       if(stepSamples)samples=samples.concat(stepSamples);
+      const near=supportBoxes(oldX,oldZ,oldX+vel.x*tick,oldZ+vel.z*tick,rad+EPS);
       let support=-Infinity;
-      for(const [dx,dz] of samples) support=Math.max(support,floorAt(oldX+dx,oldZ+dz,oldY+.025).y);
+      for(const [dx,dz] of samples) support=Math.max(support,floorAt(oldX+dx,oldZ+dz,oldY+.025,undefined,false,near).y);
       const grounded=!wasRising&&oldY-support<.06;
       pos.x+=vel.x*tick;pos.z+=vel.z*tick;
       let ids=local(pos.x,pos.z,rad+.02);
       // A horizontal ceiling edge also blocks entry when the body cannot fit;
       // it need not have a separate vertical trim triangle at the opening.
-      let entryCeil=Infinity;for(const [dx,dz] of samples)entryCeil=Math.min(entryCeil,ceilingAt(pos.x+dx,pos.z+dz,oldY+.025,ids));
+      let entryCeil=Infinity;for(const [dx,dz] of samples)entryCeil=Math.min(entryCeil,ceilingAt(pos.x+dx,pos.z+dz,oldY+.025,ids,false,near));
       if(entryCeil<oldY+height-EPS&&ceilingAt(oldX,oldZ,oldY+.025)-oldY>=height-EPS){
         // A thin board protruding from a low ledge has a downward face in
         // front of its riser. Validate the top under each overlapping probe
@@ -334,10 +397,11 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       }
       const lift=grounded&&stepUp?STEP:EPS;
       let floor=-Infinity,surface='concrete';
-      for(const [dx,dz] of samples){const f=floorAt(pos.x+dx,pos.z+dz,oldY+lift,ids);if(f.y>floor){floor=f.y;surface=f.surface;}}
-      let ceil=Infinity;for(const [dx,dz] of samples)ceil=Math.min(ceil,ceilingAt(pos.x+dx,pos.z+dz,oldY+height-.02,ids));
+      for(const [dx,dz] of samples){const f=floorAt(pos.x+dx,pos.z+dz,oldY+lift,ids,false,near);if(f.y>floor){floor=f.y;surface=f.surface;}}
+      let ceil=Infinity;for(const [dx,dz] of samples)ceil=Math.min(ceil,ceilingAt(pos.x+dx,pos.z+dz,oldY+height-.02,ids,false,near));
       // Step only from support and with enough headroom. No mid-air floor snap.
       if(grounded&&stepUp&&floor>oldY+EPS&&floor<=oldY+STEP+EPS&&floor+height<ceil-EPS)pos.y=floor;
+      const beforeX=pos.x,beforeZ=pos.z;
       for(let pass=0;pass<4;pass++){
         let moved=false;
         for(const id of ids){const c=wallContact(tris[id],pos.x,pos.y,pos.z,rad,height);if(!c)continue;pos.x+=c.nx*c.push;pos.z+=c.nz*c.push;const vn=vel.x*c.nx+vel.z*c.nz;if(vn<0){vel.x-=c.nx*vn;vel.z-=c.nz*vn;}out.hitWall=moved=true;}
@@ -352,8 +416,11 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
         }
         if(!moved)break;
       }
-      const after=local(pos.x,pos.z,rad+.02);floor=-Infinity;ceil=Infinity;
-      for(const [dx,dz] of samples){const f=floorAt(pos.x+dx,pos.z+dz,Math.max(oldY,pos.y)+(grounded&&stepUp?STEP:EPS),after);if(f.y>floor){floor=f.y;surface=f.surface;}ceil=Math.min(ceil,ceilingAt(pos.x+dx,pos.z+dz,oldY+height-.025,after));}
+      // Wall responses can push the body outside the projected footprint.
+      const shifted=beforeX!==pos.x||beforeZ!==pos.z;
+      const finalBoxes=shifted?boxes():near;
+      const after=shifted?local(pos.x,pos.z,rad+.02):ids;floor=-Infinity;ceil=Infinity;
+      for(const [dx,dz] of samples){const f=floorAt(pos.x+dx,pos.z+dz,Math.max(oldY,pos.y)+(grounded&&stepUp?STEP:EPS),after,false,finalBoxes);if(f.y>floor){floor=f.y;surface=f.surface;}ceil=Math.min(ceil,ceilingAt(pos.x+dx,pos.z+dz,oldY+height-.025,after,false,finalBoxes));}
       const next=pos.y+vel.y*tick;
       // On a steep ascent the deck can rise faster than jumping feet.
       // Sweep the centre of the feet against the actual inclined plane,
@@ -377,7 +444,10 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
 
   const originalBuild=o.build.bind(o),originalGrid=o.nav._grid.bind(o.nav);
   const NAV_RADIUS=.32,NAV_HEIGHT=navHeight;
+  const frontier=createFrontier();
+  let costs, prev, travel, distances;
   function dynamicSegment(a,b){
+    if (!movingGroups.length) return true;
     // Most graph edges are nowhere near an open door. Reject only groups
     // outside the swept navigation capsule, then retain the exact sampled
     // triangle test. Bounds follow every absolute rotation/translation, even
@@ -443,7 +513,7 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       for(const b of boxes())if(!b.bulletOnly&&!b.noNav&&x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&!heights.some(y=>Math.abs(y-b.max.y)<.025))heights.push(b.max.y);
       for(const y of heights){
         if(ceilingAt(x,z,y+.025,ids,true)-y<NAV_HEIGHT||blockedAt(x,y+STEP+.01,z,NAV_RADIUS,NAV_HEIGHT-STEP-.02,ids,true))continue;
-        const n={id:navNodes.length,cell,x,y,z,edges:null,component:-1};navNodes.push(n);navCells[cell].push(n.id);g.blocked[cell]=0;
+        const n={id:navNodes.length,cell,x,y,z,column:cx,row:cz*g.w,firstEdge:0,edges:null,component:-1};navNodes.push(n);navCells[cell].push(n.id);g.blocked[cell]=0;
       }
     }
     for (const {takeoff,landing} of navDrops) {
@@ -469,6 +539,21 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     }
     const labels=new Map();
     for(const n of navNodes){const id=root(n.id);if(!labels.has(id))labels.set(id,labels.size);n.component=labels.get(id);}
+    // Geometry is immutable until the next build. Moving obstructions and
+    // each bot's tactical costs are still checked on every expansion.
+    costs=new Float64Array(navNodes.length);
+    prev=new Int32Array(navNodes.length);
+    distances=gridDistances(g);
+    travel=new Float64Array(edgeCount);
+    let edge=0;
+    for(const n of navNodes){
+      n.firstEdge=edge;
+      for(const id of n.edges){
+        const q=navNodes[id];
+        const length=Math.hypot(q.x-n.x,q.z-n.z);
+        travel[edge++]=splitClimb ? length : length+Math.abs(q.y-n.y)*.5;
+      }
+    }
     navTiming.edges=edgeCount;navTiming.components=labels.size;
     navTiming.totalMs=clock()-started;navTiming.prewarmMs=navTiming.totalMs-navTiming.rasterMs;
   };
@@ -490,7 +575,8 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     return points;
   }
   // Costs are stamped onto nearby nodes on the same floor before A* starts.
-  // The sparse map is shared only by callers with the same observation snapshot.
+  // Share only across identical observations. Recycling the oldest table
+  // avoids a hash lookup per edge and a new large allocation per contact.
   function dangerField(options) {
     const knowledge=options?.knowledge;
     if(options?.profile!=='safe'||!knowledge?.contacts?.length)return null;
@@ -503,7 +589,15 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
     const signature=JSON.stringify([knowledge.id,knowledge.revision,contacts.map(c=>
       [c.position.x,c.position.y,c.position.z,c.weight??1])]);
     if(dangerFields.has(signature))return dangerFields.get(signature);
-    const costs=new Map(),radius=6,cellRadius=Math.ceil(radius/navGrid.cell);
+    const limit=Math.max(1,Math.min(32,Math.floor(4*1024*1024/(8*navNodes.length))));
+    let danger;
+    if(dangerFields.size>=limit){
+      const oldest=dangerFields.keys().next().value;
+      danger=dangerFields.get(oldest).costs;
+      dangerFields.delete(oldest);
+      danger.fill(0);
+    } else danger=new Float64Array(navNodes.length);
+    const radius=6,cellRadius=Math.ceil(radius/navGrid.cell);
     for(const contact of contacts) {
       const p=contact.position,cell=cellIndex(p.x,p.z);
       if(cell<0)continue;
@@ -514,11 +608,10 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
             const n=navNodes[id],d=Math.hypot(n.x-p.x,n.z-p.z);
             if(Math.abs(n.y-p.y)>1.25||d>=radius)continue;
             const weight=Math.max(0,Math.min(1,contact.weight??1))*(1-d/radius)*5;
-            costs.set(id,Math.max(costs.get(id)||0,weight));
+            danger[id]=Math.max(danger[id]||0,weight);
           }
     }
-    const field={signature,costs};
-    if(dangerFields.size>=32)dangerFields.delete(dangerFields.keys().next().value);
+    const field={signature,costs:danger};
     dangerFields.set(signature,field);
     return field;
   }
@@ -577,26 +670,41 @@ export function addTrianglePhysics(o, navHeight = 1.5, splitClimb = false) {
       }
       const remember=ids=>{pathCache.set(cacheKey,ids);if(pathCache.size>128)pathCache.delete(pathCache.keys().next().value);};
       counters.navSearches++;
-      const costs=new Float64Array(navNodes.length);costs.fill(Infinity);const prev=new Int32Array(navNodes.length);prev.fill(-1);const closed=new Uint8Array(navNodes.length),heap=[];
-      const heuristic=n=>Math.hypot(n.x-goal.x,n.z-goal.z)+Math.abs(n.y-goal.y)*(options?.profile ? .5 : 1);
-      const push=(id,f)=>{let k=heap.length;heap.push({id,f});while(k){const p=(k-1)>>1;if(heap[p].f<=f)break;heap[k]=heap[p];k=p;}heap[k]={id,f};};
-      const pop=()=>{const out=heap[0],last=heap.pop();if(heap.length){let k=0;while(k*2+1<heap.length){let c=k*2+1;if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=last.f)break;heap[k]=heap[c];k=c;}heap[k]=last;}return out.id;};
-      costs[start.id]=0;push(start.id,heuristic(start));let visits=0,settled=false;
-      while(heap.length&&visits<18000){visits++;const id=pop();if(closed[id])continue;if(id===goal.id){settled=true;break;}closed[id]=1;const n=navNodes[id];
-        for(const next of neighbours(n)){
-          if(closed[next])continue;
+      const vertical=options?.profile ? .5 : 1;
+      const heuristic=n=>(distances
+        ? distances[Math.abs(n.row-goal.row)+Math.abs(n.column-goal.column)]
+        : Math.hypot(n.x-goal.x,n.z-goal.z))+Math.abs(n.y-goal.y)*vertical;
+      // Costs are nonnegative. +Infinity means unseen, -Infinity closed.
+      // Only discovered nodes can be backtracked, so prev needs no fill.
+      costs.fill(Infinity);
+      costs[start.id]=0;
+      frontier.reset();
+      frontier.push(start.id,heuristic(start));
+      const dynamic=movingGroups.length>0, danger=field?.costs;
+      let visits=0,settled=false;
+      while(frontier.size&&visits<18000){
+        visits++;
+        const id=frontier.pop(), base=costs[id];
+        if(base===-Infinity)continue;
+        if(id===goal.id){settled=true;break;}
+        costs[id]=-Infinity;
+        const n=navNodes[id];
+        for(let k=0;k<n.edges.length;k++){
+          const next=n.edges[k];
+          if(costs[next]===-Infinity)continue;
           const q=navNodes[next];
-          if(avoid&&occupiedEdge(n,q,avoid)||!dynamicSegment(n,q))continue;
-          const travel=Math.hypot(q.x-n.x,q.z-n.z),climb=Math.abs(q.y-n.y)*.5;
+          if(avoid&&occupiedEdge(n,q,avoid)||dynamic&&!dynamicSegment(n,q))continue;
+          const step=travel[n.firstEdge+k];
           // On stepped routes, floating-point grouping determines which
           // equally short branch wins. Preserve the mission's accumulation order.
-          const cost=splitClimb&&!field&&!lane ? costs[id]+travel+climb :
-            costs[id]+(travel+climb)*(1+(field?.costs.get(next)||0)+(lane?laneCost(q,lane):0));
-          if(cost<costs[next]){costs[next]=cost;prev[next]=id;push(next,cost+heuristic(q));}
+          const climb=splitClimb ? Math.abs(q.y-n.y)*.5 : 0;
+          const cost=!danger&&!lane ? base+step+climb :
+            base+(step+climb)*(1+(danger ? danger[next]||0 : 0)+(lane?laneCost(q,lane):0));
+          if(cost<costs[next]){costs[next]=cost;prev[next]=id;frontier.push(next,cost+heuristic(q));}
         }
       }
       counters.navExpanded+=visits;
-      if(!settled && heap.length && (!Number.isFinite(costs[goal.id])||options?.profile)){
+      if(!settled && frontier.size && (!Number.isFinite(costs[goal.id])||options?.profile)){
         lastSearchStatus='budget';return null;
       }
       if(!Number.isFinite(costs[goal.id])){remember(null);return null;}

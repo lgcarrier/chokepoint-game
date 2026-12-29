@@ -21,10 +21,11 @@ function createDefusalBotObjectives({match,map,seed=713,defuseApproaches,nav,tac
     value=Math.imul(value^(value>>>16),0x85ebca6b);
     return ((value^(value>>>13))>>>0)/4294967296;
   }
-  function chooseSite(round) {
+  function chooseSite(round, preview=false) {
     if(sites.length===1)return sites[0];
     const bias=recentSites.reduce((sum,site)=>sum+(site==='A'?-.075:.075),0);
     const selected=sample('site/'+round)<.5+bias?'A':'B';
+    if(preview)return selected;
     recentSites.push(selected);
     if(recentSites.length>4)recentSites.shift();
     return selected;
@@ -103,7 +104,7 @@ function createDefusalBotObjectives({match,map,seed=713,defuseApproaches,nav,tac
     return winner;
   }
 
-  function teamOrder(bot,roster,bomb,siteId) {
+  function teamOrder(bot,roster,bomb,siteId,previewNav) {
     const now=match.state.elapsed??0;
     const friends=roster.filter(p=>p.team===bot.team);
     const key=[match.state.round,bomb.planted?'planted':'advance',siteId,bomb.carrier??'',bot.team,nav.mapRevision?.(),
@@ -145,7 +146,7 @@ function createDefusalBotObjectives({match,map,seed=713,defuseApproaches,nav,tac
           candidates.push({post:q,view,score});
         }
         candidates.sort((a,b)=>a.score-b.score);
-        const selected=candidates.find(q=>nav.estimate(p.position,q.post,{profile:'fast'}).reachable);
+        const selected=candidates.find(q=>(previewNav??nav).estimate(p.position,q.post,{profile:'fast'}).reachable);
         post=selected?.post;
         lookAt=selected?.view;
         post=post??p.position;
@@ -154,7 +155,7 @@ function createDefusalBotObjectives({match,map,seed=713,defuseApproaches,nav,tac
       orders.set(p.id,{site,family,post:copy(post),lookAt:copy(lookAt??center),
         partner:members[rank%2===0?rank+1:rank-1]?.id,waitUntil:old?.waitUntil??now+.35+1.6*sample(salt+p.id+'/wait')});
     }
-    teamOrders.set(bot.team,{key,scope:assignmentScope,orders});
+    if(!previewNav)teamOrders.set(bot.team,{key,scope:assignmentScope,orders});
     return orders.get(bot.id);
   }
   function reachableOrder(bot,role,desired) {
@@ -295,7 +296,26 @@ function createDefusalBotObjectives({match,map,seed=713,defuseApproaches,nav,tac
     return Object.values(map.sites || {}).some(b=>bot.position.x>=b.min.x && bot.position.x<=b.max.x &&
       bot.position.y>=b.min.y && bot.position.y<=b.max.y && bot.position.z>=b.min.z && bot.position.z<=b.max.z);
   }
-  return {objective,blocksCombat};
+  // Prime the static perimeter and spawn routes. The real opening still
+  // picks its site, orders and wait times from the live roster and clock.
+  function prepareSiteRoutes(paths,watch) {
+    const {round,players,objective:bomb}=match.state;
+    const roster=players.filter(p=>!p.human&&p.alive);
+    if(!roster.length)return;
+    const site=map.targetSite||chooseSite(round,true);
+    for(const team of ['OPS','MRC']) {
+      const bot=roster.find(p=>p.team===team);
+      if(bot)teamOrder(bot,roster,bomb,site,paths);
+    }
+    // Match separation order when probing the approaches to attacker spawn.
+    const approach=map.spawns.OPS[0];
+    roster.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+    for(const p of roster)if(p.team==='MRC') {
+      if(p.id===bomb.carrier)paths.findPath(p.position,map.siteGoals[site],{profile:'safe'});
+      watch.chooseWatchPost(p.position,p.position,{radius:0,approach});
+    }
+  }
+  return {objective,blocksCombat,prepareSiteRoutes};
 }
 
 export { createDefusalBotObjectives };
