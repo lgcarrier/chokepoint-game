@@ -147,8 +147,9 @@ function buildFrontenacArt(G,layout,root){
     }
   }
   const variant=globalThis.__CHOKEPOINT_MAP?.variant;
-  quebecProps(layout,kit,variant==='vip'?{S:layout.vipGoal}:variant==='defusal'?
-    {A:[17.6,6.5,30],B:[80.3,6,27]}:{B:[80.3,6,27]});
+  const markings=variant==='hostage'?{R:layout.vipGoal}:variant==='vip'?{S:layout.vipGoal}:
+    variant==='defusal'?{A:[17.6,6.5,30],B:[80.3,6,27]}:{B:[80.3,6,27]};
+  quebecProps(layout,kit,markings);
   for(const {kind,position:[x,y,z],size:[w,h,d]} of layout.props){
     if(kind==='timber')cub(k.wood,x,y,z,w,h,d);
 
@@ -158,7 +159,7 @@ function buildFrontenacArt(G,layout,root){
   for(const [x,z,X,Z] of [[24,-6,74,8.03],[36.5,-9.8,55.5,-6],[28,8,38,16],[54,8,68,16],
     [30.05,26,41.95,41.95],[54.05,26,67.95,41.95]])box(k.limestone,[x,-9,z],[X,10,Z]);
   frontenacChateau(layout,kit);
-  frontenacDetails(layout,kit);
+  frontenacDetails(layout,kit,markings);
   frontenacInteriors(layout,kit);
   frontenacFestival(layout,kit);
   frontenacLanding(layout,kit);

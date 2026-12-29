@@ -272,6 +272,7 @@
         "Terrasse des Flocons"
       ],
       "art": "frimas",
+      "hostage": "quebec_guide",
       "exit": [
         "P’tit Grelot",
         "P’tit Grelot"

@@ -31,7 +31,7 @@ test('Official maps have a single scene entry point, bounds and cover art', asyn
   }
 });
 
-test('All 92 missions link to the common game page and declare their objectives', () => {
+test('All 93 missions link to the common game page and declare their objectives', () => {
   const urls = new Set();
   const counts = {defusal:0, hostage:0, vip:0, solo:0, practice:0};
   for (const map of catalog) {
@@ -57,8 +57,8 @@ test('All 92 missions link to the common game page and declare their objectives'
       }
     }
   }
-  assert.equal(urls.size, 92);
-  assert.deepEqual(counts, {defusal:24, hostage:18, vip:3, solo:46, practice:1});
+  assert.equal(urls.size, 93);
+  assert.deepEqual(counts, {defusal:24, hostage:19, vip:3, solo:46, practice:1});
 });
 
 test('Next mission follows localized map order, wraps and skips training and local maps', t => {

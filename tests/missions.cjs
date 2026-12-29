@@ -146,6 +146,14 @@ async function checkMission(context,{map,variant,key}) {
     assert.equal(await page.evaluate(()=>window.__fatal),null);
     state = await page.evaluate(observeFrames);
     verify(state,map,variant);
+    if (variant.id === 'hostage' && ['frontenac','sugar-shack'].includes(map.id)) {
+      // Seed 4207 exercises the named rotation through title preview and deployment.
+      const skins = await page.evaluate(()=>__G.matchRounds.state.objective.hostages.map(h=>h.skin));
+      assert.deepEqual(skins,map.id === 'frontenac' ? ['silver_fox','ginette','carnavalier','bubba']
+        : ['fiddler','carnavalier','ginette','quebec_guide']);
+      assert.deepEqual(await page.locator('.h-wm b').allTextContents(),
+        map.id === 'frontenac' ? ['H ×2','H ×2'] : ['H ×4']);
+    }
     if (shots) await page.screenshot({path:path.join(shots,key.replace('/','-')+'.png')});
     assert.deepEqual([...errors],[]);
   }
@@ -172,7 +180,7 @@ async function run() {
   assert.deepEqual(await response.json(),registry, 'Served build differs from local registry');
   const missions = registry.flatMap(map=>map.variants.map(variant=>({map,variant,key:map.id+'/'+variant.id})));
   assert.equal(registry.length,26);
-  assert.equal(missions.length,92);
+  assert.equal(missions.length,93);
   assert.equal(new Set(missions.map(m=>m.key)).size,missions.length);
   const matches = (mission,filter) => mission.key===filter || mission.map.id===filter;
   for (const filter of filters) assert(missions.some(m=>matches(m,filter)),'Unknown map or variant '+filter);

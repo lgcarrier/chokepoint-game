@@ -50,7 +50,6 @@ async function level(G){
   const interiorBoxes=layout.roofs.map(({x0,z0,x1,z1,h})=>({min:vec([x0,0,z0]),max:vec([x1,h,z1])}));
   interiorBoxes.push({min:vec(layout.cellar.min),max:vec([60,-.2,76])});
   return {root,layout,stats,diagnostics,crates:layout.crates,zones:layout.zones,interiorBoxes,weather,
-    hostageCast:{theme:['maple_producer','chef','quebec_guide','fiddler']},
     playerStart:{pos:vec(layout.spawns.OPS[0]),yaw:Math.PI},extraction:{pos:vec(layout.rescueGoal),radius:3},
     objectives:[],enemySpawns:[],coverPoints:[],placed:[],skylights:[],
     shedLights:weather.lights,ambientSources:weather.ambientSources,ambientGain:weather.ambientGain,
@@ -73,7 +72,7 @@ function defusal(G,config){
 function hostage(G,config){
   return installMatchRounds(G,{...config,hostageSpeed:4.9},{
     mapName:'Sugar Shack',createMap:g=>roundMap(g,true),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort the four dining hall staff to the vans at the grove entrance.'});
+    individualHostageMarkers:true,titlePremise:'Escort four hostages from the dining hall to the vans at the grove entrance.'});
 }
 export function createScene(mode){
   const rounds={defusal,hostage};

@@ -165,8 +165,11 @@ function createFrontenacLayout(){
   const chokes={west:xyz(20,51.5),mid:xyz(46,45),exit:xyz(83,platformZ)};
   const posts=[[18,34.5],[25,23.4],[46.8,51.5],[85.3,34.7],[74.35,22.12]].map(q=>xyz(...q));
   const guardViews=[[20,40],[46,90],[54,71],[83,50],[46,96]].map(q=>xyz(...q));
+  // Alternate the Bastion and the ballroom's screened east aisle so the
+  // first two rescue assignments send a team to each pair.
+  const hostages=[xyz(14.5,25),xyz(86.5,29),xyz(17,25),xyz(88.75,29.5)];
   return {floors,walls,faces,boxes,clips,portals,roofs,props,shelters,rainFaces,grade,at,zones,anchors,connections,
-    spawns,sites,siteGoals:{A:anchors[A],B:anchors[B]},buyZones,chokes,posts,guardViews,kiosks,vipSpawn:xyz(46,14.2),vipGoal:xyz(48,107),
+    spawns,sites,siteGoals:{A:anchors[A],B:anchors[B]},buyZones,chokes,posts,guardViews,kiosks,hostages,vipSpawn:xyz(46,14.2),vipGoal:xyz(48,107),
     ramps:floors.filter(f=>f.ya!==f.yb)};
 }
 

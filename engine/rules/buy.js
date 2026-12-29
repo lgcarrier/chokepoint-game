@@ -543,20 +543,22 @@ import { createHostageMotion, createHostageRecovery } from '../bots/rescue.js';
   CZ.modeFactories = CZ.modeFactories || {};
   // Draw from a separate shuffled pool so the presentation never advances match.random.
   // Replay by round number: title previews, spectating and repeated resets must agree.
-  function hostageSkins(pool, mapId, seed, round, count, cast) {
+  function hostageSkins(pool, mapId, seed, round, count, cast, guest) {
     if (!count) return [];
     if (count>pool.length) throw new RangeError('Not enough distinct hostage sprites');
     const theme = new Set(cast?.theme ?? hostageThemes[mapId]);
     for (const code of cast?.salt ?? Array.from(mapId,c=>c.charCodeAt(0))) seed = Math.imul(seed ^ code, 16777619);
-    function pick(list) {
+    function random() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return list[Math.floor(seed / 4294967296 * list.length)];
+      return seed / 4294967296;
     }
+    const pick = list => list[Math.floor(random() * list.length)];
     let bag = [], selected = [];
     for (let n = 1; n <= round; ++n) {
       const previous = selected;
       const slots = Math.min(count, bag.length || pool.length);
-      selected = [];
+      // A guest skips the next round and never consumes a regular's turn.
+      selected = guest && !previous.includes(guest.skin) && random() < guest.chance ? [guest.skin] : [];
       while (selected.length < count) {
         if (!bag.length) bag = pool.slice();
         // The pool can refill partway through a round. Exclude the current
@@ -582,9 +584,13 @@ import { createHostageMotion, createHostageRecovery } from '../bots/rescue.js';
     // The host must know which silhouette to use before any renderer exists.
     // Local maps also exclude the named NPCs already placed in the scenery.
     const {mapId=m.map.id || "range", placed=[], cast=m.map.hostageCast} = m.hooks?.hostageRoster ?? {};
-    const pool = Object.keys(hostageFrames).filter(id => classicHostages.includes(id) || !placed.includes(id));
+    const available = Object.keys(hostageFrames).filter(id => classicHostages.includes(id) || !placed.includes(id));
+    const guest = available.includes(cast?.guest?.skin) ? cast.guest : null;
+    const pool = available.filter(id => id !== guest?.skin && (!cast?.pool || cast.pool.includes(id)));
     m.hostagePool = pool;
-    m.hostageSkins = round => hostageSkins(pool, mapId, m.initialSeed, round, m.map.hostages?.length || 0, cast);
+    // A network room can vary its cast without changing the gameplay seed.
+    const castSeed = m.hooks?.hostageRoster?.castSeed ?? m.initialSeed;
+    m.hostageSkins = (round, seed = castSeed) => hostageSkins(pool, mapId, seed, round, m.map.hostages?.length || 0, cast, guest);
     const skins = m.hostageSkins(s.round);
     const o = (s.objective = {
       kind: "hostage",

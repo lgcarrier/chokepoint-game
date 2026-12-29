@@ -216,7 +216,7 @@ async function installMatchRounds(G, config, {
         if (event.type === 'hostageDamage' && actor.health > 0) sound('hostage_pain', actor);
         if (event.type === 'hostageKilled') sound('hostage_death', actor);
         if (event.type !== 'hostageRescued') break;
-        G.hud?.message?.('Hostage rescued', 2.5);
+        G.hud?.message?.(window.CZMapLanguage?.language === 'fr' ? 'Otage secouru' : 'Hostage rescued', 2.5);
         if (hostages().every(h => h.rescued)) finalRescue = actor;
         else sound('hostage_rescue', actor);
         break;
@@ -484,7 +484,17 @@ async function installMatchRounds(G, config, {
     const panic = human?.team === 'OPS' ? waiting.filter(h => h.fear === 'panic') : [];
     const unaided = waiting.filter(h => !panic.includes(h));
     const rescue = civilians.some(h => h.leader === human?.id && !h.rescued);
-    const key = human?.alive ? [match.state.round, human.id, human.team, rescue, ...panic.map(h => h.id), "waiting", ...unaided.map(h => h.id)].join(':') : 'spectator';
+    // Share one label per room at range. Split it on approach or when a
+    // former follower has moved away from the original group.
+    const groups = [];
+    if (human?.alive && map.hostageGroups) {
+      for (const indices of map.hostageGroups) {
+        const group = indices.map(i => civilians[i]).filter(h => unaided.includes(h));
+        if (group.length > 1 && group.every(h => !h.used && CZ.distance(h.position, human.position) > 35))
+          groups.push(group);
+      }
+    }
+    const key = human?.alive ? [match.state.round, human.id, human.team, rescue, ...panic.map(h => h.id), "waiting", ...unaided.map(h => h.id), ...groups.map(g => g[0].id)].join(':') : 'spectator';
     if (key === markerKey) {
       for (const update of hostageMarkers) update();
       return;
@@ -504,8 +514,16 @@ async function installMatchRounds(G, config, {
     }
     const zone = rescue ? map.rescueZones[0] : null;
     if (individualHostageMarkers) {
-      const markers = zone ? [{ id: 'rescue', short: 'RZ', pos: map.rescueGoal || CZ.groundCenter(zone), kind: 'extract' }]
-        : unaided.map(h => ({ id: h.id, short: 'H', pos: trackHostages([h]), kind: 'objective' }));
+      const markers = [];
+      if (zone) markers.push({id:'rescue', short:'RZ', pos:map.rescueGoal || CZ.groundCenter(zone), kind:'extract'});
+      // Keep the other room visible while leading the first pair out.
+      if (!zone || map.hostageGroups) for (const h of unaided) {
+        if (!groups.some(g => g.includes(h))) markers.push({id:h.id, short:'H', pos:trackHostages([h]), kind:'objective'});
+      }
+      for (const group of groups) {
+        const pos = trackHostages(group);
+        markers.push({id:group[0].id, short:'H ×'+group.length, pos, kind:'objective'});
+      }
       show(markers);
       return;
     }
@@ -882,10 +900,13 @@ async function installMatchRounds(G, config, {
       radio.network = true;
       const cues = createSnapshotCues(id => match.getPlayer(id), G.audio);
       api.snapshotCues = (snapshot, fresh) => cues(snapshot, fresh, document.hidden);
+      // The lobby can replace the local preview with a different cast in round one.
+      let castSeed;
       api.update = dt => {
         const state = match.state;
-        if (round !== state.round) {
+        if (round !== state.round || castSeed !== state.objective.castSeed) {
           round = state.round;
+          castSeed = state.objective.castSeed;
           G.audio?.resetRound?.();
           G.fx?.clear?.();
           footfalls.reset();

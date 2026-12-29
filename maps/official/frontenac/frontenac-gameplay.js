@@ -1,6 +1,7 @@
 import { Vector3 } from '../../../vendor/three/three.module.min.js';
 import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { addBasiliqueCollision } from '../../shared/basilique-layout.js';
+import { quebecHostageCast } from '../../shared/quebec-hostages.js';
 import { createFrontenacLayout } from './frontenac-layout.js';
 
 export function createFrontenacCollision(physics) {
@@ -57,10 +58,19 @@ export function createFrontenacRoundMap({ physics, level }, mode, scenario) {
   const arch='north_courtyard_west',gallery='north_courtyard_east',crypt='mid_fort_st_louis_crypt';
   const A='site_a_bastion_terrace',B='site_b_grand_ballroom';
   const at=id=>floor(...layout.anchors[id]);
-  const spawns={};
-  for(const team of ['OPS','MRC'])
-    spawns[team]=layout.spawns[team].map(p=>({...floor(...p),yaw:team==='OPS'?Math.PI:0}));
-  const map={spawns,buyZones:layout.buyZones,playFootfall:createFrontenacFootfalls({physics,level})};
+  const spawns={},buyZones={};
+  for(const team of ['OPS','MRC']) {
+    const side=mode==='hostage'?(team==='OPS'?'MRC':'OPS'):team;
+    spawns[team]=layout.spawns[side].map(p=>({...floor(...p),yaw:side==='OPS'?Math.PI:0}));
+    buyZones[team]=layout.buyZones[side];
+  }
+  if(mode==='hostage') {
+    // Start the rescuer in the open square facing the arch, clear of the storefront.
+    const squad=spawns.OPS;
+    [squad[0],squad[2]]=[squad[2],squad[0]];
+    squad[0].yaw=Math.atan2(squad[0].x-48,squad[0].z-94);
+  }
+  const map={spawns,buyZones,playFootfall:createFrontenacFootfalls({physics,level})};
 
   // Use actual thresholds in both directions so a return route cannot skip
   // the service tunnel or overshoot the landing under the terrace.
@@ -76,16 +86,20 @@ export function createFrontenacRoundMap({ physics, level }, mode, scenario) {
     }
     return result;
   }
-  if(mode==='vip') {
-    const vipSpawn=floor(...layout.vipSpawn),goal=floor(...layout.vipGoal);
+  if(mode==='vip'||mode==='hostage') {
+    const goal=floor(...layout.vipGoal);
     const {x,y,z}=goal;
     const zone={min:{x:x-3,y:y-.15,z:z-3},max:{x:x+3,y:y+2,z:z+3}};
+    const rescue={...map,rescueGoal:goal,rescueZones:[zone]};
+    if(mode==='hostage')return {...rescue,id:'frontenac',hostageCast:quebecHostageCast,
+      hostageGroups:[[0,2],[1,3]],
+      hostages:layout.hostages.map(p=>floor(...p)),guardPositions:[0,3,2,1,4].map(i=>floor(...layout.posts[i]))};
+    const vipSpawn=floor(...layout.vipSpawn);
     const routes=[path(north,mid,crypt,landing,south),path(north,arch,A,west,landing,south),
       path(north,gallery,B,east,south)];
     const guardPositions=[west,landing,crypt,east,south].map(at);
     const guardViews=layout.guardViews.map(p=>floor(...p));
-    return {...map,vipSpawn,hostages:[vipSpawn],routes,guardPositions,guardViews,
-      exits:{S:{goal,zone}},rescueGoal:goal,rescueZones:[zone]};
+    return {...rescue,vipSpawn,hostages:[vipSpawn],routes,guardPositions,guardViews,exits:{S:{goal,zone}}};
   }
 
   const lanes={

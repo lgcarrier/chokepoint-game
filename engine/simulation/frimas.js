@@ -36,7 +36,7 @@ function civilianSnapshot(h) {
 
 // One isolated match. The host assigns controllers and
 // advances time. The returned state is privileged and for local use only.
-export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal', seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
+export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal', seed = 18, hostageSeed, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
@@ -80,7 +80,8 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
     onRadioContact:sender => channels.admit(clock, 'enemyspot', sender),
     onGrenade:sender => channels.admit(clock, 'grenade', sender),
   });
-  const objectiveHooks = rescue ? {hostageRoster:{mapId}} : {
+  const castSeed = map.hostageCast?.pool ? hostageSeed : undefined;
+  const objectiveHooks = rescue ? {hostageRoster:{mapId,castSeed}} : {
     stationaryDefuse:true,
     defuseView:actor => ({eye:controllers.eye(actor),direction:humanAim(actor)}),
     bombPosition:surfaces.groundPosition,
@@ -176,7 +177,8 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
   return { step, state, seed, mapId, variant, get tick() { return tick; },
     hostageTarget(id) { return controllers.hostageTarget(match.getPlayer(id)); },
     objectiveSnapshot() {
-      return rescue ? {kind:variant,hostages:state.objective.hostages.map(civilianSnapshot)} : state.objective;
+      return rescue ? {kind:variant,...(castSeed!==undefined && {castSeed}),
+        hostages:state.objective.hostages.map(civilianSnapshot)} : state.objective;
     },
     canBuy(id) { return !!match.canBuy(id); },
     refunds(id) {

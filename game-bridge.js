@@ -284,6 +284,20 @@
     // Do not allow Escape or Enter in this dialog to reach the engine's global handlers.
     dialog.addEventListener('keydown', event => event.stopPropagation());
   }
+  function rescuePremise(side) {
+    if (map.id === 'frontenac') return side === 'OPS'
+      ? t('Ramenez les deux otages du bastion et les deux de la salle de bal aux fourgons du P’tit Grelot.',
+          'Escort two hostages from the Bastion and two from the ballroom to the vans in Le P’tit Grelot.')
+      : t('Gardez les otages. Il y en a deux au bastion et deux dans la salle de bal.',
+          'Guard the hostages. Two are at the Bastion and two are in the ballroom.');
+    if (map.id === 'sugar-shack') return side === 'OPS'
+      ? t('Ramenez les quatre otages de la salle à manger aux fourgonnettes à l’entrée de l’érablière.',
+          'Escort four hostages from the dining hall to the vans at the grove entrance.')
+      : t('Gardez les quatre otages dans la salle à manger.', 'Guard the four hostages in the dining hall.');
+    return side === 'OPS' ? t('Escortez les otages jusqu’à la zone de sauvetage.','Escort the hostages to the rescue zone.')
+      : t('Empêchez l’équipe adverse de libérer les otages.','Prevent the other team from rescuing the hostages.');
+  }
+
   function refreshCopy() {
     if (!menu) return;
     document.documentElement.lang = language.language === 'fr' ? 'fr-CA' : 'en';
@@ -316,7 +330,7 @@
       : observing ? t('Observez les deux équipes pendant la partie.','Watch both teams play the match.')
       : mode === 'defusal' ? (side === 'OPS' ? t('Défendez les sites A et B. Si la bombe est posée, désamorcez-la.','Defend sites A and B. If the bomb is planted, defuse it.') : t('Posez la bombe sur le site A ou B et protégez-la.','Plant at site A or B and defend the bomb.'))
       : mode === 'vip' ? (side === 'OPS' ? t('Escortez le VIP jusqu’à la limousine au point A ou aux fourgons au point B.','Escort the VIP to the limousine at A or the vans at B.') : t('Interceptez le VIP avant qu’il atteigne un véhicule.','Intercept the VIP before the escort reaches a vehicle.'))
-      : mode === 'hostage' ? (side === 'OPS' ? t('Escortez les otages jusqu’à la zone de sauvetage.','Escort the hostages to the rescue zone.') : t('Empêchez l’équipe adverse de libérer les otages.','Prevent the other team from rescuing the hostages.'))
+      : mode === 'hostage' ? rescuePremise(side)
       : t('Accomplissez votre mission.','Complete your mission.');
     put(title.querySelector('.m-premise'),objective);
     for (const button of title.querySelectorAll('button[data-team]')) put(button,teams[button.dataset.team]);

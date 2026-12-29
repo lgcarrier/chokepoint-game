@@ -13,7 +13,7 @@ Open **All maps → Sugar Shack** in the local launcher. Choose **Clear**, **Rai
 
 From the vans, follow the blue sap lines west to the red doors of **A · Bouillerie**. The two working evaporators have copper fittings, pressure gauges and separate flagstone hearths. The track to the east passes the taffy counter and leads through teal doors to **B · Salle à manger**. Look for the winter prints, the menu and the place settings along the long tables. Underground, illuminated signs mark the three ways out of the reserve.
 
-Use **WASD** to move, the mouse to aim and the left mouse button to fire. Press **B** to shop during the buy period. With the bomb, select **5** and hold **E** in the site. Defenders hold **E** at the planted bomb to defuse. In Rescue, face each staff member and use **E** to start the escort.
+Use **WASD** to move, the mouse to aim and the left mouse button to fire. Press **B** to shop during the buy period. With the bomb, select **5** and hold **E** in the site. Defenders hold **E** at the planted bomb to defuse. In Rescue, face each hostage and hold **E** to start the escort.
 
 ## Reading the mockup
 

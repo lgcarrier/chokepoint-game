@@ -1,6 +1,6 @@
 import { quebecFixtures } from '../../shared/basilique-art.js';
 
-function frontenacDetails(layout,kit){
+function frontenacDetails(layout,kit,markings){
   const {T,k,draw,lids,frame,cub,lathe,copper,lamp,lampSites,note}=kit;
   const {beam,polygon}=draw,{PI,sin,cos}=Math,up=[0,1,0],down=[0,-1,0];
   const {iron,brass,marble,stoneGreen,lantern,darkStone,snow,wood,cedar}=k;
@@ -222,9 +222,8 @@ function frontenacDetails(layout,kit){
   const labels=['TERRASSE DES FLOCONS','LE BASTION','SALLE DE BAL','FORT GIVRE','FUNICULAIRE','TIRE-MOLLETS','COUR D’HONNEUR','LE P’TIT GRELOT'];
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048;
   const ctx=canvas.getContext('2d');
-  const sites=globalThis.__CHOKEPOINT_MAP?.variant;
-  if(sites==='defusal')labels[1]='A   ·   LE BASTION';
-  if(sites!=='vip')labels[2]='B   ·   SALLE DE BAL';
+  if(markings.A)labels[1]='A   ·   LE BASTION';
+  if(markings.B)labels[2]='B   ·   SALLE DE BAL';
   labels.forEach((label,j)=>{
     const y=j*256;
     ctx.fillStyle='#103636';ctx.fillRect(0,y,1024,256);

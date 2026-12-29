@@ -46,7 +46,9 @@ async function C1(G) {
       missing:layout.walls.filter(wall=>!art.wallBands.some(b=>b.wall===wall.id && b.height===.35)).map(wall=>wall.id)},
     weather:weather.snapshot(),nav:G.physics.matchDebug.stats()});
   window.__frontenac={layout,shots,overviewLens,cutaway,diagnostics};
-  return {root,layout,crates,weather,stats,diagnostics,playerStart:{pos:vec(layout.spawns.OPS[2]),yaw:Math.PI},
+  const rescue=globalThis.__CHOKEPOINT_MAP?.variant==='hostage';
+  const playerStart=rescue?{pos:vec(layout.spawns.MRC[2]),yaw:0}:{pos:vec(layout.spawns.OPS[2]),yaw:Math.PI};
+  return {root,layout,crates,weather,stats,diagnostics,playerStart,
     extraction:{pos:vec(layout.vipGoal),radius:3},objectives:[],enemySpawns:[],coverPoints:[],placed:[],zones:layout.zones,
     cinematicPath:['skyline','landing','bastion','crypt','ballroom','boardwalk'].map(id=>({pos:shots[id].slice(0,3),look:shots[id].slice(3)})),
     interiorBoxes:layout.shelters.map(s=>({min:vec(s.min),max:vec(s.max)})),skylights:[],shedLights:weather.lights,

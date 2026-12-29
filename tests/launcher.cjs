@@ -65,7 +65,7 @@ async function quickPlay(page) {
   assert.equal(await quick.locator('small').textContent(),fr ? '46 missions · 23 cartes · 1 manche' : '46 missions · 23 maps · 1 round');
   assert.equal(await page.locator('.full-heading h3').textContent(),fr ? 'Parties complètes' : 'Full matches');
   assert.match(await page.locator('.full-heading p').textContent(),/16/);
-  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[24,18,3]);
+  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[24,19,3]);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await quick.click();
   const random = page.locator('#random-mission');
@@ -113,7 +113,7 @@ async function quickPlay(page) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:24,hostage:18,vip:3,solo:46,all:26};
+  const counts = {defusal:24,hostage:19,vip:3,solo:46,all:26};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -174,7 +174,7 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,92);
+  assert.equal(expected.length,93);
   assert.deepEqual(allLinks,expected);
   await page.click('#maps [data-map="gorge"]');
   const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
@@ -215,7 +215,8 @@ async function gallery(page) {
   await page.selectOption('#map-dialog [data-weather-for]','summer');
   await page.selectOption('#map-dialog [data-time-for]','dawn');
   const links = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a => a.href));
-  assert.equal(links.length,4);
+  assert.equal(links.length,5);
+  assert(links.some(href => new URL(href).searchParams.get('variant') === 'hostage'));
   for (const href of links) {
     const url = new URL(href);
     assert.equal(url.searchParams.get('map'),'frontenac');
@@ -380,7 +381,7 @@ async function run() {
       await page.waitForSelector('#play');
     }
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 26 maps, 92 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 26 maps, 93 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

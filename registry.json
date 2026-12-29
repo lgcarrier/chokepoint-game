@@ -1296,6 +1296,13 @@
         "defaultBots": "tactical"
       },
       {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=frontenac&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
         "id": "vip",
         "label": "VIP Escort",
         "group": "vip",

@@ -172,7 +172,7 @@ function installMatchRoundUI(G, rounds, radar) {
   writeTitle('.m-note', vip ? t('Offline VIP Escort','Escorte de VIP hors ligne') :
     defusal ? t('Offline Bomb Defusal','Désamorçage hors ligne') : t('Offline Hostage Rescue','Sauvetage d’otages hors ligne'));
   writeTitle('.m-legend > div:nth-child(2) > span:first-child', vip ? t('E · Pick up','E · Ramasser') :
-    defusal ? 'E · Plant / defuse / pick up' : 'E · Escort hostage / pick up');
+    defusal ? 'E · Plant / defuse / pick up' : t('E · Escort hostage / pick up','E · Escorter un otage / ramasser'));
   writeTitle('.m-legend > div:nth-child(2) > span:nth-child(4)', 'Ctrl · Crouch');
   title?.querySelector('.m-legend > div:nth-child(2)')?.append(make('span', '', 'Z / X / C · Team radio'));
   title?.querySelector('.m-legend > div:nth-child(2)')?.append(make('span', '', window.CZMapLanguage?.language === 'fr'
@@ -366,6 +366,7 @@ function installMatchRoundUI(G, rounds, radar) {
     }
     if (s.phase === 'roundEnd') {
       let reason=s.reason;
+      if (reason==='hostages rescued' && fr()) reason='Otages secourus';
       if (vip && fr()) {
         if (s.objective.exit) reason='VIP évacué · '+s.objective.exit;
         else if (reason==='VIP intercepted') reason='VIP intercepté';

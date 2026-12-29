@@ -537,7 +537,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
   function stageHostages() {
     const last = match.config.mp_maxrounds;
     if (!last || match.state.round < last) {
-      for (const skin of match.hostageSkins(match.state.round + 1)) requestAtlas(skin, VintageAssets.loadVintageNPC);
+      for (const skin of match.hostageSkins(match.state.round + 1, match.state.objective.castSeed)) requestAtlas(skin, VintageAssets.loadVintageNPC);
     }
   }
 
@@ -572,6 +572,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (rec.heldProp) rec.heldProp.visible = false;
       const firstPerson = player.human && !localOnly && player.alive && G.game.state !== 'title';
       rec.mesh.visible = rec.shadow.visible = !!pos && !player.rescued && !firstPerson && player.id !== hiddenId;
+      // A defender may receive no hostage position until combat. Bind the
+      // prepared sheet during freeze, while skin changes are still allowed.
+      if (!inCombat && rec.pendingSkin && atlases[rec.pendingSkin]) {
+        player.skin = rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
+        rec.pendingSkin = null;
+      }
       if (!pos || player.rescued || firstPerson) {
         useMotion(rec);
         rec.air = rec.grenade = null;
@@ -589,10 +595,6 @@ async function createVintageActors(G, {match, localOnly = false}) {
         }
         diagnostics.poses[player.id].visible = false;
         continue;
-      }
-      if (!inCombat && rec.pendingSkin && atlases[rec.pendingSkin]) {
-        player.skin = rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
-        rec.pendingSkin = null;
       }
       // Network actors reuse the spectator's meshes, even across seat and side swaps.
       if ((player.human || player.networkHuman !== undefined) && player.skin !== rec.skin &&
@@ -843,7 +845,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
     // Keep the objective's IDs, spawns and hit volumes. Stream only the next
     // round's guests, with distinct resident skins for a slow load or rematch.
     const first = (match.state.round - 1) * civilians.length;
-    const cast = rotate ? match.hostageSkins(match.state.round) : [];
+    const cast = rotate ? match.hostageSkins(match.state.round, match.state.objective.castSeed) : [];
     // A guest outside the regular pool can be the fourth resident sheet
     // when a rematch starts before any of the new cast has loaded.
     const reserves = rotate ? [...new Set([...match.hostagePool, ...previous])]

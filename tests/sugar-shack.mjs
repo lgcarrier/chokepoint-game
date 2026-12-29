@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three/three.module.min.js';
 import {createChasmMesher} from '../maps/shared/chasm-art.js';
+import {quebecHostageCast} from '../maps/shared/quebec-hostages.js';
 import {buildRoofs} from '../maps/official/sugar-shack/timber-roofs.js';
 import {createLayout,addCollision} from '../maps/official/sugar-shack/layout.js';
 import {worlds} from '../maps/official/worlds.js';
@@ -203,6 +204,8 @@ test('Sugar Shack splits, retakes and mission restrictions use the same round ma
   }
   const rescue=roundMap(game,true);
   assert.equal(rescue.hostages.length,4);
+  assert.equal(rescue.hostageCast,quebecHostageCast);
+  assert.equal(rescue.id,'sugar-shack');
   assert.equal(rescue.spawns.OPS[0].z,map.spawns.MRC[0].z);
   assert.ok(CZ.contains(rescue.rescueZones[0],rescue.rescueGoal));
 });

@@ -1,5 +1,6 @@
 import {Vector3} from '../../../vendor/three/three.module.min.js';
 import {createDefusalLocations} from '../../../engine/simulation/defusal.js';
+import {quebecHostageCast} from '../../shared/quebec-hostages.js';
 import {thawSurface} from './thaw.js';
 
 // Resolve the actual contact, including the room beneath the dirt deck.
@@ -65,7 +66,9 @@ export function roundMap(G,rescue,variant=globalThis.__CHOKEPOINT_MAP?.variant){
   }
   const {playFootfall,audibleWalkAt}=contacts(G.physics);
   const map={spawns,buyZones,playFootfall,audibleWalkAt};
-  if(rescue)return {...map,hostages:l.hostages.map(p=>floor(...p)),rescueGoal:floor(...l.rescueGoal),
+  if(rescue)return {...map,id:'sugar-shack',hostageCast:quebecHostageCast,
+    hostageGroups:[[0,1,2,3]],
+    hostages:l.hostages.map(p=>floor(...p)),rescueGoal:floor(...l.rescueGoal),
     rescueZones:l.rescueZones,guardPositions:[[77,23],[65,26],[81,38],[60,39],[73,35]].map(at)};
   const A=floor(...l.goals.A),B=floor(...l.goals.B);
   const cellar=[[48,86],[47.7,73,-3.2],[47.7,63,-3.2],[55.7,60,-3.2],[55.7,49.2],[53.5,49.2],[53.5,41]];

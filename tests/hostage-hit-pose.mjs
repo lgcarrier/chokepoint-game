@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from '../vendor/three/three.module.min.js';
+import { quebecHostageCast } from '../maps/shared/quebec-hostages.js';
 import '../engine/rules/simulation.js';
 import '../engine/rules/buy.js';
 import '../engine/rules/vip.js';
 
 const point = z => ({x:0,y:0,z});
 
-async function fixture(t,match) {
+async function fixture(t,match,ready = []) {
   const globals = {location:new URL('../chokepoint.html', import.meta.url), window:{}};
   for (const [key,value] of Object.entries(globals)) {
     const before = Object.getOwnPropertyDescriptor(globalThis,key);
@@ -27,6 +28,7 @@ async function fixture(t,match) {
   };
   const pending = Promise.withResolvers();
   const atlases = {hostageA:sheet('hostageA'), old_joe:sheet('old_joe'), vip:sheet('vip')};
+  for (const skin of ready) atlases[skin] = sheet(skin);
   t.mock.method(VintageAssets, 'getRoster', async () => read('roster'));
   t.mock.method(VintageAssets, 'loadRoster', async () => ({atlases}));
   t.mock.method(VintageAssets, 'loadVintageNPC', () => pending.promise);
@@ -43,8 +45,83 @@ async function fixture(t,match) {
   const volumes = CZ.createRoundHitVolumes(THREE,()=>match);
   volumes.reset();
   const first = () => volumes.raycast(camera.position.clone().setY(1.2),new THREE.Vector3(0,0,-1));
-  return {actors, volumes, first, pending, sheet};
+  return {G, actors, volumes, first, pending, sheet};
 }
+
+function rescueMatch(id,initialSeed) {
+  const match = {initialSeed, state:{players:[],events:[],round:1},
+    map:{id,hostages:[0,1,2,3].map(point),hostageCast:quebecHostageCast},
+    config:{hostageHealth:100,mp_maxrounds:30}};
+  CZ.modeFactories.hostage(match);
+  return match;
+}
+
+test('Québec rescue rounds rotate ten regulars and a rare guest without consecutive repeats', () => {
+  const cast = new Set(['silver_fox','maple_producer','hank','bubba','fiddler',
+    'quebec_guide','ginette','hockey_player','carnavalier','heidi']);
+  assert.deepEqual(quebecHostageCast.guest,{skin:'athlete',chance:1/50});
+  for (const id of ['frontenac','sugar-shack']) {
+    const match = rescueMatch(id,18);
+    assert.deepEqual(new Set(match.hostagePool),cast);
+    const seen = new Set();
+    let previous = [];
+    for (let round=1;round<=30;round++) {
+      const skins = match.hostageSkins(round);
+      assert.equal(new Set(skins).size,4);
+      for (const skin of skins) {
+        assert.ok(!previous.includes(skin));
+        if (skin !== 'athlete') seen.add(skin);
+      }
+      if (round===3) assert.deepEqual(seen,cast);
+      previous = skins;
+    }
+    assert.deepEqual(seen,cast);
+    assert.deepEqual(match.hostageSkins(1),match.state.objective.hostages.map(h=>h.skin));
+    assert.deepEqual(rescueMatch(id,18).hostageSkins(30),previous);
+  }
+});
+
+test('A guest on the opening roster leaves four resident reserves during a slow round change', async t => {
+  const match = rescueMatch('frontenac',19);
+  const initial = match.hostageSkins(1);
+  assert.ok(initial.includes('athlete'));
+  const {actors} = await fixture(t,match,initial);
+  match.state.round++;
+  CZ.modeFactories.hostage(match);
+  actors.reset(match);
+  assert.ok(actors.diagnostics.hostageSkins.every(skin=>!initial.includes(skin)));
+  assert.deepEqual(new Set(match.state.objective.hostages.map(h=>h.skin)),new Set(initial));
+});
+
+test('A hostage hidden during multiplayer freeze reveals the prepared skin on the first live frame', async t => {
+  const match = rescueMatch('frontenac',18);
+  match.config.mp_maxrounds = 2;
+  const castSeed = 19;
+  const [skin,...ready] = match.hostageSkins(2,castSeed);
+  const {G,actors,pending,sheet} = await fixture(t,match,[...match.hostageSkins(1),...ready]);
+  G.matchRounds = {snapshotCues() {}};
+  match.state.round = 2;
+  match.state.phase = 'freeze';
+  CZ.modeFactories.hostage(match);
+  match.state.objective.castSeed = castSeed;
+  const [hostage] = match.state.objective.hostages;
+  hostage.position = null;
+  actors.reset(match);
+  assert.deepEqual(actors.diagnostics.hostageSkins,[skin,...ready]);
+  assert.notEqual(hostage.skin,skin);
+  pending.resolve(sheet(skin));
+  assert.ok(await actors.prepareRound(match.state));
+  const pose = actors.diagnostics.poses[hostage.id];
+  assert.equal(pose.visible,false);
+  // The next snapshot supplies both fields. Check the rendered sprite,
+  // since the incoming skin can hide a stale reserve on the mesh.
+  Object.assign(hostage,{position:point(0),skin});
+  match.state.phase = 'live';
+  actors.update(1/60);
+  assert.equal(pose.visible,true);
+  assert.equal(pose.skin,skin);
+  assert.equal(pose.atlas,skin);
+});
 
 test('Hostage collision identity tracks the visible reserve until the seeded skin loads', async t => {
   const match = {initialSeed:7, state:{players:[],events:[],round:1},

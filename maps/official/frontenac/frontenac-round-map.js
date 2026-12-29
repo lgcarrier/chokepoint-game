@@ -1,6 +1,7 @@
 import { createFrontenacRoundMap } from './frontenac-gameplay.js';
 import { installDefusalRounds } from '../../../engine/defusal.js';
 import { installMatchRounds } from '../../../engine/match.js';
+import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
 
 function createFrontenacVipBots({match,map,seed=0}) {
   let objective,route,index;
@@ -37,6 +38,14 @@ function installFrontenacDefusalRounds(G,config) {
     'Frimas',game=>createFrontenacRoundMap(game,'defusal',globalThis.__CHOKEPOINT_MAP?.variant));
 }
 
+function installFrontenacHostageRounds(G,config) {
+  return installMatchRounds(G,{...config,hostageSpeed:4.9},{
+    mode:'hostage',mapName:'Frimas',createMap:game=>createFrontenacRoundMap(game,'hostage'),
+    createBotObjective:createRescueBotObjectives,individualHostageMarkers:true,
+    titlePremise:'Escort two hostages from the Bastion and two from the ballroom to the vans in Le P’tit Grelot.',
+  });
+}
+
 function installFrontenacVipRounds(G,config) {
   return installMatchRounds(G,{...config,hostageSpeed:5.38},{
     mode:'vip',mapName:'Frimas',createMap:game=>createFrontenacRoundMap(game,'vip'),
@@ -45,4 +54,4 @@ function installFrontenacVipRounds(G,config) {
   });
 }
 
-export { installFrontenacDefusalRounds, installFrontenacVipRounds };
+export { installFrontenacDefusalRounds, installFrontenacHostageRounds, installFrontenacVipRounds };

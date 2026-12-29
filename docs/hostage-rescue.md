@@ -1,5 +1,16 @@
 # Hostage rescue
 
+## Frimas and Sugar Shack
+
+Choose **Hostage Rescue** in Solo or the multiplayer lobby. Each map has four hostages per round.
+
+| Map | Where to find them | Where to escort them |
+| --- | --- | --- |
+| Frimas | Two at the Bastion and two in the ballroom | The vans at Le P’tit Grelot |
+| Sugar Shack | All four in the dining hall | The vans at the south entrance to the grove |
+
+Both maps rotate through Silver Fox, L’Acériculteur, Hank, Bubba, Le Violoneux, La Guide de Québec, Ginette, Hockey Player, Le Carnavalier and Heidi. A rare guest can take one of the four places. In multiplayer, everyone in the room sees the same cast, including spectators and players who reconnect.
+
 ## Recruiting and escorting
 
 Hold **E** for 0.6 seconds to recruit a hostage, including one who is kneeling. An approaching Spec Ops player makes the hostage stop pacing. During the hold, the hostage turns toward the rescuer and stands up. An interrupted hold gives no reward.
@@ -33,4 +44,4 @@ For example, if three people make it through a doorway and the fourth ducks behi
 
 ### Verification
 
-Run `node --test tests/hostage-*.mjs tests/frimas-rescue.mjs` in the game checkout. The checks include timed shot paths, cover and spacing, interrupted holds, bot routing around a wall, multiplayer controller changes and a Sugar Shack extraction. The matching server checkout also has `node tools/rescue.mjs` for two browser clients.
+Run `node --test tests/hostage-*.mjs tests/frimas-rescue.mjs tests/frontenac-rescue.mjs` in the game checkout. The checks include timed shot paths, cover and spacing, interrupted holds, bot routing around a wall, multiplayer controller changes and four-person extractions on both maps. Run `npm run test:rescue` in the matching server checkout to check both maps with two Chrome clients.

@@ -119,12 +119,16 @@ test('Two near misses, separation and reassurance are reflected in host snapshot
   assert.equal(leader.money,paid);
 });
 
-test('A human leads all four from Sugar Shack to extraction and starts a clean next round',()=>{
-  // Complete the official east route using input only, with a neutral opponent.
-  const game=createFrimasSimulation({...options,maxRewindTicks:10});
+// Exercise the authoritative controller using inputs only, with a neutral opponent.
+function escortRound(mapId,route) {
+  // Each room draws Athlete on the first round without reseeding the match.
+  const hostageSeed=mapId==='frontenac' ? 19 : 10;
+  const game=createFrimasSimulation({...options,mapId,maxRewindTicks:10,hostageSeed});
+  assert.equal(game.seed,18);
+  assert.equal(game.objectiveSnapshot().castSeed,hostageSeed);
+  assert.ok(game.objectiveSnapshot().hostages.some(h=>h.skin==='athlete'));
   const {state}=game, leader=state.players[0], {hostages}=state.objective;
-  const path=[[63,83],[73,78],[82,74],[86,71],[86,66],[82,63],[74,63],[72,59],[73,55],
-    [82,51],[82,45],[82,40],[79,35],[77.3,34],[77.3,29],[77.3,24]];
+  const spawns=game.objectiveSnapshot().hostages.map(h=>h.position);
   game.step({[ops]:{weapon:'combat_knife'}});
   live(game);
   function step(input={}) {
@@ -136,29 +140,27 @@ test('A human leads all four from Sugar Shack to extraction and starts a clean n
       }
     }
   }
-  function follow(points,returning=false) {
+  function follow(points,walkAt) {
     for(const [x,z] of points) {
       const until=game.tick+6*TICK_RATE;
       while(Math.hypot(leader.position.x-x,leader.position.z-z)>.45){
         if(state.phase==='roundEnd')return;
         assert.ok(game.tick<until,'Stalled approaching '+[x,z]);
-        const walk=returning && leader.position.z>25 && leader.position.z<37;
+        const walk=walkAt?.(leader.position) ?? false;
         step({forward:1,walk,yaw:Math.atan2(x-leader.position.x,z-leader.position.z)});
       }
     }
     for(let n=0;n<10 && state.phase==='live';n++)step();
   }
-  follow(path);
-  assert.ok(hostages.some(h=>h.cower>0 || h.yaw!==0));
-  for(const i of [3,2,1,0]) {
+  function recruit(i,x,z) {
     const target=hostages[i];
-    follow([[target.position.x,22]]);
+    follow([[x,z]]);
     const yaw=Math.atan2(target.position.x-leader.position.x,target.position.z-leader.position.z);
     for(let n=0;n<36;n++)step({interact:true,yaw});
     assert.equal(target.leader,ops);
     assert.equal(target.cower,0);
   }
-  follow([[77.3,22],...path.toReversed(),[56,89]],true);
+  route({hostages,follow,recruit});
   for(let n=0;n<5*TICK_RATE && state.phase==='live';n++)step();
   assert.equal(state.reason,'hostages rescued');
   assert.equal(state.winner,'OPS');
@@ -166,6 +168,36 @@ test('A human leads all four from Sugar Shack to extraction and starts a clean n
   const saved=game.objectiveSnapshot();
   for(let i=0;i<6*TICK_RATE && state.phase==='roundEnd';i++)game.step();
   assert.equal(state.round,2);
-  assert.ok(game.objectiveSnapshot().hostages.every(h=>!h.leader && !h.rescued && !h.used));
+  const next=game.objectiveSnapshot().hostages;
+  assert.deepEqual(next.map(h=>h.position),spawns);
+  assert.equal(game.objectiveSnapshot().castSeed,hostageSeed);
+  assert.ok(next.every(h=>!saved.hostages.some(prev=>prev.skin===h.skin)));
+  assert.ok(next.every(h=>!h.leader && !h.rescued && !h.used));
   assert.ok(saved.hostages.every(h=>h.rescued));
+}
+
+test('A human leads all four from Sugar Shack to extraction and starts a clean next round',()=>{
+  escortRound('sugar-shack',({hostages,follow,recruit})=>{
+    const path=[[63,83],[73,78],[82,74],[86,71],[86,66],[82,63],[74,63],[72,59],[73,55],
+      [82,51],[82,45],[82,40],[79,35],[77.3,34],[77.3,29],[77.3,24]];
+    follow(path);
+    assert.ok(hostages.some(h=>h.cower>0 || h.yaw!==0));
+    for(const i of [3,2,1,0])recruit(i,hostages[i].position.x,22);
+    follow([[77.3,22],...path.toReversed(),[56,89]],({z})=>z>25 && z<37);
+  });
+});
+
+test('Frimas escorts both pairs down the funicular to the vans and resets for round two',()=>{
+  escortRound('frontenac',({follow,recruit})=>{
+    const funicular=[[56,100],[63,99],[71,99],[83,99],[83,93],[83,80],[83,65],[83,50],[83,38],[83,35]];
+    const courtyard=[[82,29],[81,25],[78,24],[75,23.5],[71,23],[67,23],[61,20],[55,20],
+      [48,20],[39,20],[35,21],[30,22],[22,22],[18,22]];
+    follow([...funicular,[87,35],[87,33.4]]);
+    recruit(3,88.7,31);
+    recruit(1,86.5,30.55);
+    follow([[86.4,35],[83,35],...courtyard]);
+    recruit(2,17,23.4);
+    recruit(0,14.5,23.4);
+    follow([...courtyard.toReversed(),...funicular.toReversed(),[48,106.8]]);
+  });
 });
