@@ -276,6 +276,7 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
   const globals = {
     location:new URL('../chokepoint.html?map=chasm&variant=defusal',import.meta.url),
     window:{},
+    document:{createElement:() => ({getContext:() => new Proxy({}, {get:() => () => {}})})},
     fetch:async url => ({ok:true, json:async () => json(local(url))}),
     Image:class { async decode() { Object.assign(this, size(local(this.src))); } }
   };
@@ -409,6 +410,31 @@ test('Roster, held items, gait, scopes, shields, objectives, and practice gear r
   assert.ok(charge.frames.plant.length);
   const brick = await art.loadView(T,'c4','c4-brick/world');
   for (const name of ['34','top34','front']) assert.ok(brick.frames[name][0].anchor);
+  await t.test('C4 clears raised site paint without moving its projected foot or changing its size', async t => {
+    const THREE = await import('../vendor/three/three.module.min.js');
+    const {VintageC4Brick} = await import('../engine/sprites/c4.js');
+    const root = new THREE.Group(), camera = new THREE.PerspectiveCamera();
+    root.position.set(20.476,4.5,27.559);
+    const prop = await VintageC4Brick.create(THREE,root);
+    t.after(() => prop.dispose());
+    prop.update(9.6,'red_100',0);
+    const {mesh} = prop;
+    assert.ok(mesh.material.depthTest && mesh.material.depthWrite);
+    // Same top view and timer, two different cameras, then a low side view.
+    for (const [x,y,z] of [[.256,.762,.019],[0,1.6,-.1],[3,.5,1]]) {
+      camera.position.set(x,y,z).add(root.position);
+      camera.lookAt(root.position);
+      camera.updateMatrixWorld();
+      prop.sample(camera);
+      const foot = new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
+      const expected = root.position.clone().project(camera), actual = foot.clone().project(camera);
+      assert.ok(Math.hypot(expected.x-actual.x,expected.y-actual.y) < 1e-9);
+      assert.ok(Math.abs(mesh.scale.x / camera.position.distanceTo(foot) -
+        .38 / camera.position.distanceTo(root.position)) < 1e-9);
+      assert.ok(foot.distanceTo(root.position) <= .1225, 'within the physical brick');
+      if (y > .5) assert.ok(foot.y > 4.545, 'above Whiteout site A paint');
+    }
+  });
   await art.loadC4Overlay();
   for (const ui of ['apex_338-scope','rifle-scope','portraits']) size(join(root,'ui',ui+'.png'));
   assert.deepEqual(size(join(root,'ui','operator-lineup.png')), {width:4*144, height:(4+Math.ceil(roster.special.length/4))*216});

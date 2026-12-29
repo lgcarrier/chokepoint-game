@@ -28,10 +28,20 @@ const VintageC4Brick = (() => {
       const elevation = Math.atan2(eye.y, Math.hypot(eye.x, eye.z));
       const facing = Math.cos(Math.atan2(eye.x,eye.z)-heading);
       const view = elevation > .72 ? 'top34' : Math.abs(facing) > .85 ? 'front' : '34';
+      const frame = atlas.frames[view][0];
+      // Site paint can stand 4.5 cm above the collision floor. Keep the
+      // billboard inside the brick's footprint, above that paint. Moving it
+      // along the eye ray and shrinking it equally preserves its projection.
+      // Recompute even when the same illustration and timer are cached.
+      const shift = camera.isPerspectiveCamera && eye.y > 0
+        ? Math.min(.05 / eye.y, .12 / eye.length(), .2) : 0;
+      const size = width * (1 - shift);
+      mesh.position.copy(eye).multiplyScalar(shift);
+      mesh.scale.set(size, size * frame.h / frame.w, 1);
+      mesh.updateMatrixWorld();
       const stamp = view + '/' + label + '/' + light;
       if (stamp === previous) return;
       previous = stamp;
-      const frame = atlas.frames[view][0];
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(atlas.image,...sourceRect(frame),0,0,canvas.width,canvas.height);
       ctx.save();
@@ -39,8 +49,6 @@ const VintageC4Brick = (() => {
       VintageAssets.drawC4Overlay(ctx,overlay,frame.anchor,label,light);
       ctx.restore();
       mesh.center.set(...frame.foot);
-      mesh.scale.set(width,width*frame.h/frame.w,1);
-      mesh.updateMatrixWorld();
       texture.needsUpdate = true;
     }
     return {mesh, sample, update(fuse,nextLight,yaw) {
