@@ -4,8 +4,8 @@
 
 Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
-- **Solo** offers 26 maps, 46 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
-- **Multiplayer** supports Bomb Defusal on Frimas, Gorge, Line 42, Spillway, Ruelle, Ferry, Béton and Sugar Shack. The matching server build also offers [Hostage Rescue](docs/hostage-rescue.md) on maps with a rescue layout. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
+- **Solo** offers 28 maps, 50 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
+- **Multiplayer** supports Bomb Defusal on Abyss, Béton, Ferry, Frimas, Gorge, Line 42, Ruelle, Spillway, Sugar Shack and Yokocho. The matching server build also offers [Hostage Rescue](docs/hostage-rescue.md) on maps with a rescue layout, including Abyss and Yokocho. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
 
 [Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
 
@@ -96,9 +96,11 @@ To try a community map, replace `--map Frimas` with `--package ../chokepoint-gam
 
 ## Maps
 
-The 26 official maps offer 93 variants, including 24 Bomb Defusal scenarios, 19 Hostage Rescue scenarios, 3 VIP Escort scenarios, 46 single-round missions and the Proving Grounds training course.
+The 28 official maps offer 101 variants, including 26 Bomb Defusal scenarios, 21 Hostage Rescue scenarios, 3 VIP Escort scenarios, 50 single-round missions and the Proving Grounds training course.
 
 Under **Play Solo**, choose **[Single-round missions](docs/player-manual.md#single-round-missions)** for an assigned side and a short briefing. Pick a mission or play one at random. For a full match, choose Bomb Defusal, Hostage Rescue or VIP Escort and pick your side. The first team to win 16 rounds wins the match.
+
+[Abyss](docs/abyss.md) takes you inside an aquarium after closing. Rescue the lab and restaurant staff through the rainforest, the shark tunnel or the maintenance passages under the tank.
 
 [Béton](docs/beton.md) links a rooftop birch garden to a two-storey duplex by a glass bridge. [Trace the routes](docs/beton-plan.svg) from the riverfront garage to the terraces, then choose a time of day and clear skies, rain, light snow or a snowstorm.
 
@@ -115,6 +117,8 @@ On [Frimas](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=hostage)
 [Spillway](docs/spillway.md) features a hydroelectric dam, a two-level approach to the turbine hall, selectable rainstorms and time of day.
 
 [Sugar Shack](docs/sugar-shack.md) puts the boiler barn and dining hall on opposite sides of a Québec maple grove. Cross the tractor yard or take one of three stairs into the root cellar. Choose clear skies, a rainstorm or a snowstorm and set the hour.
+
+[Yokocho](docs/yokocho.md) starts at midnight in a rainstorm. Take the lantern alley to the two-storey arcade, cross the glass bridge or follow the subway to the karaoke bar. Choose the hour and switch to coastal wind, light snow or a snowstorm.
 
 ## Community maps (mods)
 
@@ -196,7 +200,7 @@ npm test
 npm run test:browser
 ```
 
-The browser suite tests the launcher, map installation and replays, then starts all 93 variants. Use the map ID `frontenac` to test Bomb Defusal, Hostage Rescue and VIP Escort on Frimas. You can also save screenshots or test a different server.
+The browser suite tests the launcher, map installation and replays, then starts all 101 variants. Use the map ID `frontenac` to test Bomb Defusal, Hostage Rescue and VIP Escort on Frimas. You can also save screenshots or test a different server.
 
 ```sh
 npm run test:rounds

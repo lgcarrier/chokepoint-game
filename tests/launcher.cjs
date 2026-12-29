@@ -62,10 +62,10 @@ async function quickPlay(page) {
   const quick = page.locator('#modes a[href="#solo"]');
   assert.equal(await quick.locator('.mode-label').textContent(),fr ? 'Partie rapide' : 'Quick play');
   assert.equal(await quick.locator('strong').textContent(),fr ? 'Missions en une manche' : 'Single-round missions');
-  assert.equal(await quick.locator('small').textContent(),fr ? '46 missions · 23 cartes · 1 manche' : '46 missions · 23 maps · 1 round');
+  assert.equal(await quick.locator('small').textContent(),fr ? '50 missions · 25 cartes · 1 manche' : '50 missions · 25 maps · 1 round');
   assert.equal(await page.locator('.full-heading h3').textContent(),fr ? 'Parties complètes' : 'Full matches');
   assert.match(await page.locator('.full-heading p').textContent(),/16/);
-  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[24,19,3]);
+  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[26,21,3]);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await quick.click();
   const random = page.locator('#random-mission');
@@ -76,7 +76,7 @@ async function quickPlay(page) {
   assert(await random.isDisabled());
   await page.click('#clear-filters');
   await page.fill('#map-search',fr ? 'Forces spéciales' : 'Spec-Ops');
-  assert.equal(await page.locator('#maps a:visible').count(),23);
+  assert.equal(await page.locator('#maps a:visible').count(),25);
   await page.fill('#map-search',fr ? 'Escorte de VIP' : 'VIP Escort');
   assert.equal(await page.locator('#maps a:visible').count(),2);
   // Return the same URL as Change mission. Gameplay itself is covered by test:solo:missions.
@@ -113,7 +113,7 @@ async function quickPlay(page) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:24,hostage:19,vip:3,solo:46,all:26};
+  const counts = {defusal:26,hostage:21,vip:3,solo:50,all:28};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -174,7 +174,7 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,93);
+  assert.equal(expected.length,101);
   assert.deepEqual(allLinks,expected);
   await page.click('#maps [data-map="gorge"]');
   const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
@@ -209,6 +209,24 @@ async function gallery(page) {
     assert.equal(url.searchParams.get('hour'),'23');
   }
   await page.click('#close-map');
+  await page.click('#maps [data-map="yokocho"]');
+  const district = page.locator('#map-dialog [data-weather-for="yokocho"]');
+  assert.deepEqual(await district.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),
+    ['coastal-wind','rainstorm','winter','snowstorm']);
+  assert.equal(await district.locator('[value=winter]').textContent(),
+    await page.evaluate(()=>CZMapLanguage.language) === 'fr' ? 'Hiver · Neige légère' : 'Winter · Light snow');
+  await district.selectOption('winter');
+  await page.selectOption('#map-dialog [data-time-for="yokocho"]','custom');
+  await page.selectOption('#map-dialog [data-hour-for="yokocho"]','0');
+  const yokocho = await page.locator('#map-activities a').evaluateAll(nodes => nodes.map(a=>a.href));
+  assert.equal(yokocho.length,4);
+  for (const href of yokocho) {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get('map'),'yokocho');
+    assert.equal(url.searchParams.get('layer'),'winter');
+    assert.equal(url.searchParams.get('hour'),'0');
+  }
+  await page.click('#close-map');
   await page.fill('#map-search','frimas');
   assert.equal(await page.locator('#maps .card:visible').count(),1);
   await page.click('#maps .card:visible');
@@ -237,10 +255,30 @@ async function crossings(page) {
         const scene = document.querySelector('.cp-crossing');
         if (scene.dataset.variant !== variant.id || scene.dataset.mode !== (variant.objective || variant.id) ||
           !scene.querySelector('.cp-crossing-name').getAttribute('aria-label')) throw Error(variant.url);
+        if (map.id === 'abyss' || map.id === 'yokocho') {
+          const side = variant.side || team;
+          const rescue = scene.dataset.mode === 'hostage' && side === 'OPS';
+          const follower = map.id === 'abyss' ? 'field_biologist' : 'dr_nakamura';
+          const actor = scene.querySelector('.cp-follower .cp-strip');
+          if (scene.dataset.side !== side || scene.dataset.scene !== map.id ||
+              !scene.style.getPropertyValue('--poster').includes('/vintage-maps/'+map.id+'.jpg') ||
+              !scene.style.getPropertyValue('--deck').includes('/loading/decks/'+map.id+'.webp') ||
+              scene.dataset.weather !== (map.id === 'abyss' ? 'bubbles' : 'rain') ||
+              (rescue ? !actor?.style.backgroundImage.includes('/'+follower+'.webp') : actor))
+            throw Error('Wrong loading scene for '+variant.url+' and '+team);
+        }
         for (const value of ['--poster','--deck','--weather']) files.add(scene.style.getPropertyValue(value));
         for (const actor of scene.querySelectorAll('.cp-strip')) files.add(actor.style.backgroundImage);
         scene.remove();
       }
+    }
+    const district = maps.find(map=>map.id==='yokocho');
+    for (const [layer,weather] of Object.entries({'coastal-wind':'none',rainstorm:'rain',winter:'snow',snowstorm:'snow'})) {
+      CPCrossing.depart(district.id,district.variants[0],new URLSearchParams({layer}));
+      const scene = document.querySelector('.cp-crossing');
+      if (scene.dataset.weather !== weather || !!scene.querySelector('.cp-sky') !== (weather !== 'none'))
+        throw Error('Wrong Yokocho loading weather for '+layer);
+      scene.remove();
     }
     return [...files].map(value=>value.slice(5,-2));
   });
@@ -381,7 +419,7 @@ async function run() {
       await page.waitForSelector('#play');
     }
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 26 maps, 93 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher: 28 maps, 101 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

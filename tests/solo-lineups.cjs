@@ -109,6 +109,10 @@ async function exercise(browser,{map,variant,key,side,i}) {
       await page.keyboard.press('2');
       await page.waitForFunction(()=>!window.__G.inventory.state().busy && !window.__G.cpEquipment.active);
     }
+    // Without pointer lock the first click answers "Click to aim". Wait for
+    // the new controller to own the mouse before measuring the actual shot.
+    if (jobs>1) await page.locator('#view').click();
+    await page.waitForFunction(()=>__G.input.locked || __G.input.mode==='drag');
     await page.keyboard.down('w');
     await page.mouse.down();
     const result = await page.evaluate(()=>{

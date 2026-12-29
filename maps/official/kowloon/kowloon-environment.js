@@ -41,8 +41,8 @@ function createKowloonWeather(G,root,layout,art){
 // A 1 m RGB irradiance volume keeps every neon sign and pendant lit even
 // when the four local actor lights move on. The alpha channel stores the
 // sharper cores used for broken, view-dependent highlights on wet streets.
-function kowloonIrradiance(T,root,lamps,kit,halos){
-  const day=window.CZKowloonClimate.daylight;
+function kowloonIrradiance(T,root,lamps,kit,halos,climate=window.CZKowloonClimate){
+  const day=climate.daylight;
   const width=112,layers=24,field=new Uint8ClampedArray(width*width*layers*4);
   for(const [x,y,z,color,power=1,r=9] of lamps){
     const col=new T.Color(color);
@@ -67,7 +67,7 @@ function kowloonIrradiance(T,root,lamps,kit,halos){
   for(const mat of materials){
     const before=mat.onBeforeCompile.bind(mat),key=mat.customProgramCacheKey();
     const road=mat===kit.road||mat===kit.paving||mat===kit.deck;
-    const rain=road&&window.CZKowloonClimate.weather==='rainstorm';
+    const rain=road&&climate.weather==='rainstorm';
     mat.customProgramCacheKey=()=>key+'|kowloon-irradiance'+(rain?'|puddles':'');
     mat.onBeforeCompile=(shader,renderer)=>{
       before(shader,renderer);

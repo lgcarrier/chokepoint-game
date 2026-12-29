@@ -4,7 +4,7 @@ const groups = {
   terminal: ['terminal'],
   monsoon: ['monsoon'],
   tarmac: ['tarmac'],
-  kowloon: ['kowloon'],
+  kowloon: ['kowloon','yokocho'],
   canopy: ['canopy','gorge'],
   harbour: ['ferry','rig09','dry-dock','bastion'],
   sandstone: ['sandstone'],
@@ -12,7 +12,7 @@ const groups = {
   alpine: ['alpine','sugar-shack','spillway','switchback','proving-grounds','frontenac'],
   frost: ['loft','whiteout','chasm'],
   marsh: ['bayou'],
-  dusk: ['line42','isotope','nocturne','nightshift','marquee']
+  dusk: ['abyss','line42','isotope','nocturne','nightshift','marquee']
 };
 const profiles=new Map();
 for(const [profile,ids] of Object.entries(groups)){

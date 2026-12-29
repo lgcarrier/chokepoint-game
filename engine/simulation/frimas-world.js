@@ -16,6 +16,11 @@ import { betonLayout, betonCollision } from '../../maps/official/beton/layout.js
 import { createBetonMap } from '../../maps/official/beton/gameplay.js';
 import { createLayout as sugarLayout, addCollision as sugarCollision } from '../../maps/official/sugar-shack/layout.js';
 import { roundMap as createSugarMap } from '../../maps/official/sugar-shack/gameplay.js';
+import { abyssLayout, abyssCollision } from '../../maps/official/abyss/layout.js';
+import { abyssMap, abyssBots } from '../../maps/official/abyss/gameplay.js';
+import { addBasiliqueCollision } from '../../maps/shared/basilique-layout.js';
+import { yokochoLayout } from '../../maps/official/yokocho/layout.js';
+import { yokochoMap } from '../../maps/official/yokocho/gameplay.js';
 import { addTrianglePhysics } from '../physics.js';
 import { createBoxPhysics } from './collision.js';
 import { createDefusalPlantSurfaces } from './defusal.js';
@@ -62,6 +67,16 @@ const scenarios = {
   'sugar-shack': {
     level: physics => layeredLevel(physics, sugarLayout, sugarCollision),
     round: (game, variant) => createSugarMap(game, variant === 'hostage', variant),
+  },
+  abyss: {
+    level: physics => layeredLevel(physics, abyssLayout, abyssCollision),
+    round: (game, variant) => abyssMap(game, variant, variant),
+    rescueBots: abyssBots,
+  },
+  yokocho: {
+    level: physics => layeredLevel(physics, yokochoLayout,
+      (world, layout) => addBasiliqueCollision(world, layout, 'yokocho-guard')),
+    round: (game, variant) => yokochoMap(game, variant === 'hostage', variant),
   },
 };
 

@@ -6,10 +6,10 @@ test('all official solo missions get paired bot runs except the human practice r
   const tasks = plan();
   const registered = tasks.filter(t => t.key === t.map+'/'+t.variant);
   const missions = Map.groupBy(registered, t => t.key);
-  assert.equal(new Set(tasks.map(t => t.map)).size,26);
-  assert.equal(missions.size,93);
-  assert.equal(registered.length,185);
-  assert.equal(tasks.length,187);
+  assert.equal(new Set(tasks.map(t => t.map)).size,28);
+  assert.equal(missions.size,101);
+  assert.equal(registered.length,201);
+  assert.equal(tasks.length,203);
   assert.equal(missions.get('proving-grounds/practice').length,1);
   for (const [key,runs] of missions) {
     for (const run of runs) {

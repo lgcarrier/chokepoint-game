@@ -144,7 +144,7 @@ function kowloonStructure(ctx){
   }
 }
 
-function kowloonKit(G,layout){
+function kowloonKit(G,layout,options){
   const T=G.THREE,kit=createKowloonMaterials(G),draw=createNocturneBatches(T),high=createNocturneBatches(T);
   const inventory={},lamps=[],wallBands=[],halos=[],models=new Map(),finishes=new Map();
   const cuboid=(mat,x,y,z,w,h,d,shade=1)=>draw.box(mat,[x-w/2,y,z-d/2],[x+w/2,y+h,z+d/2],shade);
@@ -180,7 +180,7 @@ function kowloonKit(G,layout){
     const a=w*.86,b=d*.86,Y=y+.013;
     draw.polygon(contact,[[x-a,Y,z-b],[x+a,Y,z-b],[x+a,Y,z+b],[x-a,Y,z+b]],[0,1,0],1,[[0,0],[1,0],[1,1],[0,1]]);
   }
-  return {G,T,layout,kit,draw,high,lamps,inventory,wallBands,cuboid,sign:kowloonSigns(T,draw,high),shadow,place,halos,
+  return {G,T,layout,kit,draw,high,lamps,inventory,wallBands,cuboid,sign:kowloonSigns(T,draw,high,options),shadow,place,halos,
     glow:(...args)=>halos.push(args)};
 }
 
@@ -529,4 +529,4 @@ function kowloonBacklots({kit:k,layout,high,draw,sign,cuboid:c,lamps,glow}){
   }
 }
 
-export { buildKowloonArt, kowloonBoard, kowloonFrame };
+export { kowloonKit, buildKowloonArt, kowloonBoard, kowloonFrame };

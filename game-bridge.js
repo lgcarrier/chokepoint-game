@@ -285,6 +285,16 @@
     dialog.addEventListener('keydown', event => event.stopPropagation());
   }
   function rescuePremise(side) {
+    if (map.id === 'abyss') return side === 'OPS'
+      ? t('Ramenez les otages du laboratoire et du restaurant à la billetterie.',
+          'Escort the lab and restaurant staff to the ticket atrium.')
+      : t('Gardez un otage au laboratoire et un autre au restaurant.',
+          'Guard one hostage in the lab and one in the restaurant.');
+    if (map.id === 'yokocho') return side === 'OPS'
+      ? t('Ramenez les deux otages de la salle d’arcade et les deux du karaoké à la station de taxis au sud.',
+          'Escort two hostages from the arcade and two from the karaoke hall to the south taxi stand.')
+      : t('Gardez les deux otages de la salle d’arcade et les deux du karaoké.',
+          'Guard the two hostages in the arcade and the two in the karaoke hall.');
     if (map.id === 'frontenac') return side === 'OPS'
       ? t('Ramenez les deux otages du bastion et les deux de la salle de bal aux fourgons du P’tit Grelot.',
           'Escort two hostages from the Bastion and two from the ballroom to the vans in Le P’tit Grelot.')
@@ -459,7 +469,7 @@
           const last = {map:map.id, variant:map.variant, mapHash:map.hash, rules:game?.matchRounds?.rules,
             lineup:game?.matchRounds?.lineup, scrimmage:map.scrimmage};
           const params = new URLSearchParams(location.search);
-          const climate = window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
+          const climate = window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZYokochoClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
           const layer = climate?.weather ?? params.get('layer');
           if (['sandstorm','winter','snowstorm','rainstorm','coastal-wind','autumn','summer'].includes(layer)) last.layer = layer;
           const hour = climate ? climate.hour : window.__whiteout ? window.__whiteout.hour : window.CZDesertDaylight?.hour;

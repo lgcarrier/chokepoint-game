@@ -1,0 +1,514 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1300" viewBox="0 0 1920 1300" role="img" aria-labelledby="title desc">
+<title id="title">Yokocho · Chokepoint tactical plan</title>
+<desc id="desc">North is up in both panels. The left map shows streets and the arcade mezzanine. From Shrine Alley, Spec-Ops reach Retro Arcade via the Fire Stairs or the rear door, cross Torii Alley to Karaoke Hall, or head straight to Shotengai Bridge. Mercs start at the Taxi Stand, with Lantern Street leading to the arcade. The right map enlarges the lower level. The subway has two climbs to the bridge and connects east to the Service Basement. The basement stairs lead to the bar and taxi stand. Hostage Rescue swaps the spawns. Numbered lines show the fourteen two-way links. Dashed lines show alternate paths for links 2 and 11.</desc>
+<defs>
+<style>
+  text { font-family:"Helvetica Neue",Arial,sans-serif; fill:#f8f6f1 }
+  .title { font-size:64px; font-weight:750; letter-spacing:-2px }
+  .cap { font-size:18px; font-weight:700; letter-spacing:2.2px; fill:#b3c6da }
+  .head { font-size:31px; font-weight:700; letter-spacing:-.4px }
+  .caption { font-size:22px; fill:#dbe6f3; font-weight:500 }
+  .metric { font-size:20px; fill:#b3c6da; font-weight:500 }
+  .wall { fill:none; stroke:#b6c8d7; stroke-width:.33; stroke-linecap:square }
+  .rail { stroke:#a4bacf; stroke-width:.19 }
+  .props { fill:#15273c; stroke:#92a8c1; stroke-width:.1 }
+  .route { fill:none; stroke-linejoin:round; stroke-linecap:round }
+  .number { fill:#0d192d; font-weight:800; font-size:1.94px; text-anchor:middle }
+  .label,.note,.team { paint-order:stroke; stroke:#101c30; stroke-width:.56; stroke-linejoin:round }
+  .label { font-size:2.56px; font-weight:700; letter-spacing:-.035px }
+  .note { font-size:2px; font-weight:500; fill:#c0d1e4 }
+  .team { font-size:1.92px; font-weight:800; letter-spacing:.17px }
+  .blue { fill:#8adcff } .red { fill:#ff988a } .mint { fill:#68f3db } .pink { fill:#ff9cda } .gold { fill:#ffda85 }
+  .detail .label { font-size:2.08px }
+  .detail .note { font-size:1.6px }
+  .detail .team { font-size:1.55px }
+  .detail .number { font-size:1.73px }
+</style>
+<pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+  <path d="M0 5V0H5" stroke="#2b3f54" stroke-width=".12" fill="none"/>
+  <path d="M0 .5V0H.5" stroke="#385067" stroke-width=".18" fill="none"/>
+</pattern>
+<pattern id="hatch" width="1.25" height="1.25" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+  <path d="M0 0V1.25" stroke="#ffda85" stroke-opacity=".53" stroke-width=".38"/>
+</pattern>
+<pattern id="riser" width="5" height=".94" patternUnits="userSpaceOnUse">
+  <path d="M0 .4H5" stroke="#dfebf3" stroke-opacity=".62" stroke-width=".16"/>
+</pattern>
+<pattern id="wave" width="44" height="22" patternUnits="userSpaceOnUse">
+  <path d="M0 22a22 22 0 0 1 44 0M6 22a16 16 0 0 1 32 0M12 22a10 10 0 0 1 20 0M18 22a4 4 0 0 1 8 0" fill="none" stroke="#354664" stroke-width="1.6"/>
+</pattern>
+<g id="north">
+  <text x="0" y="-30" text-anchor="middle" font-size="21" font-weight="700">N</text>
+  <path d="M0-21 16 21 0 13-16 21Z" fill="#f8f6f1"/>
+  <path d="M0-11 11 15 0 9Z" fill="#49617d"/>
+</g>
+<g id="upper-floors">
+<rect x="38" y="6" width="18" height="16" id="floor-shrine" fill="#254f73"/>
+<rect x="36" y="16" width="2" height="6" id="floor-alley" fill="#404f62"/>
+<rect x="32" y="16" width="4" height="6" id="floor-fire-foot" fill="#404f62"/>
+<rect x="32" y="22" width="4" height="7" id="floor-fire" fill="#703d6d"/>
+<rect x="32" y="22" width="4" height="7" fill="url(#riser)"/>
+<rect x="32" y="29" width="4" height="4" id="floor-fire-landing" fill="#703d6d"/>
+<rect x="36" y="22" width="4" height="16" id="floor-short" fill="#404f62"/>
+<rect x="12" y="16" width="20" height="22" id="floor-arcade" fill="#444466"/>
+<rect x="8" y="16" width="4" height="6" id="floor-coins" fill="#444466"/>
+<rect x="8" y="32" width="4" height="6" id="floor-foyer" fill="#444466"/>
+<rect x="8" y="22" width="4" height="10" id="floor-inside-flight" fill="#703d6d"/>
+<rect x="8" y="22" width="4" height="10" fill="url(#riser)"/>
+<rect x="8" y="16" width="24" height="6" id="floor-gallery" fill="#703d6d"/>
+<rect x="27" y="22" width="5" height="11" id="floor-balcony" fill="#703d6d"/>
+<rect x="17.8" y="38" width="4.4" height="4" id="floor-porch" fill="#554856"/>
+<rect x="12" y="42" width="14" height="42" id="floor-lanterns" fill="#554856"/>
+<rect x="22" y="84" width="56" height="12" id="floor-taxi" fill="#643946"/>
+<rect x="56" y="16" width="10" height="16" id="floor-torii" fill="#544755"/>
+<rect x="66" y="18" width="2" height="4" id="floor-bar-entry" fill="#544755"/>
+<rect x="68" y="12" width="26" height="24" id="floor-karaoke" fill="#63415a"/>
+<rect x="46" y="22" width="4.4" height="10" id="floor-north" fill="#3a5066"/>
+<rect x="40" y="32" width="20" height="8" id="floor-crosswalk" fill="#3a5066"/>
+<rect x="40" y="40" width="15" height="10" id="floor-bridge" fill="#3a5066"/>
+<rect x="45" y="50" width="10" height="2" id="floor-apron" fill="#3a5066"/>
+<rect x="45" y="52" width="15" height="4" id="floor-landing" fill="#3a5066"/>
+</g>
+<g id="upper-walls" class="wall">
+<path d="M38 6 38 16"/>
+<path d="M56 6 56 16"/>
+<path d="M38 6 56 6"/>
+<path d="M40 22 46 22"/>
+<path d="M50.4 22 56 22"/>
+<path d="M36 16 38 16"/>
+<path d="M36 22 38 22"/>
+<path d="M32 16 36 16"/>
+<path d="M36 22 36 29" class="rail"/>
+<path d="M36 29 36 33" class="rail"/>
+<path d="M32 33 36 33" class="rail"/>
+<path d="M36 33 36 38"/>
+<path d="M40 22 40 32"/>
+<path d="M36 38 40 38"/>
+<path d="M17.8 38 17.8 42"/>
+<path d="M22.2 38 22.2 42"/>
+<path d="M12 42 12 84"/>
+<path d="M26 42 26 84"/>
+<path d="M12 42 17.8 42"/>
+<path d="M22.2 42 26 42"/>
+<path d="M12 84 22 84"/>
+<path d="M22 84 22 96"/>
+<path d="M78 84 78 96"/>
+<path d="M26 84 48 84"/>
+<path d="M52.2 84 74 84"/>
+<path d="M22 96 78 96"/>
+<path d="M56 22 56 32"/>
+<path d="M66 16 66 18"/>
+<path d="M66 22 66 32"/>
+<path d="M56 16 66 16"/>
+<path d="M60 32 66 32"/>
+<path d="M66 18 68 18"/>
+<path d="M66 22 68 22"/>
+<path d="M68 12 68 18"/>
+<path d="M68 22 68 36"/>
+<path d="M94 12 94 36"/>
+<path d="M68 12 94 12"/>
+<path d="M68 36 79 36"/>
+<path d="M83 36 94 36"/>
+<path d="M46 22 46 32"/>
+<path d="M50.4 22 50.4 32"/>
+<path d="M40 38 40 40"/>
+<path d="M60 32 60 40"/>
+<path d="M40 32 46 32"/>
+<path d="M50.4 32 56 32"/>
+<path d="M55 40 60 40" class="rail"/>
+<path d="M40 40 40 50"/>
+<path d="M55 40 55 44" class="rail"/>
+<path d="M55 44 55 50" class="rail"/>
+<path d="M45 50 45 52" class="rail"/>
+<path d="M55 50 55 52" class="rail"/>
+<path d="M45 52 45 56" class="rail"/>
+<path d="M60 52 60 56"/>
+<path d="M45 56 60 56"/>
+<path d="M8 16 32 16"/>
+<path d="M8 16 8 38"/>
+<path d="M8 38 17.8 38"/>
+<path d="M22.2 38 32 38"/>
+<path d="M32 16 32 17.5"/>
+<path d="M32 21 32 29"/>
+<path d="M32 32.5 32 38"/>
+<path d="M12 22 27 22" class="rail"/>
+<path d="M27 22 27 33" class="rail"/>
+<path d="M27 33 32 33" class="rail"/>
+<path d="M12 22 12 32" class="rail"/>
+<path d="M12 71 20 71"/>
+<path d="M18 54 26 54"/>
+<path d="M61.5 16 61.5 23.6"/>
+<path d="M46 36 49 36"/>
+</g>
+<g id="upper-cover" class="props">
+<rect x="9.4" y="16.31" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="14.1" y="16.31" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="18.8" y="16.31" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="23.5" y="16.31" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="30.94" y="22.4" width="0.74" height="4.2" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="30.94" y="17.15" width="0.74" height="4.2" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="12.39" y="23.1" width="0.74" height="4.2" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="13.8" y="31.33" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="22.4" y="30.23" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="20.5" y="22.33" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="26.5" y="34.63" width="4.2" height="0.74" fill="#2e2347" stroke="#c7a2d7"/>
+<rect x="12.6" y="21.2" width="0.8" height="0.8"/>
+<rect x="19.6" y="21.2" width="0.8" height="0.8"/>
+<rect x="27" y="21.2" width="0.8" height="0.8"/>
+<rect x="27" y="26.6" width="0.8" height="0.8"/>
+<rect x="27" y="32.2" width="0.8" height="0.8"/>
+<rect x="73.91" y="12.2" width="0.18" height="5"/>
+<rect x="79.91" y="12.2" width="0.18" height="5"/>
+<rect x="85.91" y="12.2" width="0.18" height="5"/>
+<rect x="91.91" y="12.2" width="0.18" height="5"/>
+<rect x="68.625" y="12.435" width="4.75" height="1.13"/>
+<rect x="74.625" y="12.435" width="4.75" height="1.13"/>
+<rect x="80.625" y="12.435" width="4.75" height="1.13"/>
+<rect x="86.625" y="12.435" width="4.75" height="1.13"/>
+<rect x="89.45" y="21" width="1.1" height="6"/>
+<circle cx="88.72" cy="22" r="0.25" />
+<circle cx="88.72" cy="23" r="0.25" />
+<circle cx="88.72" cy="24" r="0.25" />
+<circle cx="88.72" cy="25" r="0.25" />
+<circle cx="88.72" cy="26" r="0.25" />
+<circle cx="43.5" cy="7" r="0.265" fill="#fc8070"/>
+<circle cx="50.5" cy="7" r="0.265" fill="#fc8070"/>
+<circle cx="59" cy="17.4" r="0.265" fill="#fc8070"/>
+<circle cx="59" cy="22.6" r="0.265" fill="#fc8070"/>
+<circle cx="45" cy="32.6" r="0.22" />
+<circle cx="55" cy="32.6" r="0.22" />
+<circle cx="45" cy="39.5" r="0.22" />
+<circle cx="55" cy="39.5" r="0.22" />
+<circle cx="45" cy="45.8" r="0.22" />
+<circle cx="55" cy="45.8" r="0.22" />
+<rect x="38.3" y="10.95" width="5.4" height="2.1"/>
+<rect x="39.65" y="11.118" width="2.7" height="1.764" fill="#475368" rx=".21"/>
+<rect x="30.7" y="85.1" width="4.6" height="1.8"/>
+<rect x="31.85" y="85.244" width="2.3" height="1.512" fill="#475368" rx=".21"/>
+<rect x="42.7" y="92.7" width="4.6" height="1.8"/>
+<rect x="43.85" y="92.844" width="2.3" height="1.512" fill="#475368" rx=".21"/>
+<rect x="60.7" y="85.6" width="4.6" height="1.8"/>
+<rect x="61.85" y="85.744" width="2.3" height="1.512" fill="#475368" rx=".21"/>
+<rect x="69.7" y="92.1" width="4.6" height="1.8"/>
+<rect x="70.85" y="92.244" width="2.3" height="1.512" fill="#475368" rx=".21"/>
+<rect x="17.8" y="69.85" width="2.4" height="0.9" fill="#57718e"/>
+<rect x="18.2" y="54.25" width="2.4" height="0.9" fill="#57718e"/>
+<rect x="24.8" y="59.8" width="0.9" height="2.4" fill="#57718e"/>
+<rect x="46.8" y="34.85" width="2.4" height="0.9" fill="#57718e"/>
+<rect x="60.32" y="18.5" width="0.9" height="2.4" fill="#57718e"/>
+<rect x="45" y="84.29" width="2.4" height="0.9" fill="#57718e"/>
+<rect x="13.32" y="35.57" width="1.36" height="1.36"/>
+<rect x="24.82" y="34.12" width="1.36" height="1.36"/>
+<rect x="29.12" y="27.92" width="1.36" height="1.36"/>
+<rect x="73.7" y="18.04" width="2.6" height="1.36"/>
+<rect x="75.32" y="27.02" width="1.36" height="1.36"/>
+<rect x="83.7" y="28.02" width="2.6" height="1.36"/>
+<rect x="85.32" y="31.72" width="1.36" height="1.36"/>
+<rect x="72.02" y="30.92" width="1.36" height="1.36"/>
+<rect x="88.32" y="17.82" width="1.36" height="1.36"/>
+<rect x="53.02" y="11.32" width="1.36" height="1.36"/>
+<rect x="53.32" y="13.32" width="1.36" height="1.36"/>
+<rect x="62.52" y="29.32" width="1.36" height="1.36"/>
+<rect x="13.32" y="47.32" width="1.36" height="1.36"/>
+<rect x="24.17" y="75.32" width="1.36" height="1.36"/>
+<rect x="40.52" y="42.32" width="1.36" height="1.36"/>
+<rect x="52.12" y="41.32" width="1.36" height="1.36"/>
+<rect x="58.32" y="33.32" width="1.36" height="1.36"/>
+</g>
+<g id="lower-floors">
+<rect x="48" y="74" width="4.2" height="10" id="floor-south-flight" fill="#215466"/>
+<rect x="48" y="74" width="4.2" height="10" fill="url(#riser)"/>
+<rect x="45" y="44" width="8" height="30" id="floor-junction" fill="#215466"/>
+<rect x="45" y="40" width="15" height="4" id="floor-subway-bend" fill="#215466"/>
+<rect x="55" y="44" width="5" height="8" id="floor-return" fill="#215466"/>
+<rect x="55" y="44" width="5" height="8" fill="url(#riser)"/>
+<rect x="40" y="50" width="5" height="10" id="floor-fast" fill="#215466"/>
+<rect x="40" y="50" width="5" height="10" fill="url(#riser)"/>
+<rect x="40" y="60" width="5" height="6" id="floor-fast-bend" fill="#215466"/>
+<rect x="53" y="60" width="19" height="4" id="floor-utility" fill="#215466"/>
+<rect x="72" y="46" width="12" height="28" id="floor-basement" fill="#285254"/>
+<rect x="79" y="36" width="4" height="10" id="floor-b-stairs" fill="#285254"/>
+<rect x="79" y="36" width="4" height="10" fill="url(#riser)"/>
+<rect x="74" y="74" width="4" height="10" id="floor-taxi-stairs" fill="#285254"/>
+<rect x="74" y="74" width="4" height="10" fill="url(#riser)"/>
+</g>
+<g id="lower-walls" class="wall">
+<path d="M48 74 48 84"/>
+<path d="M52.2 74 52.2 84"/>
+<path d="M45 44 45 50"/>
+<path d="M45 50 45 60"/>
+<path d="M45 66 45 74"/>
+<path d="M53 44 53 60"/>
+<path d="M53 64 53 74"/>
+<path d="M45 74 48 74"/>
+<path d="M52.2 74 53 74"/>
+<path d="M45 40 45 44"/>
+<path d="M60 40 60 44"/>
+<path d="M45 40 60 40"/>
+<path d="M53 44 55 44"/>
+<path d="M55 44 55 50"/>
+<path d="M55 50 55 52"/>
+<path d="M60 44 60 52"/>
+<path d="M40 50 40 60"/>
+<path d="M45 50 45 52"/>
+<path d="M45 52 45 56"/>
+<path d="M45 56 45 60"/>
+<path d="M40 60 40 66"/>
+<path d="M40 66 45 66"/>
+<path d="M53 60 72 60"/>
+<path d="M53 64 72 64"/>
+<path d="M72 46 72 60"/>
+<path d="M72 64 72 74"/>
+<path d="M84 46 84 74"/>
+<path d="M72 46 79 46"/>
+<path d="M83 46 84 46"/>
+<path d="M72 74 74 74"/>
+<path d="M78 74 84 74"/>
+<path d="M79 36 79 46"/>
+<path d="M83 36 83 46"/>
+<path d="M74 74 74 84"/>
+<path d="M78 74 78 84"/>
+<path d="M72 54 79 54"/>
+<path d="M78 68 84 68"/>
+<path d="M49 57 53 57"/>
+</g>
+<g id="lower-cover" class="props">
+<rect x="49.4" y="57.25" width="2.4" height="0.9" fill="#57718e"/>
+<rect x="45.28" y="46.3" width="0.9" height="2.4" fill="#57718e"/>
+<rect x="82.88" y="57.8" width="0.9" height="2.4" fill="#57718e"/>
+<rect x="51.32" y="65.32" width="1.36" height="1.36"/>
+<rect x="72.32" y="57.32" width="1.36" height="1.36"/>
+<rect x="82.32" y="48.32" width="1.36" height="1.36"/>
+<rect x="79.32" y="64.32" width="1.36" height="1.36"/>
+<rect x="72.32" y="70.32" width="1.36" height="1.36"/>
+</g>
+<g id="plant">
+<rect x="14" y="21" width="12" height="11" fill="#936348" opacity=".75"/>
+<rect x="14" y="21" width="12" height="11" fill="url(#hatch)" stroke="#ffda85" stroke-width="0.18"/>
+<rect x="74" y="18" width="14" height="12" fill="#936348" opacity=".75"/>
+<rect x="74" y="18" width="14" height="12" fill="url(#hatch)" stroke="#ffda85" stroke-width="0.18"/>
+</g>
+<g id="upper-paths" class="route">
+<path d="M47 13 38 19 34 19" stroke="#10192b" stroke-width="0.98"/>
+<path d="M47 13 48 31 51 33 51 39" stroke="#10192b" stroke-width="0.98"/>
+<path d="M47 13 56 20 57.35 20 57.35 24 59 26" stroke="#10192b" stroke-width="0.98"/>
+<path d="M59 26 64 26 64 20 68 20 72 20 78 22 81 24" stroke="#10192b" stroke-width="0.98"/>
+<path d="M51 39 57 37 58 32 59 26" stroke="#10192b" stroke-width="0.98"/>
+<path d="M51 39 44 37 39 35 39 19 34 19" stroke="#10192b" stroke-width="0.98"/>
+<path d="M50 90 36 89 24 87 24 82 23 68 21 64" stroke="#10192b" stroke-width="0.98"/>
+<path d="M21 64 16 59 16 52 20 44 20 38 20 34 20 27" stroke="#10192b" stroke-width="0.98"/>
+<g id="link-1"><title>Shrine Alley ↔ Fire Stairs</title><path d="M47 13 38 19 34 19" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-3"><title>Shrine Alley ↔ Shotengai Bridge</title><path d="M47 13 48 31 51 33 51 39" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-4"><title>Shrine Alley ↔ Torii Alley</title><path d="M47 13 56 20 57.35 20 57.35 24 59 26" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-5"><title>Torii Alley ↔ Karaoke Hall</title><path d="M59 26 64 26 64 20 68 20 72 20 78 22 81 24" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-6"><title>Shotengai Bridge ↔ Torii Alley</title><path d="M51 39 57 37 58 32 59 26" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-7"><title>Shotengai Bridge ↔ Fire Stairs</title><path d="M51 39 44 37 39 35 39 19 34 19" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-8"><title>Taxi Stand ↔ Lantern Street</title><path d="M50 90 36 89 24 87 24 82 23 68 21 64" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="link-9"><title>Lantern Street ↔ Retro Arcade</title><path d="M21 64 16 59 16 52 20 44 20 38 20 34 20 27" stroke="#ffda85" stroke-width="0.49"/></g>
+<g id="arcade-rear-door">
+<path d="M34 19 32 19 20 19 18.7 22 20 27" stroke="#10192b" stroke-width="0.85"/>
+<path d="M34 19 32 19 20 19 18.7 22 20 27" stroke="#ffda85" stroke-width="0.46499999999999997" stroke-dasharray=".77 .72"/>
+</g>
+<g id="link-2"><title>Fire Stairs ↔ Retro Arcade</title><path d="M34 19 34 22 34 30.6 29 30.6 29 20 10 20 10 33 10 34 20 34 20 27" stroke="#10192b" stroke-width="0.98"/><path d="M34 19 34 22 34 30.6 29 30.6 29 20 10 20 10 33 10 34 20 34 20 27" stroke="#ff9cda" stroke-width="0.49"/></g>
+</g>
+<g id="upper-numbers">
+<g><circle cx="40.1" cy="17.6" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="40.1" y="18.27" class="number">1</text></g>
+<g><circle cx="29" cy="26.1" r="1.68" fill="#ff9cda" stroke="#10192b" stroke-width="0.24"/><text x="29" y="26.77" class="number">2</text></g>
+<g><circle cx="47.6" cy="26.8" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="47.6" y="27.47" class="number">3</text></g>
+<g><circle cx="54" cy="18.45" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="54" y="19.12" class="number">4</text></g>
+<g><circle cx="66.4" cy="20" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="66.4" y="20.67" class="number">5</text></g>
+<g><circle cx="58" cy="31.9" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="58" y="32.57" class="number">6</text></g>
+<g><circle cx="39" cy="28.9" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="39" y="29.57" class="number">7</text></g>
+<g><circle cx="24" cy="81.3" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="24" y="81.97" class="number">8</text></g>
+<g><circle cx="20" cy="40.5" r="1.68" fill="#ffda85" stroke="#10192b" stroke-width="0.24"/><text x="20" y="41.17" class="number">9</text></g>
+</g>
+<g id="lower-paths" class="route">
+<path d="M50 90 50 84 50 74 48 62" stroke="#10192b" stroke-width="0.9099999999999999"/>
+<path d="M48 62 42.5 62 42.5 48 47 44 51 39" stroke="#10192b" stroke-width="0.9099999999999999"/>
+<path d="M48 62 53 62 72 62 76 62" stroke="#10192b" stroke-width="0.9099999999999999"/>
+<path d="M50 90 68 90 76 87 76 84 76 74 76 62" stroke="#10192b" stroke-width="0.9099999999999999"/>
+<path d="M76 62 81 57 81 46 81 36 81 24" stroke="#10192b" stroke-width="0.9099999999999999"/>
+<g id="link-10"><title>Taxi Stand ↔ Subway Junction</title><path d="M50 90 50 84 50 74 48 62" stroke="#68f3db" stroke-width="0.42"/></g>
+<g id="link-11"><title>Subway Junction ↔ Shotengai Bridge</title><path d="M48 62 42.5 62 42.5 48 47 44 51 39" stroke="#68f3db" stroke-width="0.42"/></g>
+<g id="link-12"><title>Subway Junction ↔ Service Basement</title><path d="M48 62 53 62 72 62 76 62" stroke="#68f3db" stroke-width="0.42"/></g>
+<g id="link-13"><title>Taxi Stand ↔ Service Basement</title><path d="M50 90 68 90 76 87 76 84 76 74 76 62" stroke="#68f3db" stroke-width="0.42"/></g>
+<g id="link-14"><title>Service Basement ↔ Karaoke Hall</title><path d="M76 62 81 57 81 46 81 36 81 24" stroke="#68f3db" stroke-width="0.42"/></g>
+<g id="under-bridge-return">
+<path d="M48 62 47 56 48 42 57.4 42 57.4 53 53 54 51 49 51 39" stroke="#10192b" stroke-width="0.78"/>
+<path d="M48 62 47 56 48 42 57.4 42 57.4 53 53 54 51 49 51 39" stroke="#68f3db" stroke-width="0.39499999999999996" stroke-dasharray=".77 .72"/>
+</g>
+<path d="M42.5 48 47 44 51 39" stroke="#10192b" stroke-width="1.2"/>
+<path d="M42.5 48 47 44 51 39" stroke="#68f3db" stroke-width="0.42"/>
+</g>
+<g id="lower-numbers">
+<g><circle cx="50" cy="78.8" r="1.58" fill="#68f3db" stroke="#10192b" stroke-width="0.24"/><text x="50" y="79.42" class="number">10</text></g>
+<g><circle cx="42.5" cy="55.5" r="1.58" fill="#68f3db" stroke="#10192b" stroke-width="0.24"/><text x="42.5" y="56.12" class="number">11</text></g>
+<g><circle cx="62.7" cy="62" r="1.58" fill="#68f3db" stroke="#10192b" stroke-width="0.24"/><text x="62.7" y="62.62" class="number">12</text></g>
+<g><circle cx="76" cy="78.8" r="1.58" fill="#68f3db" stroke="#10192b" stroke-width="0.24"/><text x="76" y="79.42" class="number">13</text></g>
+<g><circle cx="81" cy="41.3" r="1.58" fill="#68f3db" stroke="#10192b" stroke-width="0.24"/><text x="81" y="41.92" class="number">14</text></g>
+</g>
+</defs>
+<rect width="1920" height="1300" fill="#0b1424"/>
+<rect width="1920" height="114" fill="#131f34"/>
+<rect width="572" height="66" x="748" y="22" fill="url(#wave)" opacity=".65"/>
+<rect x="32" y="22" width="70" height="70" rx="6" fill="#ff917e"/>
+<path d="M40 39Q67 45 94 39L91 46Q67 51 43 46ZM46 54H88V59H46ZM53 46H59L57 79H50ZM75 46H81L84 79H77ZM65 46H69V55H65Z" fill="#121c2f"/>
+<text x="121" y="79" class="title">Yokocho</text>
+<text x="415" y="47" class="cap">CHOKEPOINT   /   DEFUSAL</text>
+<text x="415" y="80" class="caption">Tactical floor plan</text>
+<text x="1888" y="48" class="cap" text-anchor="end">10 ZONES    /    14 TWO-WAY LINKS</text>
+<text x="1888" y="83" class="caption" text-anchor="end">Teams swap spawns in Hostage Rescue.</text>
+<text x="32" y="168" class="cap gold">01</text>
+<text x="86" y="168" class="head">Street &amp; mezzanine</text>
+<text x="1025" y="168" class="metric" text-anchor="end">Street 0 m   ·   Sites +0.5 m   ·   Gallery +4 m</text>
+<text x="1060" y="168" class="cap mint">02</text>
+<text x="1114" y="168" class="head">Subway &amp; basement</text>
+<text x="1888" y="168" class="metric" text-anchor="end">Lower level −3.2 m</text>
+<rect x="26" y="197" width="1010" height="1010" fill="#111e32" stroke="#384b64" stroke-width="1.5"/>
+<g id="surface-map" class="surface" transform="translate(26 197) scale(10)">
+<rect x="0" y="0" width="101" height="101" fill="url(#grid)"/>
+<use xlink:href="#lower-floors" opacity=".43"/>
+<use xlink:href="#lower-walls" opacity=".31"/>
+<use xlink:href="#upper-floors"/>
+<use xlink:href="#plant"/>
+<use xlink:href="#upper-walls"/>
+<use xlink:href="#upper-cover"/>
+<rect x="45" y="32" width="10" height="14" fill="#8cd9ef" fill-opacity=".12" stroke="#9fd1e0" stroke-width="0.15"/>
+<path d="M45 33.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 35.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 37.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 39.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 41.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 43.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<path d="M45 45.5h10" stroke="#8bc1d4" stroke-width="0.12"/>
+<use xlink:href="#lower-paths" opacity=".48"/>
+<use xlink:href="#upper-paths"/>
+<use xlink:href="#upper-numbers"/>
+<use xlink:href="#lower-numbers" class="detail"/>
+<circle cx="20" cy="27" r="2.71" fill="#ffda85" stroke="#10192b" stroke-width="0.34"/>
+<text x="20" y="28.247" text-anchor="middle" style="fill:#10192b;font-size:3.6856000000000004px;font-weight:800">A</text>
+<circle cx="81" cy="24" r="2.71" fill="#ffda85" stroke="#10192b" stroke-width="0.34"/>
+<text x="81" y="25.247" text-anchor="middle" style="fill:#10192b;font-size:3.6856000000000004px;font-weight:800">B</text>
+<circle cx="34" cy="19" r="1.12" fill="#10192b" stroke="#f8f6f1" stroke-width="0.37"/>
+<circle cx="34" cy="19" r="0.47040000000000004" fill="#f8f6f1"/>
+<circle cx="59" cy="26" r="1.12" fill="#10192b" stroke="#f8f6f1" stroke-width="0.37"/>
+<circle cx="59" cy="26" r="0.47040000000000004" fill="#f8f6f1"/>
+<circle cx="21" cy="64" r="1.12" fill="#10192b" stroke="#f8f6f1" stroke-width="0.37"/>
+<circle cx="21" cy="64" r="0.47040000000000004" fill="#f8f6f1"/>
+<circle cx="51" cy="39" r="1.12" fill="#10192b" stroke="#f8f6f1" stroke-width="0.37"/>
+<circle cx="51" cy="39" r="0.47040000000000004" fill="#f8f6f1"/>
+<circle cx="47" cy="13" r="1.32" fill="#10192b" stroke="#8adcff" stroke-width="0.37"/>
+<circle cx="47" cy="13" r="0.5544" fill="#8adcff"/>
+<circle cx="50" cy="90" r="1.32" fill="#10192b" stroke="#ff988a" stroke-width="0.37"/>
+<circle cx="50" cy="90" r="0.5544" fill="#ff988a"/>
+<circle cx="48" cy="62" r="1.1" fill="#10192b" stroke="#68f3db" stroke-width="0.37"/>
+<circle cx="48" cy="62" r="0.462" fill="#68f3db"/>
+<circle cx="76" cy="62" r="1.1" fill="#10192b" stroke="#68f3db" stroke-width="0.37"/>
+<circle cx="76" cy="62" r="0.462" fill="#68f3db"/>
+<path d="M20 12V15.6" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="20" y="10.8" class="label" text-anchor="middle">Retro Arcade</text>
+<path d="M81 10.1V11.6" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="81" y="8.8" class="label" text-anchor="middle">Karaoke Hall</text>
+<path d="M34 8.7V15.65" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="31.25" y="7.2" class="label" text-anchor="middle">Fire Stairs</text>
+<text x="47" y="3.95" class="label" text-anchor="middle">Shrine Alley</text>
+<text x="47" y="10.55" class="team blue" text-anchor="middle">SPEC-OPS</text>
+<path d="M61 8.7V15.7" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="62.5" y="7.2" class="label" text-anchor="middle">Torii Alley</text>
+<path d="M31.1 33.1V41L33.4 43.3" stroke="#ff9cda" stroke-width="0.135" fill="none"/>
+<text x="32.7" y="46.6" class="label pink" text-anchor="middle">Mezzanine</text>
+<text x="32.7" y="49.6" class="note pink" text-anchor="middle">+4 m</text>
+<path d="M55.7 43.7H60.7L63 41.4" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="63.5" y="41.8" class="label">Shotengai</text>
+<text x="63.5" y="45.1" class="label">Bridge</text>
+<path d="M19.2 63.7 14 58.5H2.1" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="2.1" y="61.65" class="label">Lantern</text>
+<text x="2.1" y="64.85" class="label">Street</text>
+<text x="2.1" y="67.65" class="note">Izakaya</text>
+<path d="M45.9 64 41.8 68.1H30.1" stroke="#68f3db" stroke-width="0.135" fill="none"/>
+<text x="30.1" y="71.2" class="label mint">Subway</text>
+<text x="30.1" y="74.55" class="label mint">Junction</text>
+<path d="M78.2 61.1 82 57.3H97" stroke="#68f3db" stroke-width="0.135" fill="none"/>
+<text x="97" y="60.5" class="label mint" text-anchor="end">Service</text>
+<text x="97" y="63.8" class="label mint" text-anchor="end">Basement</text>
+<text x="53" y="94.55" class="team red" text-anchor="middle">MERCS</text>
+<text x="50" y="99.35" class="label" text-anchor="middle">Taxi Stand</text>
+<use xlink:href="#north" transform="translate(4.45 8) scale(.1)"/>
+<g transform="translate(86.5 96.3) scale(0.1)">
+<path d="M0-9V0H100V-9M50 -6V0" fill="none" stroke="#c3d5e8" stroke-width="2.7"/>
+<text x="50" y="-15" class="metric" text-anchor="middle">10 m</text>
+</g>
+</g>
+<rect x="1054" y="197" width="840" height="1010" fill="#111e32" stroke="#384b64" stroke-width="1.5"/>
+<g id="detail-map" class="detail" transform="translate(700.2 1.8000000000000114) scale(12.2)">
+<rect x="29" y="16" width="68.852" height="82.787" fill="url(#grid)"/>
+<clipPath id="crop"><path d="M40 30H60V56H40ZM68 16H94V36H68ZM29 84H78V96H29Z"/></clipPath>
+<g clip-path="url(#crop)" opacity=".33">
+<use xlink:href="#upper-floors"/>
+<use xlink:href="#upper-walls"/>
+</g>
+<use xlink:href="#lower-floors"/>
+<use xlink:href="#lower-cover"/>
+<use xlink:href="#lower-walls"/>
+<use xlink:href="#lower-paths"/>
+<use xlink:href="#lower-numbers"/>
+<circle cx="81" cy="24" r="2.09" fill="#ffda85" stroke="#10192b" stroke-width="0.34"/>
+<text x="81" y="24.961" text-anchor="middle" style="fill:#10192b;font-size:2.8424px;font-weight:800">B</text>
+<circle cx="51" cy="39" r="0.93" fill="#10192b" stroke="#f8f6f1" stroke-width="0.37"/>
+<circle cx="51" cy="39" r="0.3906" fill="#f8f6f1"/>
+<circle cx="50" cy="90" r="1.14" fill="#10192b" stroke="#ff988a" stroke-width="0.37"/>
+<circle cx="50" cy="90" r="0.47879999999999995" fill="#ff988a"/>
+<circle cx="48" cy="62" r="1.04" fill="#10192b" stroke="#68f3db" stroke-width="0.37"/>
+<circle cx="48" cy="62" r="0.4368" fill="#68f3db"/>
+<circle cx="76" cy="62" r="1.04" fill="#10192b" stroke="#68f3db" stroke-width="0.37"/>
+<circle cx="76" cy="62" r="0.4368" fill="#68f3db"/>
+<text x="51" y="35.6" class="label" text-anchor="middle">Shotengai Bridge</text>
+<text x="77.55" y="23.8" class="label" text-anchor="end">Karaoke</text>
+<text x="77.55" y="26.5" class="label" text-anchor="end">Hall</text>
+<text x="47" y="90.7" class="label" text-anchor="end">Taxi Stand</text>
+<text x="47" y="93.4" class="team red" text-anchor="end">MERCS</text>
+<path d="M46.6 63.45 44.65 65.4H30.7" stroke="#68f3db" stroke-width="0.135" fill="none"/>
+<text x="30.7" y="61.45" class="label mint">Subway</text>
+<text x="30.7" y="64.1" class="label mint">Junction</text>
+<path d="M77.5 62H96.05" stroke="#68f3db" stroke-width="0.135" fill="none"/>
+<text x="96.05" y="58.22" class="label mint" text-anchor="end">Service</text>
+<text x="96.05" y="60.9" class="label mint" text-anchor="end">Basement</text>
+<text x="62.6" y="58.73" class="note" text-anchor="middle">Utility tunnel</text>
+<path d="M59 48.75H61.6L63.6 46.75" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="62" y="43.15" class="label">East return</text>
+<text x="62" y="45.65" class="note">to the bridge</text>
+<path d="M41.7 52.3 39.2 49.8H30.7" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="30.7" y="46" class="label">West stairs</text>
+<text x="30.7" y="48.5" class="note">to the bridge</text>
+<path d="M44.9 42.1H38L36 40.1" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="30.7" y="39.1" class="note">Below the deck</text>
+<path d="M79.5 39.15 76.9 36.55H69.35" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="69.35" y="35.15" class="label">Bar stairs</text>
+<path d="M48 80.65H32" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="32" y="79.4" class="label">South stairs</text>
+<path d="M78 80.65H91.6" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="91.6" y="79.4" class="label" text-anchor="end">Taxi stairs</text>
+<path d="M53.4 57.05H56.9L58.25 55.7" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="58.7" y="55.8" class="note">Ticket wall</text>
+<path d="M84 68H92.6" stroke="#94afc7" stroke-width="0.135" fill="none"/>
+<text x="92.6" y="70.35" class="note" text-anchor="end">Stores</text>
+<use xlink:href="#north" transform="translate(32.65 22.8) scale(0.0819672131147541)"/>
+<g transform="translate(84 94.25) scale(0.0819672131147541)">
+<path d="M0-9V0H122V-9M61 -6V0" fill="none" stroke="#c3d5e8" stroke-width="2.7"/>
+<text x="61" y="-15" class="metric" text-anchor="middle">10 m</text>
+</g>
+</g>
+<path d="M36 1253h52" fill="none" stroke="#ffda85" stroke-width="5" stroke-linecap="round"/>
+<text x="104" y="1261" class="caption">Street</text>
+<path d="M240 1253h52" fill="none" stroke="#ff9cda" stroke-width="5" stroke-linecap="round"/>
+<text x="308" y="1261" class="caption">Mezzanine</text>
+<path d="M496 1253h52" fill="none" stroke="#68f3db" stroke-width="5" stroke-linecap="round"/>
+<text x="564" y="1261" class="caption">Underground</text>
+<path d="M773 1253h52" fill="none" stroke="#f8f6f1" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 10"/>
+<text x="841" y="1261" class="caption">Alternate path</text>
+<g transform="translate(1040 1240) scale(10)"><rect x="0" y="0" width="4.2" height="2.7" fill="#81553b"/><rect x="0" y="0" width="4.2" height="2.7" fill="url(#hatch)" stroke="#ffda85" stroke-width="0.18"/></g>
+<text x="1099" y="1261" class="caption">Plant area</text>
+<g transform="translate(1275 1240) scale(10)"><rect x="0" y="0" width="4.2" height="2.7" fill="#344a62"/><rect x="0" y="0" width="4.2" height="2.7" fill="url(#riser)" stroke="#a9bfd3" stroke-width="0.14"/></g>
+<text x="1335" y="1261" class="caption">Stairs</text>
+<text x="1888" y="1261" class="metric" text-anchor="end">Links 10–14 appear on both maps.</text>
+</svg>

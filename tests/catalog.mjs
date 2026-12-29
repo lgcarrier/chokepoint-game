@@ -8,9 +8,9 @@ import '../match-rules.js';
 const root = new URL('../', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('registry.json', root), 'utf8'));
 const official = [
-  'basilique', 'bastion', 'bayou', 'beton', 'canopy', 'chasm', 'cloister', 'dry-dock',
+  'abyss', 'basilique', 'bastion', 'bayou', 'beton', 'canopy', 'chasm', 'cloister', 'dry-dock',
   'ferry', 'frontenac', 'gorge', 'isotope', 'kowloon', 'line42', 'marquee', 'nightshift',
-  'nocturne', 'proving-grounds', 'rig09', 'ruelle', 'sandstone', 'spillway', 'sugar-shack', 'switchback', 'tarmac', 'whiteout'
+  'nocturne', 'proving-grounds', 'rig09', 'ruelle', 'sandstone', 'spillway', 'sugar-shack', 'switchback', 'tarmac', 'whiteout', 'yokocho'
 ];
 
 test('Official maps have a single scene entry point, bounds and cover art', async () => {
@@ -31,7 +31,7 @@ test('Official maps have a single scene entry point, bounds and cover art', asyn
   }
 });
 
-test('All 93 missions link to the common game page and declare their objectives', () => {
+test('All 101 missions link to the common game page and declare their objectives', () => {
   const urls = new Set();
   const counts = {defusal:0, hostage:0, vip:0, solo:0, practice:0};
   for (const map of catalog) {
@@ -57,8 +57,8 @@ test('All 93 missions link to the common game page and declare their objectives'
       }
     }
   }
-  assert.equal(urls.size, 93);
-  assert.deepEqual(counts, {defusal:24, hostage:19, vip:3, solo:46, practice:1});
+  assert.equal(urls.size, 101);
+  assert.deepEqual(counts, {defusal:26, hostage:21, vip:3, solo:50, practice:1});
 });
 
 test('Next mission follows localized map order, wraps and skips training and local maps', t => {
@@ -68,9 +68,9 @@ test('Next mission follows localized map order, wraps and skips training and loc
   t.after(() => { delete globalThis.document; delete globalThis.location; });
   for (const lang of ['en','fr']) {
     const missions = CPMapLinks.missions(list,lang);
-    assert.equal(new Set(missions.map(m => m.map.id)).size,23);
-    assert.equal(missions.length,46);
-    assert.equal(new Set(missions.map(m => m.variant.summary[lang])).size,46);
+    assert.equal(new Set(missions.map(m => m.map.id)).size,25);
+    assert.equal(missions.length,50);
+    assert.equal(new Set(missions.map(m => m.variant.summary[lang])).size,50);
     for (const [i,{map,variant}] of missions.entries()) {
       const next = missions[(i+1)%missions.length];
       if (i) assert.ok(map.names[lang].localeCompare(missions[i-1].map.names[lang],lang)>=0);

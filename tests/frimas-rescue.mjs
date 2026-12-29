@@ -30,7 +30,7 @@ for(const mapId of MULTIPLAYER_MAPS) {
     const {objective,players}=game.state;
     assert.equal(game.variant,'hostage');
     assert.equal(objective.kind,'hostage');
-    assert.equal(objective.hostages.length,['gorge','ruelle','beton'].includes(mapId)?2:4);
+    assert.equal(objective.hostages.length,['abyss','gorge','ruelle','beton'].includes(mapId)?2:4);
     assert.equal(new Set(objective.hostages.map(h=>h.skin)).size,objective.hostages.length);
     assert.ok(players.every(p=>game.canBuy(p.id)&&!p.hasDefusalKit));
     assert.throws(()=>game.validateInput(ops,{buy:'defusal_kit'}),/Invalid human input/);

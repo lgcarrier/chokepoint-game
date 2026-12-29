@@ -89,6 +89,12 @@
               .16*answer*Math.sin(tau*3840*t+.53*Math.sin(tau*67*t))+.054*noise);
             break;
           }
+          case 'coin_return': {
+            // A coin striking the metal return tray and bouncing once.
+            const a=t<.087?t:t-.087;
+            value=(t<.087?.58:.22)*Math.exp(-37*a)*(Math.sin(tau*1817*a)+.45*Math.sin(tau*2978*a)+.38*noise);
+            break;
+          }
           case 'drip': { const a=t%1.333; value=.75*Math.exp(-38*a)*Math.sin(tau*(740*a+62*a*a)); break; }
           case 'fountain': {
             // A continuous basin wash with overlapping bright rivulets.

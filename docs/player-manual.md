@@ -73,7 +73,7 @@ Choose **Play as VIP** to control the VIP yourself. Stay with your escort and en
 
 ### Single-round missions
 
-Under **Play Solo**, choose **Single-round missions** for a quick round with an assigned side and objective. Browse 46 missions across 23 maps or choose **Play a random mission**. Search by map, mission, side or mode to narrow the choices. Random play picks from the visible results.
+Under **Play Solo**, choose **Single-round missions** for a quick round with an assigned side and objective. Browse 50 missions across 25 maps or choose **Play a random mission**. Search by map, mission, side or mode to narrow the choices. Random play picks from the visible results.
 
 Each card shows your assignment. Open it to read the briefing, then choose **Start mission**. You still have teammates, a buy menu and team radio. A mission can change where you start or which sites you can use. In **Meltdown Retake** on Isotope, you start live play with a kit and the bomb already ticking at B.
 

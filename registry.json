@@ -417,6 +417,74 @@
     ]
   },
   {
+    "id": "abyss",
+    "names": {
+      "en": "Abyss",
+      "fr": "Abyss"
+    },
+    "description": "Cross the rainforest bridges or slip beneath the shark tunnel. Escort the lab and restaurant staff to the ticket atrium.",
+    "image": "assets/launcher/vintage-maps/abyss.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/abyss.jpg",
+    "variants": [
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=abyss&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=abyss&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "abyss_pipe_extract",
+        "label": "After Hours",
+        "url": "chokepoint.html?map=abyss&variant=abyss_pipe_extract",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "After Hours",
+          "fr": "Après la fermeture"
+        },
+        "objective": "hostage",
+        "side": "OPS",
+        "summary": {
+          "en": "Reach the reef restaurant through maintenance and escort the staff to the atrium.",
+          "fr": "Passez par l’entretien pour atteindre le restaurant et ramener le personnel à la billetterie."
+        },
+        "briefing": {
+          "en": "Avoid the backlit shark tunnel. Take the east service stairs to the restaurant, return through the pump trench and get both hostages to the ticket atrium.",
+          "fr": "Évitez le tunnel éclairé. Montez au restaurant par l’escalier de service à l’est, revenez par les pompes et ramenez les deux otages à la billetterie."
+        }
+      },
+      {
+        "id": "abyss_catwalk_lockdown",
+        "label": "Deep Pressure",
+        "url": "chokepoint.html?map=abyss&variant=abyss_catwalk_lockdown",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Deep Pressure",
+          "fr": "Sous pression"
+        },
+        "objective": "hostage",
+        "side": "MRC",
+        "summary": {
+          "en": "Defend the filtration catwalk and cut off the rescue at the tunnel.",
+          "fr": "Défendez la passerelle de filtration et bloquez les secours au tunnel."
+        },
+        "briefing": {
+          "en": "Watch both galleries from the catwalk. Listen for steps on the grating or echoes in the shark tunnel and intercept the escort before it reaches the atrium.",
+          "fr": "Surveillez les deux galeries à partir de la passerelle. Repérez les pas sur la grille ou les échos du tunnel et interceptez l’escorte avant la billetterie."
+        }
+      }
+    ]
+  },
+  {
     "id": "line42",
     "names": {
       "en": "Line 42",
@@ -1569,6 +1637,80 @@
         "briefing": {
           "en": "Slip through the lower pipe gallery from the boat dock. Take the east stairs while your squad crosses the bridge and plant beside the separators at B.",
           "fr": "Depuis le quai, traversez discrètement la galerie de conduites. Montez l’escalier est pendant que votre équipe franchit la passerelle et posez la bombe près des séparateurs au site B."
+        }
+      }
+    ]
+  },
+  {
+    "id": "yokocho",
+    "names": {
+      "en": "Yokocho",
+      "fr": "Yokocho"
+    },
+    "coastalWind": true,
+    "rainstorm": true,
+    "winter": true,
+    "snowstorm": true,
+    "defaultWeather": "rainstorm",
+    "timeOfDay": true,
+    "description": "Push through the lantern alley to the arcade, or flank the karaoke bar through the subway beneath the glass bridge.",
+    "image": "assets/launcher/vintage-maps/yokocho.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/yokocho.jpg",
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=yokocho&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=yokocho&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "yokocho_rain_sweep",
+        "label": "Midnight Quarter",
+        "group": "solo",
+        "url": "chokepoint.html?map=yokocho&variant=yokocho_rain_sweep",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "side": "OPS",
+        "names": {
+          "en": "Midnight Quarter",
+          "fr": "Le quartier de minuit"
+        },
+        "summary": {
+          "en": "Hold the glass bridge and protect the karaoke hall at B.",
+          "fr": "Tenez la passerelle vitrée et protégez le karaoké au site B."
+        },
+        "briefing": {
+          "en": "Listen for boots on the subway tiles below the bridge. Watch the torii gate and fall back to the karaoke bar before the Mercs plant at B.",
+          "fr": "Sur la passerelle, écoutez les pas qui résonnent dans le métro. Surveillez le portail du sanctuaire et repliez-vous au bar avant que les mercenaires posent la bombe au site B."
+        }
+      },
+      {
+        "id": "yokocho_neon_breach",
+        "label": "Last Token",
+        "group": "solo",
+        "url": "chokepoint.html?map=yokocho&variant=yokocho_neon_breach",
+        "defaultBots": "tactical",
+        "objective": "defusal",
+        "side": "MRC",
+        "names": {
+          "en": "Last Token",
+          "fr": "Le dernier jeton"
+        },
+        "summary": {
+          "en": "Take the fire stairs and plant downstairs in the arcade at A.",
+          "fr": "Montez l’escalier de secours et posez le C4 au rez-de-chaussée de la salle d’arcade au site A."
+        },
+        "briefing": {
+          "en": "Your squad is pushing Lantern Street. Cross the subway, climb to the mezzanine and fire through the cabinets to clear the arcade floor. Plant at A.",
+          "fr": "Votre escouade avance dans la rue des Lanternes. Traversez le métro, montez à la mezzanine et tirez à travers les bornes d’arcade pour dégager le rez-de-chaussée. Posez le C4 au site A."
         }
       }
     ]

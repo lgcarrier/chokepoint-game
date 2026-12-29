@@ -19,6 +19,8 @@ const sites = {
   ferry: { A:[46,3.8,18], B:[77,0,27] },
   beton: { A:[22,7.5,34], B:[75,7.5,30] },
   'sugar-shack': { A:[26,0,31], B:[79,0,35] },
+  abyss: { A:[18,2.5,22], B:[82,2,22] },
+  yokocho: { A:[20,.5,27], B:[81,.5,24] },
 };
 for (const [mapId, goals] of Object.entries(sites)) {
   test(mapId + ' supports a human plant and kit defuse at both sites across rounds', () => {

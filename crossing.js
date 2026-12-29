@@ -50,6 +50,13 @@
       "poster": "vintage-maps/spillway.jpg",
       "deck": "loading/decks/isotope.webp"
     },
+    "abyss": {
+      "ops": "navtac", "mrc": "red_cell", "first": "OPS",
+      "weather": "bubbles", "haze": "#062b44",
+      "landmark": ["Restaurant panoramique", "Reef restaurant", "B"],
+      "hostage": "field_biologist", "exit": ["Billetterie", "Ticket atrium"],
+      "poster": "vintage-maps/abyss.jpg", "deck": "loading/decks/abyss.webp"
+    },
     "line42": {
       "ops": "gi_7", "mrc": "red_cell", "weather": "rain", "haze": "#162635",
       "landmark": ["Quai ouest", "West platform", "B"],
@@ -322,6 +329,14 @@
       "poster": "loading/posters/rig09.webp",
       "deck": "loading/decks/rig09.webp"
     },
+    "yokocho": {
+      "ops": "gi_7", "mrc": "jackal_crew", "first": "MRC",
+      "weather": "rain", "haze": "#28152e",
+      "weatherByLayer": {"coastal-wind":"none", "winter":"snow", "snow":"snow", "snowstorm":"snow"},
+      "landmark": ["Passerelle du Shōtengai","Shotengai Bridge"], "hostage": "dr_nakamura",
+      "exit": ["Station de taxis","Taxi stand"],
+      "poster": "vintage-maps/yokocho.jpg", "deck": "loading/decks/yokocho.webp"
+    },
     "kowloon": {
       "ops": "gi_7",
       "mrc": "red_cell",
@@ -374,6 +389,8 @@
     sugar_forest_flank:['Érablière · Site A','Maple grove · Site A','A'],
     gorge_church_siege:['Pont nord','North arch bridge'],
     gorge_high_ground_hold:['Clocher','Bell tower'],
+    abyss_pipe_extract:['Restaurant panoramique','Reef restaurant'],
+    abyss_catwalk_lockdown:['Passerelle de filtration','Filtration catwalk'],
     line42_platform_hold:['Passerelle · Site B','Footbridge · Site B','B'],
     line42_turnstile_breach:['Quai ouest · Site B','West platform · Site B','B'],
     nightshift_after_hours:['Bureau de la direction','Executive suite'],
@@ -398,6 +415,8 @@
     ferry_stern_breach:['Salle des machines','Engine room','B'],
     rig09_helipad_defense:['Tour de contrôle','Control tower'],
     rig09_rhib_assault:['Galerie de conduites · Site B','Pipe gallery · Site B','B'],
+    yokocho_rain_sweep:['Karaoké · Site B','Karaoke hall · Site B'],
+    yokocho_neon_breach:['Salle d’arcade · Site A','Arcade · Site A','A'],
     kowloon_catwalk_watch:['Passerelle du marché','Market catwalk'],
     kowloon_subway_breach:['Métro · Site B','Subway · Site B','B']
   };
@@ -519,14 +538,19 @@
     root.dataset.side = side;
     root.dataset.task = task;
     root.dataset.variant = variant;
-    root.dataset.weather = scene.weather;
+    const layer = params.get('layer') ?? params.get('weather');
+    const weather = scene.weatherByLayer && Object.hasOwn(scene.weatherByLayer, layer)
+      ? scene.weatherByLayer[layer] : scene.weather;
+    root.dataset.weather = weather;
     if (scene.signal) root.dataset.signal = scene.signal;
     root.style.setProperty('--haze', scene.haze);
     const prefix = map.loading ? '' : assets;
     root.style.setProperty('--poster', 'url("' + prefix + scene.poster + '")');
     root.style.setProperty('--deck', 'url("' + prefix + scene.deck + '")');
-    root.style.setProperty('--weather', 'url("' + assets + 'loading/' + scene.weather + '.webp")');
-    element(root, 'cp-sky');
+    if (weather !== 'none') {
+      root.style.setProperty('--weather', 'url("' + assets + 'loading/' + weather + '.webp")');
+      element(root, 'cp-sky');
+    }
     const logo = element(root, 'cp-crossing-logo');
     logo.innerHTML = '<svg viewBox="0 0 750 136" aria-label="Chokepoint" role="img"><text y="131" textLength="750" lengthAdjust="spacingAndGlyphs">CHOKE<tspan>POINT</tspan></text></svg>';
     const title = element(root, 'cp-crossing-title');

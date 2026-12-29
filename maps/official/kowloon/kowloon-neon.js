@@ -1,7 +1,7 @@
 
 // One sheet for the district's neon. Each face has its own inset chart. A
 // rotated cell also holds a vertical shop blade without stretching the type.
-function kowloonSigns(T,draw,high){
+function kowloonSigns(T,draw,high,options={}){
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
   const W=672,H=224,columns=6,rows=11;
   canvas.width=columns*W;canvas.height=rows*H;
@@ -23,7 +23,7 @@ function kowloonSigns(T,draw,high){
       // The streets are horizontal. Keep the mirror field off the hall,
       // stairs and underpass, where the simple street projection ends.
       const [X,Y,Z]=pts[0];
-      if(Z>39&&X<66&&Y>1.2&&Y<10&&pts.length===4)mirrors.push({pts,chart,normal,vertical});
+      if((options.streetAt?.(X,Z)??(Z>39&&X<66))&&Y>1.2&&Y<10&&pts.length===4)mirrors.push({pts,chart,normal,vertical});
     };
   }
   function sign(text,tone='cyan',vertical=false){
@@ -100,15 +100,15 @@ function kowloonSigns(T,draw,high){
     c.restore();
     return card;
   }
-  sign.reflections=(root,aggregate)=>kowloonNeonReflections(T,root,map,mirrors,aggregate);
+  sign.reflections=(root,aggregate)=>kowloonNeonReflections(T,root,map,mirrors,aggregate,options);
   return sign;
 }
 
 // Project the same signs onto the rain-slick street. Interpolate homogeneous
 // UVs so the letters stay anchored as the player moves. This pass draws only
 // projected light, depth-tested against props, with no second scene render.
-function kowloonNeonReflections(T,root,map,mirrors,aggregate){
-  if(window.CZKowloonClimate.weather!=='rainstorm')return 0;
+function kowloonNeonReflections(T,root,map,mirrors,aggregate,{climate=window.CZKowloonClimate,streetMask}){
+  if(climate.weather!=='rainstorm')return 0;
   const pos=[],coords=[],directions=[],limits=[];
   for(const {pts,chart,normal,vertical} of mirrors){
     const mid=pts[0].map((v,i)=>(v+pts[2][i])*.5);
@@ -126,7 +126,7 @@ function kowloonNeonReflections(T,root,map,mirrors,aggregate){
   const mat=new T.ShaderMaterial({
     name:'kowloon-reflected-letters',transparent:true,depthWrite:false,side:T.DoubleSide,
     blending:T.AdditiveBlending,forceSinglePass:true,
-    uniforms:{letters:{value:map},aggregate:{value:aggregate},gain:{value:1.17-.89*window.CZKowloonClimate.daylight}},
+    uniforms:{letters:{value:map},aggregate:{value:aggregate},gain:{value:1.17-.89*climate.daylight}},
     vertexShader:`
       attribute vec4 heading;
       attribute vec4 bounds;
@@ -155,10 +155,10 @@ function kowloonNeonReflections(T,root,map,mirrors,aggregate){
       varying float facing;
       void main(){
         vec2 p=street;
-        bool market=p.x>35.&&p.x<50.&&p.y>52.&&p.y<82.;
+        ${streetMask??`bool market=p.x>35.&&p.x<50.&&p.y>52.&&p.y<82.;
         bool road=p.x>24.&&p.x<65.&&p.y>82.&&p.y<96.;
         bool west=p.x>10.&&p.x<28.&&p.y>56.&&p.y<82.;
-        if(facing<.01||!(kind.y>1.5?road:kind.y>.5?west:market))discard;
+        if(facing<.01||!(kind.y>1.5?road:kind.y>.5?west:market))discard;`}
         vec2 a=min(clipRect.xy,clipRect.zw),b=max(clipRect.xy,clipRect.zw);
         vec4 wave=texture2D(aggregate,p/5.5);
         vec2 ripple=texture2D(aggregate,p*.67).rg-.5;
