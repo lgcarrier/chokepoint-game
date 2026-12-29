@@ -102,7 +102,7 @@ function createWhiskersWalk(G, seed) {
 
 async function installVintageWhiskers(G) {
   const T = G.THREE;
-  const atlas = await VintageAssets.loadVintageNPC(T, 'mr_whiskers');
+  const atlas = await VintageAssets.loadVintageNPC(T, 'mr_whiskers', AbortSignal.timeout?.(15000));
   const grid = atlas.frames, surface = VintageAssets.createActorSurface(T);
   const plane = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
     map: surface.texture, alphaTest: .46, toneMapped: false

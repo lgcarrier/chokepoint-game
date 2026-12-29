@@ -416,7 +416,9 @@
     }
     if (boot && !crossing && message && !ready && !window.__fatal) {
       const hint = boot.querySelector('.cz-brand');
-      if (hint) hint.textContent = map.name + ' · ' + t('Chargement','Loading');
+      const width = parseFloat(document.getElementById('boot-fill')?.style.width);
+      const progress = Number.isFinite(width) ? ' ' + Math.min(98, width) + t(' %','%') : '';
+      if (hint) hint.textContent = map.name + ' · ' + t('Chargement','Loading') + progress;
     }
     if (ready && menu) {
       refreshCopy();

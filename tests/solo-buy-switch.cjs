@@ -106,6 +106,13 @@ async function exercise(browser) {
     await step(20);
     await screenshot('slots');
     assert.equal(await page.locator('.cp-slot-cell').count(),5);
+    const icons = await page.locator('.cp-slot-art .cp-stats').evaluateAll(nodes =>
+      nodes.map(node=>[getComputedStyle(node).filter,node.querySelector('image').getAttribute('href')]));
+    assert(icons.length >= 3);
+    for (const [filter,src] of icons) {
+      assert.equal(filter,'none');
+      assert.match(src,/stats_atlas(?:@2x)?_mono\.png$/);
+    }
     await press('4');
     await held('smoke_grenade');
     await press('4');

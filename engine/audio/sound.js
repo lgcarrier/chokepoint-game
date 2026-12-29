@@ -18,7 +18,7 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
     thaw_mud:[68,135,1630,.105], slush:[87,315,3900,.093],
     gravel:[116,840,7100,.082], snow:[82,300,2700,.11], water_deep:[97,350,4700,.13]
   };
-  async function warmContacts(ctx, requested, stopped) {
+  async function warmContacts(ctx, requested, stopped, combat = false) {
     const included = new Set(['concrete','ladder',...(requested ?? Object.keys(materials))]);
     const steps = new Set([...included,...[...included].map(mat => surface(mat))]);
     const contacts = [];
@@ -26,10 +26,24 @@ import { CPProceduralWeaponAudio } from '../combat/firearms.js';
       for (const side of ['left','right']) contacts.push({type:'step',audioMaterial,side});
     for (const audioMaterial of [undefined,...included])
       for (const type of ['land','fall']) contacts.push({type,audioMaterial});
-    for (const event of contacts) {
-      await new Promise(resolve => setTimeout(resolve,0));
-      if(stopped())return;
-      buffer(ctx,event);
+    // Contact playback uses take 0. Other effects cycle through three takes;
+    // fill the same cache as the mixer without playing audio or advancing it.
+    const events = contacts.slice();
+    if (combat) {
+      for (const type of [...Object.keys(cues),'smoke_hiss'])
+        if (type !== 'land' && type !== 'fall') events.push({type});
+      for (const material of new Set([...included].map(mat => surface(mat))))
+        for (const type of ['impact','shell_bounce','grenade_bounce']) events.push({type,surface:material});
+    }
+    let deadline = 0;
+    for (let i=0;i<events.length;i++) {
+      if(!combat || performance.now() >= deadline) {
+        await new Promise(resolve => setTimeout(resolve,0));
+        if(stopped())return;
+        deadline = performance.now()+4;
+      }
+      const takes = i < contacts.length ? 1 : 3;
+      for (let take=0;take<takes;take++) buffer(ctx,events[i],take);
     }
   }
   function contact(material, type, left) {

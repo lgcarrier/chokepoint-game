@@ -2157,7 +2157,14 @@ async function Hg(i) {
     if (scale <= minDynamicScale && sustained) {
       S.floorHits = (S.floorHits || 0) + 1;
       const next = { ultra: 'high', high: 'medium', medium: 'low' }[i.quality.name];
-      if (S.floorHits >= 2 && next && Pr[next]) {
+      // A preset swap also rebuilds shadow targets, AA and shader variants.
+      // Keep dynamic resolution active, but do the expensive work between
+      // fights if the overload persists. Leave the last countdown second clear.
+      const round = i.matchRounds?.state;
+      const fighting = i.matchRounds?.human && i.game?.state === 'playing' &&
+        (round.phase === 'live' || round.phase === 'planted' ||
+          (round.phase === 'freeze' && round.freezeRemaining < 1));
+      if (S.floorHits >= 2 && next && Pr[next] && !fighting) {
         S.floorHits = 0;
         // Let healthy frames restore resolution. Jumping to 80% here would
         // raise the cost of the final pass while still missing the budget.

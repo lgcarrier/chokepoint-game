@@ -214,6 +214,7 @@ async function createOperator(G) {
   observer.observe(document.body,{childList:true,subtree:true}); mount();
   window.addEventListener('maplanguagechange',sync);
   return {get skin(){return skin;}, get team(){return side || (teams.MRC.includes(skin) ? 'MRC' : teams.OPS.includes(skin) ? 'OPS' : null);}, select, paintArms,
+    skinFor:actor => choices[actor.isVip ? 'vip' : actor.team],
     setMatchSide(next,isVip=false) { if (match && (next==='OPS' || next==='MRC')) {side=next; vipRole=!!isVip; sync();} },
     dispose(){window.removeEventListener('maplanguagechange',sync);observer.disconnect();for(const {picker,sides} of rows){picker.element.remove();sides?.remove();}clearFrames();cloth.clear();}
   };

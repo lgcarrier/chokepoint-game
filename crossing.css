@@ -176,6 +176,19 @@ body > .cp-crossing {position:fixed; z-index:2000}
   color:var(--ivory); font:var(--mono); text-align:center; margin:0;
 }
 .cp-crossing-status {left:27%; right:27%}
+.cp-crossing-track {
+  position:absolute; z-index:1; bottom:calc(.77 * var(--floor)); left:5%; right:5%;
+  height:4px; background:#f0eadc36; overflow:hidden;
+}
+.cp-crossing-fill {
+  height:100%; transform-origin:left; background:var(--amber); transition:transform .18s linear;
+}
+.cp-crossing-data {
+  display:inline-block; margin-top:clamp(16px,4vh,50px); padding:.45em .75em;
+  color:var(--ivory); background:#080d11cf; font:500 clamp(14px,1.1vw,20px)/1.4 system-ui,sans-serif;
+  max-width:min(88vw,36em); text-wrap:balance; box-sizing:border-box;
+}
+.cp-crossing-name.cp-short + .cp-crossing-data {margin-top:clamp(26px,5.7vh,90px)}
 .cp-arrived .cp-crossing-status {color:var(--amber)}
 .cp-crossing-meter {
   right:6%; color:var(--amber); font:400 clamp(22px,min(2.6vw,5vh),60px)/1 var(--display);
@@ -210,12 +223,14 @@ body > .cp-crossing {position:fixed; z-index:2000}
   #boot.cp-traversing, .cp-crossing {--floor:max(96px,17vh)}
   .cp-crossing-status {left:3%; right:3%; bottom:calc(.69 * var(--floor))}
   .cp-crossing-meter, #boot.cp-traversing .cz-loading-back {bottom:calc(.265 * var(--floor))}
+  .cp-crossing-track {bottom:calc(.47 * var(--floor))}
 }
 @media (max-height:440px) and (orientation:landscape) {
   #boot.cp-traversing, .cp-crossing {--figure:16vh; --floor:60px}
   .cp-crossing-logo {top:4%}
   .cp-crossing-title {top:19%}
   .cp-crossing-mode {margin-bottom:1.5vh; font-size:12px}
+  .cp-crossing-data {margin-top:2.5vh; font-size:13px}
 }
 @media (prefers-reduced-motion:reduce) {
   .cp-crossing *, .cp-crossing *::before, .cp-crossing *::after {animation:none!important;transition:none!important}

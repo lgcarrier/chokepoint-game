@@ -132,7 +132,9 @@ export function createSlotPicker({root,loadout,active,equip,hasBomb}) {
       const art = el('span','cp-slot-art');
       // A range can carry the entire arsenal. Show its selected gun only.
       for (const item of i === 3 ? group : selected ? [selected] : []) {
-        const icon = CPCombatUI.icon(item,'stats',{suppressed:!!player?.ammo?.[item]?.silenced});
+        // Drawing the pre-tinted sheet avoids compiling a chain of GPU
+        // filters when a player first opens the quick switch strip.
+        const icon = CPCombatUI.icon(item,'stats',{variant:'mono',suppressed:!!player?.ammo?.[item]?.silenced});
         if (!icon) continue;
         if (i === 3 && item !== selected) icon.classList.add('stowed');
         art.append(icon);

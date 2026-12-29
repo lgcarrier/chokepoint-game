@@ -1,5 +1,5 @@
 import { openingRoster, openingSheets, imageVersions } from './opening-sheets.js';
-import { createViewCache } from './view-cache.js';
+import { createViewCache, roundViewBudget } from './view-cache.js';
 import { createMotionPages, tileReferences } from './operator-pages.js';
 
 // These tiles deduplicate pixels of finished poses. The crop and all anchors
@@ -69,7 +69,8 @@ export function createVintageAssets(root, revision) {
     }
     return url;
   }
-  const networkMatch = new URL(location.href).searchParams.has('localMatch');
+  const params = new URL(location.href).searchParams;
+  const networkMatch = params.has('localMatch');
   const equipment = ['combat_knife','frag_grenade','stun_grenade','smoke_grenade','ballistic_shield','ballistic_vest','vest_helmet','defusal_kit','nvg'];
   const cache = new Map();
   // Rise per horizontal pixel along the illustrated bore, measured on the
@@ -126,48 +127,88 @@ export function createVintageAssets(root, revision) {
     return [(1+p.x)*width/2,(1-p.y)*height/2];
   }
   const gaitSheets = new Map();
-  const views = createViewCache(vintageRoot, read, undefined, assetURL);
+  const budget = production ? roundViewBudget(globalThis.navigator?.deviceMemory <= 4) : undefined;
+  const views = createViewCache(vintageRoot, read, budget, assetURL);
   const recentViews = new Map();
   const pages = createMotionPages(assetURL, read,
-    url => movementImage(url, {premultiplyAlpha:'none', colorSpaceConversion:'none'}));
+    (url, signal) => movementImage(url, {premultiplyAlpha:'none', colorSpaceConversion:'none'}, signal));
   let rosterRequest, c4OverlayRequest;
 
-  async function read(url) {
+  async function read(url, signal) {
     const packed = production && openingSheets[url.href.slice(vintageRoot.href.length)];
     if (packed) return packed;
-    const response = await fetch(url);
+    const response = await fetch(url,{signal});
     if (!response.ok) throw new Error('Missing sprite: ' + url.pathname);
     return response.json();
   }
 
   // A content change gets a fresh URL even when the user reloads the same
   // mission. Only pre-indexed, public game artwork can skip revalidation.
-  function fetchSheet(url) {
+  function fetchSheet(url, signal) {
     const version = production && imageVersions[url.href.slice(vintageRoot.href.length)];
-    if (!version) return fetch(url);
+    if (!version) return fetch(url,{signal});
     const source = new URL(url);
     source.searchParams.set('art',version);
     // Private guest servers may require a fresh grant even on a cache hit.
-    return fetch(source,{cache:networkMatch ? 'default' : 'force-cache'});
+    return fetch(source,{signal, cache:networkMatch ? 'default' : 'force-cache'});
   }
 
   function getRoster() {
     rosterRequest ??= read(assetURL('roster.json')).catch(error => { rosterRequest = null; throw error; });
     return rosterRequest;
   }
-  async function imageFrom(url) {
+  async function imageFrom(url, signal) {
+    signal?.throwIfAborted?.();
     const image = new Image();
+    const cancel = () => image.removeAttribute('src');
+    signal?.addEventListener('abort', cancel, {once:true});
     image.src = url.href;
     try { await image.decode(); }
     catch { throw Error('Cannot load sprite: ' + url.pathname); }
+    finally { signal?.removeEventListener('abort', cancel); }
     return image;
   }
 
-  async function actorTexture(T, url) {
-    if (!window.createImageBitmap) return new T.TextureLoader().loadAsync(url.href);
-    const response = await fetchSheet(url);
-    if (!response.ok) throw new Error('Missing actor illustration: ' + url.pathname);
+  // Keep a bounded set of compressed paintings. These use the same versioned
+  // URLs as loadHeldActor, including the Sites worker's manifest overrides.
+  const packedActors = new Map();
+  const packedLimit = globalThis.navigator?.deviceMemory <= 4 ? 12 : 60;
+  let packedBytes = 0;
+  async function prefetchHeld(key, signal) {
+    const url = assetURL('roster/' + key + '.json');
+    if (packedActors.has(url.href) || cache.has(url.href)) return;
+    const meta = await read(url, signal);
+    if (meta.image !== key + '.webp') throw Error('Unexpected operator sheet ' + key);
+    const response = await fetchSheet(assetURL(meta.image, url), signal);
+    if (!response.ok) throw Error('Missing operator sheet ' + key);
     const blob = await response.blob();
+    if (signal?.aborted || packedActors.has(url.href) || cache.has(url.href)) return;
+    packedActors.set(url.href, {meta, blob});
+    packedBytes += blob.size;
+    while (packedBytes > packedLimit * 1024 ** 2) forgetPacked(packedActors.keys().next().value);
+  }
+  function forgetPacked(name) {
+    const previous = packedActors.get(name);
+    if (previous) {
+      packedBytes -= previous.blob.size;
+      packedActors.delete(name);
+    }
+  }
+
+  async function actorTexture(T, url, signal, packed) {
+    if (!window.createImageBitmap) {
+      if (!signal) return new T.TextureLoader().loadAsync(url.href);
+      const texture = new T.Texture(await imageFrom(url, signal));
+      texture.needsUpdate = true;
+      return texture;
+    }
+    let blob = packed?.blob;
+    if (!blob) {
+      const response = await fetchSheet(url, signal);
+      if (!response.ok) throw new Error('Missing actor illustration: ' + url.pathname);
+      blob = await response.blob();
+    }
+    signal?.throwIfAborted?.();
     // Decode the packed sheet before exposing the material to the live renderer.
     const bitmap = await createImageBitmap(blob, {premultiplyAlpha:'none', colorSpaceConversion:'none'});
     const texture = new T.Texture(bitmap);
@@ -181,7 +222,7 @@ export function createVintageAssets(root, revision) {
     const url = assetURL('ui/c4-overlay.json');
     c4OverlayRequest ??= read(url).then(async ({ glyphs, led }) => {
       const sources = [assetURL(glyphs.image, url), assetURL(led.image, url)];
-      const [glyphImage, ledImage] = await Promise.all(sources.map(imageFrom));
+      const [glyphImage, ledImage] = await Promise.all(sources.map(url => imageFrom(url)));
       return {glyphs, led, glyphImage, ledImage};
     }).catch(error => { c4OverlayRequest = null; throw error; });
     return c4OverlayRequest;
@@ -230,14 +271,16 @@ export function createVintageAssets(root, revision) {
 
   // Chrome may discard an HTMLImageElement's decoded pixels before the first
   // moving frame. Keep the decoded sheet itself as the canvas drawing source.
-  async function movementImage(url, options) {
+  async function movementImage(url, options, signal) {
     if (window.createImageBitmap) {
-      const response = await fetchSheet(url);
+      const response = await fetchSheet(url, signal);
       if (!response.ok) throw Error('Missing movement sheet: ' + url.pathname);
-      try { return await window.createImageBitmap(await response.blob(), options); }
+      const blob = await response.blob();
+      signal?.throwIfAborted?.();
+      try { return await window.createImageBitmap(blob, options); }
       catch { /* Some browsers support the image format only on <img>. */ }
     }
-    return imageFrom(url);
+    return imageFrom(url, signal);
   }
 
   async function readGaitSheet(key) {
@@ -365,22 +408,24 @@ export function createVintageAssets(root, revision) {
 
   // Each sheet carries its own animation data and links to the shared layers
   // it needs. Actor grids and first-person clips use logical drawing coordinates.
-  function load(T, key, view = false) {
+  function load(T, key, view = false, signal) {
     const url = assetURL(key + '.json');
     if (!cache.has(url.href)) {
-      const promise = (view || !production ? views.metadata(key) : read(url)).then(async meta => {
+      const packed = !view && packedActors.get(url.href);
+      const promise = (packed ? Promise.resolve(packed.meta) :
+        view || !production ? views.metadata(key,signal) : read(url,signal)).then(async meta => {
         const {grid, clips, hudSize, frameDurationsMs, c4Overlay, codeEntry, locomotion} = meta;
         const image = assetURL(meta.image, url);
         const armMask = meta.arms && assetURL(meta.arms, url);
         const gunLayer = meta.gunLayer && assetURL(meta.gunLayer, url);
         const [texture, arms, objectiveOverlay, gait, gunImage] = await Promise.all([
-          grid ? actorTexture(T, image) : view && window.createImageBitmap
-            ? views.decode(image).then(bitmap => new T.Texture(bitmap))
+          grid ? actorTexture(T, image, signal, packed) : view && window.createImageBitmap
+            ? views.decode(image,signal).then(bitmap => new T.Texture(bitmap))
             : new T.TextureLoader().loadAsync(image.href),
           armMask ? imageFrom(armMask) : null,
           c4Overlay ? loadC4Overlay() : null,
           locomotion ? loadActorGait(locomotion, grid) : null,
-          gunLayer ? views.decode(gunLayer) : null
+          gunLayer ? views.decode(gunLayer,signal) : null
         ]);
         texture.colorSpace = T.SRGBColorSpace;
         texture.minFilter = texture.magFilter = T.LinearFilter;
@@ -400,7 +445,11 @@ export function createVintageAssets(root, revision) {
           satchelAnchors: meta.satchelAnchors?.concat(gait?.satchelAnchors || []),
           vintageSourceFrames: meta.sourceMatches, vintageTotalFrames: meta.cells
         };
-      }).catch(error => { cache.delete(url.href); throw error; });
+      }).catch(error => {
+        cache.delete(url.href);
+        if (packed && !signal?.aborted) forgetPacked(url.href);
+        throw error;
+      });
       cache.set(url.href, promise);
     }
     return cache.get(url.href);
@@ -459,12 +508,12 @@ export function createVintageAssets(root, revision) {
     liveHeld.delete(key);
     if (current.atlas) spare(key, current.atlas);
   }
-  const loadVintageNPC = (T, key) => load(T, 'roster/' + key);
-  async function loadHeldActor(T, key) {
+  const loadVintageNPC = (T, key, signal) => load(T, 'roster/' + key, false, signal);
+  async function loadHeldActor(T, key, signal) {
     const ready = liveHeld.get(key)?.atlas;
     if (ready) return ready;
     const alias = production && !key.includes('-') && (await getRoster()).aliases?.[key];
-    const atlas = await load(T, alias || 'roster/' + key);
+    const atlas = await load(T, alias || 'roster/' + key, false, signal);
     // A network warm-up, late response or inspector load may have no owner.
     const current = liveHeld.get(key);
     if (current) current.atlas = atlas;
@@ -516,8 +565,8 @@ export function createVintageAssets(root, revision) {
     recentViews.delete(key);
     cache.delete(assetURL(key + '.json').href);
   }
-  async function loadView(T, id, key) {
-    const atlas = await load(T,key,true);
+  async function loadView(T, id, key, signal) {
+    const atlas = await load(T,key,true,signal);
     const paintedPistol = pistols.has(id);
     atlas.paintedPistol = paintedPistol;
     atlas.useReloadProgress = paintedPistol || deliveredRifles.has(id);
@@ -528,8 +577,8 @@ export function createVintageAssets(root, revision) {
   }
   return {getRoster, vintagePropURL, actorCell, createActorSurface, applyActorFrame, operatorImage, loadRoster, loadHeldActor, loadItem, loadView, releaseView, prefetchView:views.prefetch, viewMetadata:views.metadata, viewKey, ballisticShieldView, iconURL, equipment, restingBarrelClip, alignBarrel, screenImpact,
     streamOperatorPages:production, motion:pages.motion, atlasBytes:pages.atlasBytes,
-    retainMotion:pages.retainMotion, releaseMotion:pages.releaseMotion,
-    retainHeldActor, releaseHeldActor, loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer, scopeImage};
+    retainMotion:pages.retainMotion, releaseMotion:pages.releaseMotion, cancelMotion:pages.cancelMotion,
+    retainHeldActor, releaseHeldActor, prefetchHeld, loadVintageNPC, loadC4Overlay, drawC4Overlay, formatC4Timer, scopeImage};
 }
 
 export const VintageAssets = createVintageAssets();

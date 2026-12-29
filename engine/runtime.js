@@ -40,6 +40,7 @@ import { createCPHostAudio } from './audio/scene.js';
 import { dm } from './sprites/controller.js';
 import { installVintageGear } from './sprites/gear.js';
 import { VintageAssets } from './sprites/atlas.js';
+import { installMatchPreload } from './sprites/match-preload.js';
 import { installCPInventory } from './combat/inventory.js';
 import { installCPCombat, installCPFireModes, installCPWeaponAudio } from './combat/firearms.js';
 import { installCPEquipment } from './combat/equipment.js';
@@ -1125,8 +1126,11 @@ window.addEventListener('error', (i) => {
   };
 }
 var KC = () => new Promise((i) => setTimeout(i, 0));
+let matchLoading = false;
 async function Nr(i, e) {
-  (xM && (xM.textContent = i), yM && (yM.style.width = Math.round(e * 100) + '%'), await KC());
+  // Leave the last stretch for the actual set completions and warm draw.
+  const percent = matchLoading && e < 1 ? Math.round(e * 36) : Math.round(e * 100);
+  (xM && (xM.textContent = i), yM && (yM.style.width = percent + '%'), await KC());
 }
 async function QC() {
   let i = Object.fromEntries(new URLSearchParams(location.search)),
@@ -1170,6 +1174,10 @@ async function QC() {
   // are built. The normal actor installer joins these promises and still
   // performs the required readiness check, including map-specific guests.
   const mission = window.__CHOKEPOINT_MAP;
+  matchLoading = !mission.mod && ['defusal','hostage','vip'].includes(mission.mode) &&
+    !navigator.connection?.saveData &&
+    !['localMatch','private','spectator','bench','playback','inspect','shot','pilot'].some(k => k in i);
+  if (matchLoading) window.CPCrossing?.preload?.(0,40);
   if (!mission.mod && ['defusal','vip','hostage'].includes(mission.mode))
     VintageAssets.loadRoster(lt,mission.mode === 'hostage',true).catch(() => {});
   if (i.renderPhase !== '0') {
@@ -1244,6 +1252,7 @@ async function QC() {
       await Nr('Preparing equipment', 0.82),
       (t.enemies = solo ? await solo.createMissionRobots(t) : dr.enemies()),
       await installVintageGear(t),
+      installMatchPreload(t,VintageAssets),
       installCPInventory(t),
       installCPCombat(t),
       installCPFireModes(t),
@@ -1266,7 +1275,7 @@ async function QC() {
   t.soloAnalytics = installSoloAnalytics(t);
   await Nr('Waiting for first light', 0.92);
 
-  if (!i.show && true && 'vintage' === 'vintage' && !t.level.vintageNPCs?.some((n) => n.skin === 'mr_whiskers'))
+  const visitor = !t.level.vintageNPCs?.some(n => n.skin === 'mr_whiskers') &&
     installVintageWhiskers(t)
       .then((cat) => {
         t.whiskers = cat;
@@ -1277,6 +1286,20 @@ async function QC() {
     await t.render.onLevelReady();
   } catch (h) {
     console.error('[boot] render.onLevelReady failed: ' + ((h && h.stack) || h));
+  }
+  if (!('localMatch' in i || 'private' in i)) {
+    // The mixer, operator sheets and equipment start alongside scene setup.
+    // Join them before the warm draw, title controls and any auto-deployment.
+    const art = matchLoading && t.matchRounds?.human
+      ? t.vintageAssets.prepareUniform(({done,total}) => {
+          if (yM && total) yM.style.width = Math.round(34 + 60 * done / total) + '%';
+          window.CPCrossing?.preload?.(done,total);
+        }) : undefined;
+    const [, , , equipment, preloaded] = await Promise.all([visitor, t.audio?.ready, t.matchRounds?.radio?.ready,
+      t.matchRounds ? t.matchRounds.ready : t.vintageAssets.prepareGear(), art]);
+    if (preloaded === false || equipment === false || t.matchRounds?.preparationFailed)
+      throw Error(window.CZMapLanguage?.language === 'fr' ? 'Équipement indisponible' : 'Equipment unavailable');
+    if (matchLoading && yM) yM.style.width = '96%';
   }
   // The harbor reflection pass compiles its own unmodified lighting programs.
   if (!t.level.harbor) await matchPrewarm(t);

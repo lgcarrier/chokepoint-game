@@ -39,6 +39,154 @@ function packet() {
   ]};
 }
 
+test('network death camera draws every authorized teammate switch from the freeze cache', async t => {
+  const {gear,decoded,idle} = fixture(t,{limited:true,skinFor:id=>id==='OPS-1'?'navtac':undefined});
+  const state = {...packet(),phase:'freeze',round:14}, [local] = state.players;
+  const ally = {id:'OPS-1',team:'OPS',alive:true,human:true,weapon:'bauer_recon',
+    inventory:['apex_338'], observation:{inventory:['kz_47']},
+    spectatorItems:['bauer_recon','kron_p28','combat_knife','smoke_grenade','defuse']};
+  state.players.push(ally,
+    {...ally,id:'MRC-0',team:'MRC',skin:'cold_front',weapon:'kz_47'},
+    {...ally,id:'OPS-2',hidden:true,weapon:'moretti_twin_40'},
+    {...ally,id:'OPS-3',alive:false,weapon:'arden_saw249'});
+  gear.update(state,local.id);
+  assert(await gear.prepare());
+  ally.spectatorItems.push('frag_grenade');
+  gear.update(state,local.id);
+  assert(await gear.prepare());
+  const keys = ally.spectatorItems.map(id=>'navtac/'+id);
+  assert.deepEqual(decoded,['gi_7/rh_45_covert','gi_7/combat_knife','gi_7/defuse',...keys]);
+  const count = decoded.length;
+  local.alive = false;
+  delete ally.spectatorItems;
+  state.phase='live';
+  gear.update(state,local.id,ally.id);
+  for (const key of keys) {
+    const view = gear.preparedView(key);
+    assert.equal(view.key,key);
+    assert.equal(await gear.acquire(key.split('/')[1],key),view);
+  }
+  assert.equal(decoded.length,count);
+  assert.equal(idle.length,0);
+  gear.update({...packet(),phase:'freeze',round:15},local.id);
+  assert(await gear.prepare());
+  for (const key of keys) assert.equal(gear.preparedView(key),undefined);
+});
+
+test('a teammate can recover a discarded rifle and switch to a discarded pistol without a live load', async t => {
+  const {gear,decoded} = fixture(t);
+  const state = {...packet(),phase:'freeze',round:14,teamDropItems:['apex_338']};
+  const ally = {id:'OPS-2',skin:'navtac',team:'OPS',alive:true,weapon:'arden_r90',spectatorItems:['arden_r90']};
+  state.players.push(ally);
+  gear.update(state,'OPS-0');
+  assert(await gear.prepare());
+  state.teamDropItems.push('falcon_50');
+  gear.update(state,'OPS-0');
+  assert(await gear.prepare());
+  const loads = decoded.length;
+  state.players[0].alive = false;
+  delete state.teamDropItems;
+  state.phase='live';
+  for (const id of ['apex_338','falcon_50']) {
+    ally.weapon = id;
+    gear.update(state,'OPS-0',ally.id);
+    for (const key of ['gi_7/'+id,'navtac/'+id]) {
+      const view = gear.preparedView(key);
+      assert.equal(view.key,key);
+      assert.equal(await gear.acquire(id,key),view);
+    }
+  }
+  assert.equal(decoded.length,loads);
+});
+
+test('older hosts can prepare disclosed teammates using held weapon and economy only', async t => {
+  const {gear,decoded} = fixture(t);
+  const state = {...packet(),phase:'freeze',round:1};
+  state.players.push({id:'OPS-1',team:'OPS',alive:true,weapon:'combat_knife',skin:'navtac',
+    economy:{primary:'bauer_recon'},inventory:['moretti_twin_40']});
+  gear.update(state,'OPS-0');
+  assert(await gear.prepare());
+  assert.deepEqual(decoded.slice(3),['navtac/combat_knife','navtac/bauer_recon']);
+});
+
+test('freeze warms the complete local kit including the no-kit defuse, independent of guesses and Data Saver', async t => {
+  stub(t,'navigator',{connection:{saveData:true}});
+  const {gear,decoded,prefetched,held,idle} = fixture(t,{limited:true,skinFor:()=>'sonder_9'});
+  const state = {...packet(),phase:'freeze',round:2}, [local] = state.players;
+  local.inventory.push('apex_338');
+  local.grenades = {frag_grenade:1,smoke_grenade:0,stun_grenade:2};
+  state.players.push({id:'MRC-0',team:'MRC',alive:true,hidden:true,weapon:'kz_47',inventory:['moretti_twin_40']});
+  state.drops.push({item:'arden_r90'});
+  gear.update(state,local.id);
+  assert(await gear.prepare());
+  const kit = ['rh_45_covert','combat_knife','apex_338','frag_grenade','stun_grenade','defuse'];
+  assert.deepEqual(decoded,kit.map(id=>'sonder_9/'+id));
+  assert.deepEqual([...prefetched,...held,...idle],[]);
+  for (const weapon of kit) await gear.acquire(weapon,'sonder_9/'+weapon);
+  assert.equal(decoded.length,kit.length);
+  gear.update({...state,phase:'live'},local.id);
+  gear.update({...state,phase:'planted'},local.id);
+  assert.equal(await gear.prepare(),false);
+  assert.equal(idle.length,0);
+});
+
+test('new purchases and halftime replace the readiness check, ordinary packet ticks keep it intact', async t => {
+  const delayed = Promise.withResolvers(), started = [];
+  const {gear} = fixture(t,{},{
+    loadView:async (T,id,key) => {
+      started.push(key);
+      return id === 'rh_45_covert' ? delayed.promise : {key};
+    },
+  });
+  const state = {...packet(),phase:'freeze',round:2}, [local] = state.players;
+  gear.update(state,local.id);
+  const initial = gear.prepare();
+  local.inventory.push('kestrel_m4');
+  gear.update(state,local.id);
+  const bought = gear.prepare();
+  local.weapon='kestrel_m4';
+  gear.update({...state,tick:3},local.id);
+  delayed.resolve({key:'gi_7/rh_45_covert'});
+  assert.equal(await initial,false);
+  assert.equal(await bought,true);
+  assert.equal(started.filter(key=>key.endsWith('/rh_45_covert')).length,1);
+  local.team='MRC';
+  local.inventory=['combat_knife','volk_9x19'];
+  local.weapon='volk_9x19';
+  gear.update({...state,round:16},local.id);
+  assert(await gear.prepare());
+  assert.deepEqual(started.slice(-3),['jackal_crew/volk_9x19','jackal_crew/combat_knife','jackal_crew/c4']);
+});
+
+test('network readiness retries failed local views, rejects hidden seats and never starts speculative work in combat', async t => {
+  let first = true;
+  const {gear,idle,drain,prefetched,held} = fixture(t,{},{
+    loadView:async (T,id,key) => {
+      if (first) {first = false;throw Error('unavailable');}
+      return {key};
+    },
+  });
+  const state = {...packet(),phase:'freeze',round:2}, [local] = state.players;
+  gear.update(state,local.id);
+  assert.equal(await gear.prepare(),false);
+  assert(await gear.prepare());
+  state.phase='live';
+  local.inventory.push('apex_338');
+  gear.update(state,local.id);
+  assert.equal(idle.length,0);
+  state.phase='roundEnd';
+  gear.update(state,local.id);
+  assert.equal(idle.length,1);
+  local.hidden=true;
+  state.phase='freeze';
+  gear.update(state,local.id);
+  assert.equal(await gear.prepare(),false);
+  await drain();
+  assert.deepEqual([...prefetched,...held],[]);
+  gear.update(state,null);
+  assert(await gear.prepare());
+});
+
 test('the seat uses its real sleeves for confirmed purchases, available drops and disclosed held weapons', async t => {
   const {gear,drain,idle,decoded,prefetched} = fixture(t,{skinFor:id => id === 'OPS-0' ? 'sonder_9' : 'cold_front'});
   const state = packet(), [local] = state.players;

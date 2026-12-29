@@ -169,13 +169,13 @@
     const base=assetsBase(), cache=new Map(), loads=new Map(), states=new Map(), releases=[];
     const controller=new AbortController();
     let level, originalReset, wrappedReset, installedId, disposed=false, ended=false, clock=0, untilCheck=0;
-    let missing=0, decoded=0;
+    let missing=0, decoded=0, manifestTask;
     const subscribe=(name,fn)=>{
       const off=G.events?.on(name,fn);
       releases.push(typeof off==='function'?off:()=>G.events?.off?.(name,fn));
     };
     if(!manifest&&base?.protocol!=='file:'&&base){
-      fetch(new URL('manifest.json',base),{signal:controller.signal}).then(r=>r.ok?r.json():null)
+      manifestTask=fetch(new URL('manifest.json',base),{signal:controller.signal}).then(r=>r.ok?r.json():null)
         .then(data=>{if(!disposed)manifest=data;}).catch(()=>{if(!disposed)missing++;});
     }
     function stop(s) {
@@ -215,7 +215,7 @@
     }
     function load(s) {
       const key=s.clip||s.track;
-      if(!key||!audio.ctx||loads.has(key))return;
+      if(!key||!audio.ctx||loads.has(key)||controller.signal.aborted)return;
       let data;
       if(s.clip){
         // Community maps supply a short validated Opus loop, never a URL.
@@ -227,12 +227,24 @@
         data=fetch(url,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('Track unavailable');return r.arrayBuffer();});
       }
       loads.set(key,null);
-      data.then(bytes=>audio.ctx.decodeAudioData(bytes)).then(raw=>{
-        if(disposed)return;
+      return data.then(bytes=>audio.ctx.decodeAudioData(bytes)).then(raw=>{
+        if(controller.signal.aborted)return;
         loads.set(key,mono(audio.ctx,raw));decoded++;
         for(const other of states.values())if((other.clip||other.track)===key)stop(other);
         untilCheck=0;
       }).catch(()=>{if(!disposed)missing++;});
+    }
+    async function preload() {
+      if(manifestTask)await manifestTask;
+      if(controller.signal.aborted||!audio.ctx)return;
+      install();
+      // Include distant and triggered sources. Build the local fallback too,
+      // so a failed track cannot force a first-use synthesis in combat.
+      await Promise.all([...states.values()].map(s=>{
+        const pending=load(s);
+        localBuffer(s);
+        return pending;
+      }));
     }
     function near(s) {
       const listener=audio.listenerPosition||G.camera?.position;
@@ -304,7 +316,7 @@
     }
     subscribe('world:ambient',trigger);
     subscribe('game:state',({state})=>{if(state!=='playing')silence();});
-    return {update,reset,endRound,dispose,impact,diagnostics(){
+    return {update,reset,endRound,dispose,impact,preload,cancelPreload:()=>controller.abort(),diagnostics(){
       return {map:installedId,brokenRadios:[...states.values()].filter(s=>s.broken).map(s=>s.id),
         active:[...states.values()].filter(s=>s.active).map(s=>s.id),sources:[...states.keys()],decoded,failedLoads:missing};
     }};

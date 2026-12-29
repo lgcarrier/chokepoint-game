@@ -1,6 +1,7 @@
 import { createCPFootsteps } from '../simulation/sounds.js';
 import { Go, r_ } from '../synthesis.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
+import { boundedAudioPreload } from './packs.js';
 
 function createCPHostAudio(G) {
   const buffers=new Map();
@@ -70,7 +71,8 @@ function createCPHostAudio(G) {
   const footstepBase=new URL('assets/audio/footsteps/',document.baseURI).href;
   const handlingBase=footstepBase && new URL('../handling/',footstepBase);
   const weaponBase=footstepBase && new URL('../proving/',footstepBase);
-  const audio=createCPAudioEngine(G,{surfaceAt,audioMaterialAt,footstepBank:{baseURL:footstepBase},handlingBase,weaponBase,world:true,legacyBuffer,bindHost,disabled:!!G.params?.noaudio});
+  const audio=createCPAudioEngine(G,{surfaceAt,audioMaterialAt,footstepBank:{baseURL:footstepBase},handlingBase,weaponBase,
+    world:true,legacyBuffer,bindHost,disabled:!!G.params?.noaudio,preload:boundedAudioPreload});
   // Training has no round actors. Sample the native controller after
   // level movement so its ladders and floor contacts use the match cadence.
   const steps=G.level?.harbor

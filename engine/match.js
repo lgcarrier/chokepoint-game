@@ -166,6 +166,9 @@ async function installMatchRounds(G, config, {
       case 'roundEnd':
         player.vel.x = player.vel.z = 0;
         G.audio?.endRound?.();
+        if (human && (!matchConfig.mp_maxrounds || match.state.round < matchConfig.mp_maxrounds) &&
+            (!matchConfig.mp_winlimit || Math.max(...Object.values(match.state.score)) < matchConfig.mp_winlimit))
+          G.vintageAssets.stageNextRound?.(match.state.players, match.state.round === matchConfig.mp_halftime);
         // End the old round's loops first, then let its final one-shot ring out.
         if (match.state.objective.resolution === 'exploded')
           sound('c4_explode', null, match.state.objective.position);
@@ -239,8 +242,8 @@ async function installMatchRounds(G, config, {
     },
   };
 
-  function createMatch() {
-    seed = CZ.matchSeed(requestedSeed);
+  function createMatch(previewSeed) {
+    seed = CZ.matchSeed(previewSeed ?? requestedSeed);
     return CZ.createMatch({ config: matchConfig, map, mode, playerTeam: selection === 'vip' ? 'OPS' : selection,
       teamSizes: sizes.OPS === 5 && sizes.MRC === 5 ? undefined : sizes,
       playerRole: selection === 'vip' ? 'vip' : undefined, seed, hooks });
@@ -314,7 +317,34 @@ async function installMatchRounds(G, config, {
     human.hitboxScale = hitScale(player.crouching);
   }
 
+  // Keep each readiness check tied to the exact roster it was started for.
+  // A slow response from a previous side or round must not release a new one.
+  let preparing, waitingSince, retryAfter = 0, preparationFailed = false;
+  function prepareRound(equip) {
+    if (localMatch || !human || query.has('playback')) return;
+    preparationFailed = false;
+    const work = Promise.allSettled([equip, actors.prepareRound?.(), G.vintageAssets.prepareGear?.(),
+      window.__ready && !G.matchQA?.manual ? G.vintageAssets.prepareUniform?.() : undefined
+    ]).then(results => {
+      if (preparing !== work) return;
+      preparing = null;
+      const failed = results.find(r => r.status === 'rejected' || r.value === false);
+      if (failed && match.state.phase === 'freeze') {
+        // Recover without advancing the clock or discarding the player's buy.
+        preparationFailed = true;
+        retryAfter = performance.now() + 3000;
+        if (failed.reason) console.warn('Round preparation', failed.reason);
+        return false;
+      }
+      return true;
+    });
+    preparing = work;
+  }
+
   function resetRound() {
+    preparing = waitingSince = null;
+    preparationFailed = false;
+    G.vintageAssets.endIntermission?.();
     autoAt = Infinity;
     G.botPolicy?.reset();
     radar.reset();
@@ -359,7 +389,7 @@ async function installMatchRounds(G, config, {
       actors.reset({state:{...match.state, players, objective:{...match.state.objective, hostages:[human]}}});
     } else actors.reset(match);
     syncDrops();
-    G.vintageAssets?.refreshGear?.();
+    prepareRound(ready);
     objective?.reset();
     ui?.update();
     return ready;
@@ -370,7 +400,9 @@ async function installMatchRounds(G, config, {
     dropSwitch = null;
     if (teamChoices.includes(newTeam)) selection = newTeam;
     booted = false;
-    match = createMatch();
+    // The first deployment uses the seed of the lineup shown on the title
+    // screen. A retry still rolls a fresh match unless a seed was requested.
+    match = createMatch(G.game.state === 'title' && !newTeam && !localMatch ? seed : undefined);
     human = match.getPlayer('human');
     spectator.reset();
     installBrain();
@@ -538,6 +570,22 @@ async function installMatchRounds(G, config, {
       : { interact: !!hostage && !!G.input.down('interact'), hostageId: hostage?.id };
     if (match.state.drops.length && api.canMove && !dropSwitch && !G.inventory.state().busy && !G.cpEquipment.busy && match.touchPickup(human)) void equipRoundLoadout();
     spectator.tick(dt);
+    // Start the full buy period immediately. Once its last tick is due,
+    // keep rendering and processing purchases until the latest roster is
+    // drawable. Consume elapsed wall time here so it never reaches combat.
+    if (human && !localMatch && !query.has('playback') && !G.matchQA?.manual && match.state.phase === 'freeze') {
+      if (preparationFailed && performance.now() >= retryAfter)
+        prepareRound(loadoutError ? equipRoundLoadout() : undefined);
+      if ((preparing || preparationFailed || G.inventory.state().busy || G.cpEquipment.busy) &&
+          (waitingSince != null || seconds >= match.state.freezeRemaining)) {
+        waitingSince ??= performance.now();
+        present(dt);
+        ui.update();
+        return;
+      }
+      if (seconds >= match.state.freezeRemaining) G.vintageAssets.cancelGearPreparation?.();
+    }
+    waitingSince = null;
     match.tick(dt, human ? { [human.id]: input } : {}, seconds);
     if (round !== match.state.round) resetRound();
     if (autoAt !== Infinity && (match.state.elapsed >= autoAt || !activePhase())) {
@@ -602,11 +650,14 @@ async function installMatchRounds(G, config, {
       if (!human.nvg) G.cpEquipment.disableNVG();
       syncDrops();
       const held = G.cpEquipment.active;
+      let equip;
       if (human.inventory.length !== weapons.length || human.inventory.some(w => !weapons.includes(w)) ||
-          held && !api.canEquip(held)) await equipRoundLoadout(false, !!options?.refund);
+          held && !api.canEquip(held)) equip = equipRoundLoadout(false, !!options?.refund);
       else for (const w of human.inventory) {
         if (human.ammo[w]) G.inventory.setReserveFor(w,human.ammo[w].reserve);
       }
+      if (match.state.phase === 'freeze') prepareRound(equip);
+      if (equip) await equip;
       return true;
     });
     purchaseQueue = purchase.catch(() => false);
@@ -618,6 +669,10 @@ async function installMatchRounds(G, config, {
     statsOwner:'human', canTakeOver, takeOver,
     get botCpuMs() { return cpu.cognitionMs + cpu.movementMs + cpu.combatMs; },
     get lineup() { return {...sizes, takeover}; },
+    get ready() { return preparing; },
+    get waitingForGear() { return waitingSince != null; },
+    get loadoutProgress() { return actors.loadoutProgress(); },
+    get preparationFailed() { return preparationFailed; },
     configure({OPS,MRC,takeover:next}) {
       if (G.game.state !== 'title' || localMatch || query.has('playback') ||
           ![OPS,MRC].every(n=>Number.isInteger(n) && n>=1 && n<=5) ||
@@ -809,6 +864,7 @@ async function installMatchRounds(G, config, {
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      api.prepareSnapshotActors = snapshot => actors.prepareRound(snapshot);
       radio.network = true;
       const cues = createSnapshotCues(id => match.getPlayer(id), G.audio);
       api.snapshotCues = (snapshot, fresh) => cues(snapshot, fresh, document.hidden);

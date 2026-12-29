@@ -3,6 +3,7 @@ import { actorCrosshairSpread, isSniper, reticleType, scopeFov, scopeZoomLabel, 
 import { alignSight, configureScope, createHipReticle, defuseAbortTime, objectiveItem } from './sprites/gear-renderer.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
+import { gearViewKey } from './sprites/gear-preload.js';
 
 const t = (en,fr) => globalThis.CPCombatUI?.t(en,fr) ?? en;
 
@@ -1002,7 +1003,9 @@ function createSpectatorWeapon(game) {
   renderer.domElement.after(canvas);
   const ctx = canvas.getContext('2d');
   const poseCanvas = document.createElement('canvas');
-  const poseCtx = poseCanvas.getContext('2d');
+  // Like the Solo view, crop CPU-side so a switch never uploads an entire
+  // high-resolution sleeve or weapon atlas to draw a single pose.
+  const poseCtx = poseCanvas.getContext('2d', {willReadFrequently:true});
   let request = null, current = null, key = null, subject = null, matchState = null, printedError = null;
 
   let previousAtlas, previousFrame, muzzleNDC, shotImpact;
@@ -1259,12 +1262,16 @@ function createSpectatorWeapon(game) {
       Math.round(renderer.domElement.clientWidth*dpr),Math.round(renderer.domElement.clientHeight*dpr));
     const item = defuse ? 'defuse' : firstPersonItem(actor,state.objective);
     const skin = actor?.skin || (actor?.team === 'OPS' ? 'gi_7' : 'jackal_crew');
-    const view = item && VintageAssets.viewKey(skin,item,actor.team);
+    const view = item && gearViewKey(VintageAssets,{skin,team:actor.team},actor,item);
     const next = view || item || null;
     if (next !== key) {
       key = next;
       current = request = printedError = null;
-      if (next) {
+      if (!next) previousAtlas = previousFrame = null;
+      // Draw the very first frame from the round's retained HD atlas. The
+      // general atlas LRU may have rotated past this teammate long ago.
+      if (view) current = (game.networkGear ?? game.vintageAssets)?.preparedView?.(view);
+      if (next && !current) {
         const pending = !view ? VintageAssets.loadItem(THREE,item) :
           game.networkGear?.acquire(item,view) ?? VintageAssets.loadView(THREE,item,view);
         request = pending.then(atlas => {

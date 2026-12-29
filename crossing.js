@@ -414,8 +414,8 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const percentKey = 'chokepoint.crossing-percent.v1';
   function showPercent() {
-    try { return localStorage.getItem(percentKey) === '1'; }
-    catch { return false; }
+    try { return localStorage.getItem(percentKey) !== '0'; }
+    catch { return true; }
   }
   const preference = document.getElementById('crossing-percent');
   if (preference) {
@@ -587,6 +587,16 @@
     const status = element(root, 'cp-crossing-status');
     status.setAttribute('role','status');
     const meter = element(root, 'cp-crossing-meter');
+    const track = element(root, 'cp-crossing-track');
+    track.setAttribute('aria-hidden','true');
+    const bar = element(track,'cp-crossing-fill');
+    let dataHint, sets;
+    function preload(done,total) {
+      if (!dataHint) dataHint = element(title,'cp-crossing-data',t(
+        'Environ 101 Mo de plus au premier chargement · Wi-Fi recommandé',
+        'About 101 MB extra on first load · Wi-Fi recommended'));
+      sets = total && done < total ? done + ' / ' + total : null;
+    }
     meter.hidden = !showPercent();
     meter.setAttribute('role','progressbar');
     meter.setAttribute('aria-label', t('Étape de chargement','Loading stage'));
@@ -683,17 +693,19 @@
           strip.classList.remove('cp-walking');
         };
       }
-      const label = message(value);
+      const label = sets && value >= 34 && value < 96
+        ? t('Équipement','Equipment') + '  ' + sets : message(value);
       if (status.textContent !== label) status.textContent = label;
       // Only the walk interpolates. A stage says nothing about the time left.
       if (!meter.hidden) meter.textContent = value + t(' %', '%');
       meter.setAttribute('aria-valuenow', value);
+      bar.style.transform = 'scaleX(' + value / 100 + ')';
       root.classList.toggle('cp-approach', value >= 82);
       root.classList.toggle('cp-midway', value >= 50);
       root.classList.toggle('cp-arrived', value === 100);
     }
     advance(0);
-    return {root, advance, freeze:() => advance(target, true)};
+    return {root, advance, preload, freeze:() => advance(target, true)};
   }
 
   // The initial pose matches the map document. Leaving never waits on art.
@@ -705,18 +717,19 @@
     addEventListener('pagehide', () => view.root.remove(), {once:true});
   }
 
-  let finish;
+  let finish, preload;
   const map = window.__CHOKEPOINT_MAP;
   const boot = document.getElementById('boot');
   const fill = document.getElementById('boot-fill');
   if (boot && fill && sceneFor(map?.id)) {
     const params = new URLSearchParams(location.search);
     const view = create(boot, map, params);
+    preload = view.preload;
     document.documentElement.lang = language.language === 'fr' ? 'fr-CA' : 'en';
     boot.classList.add('cp-traversing');
     // The last internal width is written *before* the first two rendered
     // frames. Only game-bridge may release the final stretch.
-    const read = () => view.advance(Math.min(92, parseFloat(fill.style.width) || 0));
+    const read = () => view.advance(Math.min(98, parseFloat(fill.style.width) || 0));
     const observer = new MutationObserver(read);
     observer.observe(fill, {attributes:true, attributeFilter:['style']});
     read();
@@ -725,6 +738,7 @@
       observer.disconnect();
       reduced.removeEventListener('change', view.freeze);
       finish = null;
+      preload = null;
       if (ready) view.advance(100, skip);
       boot.inert = true;
       boot.classList.add('cp-leaving');
@@ -738,5 +752,6 @@
     };
     addEventListener('pagehide', () => finish?.(false), {once:true});
   }
-  window.CPCrossing = {depart, finish:(ready, skip) => finish?.(ready, skip)};
+  window.CPCrossing = {depart, preload:(done,total) => preload?.(done,total),
+    finish:(ready, skip) => finish?.(ready, skip)};
 })();

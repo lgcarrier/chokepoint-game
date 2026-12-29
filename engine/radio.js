@@ -1,5 +1,5 @@
 import { contextualRadio, createRadioChannels, radioMenus } from './simulation/radio.js';
-import { loadSound } from './audio/packs.js';
+import { boundedAudioPreload, hasRadioPacks, loadSound } from './audio/packs.js';
 
 const ROUND_RADIO = {
   "menus": radioMenus,
@@ -970,6 +970,7 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
   let disposed = false;
   const controller = globalThis.AbortController ? new AbortController() : null;
   const {input, low, shape} = ctx && output ? connectRadioFilters(ctx, output) : {};
+  const bothLanguages = hasRadioPacks;
 
   function localized(line) {
     return globalThis.CZMapLanguage?.language === 'fr' && line.fr ? line.fr : line;
@@ -981,22 +982,38 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
   function load(file) {
     if (disposed) return Promise.resolve(null);
     if (!buffers.has(file)) {
+      if (controller?.signal.aborted) return Promise.resolve(null);
       const url = new URL('assets/radio/' + file, document.baseURI);
       const promise = loadSound(ctx, url, controller?.signal).then(raw => {
-        if (disposed) return null;
+        if (disposed || controller?.signal.aborted) return null;
         const clip = prepareRadioClip(ctx, raw);
         decoded++;
         return clip;
-      }).catch(() => { buffers.delete(file); if (!disposed) failures++; return null; });
+      }).catch(() => {
+        // Cache a missing clip as silence. Captions still work, and
+        // hearing a call never triggers a retry during combat.
+        if (!disposed) failures++;
+        return null;
+      });
       buffers.set(file, promise);
     }
     return buffers.get(file);
   }
-  // Cache both teams in the selected language for halftime and replay.
+  // Prepare both teams for halftime and replay. In a packed build the
+  // second language costs one extra request and can be chosen after boot.
+  let ready = Promise.resolve();
   if (input) {
-    const files = Object.values(catalog.lines).map(localized).flatMap(line => [line.OPS, line.MRC]);
-    async function warm() { while (!disposed && files.length) await load(files.shift()); }
-    for (let i = 0; i < 4; i++) void warm();
+    const lines = Object.values(catalog.lines);
+    const files = lines.map(localized).flatMap(line => [line.OPS, line.MRC]);
+    if (bothLanguages) for (const line of lines) {
+      const other = localized(line) === line ? line.fr : line;
+      if (other) files.push(other.OPS, other.MRC);
+    }
+    async function warm() {
+      while (!disposed && !controller?.signal.aborted && files.length) await load(files.shift());
+    }
+    const work = Promise.all(Array.from({length:4},warm));
+    ready = boundedAudioPreload(work, () => controller?.abort());
   }
 
   function stop() {
@@ -1130,7 +1147,9 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
       if (call.auto) counts.automaticPresented++;
       G.events.emit('radio:message', { id: call.id, team: call.team, sender: call.sender, zone:call.zone, text });
       if (input && ctx.state === 'running') {
-        load(line[call.team]).then(buffer => {
+        const file = line[call.team];
+        const clip = bothLanguages ? buffers.get(file) : load(file);
+        clip?.then(buffer => {
           if (!buffer || active !== call || ctx.state !== 'running') return;
           const playback = ctx.createBufferSource();
           playback.buffer = buffer;
@@ -1155,7 +1174,7 @@ function createRoundRadio(G, rounds, catalog = ROUND_RADIO, {tactical = false, m
     disposed = true; reset(); controller?.abort(); buffers.clear();
     for (const node of [input,low,shape]) node?.disconnect();
   }
-  return { command, contact, event, update, reset, dispose, caption, grenade(sender) { automatic('grenade', sender); },
+  return { ready, command, contact, event, update, reset, dispose, caption, grenade(sender) { automatic('grenade', sender); },
     set network(value) { network = value; },
     set networkTeam(value) { networkTeam = value; },
     get muted() { return muted; },

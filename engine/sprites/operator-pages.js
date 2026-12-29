@@ -86,17 +86,18 @@ export function createMotionPages(assetURL, read, decode) {
     }
   }
   async function load(atlas, task) {
+    const {signal} = task.controller;
     const file = atlas.frames.supplement;
     if (!/^[a-z0-9_]+-[a-z0-9_]+\.motion\.json$/.test(file) ||
         file !== atlas.actorImage.replace(/\.webp$/, '.motion.json'))
       throw Error('Invalid operator motion page');
     const url = assetURL('roster/' + file);
-    const manifest = await read(url);
-    if (task.discard) return;
+    const manifest = await read(url, signal);
+    if (task.discard || signal.aborted) return;
     if (manifest.image !== file.replace(/\.json$/, '.webp'))
       throw Error('Wrong operator motion image for ' + file);
     const src = assetURL(manifest.image, url);
-    const image = await decode(src);
+    const image = await decode(src, signal);
     if (task.discard) { image.close?.(); return; }
     let patches;
     try { patches = unpack(atlas, {image, src:src.href}, manifest); }
@@ -123,8 +124,10 @@ export function createMotionPages(assetURL, read, decode) {
     }
     let task = pending.get(atlas);
     if (!task) {
-      task = {};
-      task.promise = load(atlas, task).finally(() => pending.delete(atlas));
+      task = {controller:new AbortController()};
+      task.promise = load(atlas, task).catch(error => {
+        if (!task.controller.signal.aborted) throw error;
+      }).finally(() => pending.delete(atlas));
       pending.set(atlas, task);
     }
     task.discard = false;
@@ -140,5 +143,10 @@ export function createMotionPages(assetURL, read, decode) {
     else users.delete(atlas);
     trim();
   }
-  return {motion, atlasBytes, retainMotion, releaseMotion, drop};
+  // Stop a former cast's transfer without evicting finished drawings or
+  // disrupting another renderer. A bitmap already decoding can still finish.
+  function cancelMotion(atlas) {
+    if (!users.has(atlas)) pending.get(atlas)?.controller.abort();
+  }
+  return {motion, atlasBytes, retainMotion, releaseMotion, cancelMotion, drop};
 }

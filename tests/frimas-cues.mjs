@@ -142,7 +142,7 @@ test('Damage remains visible while aimed, with direction only for a known attack
   assert.ok(layer.hidden);
 });
 
-function renderer(t,actor) {
+function renderer(t,actor,gear) {
   const ctx={clearRect(){},drawImage(){}};
   const canvas={style:{},dataset:{},getContext:()=>ctx,setAttribute(){},removeAttribute(){},toggleAttribute(){}};
   globalThis.document={createElement:()=>canvas};
@@ -159,15 +159,33 @@ function renderer(t,actor) {
     }
     return {frames,hudSize,frameEnds,paintedPistol:key.startsWith('pistols/')};
   };
-  const view=createSpectatorWeapon({renderer:{domElement:{clientWidth:1280,clientHeight:720,after(){}}}});
+  const view=createSpectatorWeapon({...gear,renderer:{domElement:{clientWidth:1280,clientHeight:720,after(){}}}});
   return async (elapsed,weapon,expected,objective,watch=actor)=>{
     view.update(watch,{elapsed,objective});
-    await view.ready();
+    if (!gear) await view.ready(); // A prepared camera must paint synchronously on the very first frame.
     assert.equal(canvas.hidden,false);
     assert.equal(canvas.dataset.weapon,weapon);
     assert.equal(canvas.dataset.frame.split('/')[0],expected);
     return Number(canvas.dataset.frame.split('/')[1]);
   };
+}
+
+for (const source of ['vintageAssets','networkGear']) {
+  test(source+' supplies the first death-camera frame and holstered sidearm without any live load',async t=>{
+    const {actor}=fixture(), ready = new Map();
+    const gear = {preparedView:key=>ready.get(key), acquire:()=>assert.fail('unprepared network view')};
+    const draw = renderer(t,actor,{[source]:gear});
+    const ids=['bauer_recon','kron_p28','combat_knife'];
+    for (const id of ids) {
+      const key=VintageAssets.viewKey(actor.skin,id,actor.team);
+      ready.set(key,await VintageAssets.loadView(null,id,key));
+    }
+    VintageAssets.loadView=()=>assert.fail('unprepared Solo view');
+    for (const weapon of ids) {
+      Object.assign(actor,{weapon,alive:true});
+      await draw(10,weapon,'idle');
+    }
+  });
 }
 
 test('defuse follows the watched operator through early cancellation, retry and completion',async t=>{

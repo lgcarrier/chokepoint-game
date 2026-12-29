@@ -2,7 +2,29 @@
 // build continues to use the standalone WAV files without probing the server.
 const packFiles = null;
 
-// Only the preloaded effects and the selected radio language use packs.
+// Solo can prepare both radio languages before a title-screen language change.
+export const hasRadioPacks = !!(packFiles?.['radio-en'] && packFiles?.['radio-fr']);
+
+// Never wait indefinitely for optional audio. Abort the remaining transfers
+// and stop queued work so a slow server cannot move loading into a round.
+export async function boundedAudioPreload(work, cancel, timeout = 15000) {
+  let timer;
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => {
+      cancel();
+      resolve();
+    }, timeout);
+  });
+  try {
+    await Promise.race([work, deadline]);
+  } catch (error) {
+    cancel();
+    console.warn('Audio preload incomplete', error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Music, local map audio and map-specific ambience stay on their own paths.
 export function soundGroup(path) {
   if (/^audio\/footsteps\/[a-z_]+\/[lr]\d+\.wav$/.test(path)) return 'steps';

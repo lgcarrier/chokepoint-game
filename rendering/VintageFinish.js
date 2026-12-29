@@ -61,6 +61,11 @@ void main(){
 
 function makePass(){
   const canvas=document.createElement('canvas');
+  // Reserve one drawing buffer for the packed HUD cells, including extended
+  // pistol arms and the shield. Resizing a live WebGL buffer can synchronously
+  // wait for the preceding weapon's GPU commands. Larger custom art grows it.
+  canvas.width=2048;
+  canvas.height=672;
   // Retain the last cropped pose for bobbing without rerunning its shader.
   const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,
     depth:false,stencil:false,antialias:false,preserveDrawingBuffer:true});
@@ -87,7 +92,9 @@ function makePass(){
   const u={};
   for(const id of ['art','arms','tint','key','gain','gloss','wet','finish','layers'])
     u[id]=gl.getUniformLocation(program,id);
-  const mask=document.createElement('canvas'),ctx=mask.getContext('2d');
+  // Crop in software before uploading. The hands may occupy a very large
+  // atlas even when only a few hundred pixels are visible in this cell.
+  const mask=document.createElement('canvas'),ctx=mask.getContext('2d',{willReadFrequently:true});
   const textures=[0,1].map(i=>{
     const texture=gl.createTexture();
     gl.activeTexture(gl.TEXTURE0+i);
@@ -98,19 +105,26 @@ function makePass(){
     return texture;
   });
   gl.uniform1i(u.art,0);gl.uniform1i(u.arms,1);
-  let layers;
+  // Present exactly the original cell, including its filtering boundary.
+  const cell=document.createElement('canvas'),copy=cell.getContext('2d');
+  let layers, width, height;
   function upload(pose,atlas,hd,gun,density){
-    if(canvas.width!==pose.width || canvas.height!==pose.height){
-      canvas.width=mask.width=pose.width;
-      canvas.height=mask.height=pose.height;
-      gl.viewport(0,0,canvas.width,canvas.height);
+    if(width!==pose.width || height!==pose.height){
+      width=pose.width; height=pose.height;
+      if(width>canvas.width)canvas.width=width;
+      if(height>canvas.height)canvas.height=height;
+      gl.viewport(0,0,width,height);
+      cell.width=width; cell.height=height;
+      copy.globalCompositeOperation='copy';
     }
     gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pose);
     layers=gun && atlas.gunImage ? (hd?2:1) : 0;
     if(layers===2){
       const [src,x,y,r,b]=hd;
-      ctx.clearRect(0,0,mask.width,mask.height);
+      if(mask.width!==width || mask.height!==height){
+        mask.width=width; mask.height=height;
+      }else ctx.clearRect(0,0,width,height);
       ctx.drawImage(atlas.image,...src,x*density,y*density,(r-x)*density,(b-y)*density);
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
@@ -127,12 +141,13 @@ function makePass(){
     gl.uniform3fv(u.tint,state.tint);
     gl.uniform2f(u.key,state.keyX,state.keyY);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    return canvas;
+    copy.drawImage(canvas,0,canvas.height-height,width,height,0,0,width,height);
+    return cell;
   }
   return {upload,shade,lost:()=>gl.isContextLost(),dispose(){
     for(const tex of textures)gl.deleteTexture(tex);
     gl.deleteProgram(program);
-    canvas.width=mask.width=1;
+    canvas.width=mask.width=cell.width=1;
   }};
 }
 

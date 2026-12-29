@@ -7,6 +7,14 @@ async function loadManifest(url, signal) {
   return response.json();
 }
 
+// A failed manifest must not release the loading screen while its paired
+// audio file is still downloading or decoding.
+async function loadPair(index, samples) {
+  const pair = await Promise.allSettled([index, samples]);
+  for (const result of pair) if (result.status === 'rejected') throw result.reason;
+  return pair.map(result => result.value);
+}
+
 // Preload each clip once and choose from decoded takes synchronously at playback.
 (function (root) {
   'use strict';
@@ -103,6 +111,12 @@ async function loadManifest(url, signal) {
       gainFor:material => gains.get(material) ?? 1,
       diagnostics:() => ({...progress}),
       reset:() => cursors.clear(),
+      cancelPreload() {
+        if (progress.state !== 'loading') return;
+        controller.abort();
+        for (const [key, entries] of families) families.set(key, entries.filter(take => take.buffer));
+        progress.state = progress.loaded ? 'ready' : 'unavailable';
+      },
       dispose() {
         controller.abort();
         progress.state = 'disposed';
@@ -149,10 +163,10 @@ globalThis.createCPHandlingBank = function createCPHandlingBank(ctx, base) {
   let state = 'loading', last = null;
   async function preload() {
     try {
-      const [manifest, source] = await Promise.all([
+      const [manifest, source] = await loadPair(
         loadManifest(new URL('handling.json?v=1',base),controller.signal),
         loadSound(ctx,new URL('handling.wav?v=1',base),controller.signal)
-      ]);
+      );
       if (controller.signal.aborted) return;
       const scale = source.sampleRate / manifest.rate;
       if (manifest.version !== 1 || manifest.rate !== 24000 || source.numberOfChannels !== 1 ||
@@ -201,6 +215,7 @@ globalThis.createCPHandlingBank = function createCPHandlingBank(ctx, base) {
   return {
     ready:preload(), pick, reset,
     diagnostics:()=>({state,last,groups:clips.size}),
+    cancelPreload(){if(state==='loading'){controller.abort();state='fallback';}},
     dispose(){controller.abort();reset();clips.clear();state='disposed';}
   };
 };
@@ -268,10 +283,10 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
     return CPAudioSFX.buffer(ctx,{type:'shot',weapon},variant);
   }
   async function preloadPilots() {
-    const [manifest, source] = await Promise.all([
+    const [manifest, source] = await loadPair(
       loadManifest(asset('weapons.json'),controller.signal),
       loadSound(ctx,asset('weapons.wav'),controller.signal)
-    ]);
+    );
     if (controller.signal.aborted) return;
     if (manifest.version !== 2 || manifest.rate !== 48000) throw new Error('Invalid pilot bank');
     const staged = new Map();
@@ -453,6 +468,12 @@ globalThis.createCPWeaponBank = function createCPWeaponBank(G, audio, base) {
   }
   return {
     ids, ready:preload(), pick, update, reset, cancelActions,
+    cancelPreload() {
+      if (state !== 'loading') return;
+      controller.abort();
+      for (const id of ids) if (!bank.has(id+'/shot') && !additions.has(id+'/shot')) failed.add(id);
+      state = bank.size || additions.size ? 'ready' : 'fallback';
+    },
     get state() { return state; },
     get enabled() { return mode!==0; },
     get mode() { return mode; },
@@ -493,10 +514,10 @@ globalThis.createCPImpactBank = function createCPImpactBank(ctx, base) {
   let state='loading', enabled=true, last=null, count=0, ricochets=0, nextRing=0, seed=4207;
   async function preload(){
     try{
-      const [index,source]=await Promise.all([
+      const [index,source]=await loadPair(
         loadManifest(new URL('impacts.json?v=2',base),controller.signal),
         loadSound(ctx,new URL('impacts.wav?v=2',base),controller.signal)
-      ]);
+      );
       if(controller.signal.aborted)return;
       const scale=source.sampleRate/index.rate;
       if(index.version!==2 || index.rate!==48000 || source.numberOfChannels!==1 ||
@@ -575,6 +596,7 @@ globalThis.createCPImpactBank = function createCPImpactBank(ctx, base) {
   }
   return {
     ready:preload(),layer,reset,
+    cancelPreload(){if(state==='loading'){controller.abort();state='fallback';}},
     get state(){return state;},
     get enabled(){return enabled && state==='ready';},
     get last(){return last && ctx.currentTime-last.time<1.5?last:null;},

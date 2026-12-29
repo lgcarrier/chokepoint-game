@@ -1,5 +1,9 @@
 import { grenadeIds } from '../simulation/equipment.js';
-import { createGearPreload } from './gear-preload.js';
+import { carriedGear, createGearPreload, spectatorViews } from './gear-preload.js';
+
+function outfit(actor, skinFor) {
+  return skinFor?.(actor.id) || actor.skin || (actor.team === 'OPS' ? 'gi_7' : 'jackal_crew');
+}
 
 // Network actors are pooled renderer objects. Only consult them for the
 // outfit used by the camera. All gear must come from this seat's packet.
@@ -27,7 +31,7 @@ function candidates(snapshot, seat, followed, skinFor, assets) {
     for (const drop of drops ?? []) if (!drop.hidden) ids.add(drop.item);
     for (const p of players) if (!p.hidden && p.alive) ids.add(p.weapon);
   }
-  const skin = skinFor?.(actor.id) || actor.skin || (actor.team === 'OPS' ? 'gi_7' : 'jackal_crew');
+  const skin = outfit(actor, skinFor);
   const views = [];
   for (const id of ids) {
     if (!id || id === 'ballistic_shield') continue; // Not in the Frimas pack.
@@ -41,7 +45,8 @@ function candidates(snapshot, seat, followed, skinFor, assets) {
 
 export function createNetworkGear(T, assets, {limited = false, skinFor} = {}) {
   let active, disposed = false, planned = [];
-  const suspended = () => globalThis.navigator?.connection?.saveData || globalThis.document?.hidden;
+  let required = [], freeze, idleAllowed = true;
+  const suspended = () => !idleAllowed || globalThis.navigator?.connection?.saveData || globalThis.document?.hidden;
   const warmed = new Set();
   let work, busy = false, poses = [];
 
@@ -83,22 +88,74 @@ export function createNetworkGear(T, assets, {limited = false, skinFor} = {}) {
   }
 
   const cache = createGearPreload({
-    limited, schedule,
+    limited, schedule, canStart:() => !suspended(), recentLimit:limited ? 1 : 2,
     candidates:() => planned,
-    pinned:() => [active],
-    load:(id,key) => assets.loadView(T,id,key),
+    pinned:() => [active,...required.map(view => view.key)],
+    load:(id,key,signal) => assets.loadView(T,id,key,signal),
     release:(key,atlas) => assets.releaseView(key,atlas),
-    prefetch:key => assets.prefetchView(key),
+    prefetch:(key,signal) => assets.prefetchView(key,signal),
   });
+
+  // The owner packet, never another player's roster object, determines
+  // which weapon views must be ready. Held guns may change between
+  // snapshots without changing the required set.
+  function confirmKit(snapshot, seat) {
+    const actor = snapshot.players.find(p => p.id === seat);
+    const valid = actor?.alive && !actor.hidden;
+    const skin = valid && outfit(actor, skinFor);
+    const entries = valid ? carriedGear(actor, actor, snapshot.objective)
+      .filter(id => id !== 'ballistic_shield')
+      .map(id => ({id,key:assets.viewKey(skin,id,actor.team)}))
+      .filter(view => view.key) : [];
+    if (valid) {
+      const own = new Set(entries.map(view => view.key));
+      const options = {networkSkin:p => outfit(p,skinFor),teamDropItems:snapshot.teamDropItems};
+      for (const entry of spectatorViews(assets,snapshot.players,actor,options))
+        if (!own.has(entry.key)) entries.push(entry);
+    }
+    if (freeze && freeze.round === snapshot.round && freeze.seat === seat &&
+        freeze.valid === valid && required.length === entries.length &&
+        entries.every(v => required.some(r => r.key === v.key))) return;
+    if (!freeze || freeze.round !== snapshot.round || freeze.seat !== seat) active = undefined;
+    required = entries;
+    cache.releaseUnused();
+    freeze = {round:snapshot.round, seat, valid};
+  }
+
+  async function prepare() {
+    const current = freeze;
+    if (disposed || !current) return false;
+    if (current.seat === null) return true;
+    if (!current.valid || !required.length) return false;
+    const ready = await cache.requireViews(required);
+    return ready && !disposed && freeze === current;
+  }
 
   function update(snapshot, seat, followed) {
     if (disposed) return;
+    // Stop speculative work before the new roster starts competing for the
+    // connection, then keep the confirmed loadout pinned throughout combat.
+    const nextIdle = !['freeze','live','planted'].includes(snapshot.phase);
+    if (idleAllowed && !nextIdle) {
+      planned = [];
+      poses = [];
+      cache.cancelPreparation();
+    }
+    idleAllowed = nextIdle;
+    if (snapshot.status === 'playing' && snapshot.phase === 'freeze') {
+      confirmKit(snapshot,seat);
+      return;
+    }
+    freeze = undefined;
+    if (snapshot.status !== 'playing') required = [];
+    if (!idleAllowed) return;
     const next = suspended() ? [] : candidates(snapshot,seat,followed,skinFor,assets);
     // Position, ammo and timing updates should never restart the idle queue.
     if (next.length === planned.length && next.every((v,i) =>
       v.key === planned[i].key && v.held === planned[i].held)) return;
     planned = next;
-    poses = assets.loadHeldActor && assets.getRoster ? planned.filter(({held,id}) =>
+    // Phased matches prepare held sheets through prepareSnapshotActors.
+    poses = !snapshot.phase && assets.loadHeldActor && assets.getRoster ? planned.filter(({held,id}) =>
       held && (!limited || id === 'combat_knife') && !warmed.has(held + '-' + id)) : [];
     cache.refresh();
   }
@@ -111,10 +168,17 @@ export function createNetworkGear(T, assets, {limited = false, skinFor} = {}) {
 
   function dispose() {
     disposed = true;
+    required = [];
+    freeze = undefined;
     planned = [];
     poses = [];
     work = null;
     cache.dispose();
   }
-  return {update, acquire, dispose};
+  function preparedView(key) {
+    const atlas = cache.views.get(key);
+    if (atlas) active = key;
+    return atlas;
+  }
+  return {update, prepare, acquire, preparedView, dispose};
 }

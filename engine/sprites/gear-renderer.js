@@ -94,7 +94,10 @@ export function createGearRenderer(overlay, operator, diagnostics, lighting) {
   };
   const paintedRh45CovertOffset = [26,21];
   const ctx = overlay.getContext('2d');
-  const pose = document.createElement('canvas'), poseCtx = pose.getContext('2d');
+  // Crop from the decoded sheets in software. Sending a full multi-megapixel
+  // gun and sleeve atlas to the GPU on a swap can stall the next few frames.
+  // Only the small composed pose needs to cross into the accelerated overlay.
+  const pose = document.createElement('canvas'), poseCtx = pose.getContext('2d',{willReadFrequently:true});
   let lastFrame, lastSkin, lastAtlas, lastPaint, paintedPixels = 0;
   let firingPose = null;
 

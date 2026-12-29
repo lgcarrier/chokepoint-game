@@ -131,7 +131,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
   }
   resetRound();
 
-  function step(commands, viewTicks) {
+  function step(commands, viewTicks, readyForCombat) {
     if (state.phase === 'matchEnd') return state;
     controllers.validate(commands);
     // Only the authoritative host supplies bounded shot times. Player input
@@ -140,7 +140,16 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     host.cpEquipment.update(dt);
     // Match the manual spectator clock. An interaction discovered at the
     // end of this frame starts accumulating progress on the next frame.
-    match.tick(dt, controllers.update(commands,dt), dt);
+    const inputs = controllers.update(commands,dt);
+    // The room can hold the last freeze step until clients have drawn their
+    // gear. Check *after* purchases so a last-tick buy invalidates readiness.
+    // Network ticks and input acknowledgements continue without accumulating
+    // any match time. The room has no such hook during live play.
+    if (state.phase === 'freeze' && state.freezeRemaining <= dt && readyForCombat && !readyForCombat()) {
+      tick++;
+      return state;
+    }
+    match.tick(dt, inputs, dt);
     if (state.round !== round) resetRound();
     bots.afterTick(dt);
     surfaces.stepPlanter(match, dt);

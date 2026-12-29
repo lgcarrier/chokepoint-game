@@ -4,7 +4,7 @@ import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { scopeZoomLabel } from '../combat/firearms.js';
 import { VintageAssets } from './atlas.js';
 import { VintageC4Brick } from './c4.js';
-import { createGearPreload, gearCandidates, gearViewKey } from './gear-preload.js';
+import { carriedGear, createGearPreload, friendlyDropItems, gearCandidates, gearViewKey, spectatorViews } from './gear-preload.js';
 
 // The native controller owns the shot, reload, zoom and objective clocks.
 // This presentation samples those clocks and shares the same art with drops.
@@ -54,27 +54,62 @@ async function installVintageGear(G) {
 
   const practice = map.mode === 'practice';
   const privateMatch = 'localMatch' in G.params || 'private' in G.params;
-  const allowPreload = !privateMatch && !navigator.connection?.saveData &&
-    !['playback','bench','inspect','shot'].some(name => name in G.params);
+  const prepareCombat = !['playback','bench','inspect','shot'].some(name => name in G.params);
+  const allowPreload = prepareCombat && !privateMatch && !navigator.connection?.saveData;
+  const limited = navigator.deviceMemory <= 4 || G.quality.name === 'low';
+  // Only the initial loading screen owns speculative work. During a buy,
+  // reserve the connection and decoder for actual loadouts and actors.
+  const canPrepare = () => allowPreload && !disposed && G.game?.state !== 'playing' &&
+    G.game?.state !== 'paused';
+  function requiredViews() {
+    const rounds = G.matchRounds, human = rounds?.human;
+    if (privateMatch || !human?.alive) return [];
+    return carriedGear(human, human, rounds.state.objective).map(id => ({
+      id, key:gearViewKey(VintageAssets, operator, human, id),
+    })).filter(view => view.key);
+  }
+  let followed = [];
+  function updateFollowed() {
+    const rounds = G.matchRounds;
+    followed = privateMatch || !rounds ? [] : spectatorViews(VintageAssets,rounds.state.players,rounds.human,{
+      objective:rounds.state.objective,
+      localSkin:operator.skin,
+      teamDropItems:friendlyDropItems(rounds.state.players,rounds.human,rounds.state.drops),
+      takeoverSkin:rounds.lineup.takeover === 'off' ? undefined : operator.skinFor,
+    });
+  }
+  function pinnedViews() {
+    return [viewKey(selected), viewKey('defuse'), ...requiredViews().map(view => view.key),
+      ...followed.map(view => view.key)];
+  }
   const preload = createGearPreload({
-    limited:navigator.deviceMemory <= 4 || G.quality.name === 'low',
-    pinned:() => [viewKey(selected),viewKey('defuse')],
+    // Keep carried guns through a complete grenade/knife cycle, plus one swap.
+    limited, pinned:pinnedViews, recentLimit:1, downloadLimit:limited ? 5 : 8,
+    schedule:queueMicrotask, canStart:canPrepare,
     candidates:() => gearCandidates(G.matchRounds, practice).map(id => ({
       id, key:gearViewKey(VintageAssets, operator, G.matchRounds?.human, id),
     })),
-    load:(id,key) => VintageAssets.loadView(T,id,key),
+    load:(id,key,signal) => VintageAssets.loadView(T,id,key,signal),
     prefetch:VintageAssets.prefetchView,
     release:VintageAssets.releaseView,
   });
   const customViews = preload.views;
   function refreshGear() {
-    if (allowPreload && !disposed && !document.hidden) preload.refresh();
+    if (canPrepare()) preload.refresh();
   }
-  const gearChanges = new Set(['buy','weaponDropped','weaponPickedUp','death','bombPickedUp','planted']);
   listen('match:roundEvent', event => {
-    if (gearChanges.has(event.type)) refreshGear();
+    if (event.type === 'live') {
+      preload.cancelPreparation();
+      preload.releaseUnused();
+    }
+    if (event.type === 'buy' || event.type === 'weaponDropped' || event.type === 'weaponPickedUp') refreshGear();
   });
-  listen('match:takeover', refreshGear);
+  listen('match:takeover', () => queueMicrotask(() => {
+    // The role and uniform are assigned together after the event.
+    if (disposed) return;
+    updateFollowed();
+    preload.releaseUnused();
+  }));
 
   async function load(id) {
     if (!items.has(id)) throw Error('Unknown item: ' + id);
@@ -87,10 +122,11 @@ async function installVintageGear(G) {
   async function loadView(id, key = viewKey(id)) {
     return preload.acquire(id,key);
   }
+  let defuseRequest;
   function prepareDefuse() {
     if (privateMatch) return; // The network camera owns the active kit.
     if (practice || G.level.solo || (defusalObjective && operator.team === 'OPS'))
-      loadView('defuse').catch(error => diagnostics.errors.push(error.message));
+      defuseRequest = loadView('defuse').catch(error => diagnostics.errors.push(error.message));
   }
   listen('operator:changed', () => {
     defuse = null;
@@ -117,6 +153,7 @@ async function installVintageGear(G) {
   }
   listen('game:state', () => {
     if (G.game?.state !== 'playing') { overlay.hidden = true; scope.hidden = true; defuse = null; }
+    else if (!canPrepare()) preload.cancelPreparation();
     else refreshGear();
   });
   function scopePose() {
@@ -528,6 +565,55 @@ async function installVintageGear(G) {
     }
     return vintageProps.get(id);
   }
+  // The HUD uses SVG <image> references and CSS backgrounds, which otherwise
+  // fetch on the first kill, buy or zoom. Hold decoded images for this game.
+  async function prepareCombatArt() {
+    const tasks = [VintageAssets.scopeImage('apex_338'), VintageAssets.scopeImage('rifle')];
+    // Match the CSS URL used by the spectator card on the first death.
+    const portraits = new Image();
+    portraits.src = new URL('assets/vintage/ui/portraits.png',document.baseURI).href;
+    tasks.push(portraits.decode().then(() => portraits));
+    const sheets = globalThis.CPItemAtlas?.sheets;
+    if (sheets) for (const surface of ['buy','stats','killfeed']) {
+      const sheet = (devicePixelRatio > 1 && sheets[surface+'@2x']) || sheets[surface];
+      for (const path of Object.values(sheet.images)) {
+        const image = new Image();
+        image.src = new URL('assets/hud/items/'+path,document.baseURI).href;
+        tasks.push(image.decode().then(() => image));
+      }
+    }
+    // All pickup illustrations together are under 0.5 MiB on the wire.
+    // Their textures are outside the scene until an actual drop occurs.
+    for (const id of [...items, 'kestrel_m4-suppressed', 'rh_45_covert-suppressed']) {
+      if (privateMatch && id === 'ballistic_shield') continue;
+      tasks.push(loadVintageProp(id).then(async ({map}) => {
+        await map.image.decode?.();
+        if (!disposed) G.renderer.initTexture(map);
+      }));
+    }
+    const results = await Promise.allSettled(tasks);
+    for (const result of results) if (result.status === 'rejected')
+      diagnostics.errors.push(String(result.reason?.message || result.reason));
+    return results;
+  }
+  // Both camera implementations use these props and HUD sheets. The network
+  // seat owns its private first-person inventory in network-gear.js.
+  let combatArt = prepareCombat ? prepareCombatArt() : null;
+  async function prepareGear() {
+    if (disposed) return false;
+    if (!prepareCombat) return true;
+    const art = combatArt ??= prepareCombatArt();
+    updateFollowed();
+    const kit = [...requiredViews(),...followed];
+    const [results, ready] = await Promise.all([art, preload.requireViews(kit), defuseRequest]);
+    if (results.some(r => r.status === 'rejected')) {
+      if (combatArt === art) combatArt = null;
+      return false;
+    }
+    if (!ready || disposed) return false;
+    if (canPrepare()) await preload.prepare();
+    return !disposed;
+  }
   function createWorldProp(key, silenced=false) {
     const root = new T.Group(), material = new T.SpriteMaterial({alphaTest:.3,transparent:false,toneMapped:false});
     const sprite = new T.Sprite(material);
@@ -623,7 +709,9 @@ async function installVintageGear(G) {
     dispose(){disposed=true;holster();preload.dispose();for(const off of subscriptions)off?.();overlay.remove();scope.remove();operator.dispose();
       for(const promise of vintageProps.values())promise.then(frame=>frame.map.dispose()).catch(()=>{});vintageProps.clear();}
   };
-  G.vintageAssets = {createWorldProp, draw, queueTracer, flushTracers, operator, refreshGear,
+  G.vintageAssets = {createWorldProp, draw, queueTracer, flushTracers, operator, refreshGear, prepareGear,
+    preparedView:key => customViews.get(key),
+    cancelGearPreparation:preload.cancelPreparation,
     iconURL:VintageAssets.iconURL
   };
   // The inventory and combat installers need a profile. Standard round play

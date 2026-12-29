@@ -50,13 +50,26 @@ async function createVintageActors(G, {match, localOnly = false}) {
   const vipSkin = actor => roster.special.includes(actor.skin) ? actor.skin : roster.special[0];
   const satchel = isDefusal ? createCarrierSatchel(T) : null;
   const heldItems = roster.heldItems || {};
-  const requestedAtlases = new Set();
+  const requestedAtlases = new Map(), pendingMotions = new Map();
   const visibleHeld = new Set(), retainedHeld = new Set(starters);
+  // A player can take over a teammate after dying. Keep the same policy while
+  // watching through their camera. Inspectors and replays can still stream.
+  const playerView = !localOnly && !['localMatch','private','playback','inspect','pilot','shot']
+    .some(name => name in (G.params || {}));
+  const solo = () => playerView && !!G.matchRounds?.human;
+  // Only a playing network seat receives a freeze preparation request.
+  // A read-only observer or legacy server keeps the normal streaming policy.
+  let networkSeat = false;
+  const competitive = () => solo() || networkSeat;
+  const fighting = () => competitive() && (match.state.phase === 'live' || match.state.phase === 'planted');
+  const roundHeld = new Set();
+  const primed = new WeakSet();
+  let inCombat = false, loadoutOnly = false, hiddenActor, preparation = 0;
   for (const key of starters) VintageAssets.retainHeldActor(key, atlases[key]);
   function releaseUnusedHeld() {
     let changed = false;
     for (const key of retainedHeld) {
-      if (visibleHeld.has(key)) continue;
+      if (visibleHeld.has(key) || roundHeld.has(key)) continue;
       retainedHeld.delete(key);
       delete atlases[key];
       VintageAssets.releaseHeldActor(key);
@@ -69,12 +82,17 @@ async function createVintageActors(G, {match, localOnly = false}) {
   const propPlane = new T.PlaneGeometry(1, 1);
   const raisedPoses = {idle: 'raised', walk: 'raisedWalk', run: 'raisedRun',
     crouch: 'raisedCrouch', crouchWalk: 'raisedCrouchWalk'};
-  function requestAtlas(key, load) {
+  function requestAtlas(key, load, retry = false) {
     if (atlases[key]) return;
     const held = load === VintageAssets.loadHeldActor;
     // A recent swap or another viewport can provide this sheet immediately.
     if (held) {
-      if (retainedHeld.has(key)) return;
+      if (retainedHeld.has(key)) {
+        // Failed decodes keep their reservation to prevent a retry per frame.
+        // A new, explicit preparation can try again in the same freeze.
+        if (!retry || requestedAtlases.has(key)) return;
+        VintageAssets.releaseHeldActor(key);
+      }
       retainedHeld.add(key);
       const ready = VintageAssets.retainHeldActor(key);
       if (ready) {
@@ -84,17 +102,104 @@ async function createVintageActors(G, {match, localOnly = false}) {
       }
     }
     if (requestedAtlases.has(key)) return;
-    requestedAtlases.add(key);
-    load(T, key).then(atlas => {
-      requestedAtlases.delete(key);
-      if (disposed || (held && !retainedHeld.has(key))) return;
+    const owner = competitive() || G.matchRounds?.snapshotCues ? new AbortController() : null;
+    const signal = owner && AbortSignal.any && AbortSignal.timeout
+      ? AbortSignal.any([owner.signal, AbortSignal.timeout(60000)]) : owner?.signal;
+    const request = load(T, key, signal).then(atlas => {
+      // An in-progress bitmap decode can finish even after a successful abort.
+      // Never change an operator's appearance once the round has gone live.
+      if (disposed || signal?.aborted || fighting() || (held && !retainedHeld.has(key))) return;
       atlases[key] = atlas;
       diagnostics.assets.push(key);
     }).catch(error => {
-      // A failed held item can retry on the next equip, not every redraw.
-      if (held) requestedAtlases.delete(key);
-      if (!disposed) diagnostics.errors.push(error.message);
-    });
+      if (!disposed && !signal?.aborted) diagnostics.errors.push(error.message);
+    }).finally(() => requestedAtlases.delete(key));
+    requestedAtlases.set(key, {owner, request});
+  }
+
+  function cancelUnneeded(required = []) {
+    for (const [key, task] of requestedAtlases) if (!required.includes(key)) task.owner?.abort();
+    for (const rec of records.values()) if (rec.motion && !rec.motion.motionReady) useMotion(rec);
+    for (const atlas of pendingMotions.keys()) VintageAssets.cancelMotion(atlas);
+  }
+
+  // Bot shopping has finished at reset. Protect their opening weapons before
+  // update can release unseen starters, including a holstered starting pistol.
+  function pinLoadouts(snapshot) {
+    roundHeld.clear();
+    // The network renderer pools actors across seats. An old inventory on a
+    // pooled object is never evidence of what this viewer is allowed to see.
+    if (snapshot) for (const key of starters) roundHeld.add(key);
+    for (const player of (snapshot ?? match.state).players) {
+      if (player.hidden || !player.alive || (!snapshot && player.human)) continue;
+      const rec = records.get(player.id);
+      if (!rec || !heldItems[rec.skin]) continue;
+      const inventory = player.inventory ?? player.observation?.inventory ?? [];
+      const items = new Set([player.weapon]);
+      for (const item of inventory) {
+        if (CZ.weaponProfile(item) || item === 'ballistic_shield' ||
+            (snapshot && player.inventory && item === 'combat_knife')) items.add(item);
+      }
+      if (snapshot) for (const id of grenadeItems) if (player.grenades?.[id]) items.add(id);
+      for (const item of items) {
+        if (!item) continue;
+        const variant = itemVariant(rec, item);
+        if (heldItems[rec.skin].includes(item === 'ballistic_shield' ? item : variant))
+          roundHeld.add(rec.skin + '-' + variant);
+      }
+    }
+  }
+  function primePoses(atlas) {
+    if (!atlas?.vintageTiles || primed.has(atlas)) return;
+    // Resolve the small tile indexes for the first movement and shot from any
+    // direction. Keep the actual pixels on their original shared sheets.
+    for (const pose of ['idle','walk','run','fire']) {
+      const clip = atlas.frames.actions[pose];
+      if (clip) for (let i = 0; i < atlas.frames.directions; i++) VintageAssets.actorCell(atlas, clip.row, i);
+    }
+    primed.add(atlas);
+  }
+  async function prepareRound(snapshot) {
+    if (disposed || match.state.phase !== 'freeze') return false;
+    const state = match.state, round = state.round;
+    if (snapshot) {
+      if (localOnly || !G.matchRounds?.snapshotCues || snapshot.round !== round || snapshot.phase !== 'freeze')
+        return false;
+      networkSeat = true;
+    } else if (!solo()) return !networkSeat;
+    const ticket = ++preparation;
+    pinLoadouts(snapshot);
+    const required = [...roundHeld];
+    for (const rec of records.values()) if (rec.pendingSkin) required.push(rec.pendingSkin);
+    // Results-screen knife swaps, camera angles and moving reloads can still
+    // be downloading on a slow link. Stop those transfers at spawn. An
+    // already-running bitmap decode cannot be interrupted, so join it here
+    // while the buy clock runs, including decodes from superseded purchases.
+    cancelUnneeded(required);
+    for (const key of required) {
+      const prior = requestedAtlases.get(key);
+      if (prior?.owner?.signal.aborted) {
+        // A fast re-buy can select a just-cancelled sheet before its cache
+        // entry has been released. Don't mistake it for the new request.
+        await prior.request;
+        if (disposed || ticket !== preparation || state.phase !== 'freeze') return false;
+      }
+      requestAtlas(key, roundHeld.has(key) ? VintageAssets.loadHeldActor : VintageAssets.loadVintageNPC, true);
+    }
+    const props = prepareProps();
+    await Promise.all([...Array.from(requestedAtlases.values(), task => task.request),
+      ...pendingMotions.values(), ...props.map(frame => frame.ready)]);
+    if (disposed || ticket !== preparation || state !== match.state || round !== state.round || state.phase !== 'freeze')
+      return false;
+    for (const key of roundHeld) primePoses(atlases[key]);
+    update(0, match, hiddenActor);
+    // The raw source sheets are CPU images. Only upload the populated small
+    // canvases, including those outside the initial camera's field of view.
+    for (const rec of records.values()) {
+      if (!rec.actor.human && !rec.hostage && !rec.npc) createHeldProp(rec);
+      if (rec.row >= 0) G.renderer?.initTexture?.(rec.surface.texture);
+    }
+    return required.every(key => atlases[key]) && props.every(frame => frame.map);
   }
   const shadowSide = 24, shadowPixels = new Uint8Array(shadowSide * shadowSide * 4);
   for (let y = 0; y < shadowSide; y++) for (let x = 0; x < shadowSide; x++) {
@@ -156,12 +261,14 @@ async function createVintageActors(G, {match, localOnly = false}) {
     if (rec.motion === atlas) return;
     if (rec.motion) VintageAssets.releaseMotion(rec.motion);
     rec.motion = atlas;
-    if (atlas) VintageAssets.retainMotion(atlas)?.catch(error => {
+    if (!atlas) return;
+    const request = VintageAssets.retainMotion(atlas);
+    if (request && !pendingMotions.has(atlas)) pendingMotions.set(atlas, request.catch(error => {
       // Keep the stationary drawing until another action can retry.
       if (!disposed) diagnostics.errors.push(error.message);
-    });
+    }).finally(() => pendingMotions.delete(atlas)));
   }
-  function selectElevation(rec, key, pos, clip, frame) {
+  function selectElevation(rec, key, pos, clip, frame, stream) {
     const atlas = atlases[key];
     if (!atlas.frames.poles) return key;
     rec.pivot = operatorPivot(clip, frame + 1);
@@ -171,6 +278,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
     // Death and unarmed poses can use the operator's base alias. Follow
     // the actual drawing so its pole always uses the same rows and item.
     const pole = atlas.actorImage.slice(0, -5) + '.' + rec.band;
+    if (!stream && !atlases[pole]) return key;
     visibleHeld.add(pole);
     requestAtlas(pole, VintageAssets.loadHeldActor);
     return atlases[pole] ? pole : key;
@@ -263,7 +371,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
     const variant = rec.skin + '-' + selected;
     if (rec.mesh.visible && variant !== neutral) {
       visibleHeld.add(variant);
-      if (!atlases[variant] && mode !== 'hit') requestAtlas(variant, VintageAssets.loadHeldActor);
+      if (!loadoutOnly && !atlases[variant] && mode !== 'hit') requestAtlas(variant, VintageAssets.loadHeldActor);
     }
     const grid = atlases[variant]?.frames;
     if (mode === 'hit') return grid?.wholeBody && grid.actions[crouched ? 'crouchHit' : 'hit'] ? variant : rec.skin;
@@ -276,40 +384,85 @@ async function createVintageActors(G, {match, localOnly = false}) {
     if (!propFrames.has(variant)) {
       const frame = {}, prop = G.vintageAssets.createWorldProp(item, variant !== item);
       propFrames.set(variant, frame);
-      prop.ready.then(() => {
+      frame.ready = prop.ready.then(() => {
         if (disposed) return;
         const sprite = prop.root.children.find(node => node.isSprite);
         frame.map = sprite.material.map;
         frame.width = sprite.scale.x;
         frame.height = sprite.scale.y;
-      }).catch(error => { if (!disposed) diagnostics.errors.push(error.message); })
+      }).catch(error => {
+        frame.failed = true;
+        if (!disposed) diagnostics.errors.push(error.message);
+      })
         .finally(() => prop.dispose());
     }
     return propFrames.get(variant);
+  }
+
+  // The pickup textures are shared with the drop renderer. Resolve the sprite
+  // handles here so a new pickup or grenade has a weapon on its very first frame.
+  function prepareProps() {
+    if (!G.vintageAssets?.createWorldProp) return [];
+    const items = ['combat_knife', ...grenadeItems, ...(G.cp?.firearms || [])];
+    if (!networkSeat) items.push('ballistic_shield');
+    const frames = [];
+    function add(item, variant) {
+      if (propFrames.get(variant)?.failed) propFrames.delete(variant);
+      frames.push(propFrame(item, variant));
+    }
+    for (const item of items) {
+      add(item, item);
+      if (item === 'rh_45_covert' || item === 'kestrel_m4') add(item, item + '_suppressed');
+    }
+    return frames;
   }
 
   // Hand positions on the neutral 128-pixel locomotion cels, indexed by rendered direction.
   const standingHands = [[46,73],[73,75],[60,75],[48,74],[43,75],[82,74],[71,75],[51,74]];
   const walkingHands = [[46,67],[65,69],[49,69],[46,68],[44,70],[81,68],[79,69],[60,69]];
   const crouchingHands = [[51,87],[54,88],[48,88],[46,91],[43,92],[79,90],[79,88],[72,88]];
+  // The whole-body neutral drawings have no baked contacts. Use the right
+  // glove positions from the C++++ rig, in native pixels from the foot pivot.
+  // Moving pickups follow the existing stride, including the airborne keys.
+  const palms = {
+    idle:[[-39,82,19]], crouch:[[-39,69,40]],
+    walk:[[-40,86,-12],[-44,88,-9],[-45,88,7],[-42,86,29],[-36,86,42],[-32,88,39],[-31,88,23],[-34,86,1]],
+    run:[[-39,87,-16],[-42,84,-13],[-43,103,8],[-41,121,33],[-37,117,50],[-34,112,47],[-33,111,26],[-35,105,1]],
+    crouchWalk:[[-42,57,20],[-47,61,22],[-48,68,29],[-44,69,38],[-38,69,44],[-33,71,42],[-32,72,35],[-36,63,26]],
+    jump:[[-43,105,5],[-48,117,9],[-47,107,18],[-41,86,29]],
+    crouchJump:[[-43,67,-4],[-48,78,0],[-47,66,9],[-41,50,20]],
+    objectiveRaisedStanding:[[-14,147,42],[-14,144,42]],
+    objectiveRaisedKneeling:[[-14,105,48],[-14,102,48]],
+  };
+  function createHeldProp(rec) {
+    if (!rec.heldProp) {
+      rec.heldProp = new T.Mesh(propPlane, new T.MeshBasicMaterial({
+        alphaTest: .45, side: T.DoubleSide, toneMapped: false, map:propFrames.get('combat_knife')?.map ?? null,
+      }));
+      rec.heldProp.visible = false;
+      rec.mesh.add(rec.heldProp);
+    }
+    return rec.heldProp;
+  }
   function fitHeldProp(rec, item, variant, clip, frame, direction, mode, grid) {
     const art = propFrame(item, variant);
     if (!art.map) return;
-    if (!rec.heldProp) {
-      rec.heldProp = new T.Mesh(propPlane, new T.MeshBasicMaterial({
-        alphaTest: .45, side: T.DoubleSide, toneMapped: false,
-      }));
-      rec.mesh.add(rec.heldProp);
-    }
-    const mesh = rec.heldProp;
+    const mesh = createHeldProp(rec);
     if (mesh.material.map !== art.map) { mesh.material.map = art.map; mesh.material.needsUpdate = true; }
     const hands = mode === 'crouch' || mode === 'crouchWalk' ? crouchingHands :
       mode === 'walk' || mode === 'run' ? walkingHands : standingHands;
-    const hand = clip.contacts?.[frame]?.[direction]?.[0] || hands[direction];
-    const sideways = Math.sin(direction * Math.PI / 4);
-    const signedWidth = (direction < 5 ? -1 : 1) * (.32 + .68 * Math.abs(sideways)) * art.width / grid.worldWidth;
+    let hand = clip.contacts?.[frame]?.[direction]?.[0] || hands[direction];
+    const angle = direction * Math.PI / 4, sideways = Math.sin(angle);
+    if (grid.wholeBody) {
+      const points = palms[mode] ?? (/^crouch/.test(mode) ? palms.crouch : palms.idle);
+      const [x,y,z] = points[frame % points.length];
+      hand = [(grid.cellWidth + x * Math.cos(angle) - z * sideways) / 2, 118 - y / 2];
+    }
+    const grenade = grenadeItems.has(item);
+    const width = grenade ? 1 : (direction < 5 ? -1 : 1) * (.32 + .68 * Math.abs(sideways));
+    const signedWidth = width * art.width / grid.worldWidth;
     const height = art.height / grid.worldHeight;
-    const grip = item === 'rh_45_covert' ? (variant === 'rh_45_covert_suppressed' ? .12 : .20) : item === 'moretti_12g' ? .30 : .42;
+    const grip = grenade ? .5 : item === 'rh_45_covert' ? (variant === 'rh_45_covert_suppressed' ? .12 : .20) : item === 'moretti_12g' ? .30 : .42;
     mesh.name = 'Held prop · ' + variant;
     mesh.scale.set(signedWidth, height, 1);
     mesh.position.set(hand[0] / grid.cellWidth - .5 + signedWidth * (.5-grip),
@@ -380,9 +533,26 @@ async function createVintageActors(G, {match, localOnly = false}) {
     );
   }
 
+  function stageHostages() {
+    const last = match.config.mp_maxrounds;
+    if (!last || match.state.round < last) {
+      for (const skin of match.hostageSkins(match.state.round + 1)) requestAtlas(skin, VintageAssets.loadVintageNPC);
+    }
+  }
+
   function update(dt, nextMatch = match, hiddenId = null) {
     if (disposed) return;
     match = nextMatch;
+    hiddenActor = hiddenId;
+    // Use the results screen for next round's cast, leaving the current
+    // loadouts the entire connection at spawn and during the buy period.
+    if (rotate && inCombat && match.state.phase === 'roundEnd') stageHostages();
+    const wasFighting = inCombat;
+    inCombat = fighting();
+    if (inCombat && !wasFighting) cancelUnneeded();
+    // Once preparation starts, the roster is the sole source of new work.
+    // Keep all resident angle and motion detail available throughout.
+    loadoutOnly = inCombat || (competitive() && match.state.phase === 'freeze');
     const sampleSeconds = Math.max(0, dt || 0);
     dt = Math.min(.1, sampleSeconds);
     events(match.state);
@@ -419,7 +589,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
         diagnostics.poses[player.id].visible = false;
         continue;
       }
-      if (rec.pendingSkin && atlases[rec.pendingSkin]) {
+      if (!inCombat && rec.pendingSkin && atlases[rec.pendingSkin]) {
         player.skin = rec.skin = rec.mesh.userData.skin = rec.pendingSkin;
         rec.pendingSkin = null;
       }
@@ -539,15 +709,26 @@ async function createVintageActors(G, {match, localOnly = false}) {
         else if(mode==='raisedRun')mode='raisedWalk';
         else if(mode==='raisedCrouchWalk')mode='raisedCrouch';
       }
-      const propNeeded = alive && !objectiveAction && visualItem && CZ.weaponProfile(visualItem) &&
-        heldItems[rec.skin] && !heldItems[rec.skin].includes(variant) && G.vintageAssets.createWorldProp;
       let key = atlasKey(rec, visualItem, mode, crouched, variant);
+      // A bot can pick up a different gun or briefly show a grenade. Its
+      // uniform, neutral body, and small world props are already resident.
+      // During throw recovery the projectile has already left the hand.
+      const fallback = loadoutOnly && wholeBody && alive && !objectiveAction && visualItem &&
+        atlases[key] === atlases[rec.skin + '-unarmed'] && (CZ.weaponProfile(visualItem) || grenadeItems.has(visualItem) ||
+          visualItem === 'combat_knife' || visualItem === 'ballistic_shield');
+      const propNeeded = alive && !objectiveAction && visualItem && G.vintageAssets?.createWorldProp &&
+        ((fallback && mode !== 'throw') ||
+          (CZ.weaponProfile(visualItem) && heldItems[rec.skin] && !heldItems[rec.skin].includes(variant)));
       if (!propNeeded && rearShot && mode === rec.impulse && !atlases[key].frames.actions[mode]) key = rec.skin;
       const grid = atlases[key].frames;
       lightAt(rec, pos);
       if (mode !== rec.mode || (!grid.wholeBody && key !== rec.atlas)) { rec.mode = mode; rec.age = 0; }
-      const poseFrame = grid.wholeBody && rec.stride &&
-        operatorFrame(rec, grid.actions, mode, locomotion, crouched, raised, jump, actionProgress);
+      const reach = fallback && ['prime','throw','fire','fireLeft','reload'].includes(mode) &&
+        (crouched ? 'objectiveRaisedKneeling' : 'objectiveRaisedStanding');
+      const poseFrame = reach && grid.actions[reach]
+        ? {clip:reach, frame:mode === 'throw' ? 0 : 1, action:mode}
+        : grid.wholeBody && rec.stride &&
+          operatorFrame(rec, grid.actions, mode, locomotion, crouched, raised, jump, actionProgress);
       const readyPose = propNeeded && ['fire','fireLeft','reload'].includes(mode) &&
         grid.actions[crouched ? 'objectiveRaisedKneeling' : 'objectiveShelfStanding'];
       const clip = grid.actions[poseFrame?.clip ?? mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
@@ -571,16 +752,17 @@ async function createVintageActors(G, {match, localOnly = false}) {
       // as soon as the equipped item's level drawing finishes decoding.
       const waiting = variant !== 'unarmed' && mode !== 'death' && key.endsWith('-unarmed');
       const stream = streamPages && rec.mesh.visible && !waiting && !propNeeded;
-      const drawing = stream ? selectElevation(rec, key, pos, clipName, frame) : key;
+      const tilt = loadoutOnly && grid.poles && rec.mesh.visible;
+      const drawing = stream || tilt ? selectElevation(rec, key, pos, clipName, frame, stream && !loadoutOnly) : key;
       const vertical = drawing !== key;
       // The pole sheet already owns its moving reactions. While waiting
       // for that one view, don't also fetch the level supplement.
-      const supplement = stream && !isPole(rec.band) &&
+      const supplement = stream && (!loadoutOnly || atlases[key].motionReady) && !isPole(rec.band) &&
         grid.supplement && clip.strideCount && (mode === 'reload' || (mode === 'hit' && frame < clip.strideCount));
       useMotion(rec, supplement ? atlases[key] : undefined);
       if (sharedPistol) writeFrame(rec, key, grid.rearPistolRow, frame);
       else writeFrame(rec, drawing, clip.row + frame, vertical ? 0 : direction);
-      if (propNeeded) fitHeldProp(rec, visualItem, variant, clip, frame, direction, mode, grid);
+      if (propNeeded) fitHeldProp(rec, visualItem, variant, clip, frame, direction, clipName, grid);
       if (satchel && player.id !== hiddenId && alive && player.team === 'MRC' && objective.carrier === player.id)
         satchel.fit(rec, atlases[drawing], vertical ? 4 : direction);
       const elevation = vertical ? rec.band : 'level';
@@ -589,7 +771,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
         // A single top or underside painting rotates continuously with yaw.
         const delta = facingCamera - rec.yaw;
         rec.mesh.rotation.set(-rec.pitch, facingCamera, elevation === 'top' ? Math.PI - delta : delta, 'YXZ');
-      } else rec.mesh.rotation.set(0, facingCamera, 0, 'YXZ');
+      } else {
+        // A vertical level plane vanishes edge-on. Beyond 69 degrees lean
+        // just enough to keep a readable silhouette at the steeper angles.
+        const pitch = tilt ? Math.sign(rec.pitch) * Math.max(0, Math.abs(rec.pitch) - 69 * Math.PI / 180) : 0;
+        rec.mesh.rotation.set(-pitch, facingCamera, 0, 'YXZ');
+      }
       // Legacy gaits and raised defuses need height correction around the
       // foot anchor. Whole-body clips already have the authored crown height.
       const crouchWalk = crouched && (clip === grid.actions.crouchWalk || clip === grid.actions.raisedCrouchWalk);
@@ -620,6 +807,13 @@ async function createVintageActors(G, {match, localOnly = false}) {
 
   function reset(nextMatch = match) {
     match = nextMatch;
+    preparation++;
+    roundHeld.clear();
+    // Release failed reservations so the next freeze can retry them.
+    for (const key of retainedHeld) if (!atlases[key] && !requestedAtlases.has(key)) {
+      retainedHeld.delete(key);
+      VintageAssets.releaseHeldActor(key);
+    }
     const previous = new Set();
     for (const rec of records.values()) {
       if (rec.hostage) previous.add(rec.skin);
@@ -633,27 +827,29 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (localOnly && !player.human) continue;
       const skins = roster[player.team];
       const slotSkin = skins[count[player.team]++ % skins.length];
-      const skin = player.isVip ? vipSkin(player) : player.human && skins.includes(player.skin) ? player.skin : slotSkin;
+      const chosen = player.human || player.networkHuman !== undefined;
+      const skin = player.isVip ? vipSkin(player) : chosen && skins.includes(player.skin) ? player.skin : slotSkin;
       if (!player.human) player.skin = skin;
       const rec = spawn(player, skin, false);
       records.set(player.id,rec);
       diagnostics.poses[player.id] = {};
     }
     diagnostics.actors = records.size;
+    if (solo()) pinLoadouts();
+    if (networkSeat) for (const key of starters) roundHeld.add(key);
     const civilians = localOnly ? [] : match.state.objective.hostages || [];
     // Keep the objective's IDs, spawns and hit volumes. Stream only the next
     // round's guests, with distinct resident skins for a slow load or rematch.
     const first = (match.state.round - 1) * civilians.length;
     const cast = rotate ? match.hostageSkins(match.state.round) : [];
-    const reserves = rotate ? match.hostagePool
+    // A guest outside the regular pool can be the fourth resident sheet
+    // when a rematch starts before any of the new cast has loaded.
+    const reserves = rotate ? [...new Set([...match.hostagePool, ...previous])]
       .filter(skin => atlases[skin] && !cast.includes(skin))
       .sort((a,b) => previous.has(a) - previous.has(b)) : [];
     if (rotate) {
       diagnostics.hostageSkins = cast;
-      const last = match.config.mp_maxrounds;
-      if (!last || match.state.round < last) {
-        for (const skin of match.hostageSkins(match.state.round + 1)) requestAtlas(skin, VintageAssets.loadVintageNPC);
-      }
+      if (!solo()) stageHostages();
     }
     civilians.forEach((civilian, index) => {
       const skin = civilian.isVip ? vipSkin(civilian) : cast[index] || roster.hostages[(first + index) % roster.hostages.length];
@@ -683,10 +879,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    cancelUnneeded();
     for (const unsubscribe of localEvents) unsubscribe();
     root.removeFromParent();
     for (const rec of records.values()) releaseActor(rec);
     records.clear();
+    roundHeld.clear();
     visibleHeld.clear();
     releaseUnusedHeld();
     satchel?.dispose();
@@ -695,7 +893,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
   }
   reset();
   diagnostics.ready = true;
-  return {root, update, reset, dispose, diagnostics};
+  function loadoutProgress() {
+    let done = 0;
+    for (const key of roundHeld) if (atlases[key]) done++;
+    return {done, total:roundHeld.size};
+  }
+  return {root, update, reset, prepareRound, loadoutProgress, dispose, diagnostics};
 }
 
 export { createVintageActors };

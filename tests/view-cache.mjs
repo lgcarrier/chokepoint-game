@@ -73,12 +73,71 @@ test('prefetch joins an equip in progress and both can retry after a network fai
   assert.deepEqual(requests,[['ops/pistol.webp','auto'],['ops/pistol.webp','low']]);
 });
 
+test('all uniforms share a single decoded HD gun even after its compressed bytes rotate out',async t => {
+  let count = 0;
+  const requests = browser(t,()=>new Response('x'),async () => ({number:++count}));
+  const cache = createViewCache(root,null,1);
+  const weapon = file('weapons/bauer_recon.webp');
+  const [left,right] = await Promise.all([cache.decode(weapon),cache.decode(weapon)]);
+  assert.equal(left,right);
+  assert.equal(count,1);
+  await cache.decode(file('navtac/bauer_recon.webp'));
+  assert.equal(await cache.decode(weapon),left);
+  assert.equal(requests.length,2);
+  assert.equal(count,2);
+});
+
+test('an old uniform can cancel its prefetch while the new equip recovers the shared layer', async t => {
+  const old = new AbortController(), pending = Promise.withResolvers(), fetching = Promise.withResolvers();
+  let hits = 0;
+  const requests = browser(t,() => {
+    if (++hits > 1) return new Response('new');
+    fetching.resolve();
+    return pending.promise;
+  });
+  const cache = createViewCache(root,async () => ({image:'gun.webp'}));
+  const prefetch = cache.prefetch('ops/weapon',old.signal);
+  await fetching.promise;
+  const equip = cache.decode(file('ops/gun.webp'));
+  old.abort();
+  pending.reject(old.signal.reason);
+  await assert.rejects(prefetch,{name:'AbortError'});
+  assert.equal(await equip,'new');
+  assert.deepEqual(requests,[['ops/gun.webp','low'],['ops/gun.webp','auto']]);
+});
+
+test('cancelled work cannot start a transfer after metadata or fall back to an image element during combat', async t => {
+  const meta = Promise.withResolvers(), reading = Promise.withResolvers(), decoding = Promise.withResolvers();
+  const requests = browser(t,() => new Response('ok'),async () => {
+    reading.resolve();
+    return decoding.promise;
+  });
+  const cache = createViewCache(root,async () => meta.promise);
+  const controller = new AbortController();
+  const pending = cache.prefetch('ops/idle',controller.signal);
+  const decode = cache.decode(file('other'),controller.signal);
+  await reading.promise;
+  controller.abort();
+  meta.resolve({image:'unused.webp'});
+  decoding.reject(Error('late decode'));
+  await Promise.all([assert.rejects(pending,{name:'AbortError'}),assert.rejects(decode,{name:'AbortError'})]);
+  assert.deepEqual(requests,[['other','auto']]);
+});
+
 test('byte budget retains an exact fit, evicts oldest and skips oversized blobs', async t => {
   const requests = browser(t,path => new Response(path));
   const cache = createViewCache(root,null,5);
   for (const name of ['aaa','bb','aaa','oversized','oversized','bb','ccc','bb','aaa'])
     assert.equal(await cache.decode(file(name)),name);
   assert.deepEqual(requests.map(([path]) => path),['aaa','bb','oversized','oversized','ccc','aaa']);
+});
+
+test('preparing a new round retains reused pickup layers ahead of stale art', async t => {
+  const requests = browser(t,path => new Response('x'));
+  const cache = createViewCache(root,async key => ({image:key.pathname.split('/').at(-1)+'.webp'}),2);
+  for (const key of ['held','stale','held','new','held','stale']) await cache.prefetch(key);
+  assert.deepEqual(requests.map(([path]) => path),
+    ['held.json.webp','stale.json.webp','new.json.webp','stale.json.webp']);
 });
 
 test('failed metadata and failed artwork both retry on the next request', async t => {

@@ -362,7 +362,14 @@ function installMatchRoundUI(G, rounds, radar) {
       feedMatchState = s; feedRound = s.round;
     }
     let headline = t('Round ','Manche ') + s.round + ' · ' + names[human?.team || 'spectator'];
-    if (s.phase === 'freeze') headline += t(' · Starts in ',' · Début dans ') + Math.ceil(s.freezeRemaining);
+    if (s.phase === 'freeze') {
+      if (rounds.preparationFailed) headline += t(' · Retrying equipment load…', ' · Nouvel essai de chargement…');
+      else if (rounds.waitingForGear) {
+        const {done,total} = rounds.loadoutProgress;
+        headline += done < total ? t(' · Operators ', ' · Opérateurs ') + done + ' / ' + total
+          : t(' · Preparing equipment',' · Préparation de l’équipement');
+      } else headline += t(' · Starts in ',' · Début dans ') + Math.ceil(s.freezeRemaining);
+    }
     if (s.phase === 'roundEnd') {
       let reason=s.reason;
       if (vip && fr()) {

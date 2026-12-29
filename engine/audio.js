@@ -37,11 +37,11 @@
     const Audio = root.AudioContext || root.webkitAudioContext;
     let ctx=null;
     try { if (!options.disabled && Audio) ctx=new Audio({latencyHint:'interactive'}); } catch {}
-    let manager=null, paused=false, disposed=false, unlocked=false, blockedFocus=false;
+    let manager=null, paused=false, disposed=false, unlocked=false, blockedFocus=false, cancelled=false;
     const footstepBank=ctx && !options.menuOnly && options.footstepBank?.baseURL
       ? root.createCPFootstepBank?.(ctx,options.footstepBank) : null;
     const warmContacts=ctx && !options.menuOnly && options.footstepBank
-      ? root.CPAudioSFX?.warmContacts?.(ctx,options.footstepBank.materials,()=>disposed) : null;
+      ? root.CPAudioSFX?.warmContacts?.(ctx,options.footstepBank.materials,()=>disposed||cancelled,!!options.preload) : null;
     const handling=ctx && options.handlingBase ? root.createCPHandlingBank?.(ctx,options.handlingBase) : null;
     const impacts=ctx && options.weaponBase ? root.createCPImpactBank(ctx,options.weaponBase) : null;
     const ready=Promise.all([footstepBank?.ready,warmContacts,handling?.ready,impacts?.ready]).then(()=>{});
@@ -225,7 +225,10 @@
       const strength=event.loudness??1, range=(event.range??profile.range??16)*strength;
       const rounds=G.matchRounds;
       if(strength<=0||range<=0)return null;
-      if(rounds?.ai && root.CPAudioSFX.observeGameplaySound(rounds.ai,rounds.state.phase,event,p,profile))
+      // Snapshot cameras can have hidden players with no position. Frimas
+      // already handles bot hearing on the host. Keep mixing the audible cue.
+      const ai=rounds?.snapshotCues ? null : rounds?.ai;
+      if(ai && root.CPAudioSFX.observeGameplaySound(ai,rounds.state.phase,event,p,profile))
         counts.heard++;
       if(event.loopId&&!realizing&&!event.loopId.startsWith('world:'))return rememberLoop(event);
       // A running context can play a hover before the first click. Never queue
@@ -392,6 +395,13 @@
     if(ctx && options.weaponBase){
       api.weaponBank=root.createCPWeaponBank(G,api,options.weaponBase);
       api.ready=Promise.all([ready,api.weaponBank.ready]).then(()=>{});
+    }
+    if(ctx && options.preload){
+      if(options.world)manager=root.createCPDiegeticAudio?.(G,api);
+      api.ready=options.preload(Promise.all([api.ready,manager?.preload()]),()=>{
+        cancelled=true;
+        for(const bank of [footstepBank,handling,impacts,api.weaponBank,manager])bank?.cancelPreload();
+      });
     }
     if(options.bind!==false){const unbind=root.CPAudioSFX?.bind?.(G,api);if(unbind)off.push(unbind);}
     if(options.bindHost){const unsub=options.bindHost(G,api);if(unsub)off.push(unsub);}
