@@ -93,6 +93,26 @@ for(const [mapId,zones] of Object.entries(exits)) {
   });
 }
 
+test('A second hostage keeps walking while shortening strides down the Frimas cliff stairs',()=>{
+  const game=createFrimasSimulation({...options,mapId:'frontenac'});
+  live(game);
+  const {players:[leader],objective:{hostages:[front,rear]}}=game.state;
+  leader.position={x:41.875,y:4.26,z:58.975};
+  front.position={x:41.875,y:4.949,z:57.5};
+  rear.position={x:41.875,y:5.366,z:56.608};
+  front.leader=rear.leader=ops;
+  const frames=new Set();
+  for(let i=0;i<TICK_RATE;i++) {
+    const {y,z}=rear.position;
+    game.step({[ops]:{forward:1,walk:true,yaw:0}});
+    assert.equal(rear.hostagePose.mode,'walk','Interrupted stride at step '+i);
+    assert.ok(rear.position.z>z && rear.position.y<y);
+    assert.ok(Math.hypot(front.position.x-rear.position.x,front.position.z-rear.position.z)>=hostageSpacing-1e-7);
+    frames.add(rear.hostagePose.frame);
+  }
+  assert.deepEqual([...frames],[0,1,2,3]);
+});
+
 test('The host selects one visible captive, cancels partial use on handoff and retains completed escorts',()=>{
   const game=createFrimasSimulation(options);
   const {players:[leader,opponent],objective:{hostages}}=game.state;

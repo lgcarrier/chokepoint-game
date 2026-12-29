@@ -504,11 +504,16 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
       // Waiting and sidestepping must not snap to graph nodes, go around
       // a partition, walk off a ledge or replace the current escort route.
       const end=vec(target), length=distance(pos,end);
-      if (!(length>0 && dt>0) || !physics.nav.clearLine(pos,end)) return actor.position;
+      if (!(length>0 && dt>0)) return actor.position;
+      // A shortened stride starts at the capsule's uphill support height.
+      // clearLine checks the floor at the destination's centre instead.
+      const maxStep=.14;
+      end.y=physics.groundHeight?.(end.x,end.z,pos.y+maxStep) ?? end.y;
+      if (!Number.isFinite(end.y) || !physics.nav.clearLine(pos,end)) return actor.position;
       const scale=Math.min(speed,length/dt)/length;
       const velocity=new V((end.x-pos.x)*scale,-.1,(end.z-pos.z)*scale);
       const contact=physics.moveCapsule(pos,velocity,dt,.32,1.8,true);
-      if (!contact.onGround || contact.hitWall || Math.abs(pos.y-actor.position.y)>.14) return actor.position;
+      if (!contact.onGround || contact.hitWall || Math.abs(pos.y-actor.position.y)>maxStep) return actor.position;
       return {x:pos.x,y:pos.y,z:pos.z};
     }
     let state=routes.get(key);
