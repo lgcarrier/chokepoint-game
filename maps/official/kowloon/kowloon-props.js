@@ -207,8 +207,8 @@ function dressKowloonProps(ctx) {
       ink.fillStyle='#627535';ink.beginPath();ink.ellipse(183,56,49,15,-.44,0,Math.PI*2);ink.fill();
     }
     ink.fillStyle='#ffe9ba';ink.font='bold 104px sans-serif';
-    ink.fillText(seafood?'九龍鮮魚':'九龍果欄',291,142);
-    ink.font='bold 35px Arial';ink.fillText(seafood?'FRESH SEAFOOD':'KOWLOON FRUIT',302,206);
+    ink.fillText(seafood?'鮮魚批發':'鮮果批發',291,142);
+    ink.font='bold 35px Arial';ink.fillText(seafood?'WHOLESALE FISH':'WHOLESALE FRUIT',302,206);
     const map=new T.CanvasTexture(plate);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
     return new T.MeshStandardMaterial({name:seafood?'kowloon-fish':'kowloon-fruit',map,
       emissiveMap:map,emissive:0xffffff,emissiveIntensity:.15,vertexColors:true});
@@ -365,7 +365,7 @@ function dressKowloonProps(ctx) {
     const X=x+(W+.067)*side;
     for(const t of [-1,1])beam(kit.iron,[front,y+2.636,z+t*.54],[X-.039*side,y+2.465,z+t*.54],.022);
     cuboid(kit.iron,X-.04*side,y+2.115,z,.076,.39,1.29);
-    const name=seafood?'生猛海鮮':['新鮮果欄','時令蔬果','大昌果欄'][index%3];
+    const name=seafood?'生猛海鮮':['新鮮果欄','時令蔬果','鮮果直送'][index%3];
     const print=sign(name,seafood?'cyan':index%3===1?'pink':'amber');
     const label=(u,v)=>[X,y+v,z-side*u];
     polygon(print,[label(-.61,2.14),label(.61,2.14),label(.61,2.48),label(-.61,2.48)],

@@ -4,7 +4,7 @@ import { createDrydockMaterialKit } from './drydock-materials.js';
 import { drydockFloorWear } from '../../shared/drydock-finishes.js';
 import { buildDrydockArchitecture } from './drydock-architecture.js';
 import { drydockLighting, drydockPerimeter } from '../../shared/drydock-environment.js';
-import { ob } from '../../../engine/world.js';
+import { harborProps, ob } from '../../../engine/world.js';
 import { buildDrydockProps, drydockMergeProps } from './drydock-props.js';
 import { DRYDOCK_BOOTH_EQUIPMENT, DRYDOCK_PLACEMENTS } from './drydock-placements.js';
 import { drydockDetailKit, drydockDistrict } from './drydock-district.js';
@@ -261,11 +261,15 @@ async function C1(i) {
   const reviewed = new T.Group();
   reviewed.name = 'reviewed-port-props';
   const inventory = new Map(window.portProps.map(entry => [entry.id, entry]));
+  // Only use the printed harbor models for artwork. The surveyed hulls in
+  // drydock-placements still own every collision, including the open doors.
+  const freight = { ...i, props: harborProps(i) };
   // The annotated roof-run is rebuilt as hollow architecture with an open shaft.
   const appliedReviewIds = new Set(['163f392e-2f26-4221-b161-5a732d5741ad']), templates = new Map();
   for (const placement of DRYDOCK_PLACEMENTS) {
     if (!templates.has(placement.prop)) {
-      templates.set(placement.prop, window.buildPortInventoryProp(i, inventory.get(placement.prop)));
+      const printed = /^(container|reefer-|freight-|guard_booth)/.test(placement.prop);
+      templates.set(placement.prop, window.buildPortInventoryProp(printed ? freight : i, inventory.get(placement.prop)));
     }
     const item = templates.get(placement.prop).clone();
     const pivot = new T.Group();

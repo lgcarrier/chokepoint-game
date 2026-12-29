@@ -121,13 +121,6 @@ function streetMetal(T, root, parts) {
       parts('black',x,.01,z+i*.085,reach*2,.004,.025);
     }
   }
-  // Raised roundels flank the street-facing wayfinding panel.
-  for (const x of [45.46,49.54]) {
-    mesh.beam(iron,[x,3.18,14.95],[x,3.18,14.87],.34,.34,32);
-    mesh.beam(signal,[x,3.18,14.87],[x,3.18,14.85],.304,.304,32);
-    mesh.beam(paint,[x,3.18,14.85],[x,3.18,14.83],.217,.217,32);
-    parts('white',x,3.18,14.81,.71,.102,.043);
-  }
   for (let i=-3;i<=3;i++) {
     const x=47.5+i*.465,r=i===0?.115:.066;
     mesh.beam(i===0?signal:lamp,[x,1.71,25.37],[x,1.71,25.34],r,r,16);
@@ -197,6 +190,14 @@ function pavilion(part,sign) {
     part('silver',47.5+i*.311,3.628,14.744,.058,.07,.415);
   part('steel',47.5,.018,15.11,4.94,.02,.212);
   for(const z of [15.036,15.085,15.134,15.183])part('black',47.5,.03,z,4.84,.005,.025);
+  // Twin enamel route badges with the pavilion's brass trim and two rails.
+  for(const x of [45.46,49.54]){
+    part('dark',x,3.18,14.905,.716,.708,.096);
+    part('#cb9c65',x,3.18,14.847,.664,.652,.031);
+    part('#10243d',x,3.18,14.825,.607,.598,.022);
+    sign('42',x,3.223,14.807,.583,.461,Math.PI,'#10243d','#fff0cc');
+    for(const y of [2.956,3.012])part('#7ee2e0',x,y,14.806,.513,.023,.01);
+  }
   sign('LINE 42',47.5,3.18,14.914,3.21,.764,Math.PI,'#10243d');
   sign('SORTIE   ↑   RUE DES FORGES',47.5,3.18,15.23,4.53,.675,0,'#174237');
 

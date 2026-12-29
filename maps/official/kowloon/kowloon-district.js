@@ -72,7 +72,7 @@ function kowloonStreetwork(T){
     const x=1024+(j?512:0),y=j===2?0:512;
     rect([cream,'#b8ddd4','#e2af71'][j],x,y,512,512);
     rect([blue,red,'#313740'][j],x+18,y+23,476,108);
-    text(['九龍果欄','冷藏運輸','茶葉批發'][j],x+256,y+105,77,cream);
+    text(['鮮果批發','冷藏運輸','茶葉批發'][j],x+256,y+105,77,cream);
     text(['16    KL–09','02    KL–28','53    KL–13'][j],x+256,y+243,81,'#222534');
     rect(red,x+29,y+266,454,7);text(['鮮果  小心輕放','海產  保持低溫','乾貨  小心防潮'][j],x+256,y+336,51,blue);
     for(let k=0;k<81;k++)rect('#292526',x+50+5*k,y+373,1+rand()*4,72);
@@ -123,9 +123,9 @@ function dressKowloonDistrict({T,kit:k,draw,high,cuboid:c,layout,sign,lamps,glow
   // tied back into the same bay as the steel spine, above the stall canvas.
   const signs=[
     ['@bowl/雲吞麵/WONTON NOODLES','pink',0xff1859],
-    ['@tea/金茶樓/TEA HOUSE','cyan',0x0eeaff],
-    ['@fish/海鮮舫/SEAFOOD','amber',0xff8b31],
-    ['@leaf/百草堂/HERBALIST','mint',0x1bffae],
+    ['@tea/茶藝館/TEA HOUSE','cyan',0x0eeaff],
+    ['@fish/鮮魚檔/FRESH FISH','amber',0xff8b31],
+    ['@leaf/草藥舖/HERBALIST','mint',0x1bffae],
     ['@tea/冰室/CAFE','cyan',0x0eeaff],
   ];
   for(const [x,z,dir,y,w,index] of [

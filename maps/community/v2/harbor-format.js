@@ -5,6 +5,10 @@ import {validateApron} from './harbor-apron.js';
 import {validatePractice} from '../../../engine/practice/format.js';
 
 export const isHarbor=d=>d?.format==='cpmap/2'&&d.kit==='harbor/1';
+// Limit the visual refresh to the original edition. Other harbor authors
+// choose their own signage and cover, even if they use the same vessel.
+export const isOriginalBlackSquall=d=>isHarbor(d)&&d.id==='mod-black-squall'&&d.version==='1.0.0'&&
+  d.port.shipName==='KITTIWAKE'&&d.port.craneId==='QUAY 04';
 const check=(ok,name)=>{if(!ok)throw Error('Invalid harbor '+name);};
 const dict=v=>v&&Object.getPrototypeOf(v)===Object.prototype;
 const has=(o,k)=>Object.hasOwn(o,k);

@@ -666,7 +666,7 @@ function makeSkyline(game, lampsBatch, port) {
         (Q | 0) % 3 === 0 && N(Q + 2, 0, -16.1, Q + 8, 6.2, 16.1, [0.06, 0.06, 0.07]));
   }
 
-  makeCrane(game, lampsBatch, { into: batch, mat: paint, dz: port.craneOffset });
+  makeCrane(game, lampsBatch, { into: batch, mat: paint, dz: port.craneOffset, craneId: port.craneId });
   port.cranes.forEach(([x, D, C, G, j], N) => {
     let Q = distantCrane(batch, paint, x, D, { scale: C, up: G, tint: j });
     lampsBatch.add(bulb(Q[0], Q[1], Q[2], 0.45 * C), red, 2.6 + (N % 3) * 0.35, N * 0.37, 0.45);
@@ -832,9 +832,9 @@ export async function harborBackdrop(G, port) {
   lines.add(rope, pipeSegments(sag(point(3.2, 0.95, 0.05), point(4.6, 2.12, 2.3), 0.22, 7), 0.016, 5));
   lines.add(rope, pipeSegments(sag(point(-3.25, 0.82, 0.95), point(-4.6, 2.12, 2.3), 0.2, 7), 0.016, 5));
   boat.root.add(lines.build({ cast: false, recv: false }));
-  const crane = makeCrane(G, lights);
+  const crane = makeCrane(G, lights, {craneId:port.craneId});
   root.add(crane.root);
-  const ship = makeShip(G, lights);
+  const ship = makeShip(G, lights, port.shipName);
   root.add(ship.root);
   const skyline = makeSkyline(G, lights, port);
   root.add(skyline.root);

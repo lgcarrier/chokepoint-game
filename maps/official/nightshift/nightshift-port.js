@@ -35,9 +35,9 @@ function buildNightshiftPort(G) {
   // The port road ends at a weigh station and an inspection bay before the public wharf.
   const apron=-.075;
   // The original gantry wheels run on the two rails. Its boom projects over
-  // KITTIWAKE's holds, with the vessel's own gangway and lines on the quay lip.
+  // FRIMAS's holds, with the vessel's own gangway and lines on the quay lip.
   const machinery = new T.Group(),vessel = new T.Group();
-  machinery.name='nightshift-quay-crane';vessel.name='nightshift-kittiwake';
+  machinery.name='nightshift-quay-crane';vessel.name='nightshift-frimas';
   machinery.position.set(19,deck,95.4);vessel.position.set(3.5,deck,95.4);
   machinery.rotation.y=vessel.rotation.y=-Math.PI/2;
   const craneLamps=pb(),vesselLamps=pb(),crane=z1(G,craneLamps),ship=vb(G,vesselLamps);

@@ -129,8 +129,8 @@ function kowloonHallPrints(T){
     for(let j=0;j<103;j++)rect('#381f1822',j*19%1024,(43*j)%342,4,55+j%72);
     rect('#18242acc',0,0,1024,30);rect('#18242a55',0,30,1024,26);
   });
-  const stores=[['金洋海產','KAM YEUNG SEAFOOD',blue],['四季菜欄','FOUR SEASONS GREENS','#356349'],
-    ['榮記果品','WING KEE FRUIT',red],['豐盛海味','FUNG SHING DRIED SEAFOOD',ink]];
+  const stores=[['即日海鮮','TODAY’S CATCH',blue],['本地蔬菜','LOCAL GREENS','#356349'],
+    ['時令鮮果','SEASONAL FRUIT',red],['海味乾貨','DRIED SEAFOOD',ink]];
   stores.forEach(([name,en,bg],i)=>{
     print('store'+i,i%2*1024,1280+Math.floor(i/2)*256,1024,256,()=>{
       rect(bg,0,0,1024,256);rect(cream,12,12,1000,232);rect(bg,18,18,988,220);

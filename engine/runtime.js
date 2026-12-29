@@ -553,6 +553,7 @@ var $C = `
     
   </dl>`;
 function pM(i, e) {
+  const {t:uiText} = CPCombatUI;
   let t = document.getElementById('ui'),
     n = YC(),
     s = document.createElement('div');
@@ -564,7 +565,7 @@ function pM(i, e) {
 
     <section class="m-screen m-title" data-s="title" aria-label="Chokepoint">
       <div class="m-title-main">
-        <div class="m-eyebrow"><span class="m-tag">B4</span><span>Chokepoint</span><span class="m-dim">Chokepoint</span></div>
+        <div class="m-eyebrow"></div>
         <h1 class="m-word">CHOKEPOINT</h1>
 
 
@@ -643,10 +644,10 @@ function pM(i, e) {
       </div>
       <div class="panel-b" data-pane="controls" hidden>
         <h3>Keyboard \xB7 Mouse</h3>${$C}
-        <p class="panel-note">If the browser will not capture the mouse, hold a mouse button and drag to look (left also fires, right also aims). Arrow keys or <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> turn, <kbd>Enter</kbd> fires.</p>
+        <p class="panel-note" data-f="mouse-help"></p>
         <h3>Touch</h3>${ZC}
         <h3>Gamepad</h3>
-        <p class="panel-note">Sticks move and look \xB7 RT fire \xB7 LT aim \xB7 A jump \xB7 B crouch \xB7 X reload \xB7 Y interact \xB7 L3 sprint \xB7 Start pause.</p>
+        <p class="panel-note" data-f="gamepad-help"></p>
       </div>
     </div>
 
@@ -659,6 +660,8 @@ function pM(i, e) {
   window.addEventListener('maplanguagechange', () => {
     switchSettings.remove();
     switchSettings = mountSwitchSettings(switchPane);
+    controlHelp();
+    g();
   });
   let o = (U) => s.querySelector(U),
     r = (U) => [...s.querySelectorAll(U)],
@@ -695,6 +698,15 @@ function pM(i, e) {
         }
     }
   }
+  function controlHelp() {
+    c('mouse-help').textContent = uiText(
+      'If mouse capture fails, move the pointer inside the game window to look around. You can also turn with the arrow keys or I, J, K and L. Press Enter to fire.',
+      'Si la capture de la souris échoue, déplacez le pointeur dans la fenêtre du jeu pour regarder autour de vous. Vous pouvez aussi tourner avec les flèches ou les touches I, J, K et L. Appuyez sur Entrée pour tirer.');
+    c('gamepad-help').textContent = uiText(
+      'Move with the left stick and look with the right. Hold L3 to walk quietly. LT aims and RT fires. Use A to jump, B to crouch, X to reload, Y to interact and Start to pause.',
+      'Déplacez-vous avec le levier gauche et regardez autour de vous avec le droit. Maintenez L3 pour marcher sans bruit. Visez avec LT et tirez avec RT. Appuyez sur A pour sauter, B pour vous accroupir, X pour recharger, Y pour interagir et Start pour faire une pause.');
+  }
+  controlHelp();
   function g() {
     let U = n.quality === 'auto' ? i.quality && i.quality.name : n.quality;
     for (let D of r('.seg button')) D.setAttribute('aria-pressed', String(D.dataset.q === U));
@@ -709,8 +721,10 @@ function pM(i, e) {
       (T.querySelector('span').textContent = n.invertY ? 'On' : 'Off'),
       (c('qnote').textContent =
         n.quality === 'auto'
-          ? `Quality was picked for this device (${U || 'default'}). Lower it if the frame rate struggles.`
-          : 'Quality changes apply at once; shadows and reflections may take a moment to rebuild.'));
+          ? uiText(`Automatic quality (${U || 'default'}). Choose a lower setting for smoother play.`,
+              `Qualité automatique (${U || 'par défaut'}). Choisissez une qualité inférieure pour un jeu plus fluide.`)
+          : uiText('Graphics update immediately. Shadows and reflections may take a few seconds.',
+              'Les changements s’appliquent immédiatement. Les ombres et les reflets peuvent prendre quelques secondes à s’afficher.')));
   }
   (u.addEventListener('input', () => {
     ((n.sens = +u.value), v('sens'), g(), Wf(n));
@@ -1133,6 +1147,7 @@ async function Nr(i, e) {
   (xM && (xM.textContent = i), yM && (yM.style.width = percent + '%'), await KC());
 }
 async function QC() {
+  const {t:uiText} = CPCombatUI;
   let i = Object.fromEntries(new URLSearchParams(location.search)),
     e = !!i.bench || location.hash === '#bench';
   e && ((i.noaudio = '1'), (i.autostart = '1'));
@@ -1214,24 +1229,24 @@ async function QC() {
     let g = performance.now() - v;
     g > 150 && console.log(`[boot] ${h} ${g.toFixed(0)}ms`);
   }
-  (await Nr('Waking the renderer', 0.04),
+  (await Nr(uiText('Starting graphics', 'Initialisation de l’affichage'), 0.04),
     await r('render', 'render', () => Hg(t), !0),
     (t.renderer = t.render.renderer),
     (t.scene = t.render.scene),
     (t.camera = t.render.camera),
     (t.viewCamera = t.render.viewCamera),
-    await Nr('Preparing materials', 0.12),
+    await Nr(uiText('Preparing materials', 'Préparation des matériaux'), 0.12),
     await r('mats', 'materials', () => Gg(t)),
     (t.physics = activeScene.boxPhysics ? d3(t) : sAP(d3(t), t, activeScene.navHeight ?? 1.8, activeScene.splitClimb)),
     (t.props = Yg(t)),
     (t.input = v_(t)));
   {
     if (
-      (await Nr('Building the scene', 0.34),
+      (await Nr(uiText('Building the map', 'Assemblage de la carte'), 0.34),
       await r('level', 'level', () => activeScene.level(t), !0),
-      await Nr('Preparing the horizon', 0.5),
+      await Nr(uiText('Loading the surroundings', 'Chargement du décor'), 0.5),
       await r('backdrop', 'backdrop', () => activeScene.backdrop(t)),
-      await Nr('Checking the terrain', 0.58),
+      await Nr(uiText('Checking the terrain', 'Vérification du terrain'), 0.58),
       await r('ground', 'ground', () => activeScene.ground(t)),
       t.ground.stub)
     ) {
@@ -1242,14 +1257,14 @@ async function QC() {
     if (practice) practice.addPracticeLayout(t, t.level.training);
     const solo = t.level.solo ? await import('./solo.js') : null;
     (t.physics.build(),
-      await Nr('Loading tracers and smoke', 0.66),
+      await Nr(uiText('Loading combat effects', 'Chargement des effets de combat'), 0.66),
       await r('fx', 'fx', () => Cf(t)),
       await r('audio', 'audio', () => createCPHostAudio(t)),
       (t.player = x_(t)),
       (t.combat = zv(t)),
-      await Nr('Checking the rifle', 0.74),
+      await Nr(uiText('Preparing weapons', 'Préparation des armes'), 0.74),
       await r('weapon', 'weapon', () => dm(t)),
-      await Nr('Preparing equipment', 0.82),
+      await Nr(uiText('Preparing equipment', 'Préparation de l’équipement'), 0.82),
       (t.enemies = solo ? await solo.createMissionRobots(t) : dr.enemies()),
       await installVintageGear(t),
       installMatchPreload(t,VintageAssets),
@@ -1273,7 +1288,7 @@ async function QC() {
     }
   }
   t.soloAnalytics = installSoloAnalytics(t);
-  await Nr('Waiting for first light', 0.92);
+  await Nr(uiText('Preparing the first frame', 'Préparation de la première image'), 0.92);
 
   const visitor = !t.level.vintageNPCs?.some(n => n.skin === 'mr_whiskers') &&
     installVintageWhiskers(t)
@@ -1321,7 +1336,7 @@ async function QC() {
     }
   (i.noweapon && t.weapon.setVisible && t.weapon.setVisible(!1),
     e && eP(t),
-    await Nr('Ready', 1),
+    await Nr(uiText('Ready', 'Prêt'), 1),
     vM.classList.add('done'),
     setTimeout(() => {
       vM.hidden = !0;

@@ -75,7 +75,7 @@ function tarmacStationery(T){
       for(let a=0;a<3;a++)path(navy,[[x,644-h+a*h*.23],[x-h*.19,644-h*.42+a*h*.24],[x+h*.19,644-h*.42+a*h*.24]]);
     }
     rect(navy,0,623,512,145);text(name,24,708,87,cream,462,900);
-    text('N O R D   A I R     /     Q C     •     0'+(i+1),28,747,22,ice,455);
+    text('TARMAC FREIGHT     /     Q C     •     0'+(i+1),28,747,22,ice,455);
     for(let k=0;k<13200;k++)rect(k%2?'#fcf2de26':'#00131d1d',rand()*512,rand()*622,2,2);
   });
   cell('cabinet',1536,0,512,768,'#45576a',()=>{
@@ -95,9 +95,9 @@ function tarmacStationery(T){
     cell('flight'+i,i%2*1024,768+(i>>1)*256,1024,256,navy,()=>{
       const accent=[ice,gold,'#ff8866','#8ad9fc'][i];
       rect(accent,0,0,18,256);text(city,51,147,127,cream,632);
-      text(time,724,81,54,accent,258);text('NA  '+no,726,151,51,cream,246);
+      text(time,724,81,54,accent,258);text('TF  '+no,726,151,51,cream,246);
       rect('#30516a',50,176,928,4);
-      text(code+'     /     N O R D   A I R',53,232,36,accent);
+      text(code+'     /     TARMAC FREIGHT',53,232,36,accent,538);
       text('EMBARQUEMENT',623,232,37,accent,356);
     });
   cell('arrive',0,1280,1536,256,navy,()=>{
@@ -129,7 +129,7 @@ function tarmacStationery(T){
     });
   cell('ship',1152,1792,896,256,cream,()=>{
     rect(orange,0,0,68,256);rect(teal,68,0,42,256);
-    text('NORD AIR',144,153,145,navy,681,900);text('F R E T    /    E X P R E S S',152,226,47,teal,660);
+    text('TARMAC FREIGHT',144,142,105,navy,710,900);text('F R E T    /    C A R G O',152,218,48,teal,660);
   });
   const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   return {uv,material:new T.MeshStandardMaterial({name:'ymx-print',map,roughness:.47,vertexColors:true,

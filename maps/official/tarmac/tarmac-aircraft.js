@@ -1,5 +1,4 @@
-
-// Nord Air's freighter. Stations are [x, centreline height, radius] in metres.
+// Tarmac Freight. Stations are [x, centreline height, radius] in metres.
 // Both the hull mesh and its contact shell omit the open cargo door. Keeping
 // the bay floor separate from the apron allows crouching under the fuselage.
 function tarmacAirframe(){
@@ -81,8 +80,41 @@ function addTarmacAircraft(survey){
   solid(...freight);
 }
 
+// One swept T and two cargo stripes for the fin, engines and terminal.
+// Use convex pieces so the fin can follow the same artwork as the printed decals.
+const freightMark=[
+  [[28,22],[134,22],[123,45],[17,45]],
+  [[55,45],[82,45],[51,111],[24,111]],
+  [[87,55],[118,55],[109,74],[78,74]],
+  [[74,83],[98,83],[89,102],[65,102]],
+];
+
+function paintFreightMark(ctx,x,y,width){
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(width/144,width/144);
+  freightMark.forEach((points,i)=>{
+    ctx.fillStyle=i<2?'#fff':'#54c8ff';
+    ctx.beginPath();
+    for(const [u,v] of points)ctx.lineTo(u,v);
+    ctx.closePath();ctx.fill();
+  });
+  ctx.restore();
+}
+
+// White-backed panels have a nominal print area of 840 × 132.
+export function freightPanel(ctx,x,y,scale){
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(scale,scale);
+  ctx.fillStyle='#133357';ctx.fillRect(0,0,144,132);
+  paintFreightMark(ctx,0,0,144);
+  ctx.font='italic 900 87px Arial, sans-serif';
+  ctx.fillText('TARMAC',164,98,317);
+  ctx.fillStyle='#137fbe';ctx.fillText('FREIGHT',495,98,332);
+  ctx.restore();
+}
+
 // Arc-length charts for both sides of the aeroplane. The right and left
-// markings read in opposite station order, including the registration.
+// markings read in opposite station order, including the fleet number.
 function tarmacJetLivery(T,charts={}){
   const canvas=document.createElement('canvas'),w=canvas.width=3072,h=canvas.height=1376;
   const ctx=canvas.getContext('2d'),navy='#133357',azure='#137fbe',ink='#67717c';
@@ -91,12 +123,6 @@ function tarmacJetLivery(T,charts={}){
     ctx.beginPath();ctx.moveTo(...points[0]);
     for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
     ctx.fillStyle=c;ctx.fill();
-  };
-  const peaks=(x,y,r)=>{
-    ctx.save();ctx.translate(x,y);ctx.scale(r/144,r/144);
-    patch('#fff',[[10,104],[61,22],[86,61],[98,44],[137,104],[97,71],[78,91],[59,59]]);
-    patch('#3ab9f3',[[16,112],[138,89],[81,112]]);
-    ctx.restore();
   };
   function panel(c,x,y,b,d,r,l){
     ctx.beginPath();ctx.roundRect(x,y,b,d,r);
@@ -154,8 +180,8 @@ function tarmacJetLivery(T,charts={}){
       for(let i=0;i<4;i++)rect('#020d18',x+.1,2+i*.075,.45,.034);
       rect('#b3c9da',x+.61,2.05,.095,.12);
     }
-    text(navy,'Le Boréal',68.66,-.16,.235,1.35,true);
-    text(ink,'C–GNDA    /    407',68.65,.019,.119,1.11);
+    text(navy,'Courrier 07',68.66,-.16,.235,1.35,true);
+    text(ink,'TF–407    /    YMX',68.65,.019,.119,1.11);
     panel('#9caeb9',68.95,.21,.466,.194,.029,.014);
     for(let i=0;i<3;i++)rect('#385366',69.02,.237+.047*i,.313,.022);
     for(const x of [68.2,68.48])panel('#697c88',x,.213,.16,.126,.057,.02);
@@ -177,9 +203,9 @@ function tarmacJetLivery(T,charts={}){
     text(ink,side>0?'1L':'1R',70.551,.201,.13,.21);
     rect('#637581',70.012,.74,.556,.104);
     for(let k=0;k<5;k++)rect('#dbe3eb',70.035+k*.105,.751,.058,.075);
-    // The fleet number and registration sit above the aft hatch.
-    text(navy,'C–GNDA',86.42,-.72,.35,1.6);
-    text(ink,'407',87.62,-.72,.255,.53);
+    // Fleet and base codes sit above the aft hatch.
+    text(navy,'TF–407',86.42,-.72,.35,1.6);
+    text(ink,'YMX',87.62,-.72,.255,.53);
     for(let i=0;i<19;i++){
       const x=77.56+.56*i;
       panel('#8b999f',x-.142,-.43,.284,.414,.131);
@@ -195,9 +221,9 @@ function tarmacJetLivery(T,charts={}){
     for(const x of [84.9,86.1,87.3])panel(ink,x,-1.18,.31,.088,.027);
     text(navy,'02',87.79,.31,.19,.41);
     if(side===1){
-      text(navy,'NORD',71.443,-.235,.565,1.211,true);
-      text(azure,'AIR',72.446,-.235,.565,.744,true);
-      text(navy,'F R E T    /    C A R G O',71.823,.054,.166,1.875);
+      text(navy,'TARMAC',71.825,-.569,.423,1.866,true);
+      text(azure,'FREIGHT',71.825,-.204,.423,1.866,true);
+      text(navy,'F R E T    /    C A R G O',71.825,.054,.166,1.875);
       panel(ink,72.923,-1.87,4.154,3.34,.082,.034);
       for(const x of [72.415,77.246]){
         rect('#f7ae31',x,.243,.36,.136);
@@ -214,23 +240,23 @@ function tarmacJetLivery(T,charts={}){
         paint();ctx.restore();
       }
       chart('hold',73.17,-1.60,3.66,.71,navy,()=>{
-        peaks(.055,.047,.705);
+        paintFreightMark(ctx,.055,.047,.705);
         text('#fff','FRET  /  CARGO',1.854,.478,.338,2.065);
         rect('#ffbf3c',2.991,0,.67,.71);
         text(navy,'01',3.325,.514,.451,.562);
         rect(azure,0,.648,2.992,.062);
       });
       chart('waybill',73.17,-.751,1.54,.966,'#f5f0e4',()=>{
-        rect(navy,0,0,1.54,.196);text('#fff','NORD AIR     /     FRET',.77,.154,.152,1.41);
+        rect(navy,0,0,1.54,.196);text('#fff','TARMAC FREIGHT',.77,.154,.152,1.41);
         text('#192634','YMX',.44,.565,.408,.767);
         text('#192634','407  /  06',1.17,.371,.133,.563);
-        text('#26221f','NR  +  42 KG',1.17,.548,.122,.547);
+        text('#26221f','TF  +  42 KG',1.17,.548,.122,.547);
         for(let j=0;j<46;j++)rect('#202632',.067+j*.031,.633,.009+(j*3%5)*.004,.255);
       });
       chart('fan',74.86,-.751,1.97,.966,navy,()=>{
-        peaks(.029,.115,.793);
-        text('#fff','NORD',1.334,.454,.37,1.09,true);
-        text('#69c7f1','A I R',1.27,.794,.307,.731,true);
+        paintFreightMark(ctx,.029,.115,.793);
+        text('#fff','TARMAC',1.334,.443,.272,1.06,true);
+        text('#69c7f1','FREIGHT',1.334,.713,.272,1.06,true);
       });
       chart('panel',73.17,.36,1.35,.88,'#9aa7b3',()=>{
         panel('#4e616d',.045,.047,1.26,.79,.035,.018);
@@ -248,8 +274,8 @@ function tarmacJetLivery(T,charts={}){
         }
       });
     }else{
-      text(navy,'NORD',75.125,-.35,1.25,3.15,true);
-      text(azure,'AIR',72.52,-.35,1.25,1.909,true);
+      text(navy,'TARMAC',75.355,-.35,.828,2.43,true);
+      text(azure,'FREIGHT',72.724,-.35,.828,2.53,true);
       text(navy,'F R E T    /    C A R G O',74.101,.104,.266,3.817);
     }
     ctx.restore();
@@ -263,7 +289,7 @@ function buildTarmacAircraft(G,layout,draw){
       wing,tail,chord,jets,gear,freight}=tarmacAirframe();
   const {box,beam,polygon}=draw,{sin,cos,PI}=Math;
   const finish=(name,color,roughness=.38,metalness=.09,extras={})=>new T.MeshStandardMaterial({
-    name:'nordair-'+name,color,roughness,metalness,side:T.DoubleSide,vertexColors:true,...extras
+    name:'tarmac-freight-'+name,color,roughness,metalness,side:T.DoubleSide,vertexColors:true,...extras
   });
   const charts={},enamel=finish('enamel',0xffffff,.34,.1,{map:tarmacJetLivery(T,charts)}),
     white=finish('fairing',0xf1f3f6),navy=finish('blue',0x133357,.32),
@@ -378,13 +404,8 @@ function buildTarmacAircraft(G,layout,draw){
       beam(steel,point([x-.12,y],.015),point([x+.21,y],.015),.043,.078);
       beam(steel,point([x+.22,y],.006),point([93.24+.049*(y-4.58),y],.006),.015);
     }
-    const mark=(material,points)=>polygon(material,points.map(([u,v])=>point([91.04+.0225*(u-72)*s+.005*(98-v),
-      7.24+.0225*(66-v)],.014)),[0,0,s]);
-    mark(white,[[10,104],[61,22],[59,59]]);
-    mark(white,[[61,22],[86,61],[78,91],[59,59]]);
-    mark(white,[[78,91],[86,61],[98,44],[97,71]]);
-    mark(white,[[97,71],[98,44],[137,104]]);
-    mark(azure,[[16,112],[138,89],[81,112]]);
+    freightMark.forEach((points,i)=>polygon(i<2?white:azure,points.map(([u,v])=>point([
+      91.28+.019*(u-72)*s,7.24+.021*(66-v)],.014)),[0,0,s]));
     if(s===1)for(let i=1;i<fin.length;i++){
       const p=fin[i-1],q=fin[i];
       polygon(i===2?silver:navy,[point(p),point(q),[...point(q).slice(0,2),37-point(q)[2]],

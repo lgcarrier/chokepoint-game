@@ -10,9 +10,9 @@ function buildIsotopeHarbor(G) {
   const T=G.THREE, waterY=-13.3, shipScale=1.35, quayY=waterY+1.6*shipScale;
   const root=new T.Group(),machineGroup=new T.Group(),vesselGroup=new T.Group(),yard=new T.Group();
   root.name='isotope-maritime-terminal';machineGroup.name='isotope-ship-to-shore-crane';
-  vesselGroup.name='isotope-moored-kittiwake';yard.name='isotope-berth-04';
+  vesselGroup.name='isotope-moored-frimas';yard.name='isotope-berth-04';
   root.add(machineGroup,vesselGroup,yard);
-  const cadence=pb(),sailing=pb(),crane=z1(G,cadence),ship=vb(G,sailing);
+  const cadence=pb(),sailing=pb(),crane=z1(G,cadence,{craneId:'ISOTOPE 04'}),ship=vb(G,sailing);
   machineGroup.scale.setScalar(2.5);machineGroup.rotation.y=Math.PI;
   machineGroup.position.set(198+23.5*2.5,quayY,27);
   const payloadSize=isotopeSizeCraneLoad(T,crane.spreader,2.5);
@@ -100,7 +100,7 @@ function buildIsotopeHarbor(G) {
     else panel(owner,[x,y+h*.52,z+d/2+.045],w*.78,h*.48,0);
   }
   // Project the owner's livery onto the *actual curved hull* using the same
-  // mesh chart as the original KITTIWAKE bow marking. The ship keeps its name.
+  // mesh chart as the FRIMAS bow marking.
   for(const side of [-1,1]){
     const marking=new T.Mesh(ul(21.6,48.6,8.86,12.60,side,.068,26,3),stencil);
     marking.name='isotope-maritime-hull-livery';ship.root.add(marking);

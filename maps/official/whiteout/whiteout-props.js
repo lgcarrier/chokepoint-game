@@ -346,8 +346,26 @@ function buildWhiteoutProps(G,root,layout,kit,draw,nightGlow=0) {
     }
     cells[key]=[[x/1024,1-(y+h)/512],[(x+w)/1024,1-(y+h)/512],[(x+w)/1024,1-y/512],[x/1024,1-y/512]];
   }
-  stencil('cargo',0,0,512,96,[['POLAR CARGO',66,.5]],'#354957');
-  stencil('tail',0,98,256,62,[['PN - 714',44,.5]],'#344854');
+  // A split ridge above a cargo sling. Repeat it on the fin and fuselage.
+  function alpineMark(x,y,scale){
+    ink.save();ink.translate(x,y);ink.scale(scale,scale);
+    for(const [color,points] of [
+      ['#234d60',[[0,56],[36,0],[45,14],[18,56]]],
+      ['#234d60',[[42,32],[51,18],[76,56],[58,56]]],
+      ['#be481b',[[27,56],[38,40],[49,56]]],
+    ]){
+      ink.fillStyle=color;ink.beginPath();
+      for(const [u,v] of points)ink.lineTo(u,v);
+      ink.closePath();ink.fill();
+    }
+    ink.restore();
+  }
+  stencil('cargo',0,0,512,96,[],'#354957');
+  alpineMark(10,19,1);
+  ink.font='900 56px sans-serif';ink.fillText('ALPINE FREIGHT',298,49,397);
+  stencil('tail',0,98,256,62,[['ALP–714',44,.5]],'#344854');
+  stencil('ridge',260,98,80,62,[],'#234d60');
+  alpineMark(262,101,1);
   stencil('rescue',0,164,512,125,[['SECOURS EN MONTAGNE',40,.34],['ALPINE RESCUE  •  07',30,.74]],'#f1ece0','#374849');
   stencil('radio',0,294,512,90,[['RADIO  /  RELAY',47,.50]],'#f6f0df','#445758');
   stencil('field',0,390,512,110,[['POSTE DE SECOURS',44,.38],['FIRST AID',29,.77]],'#fff1da','#445758');
@@ -777,6 +795,7 @@ function buildWhiteoutProps(G,root,layout,kit,draw,nightGlow=0) {
             [uv(0,a),uv(1,a),uv(1,b),uv(0,b)]);
         }
         label('tail',-8.24,-7.24,3.91,4.16,.142,.142);
+        label('ridge',-8.01,-7.47,4.18,4.599,.145,.145);
       }
     }else if(prop.kind==='cabin')cabin(prop);
     else if(prop.kind==='tent')tent(prop);

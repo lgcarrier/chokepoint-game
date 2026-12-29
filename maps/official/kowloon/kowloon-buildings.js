@@ -341,11 +341,12 @@ function dressKowloonBuildings({G,T,draw:main,high,kit,layout,lamps,glow:emit,si
   const ochre=paint('saffron',0xffc271,true);
   const fabrics=[kit.green,kit.red,kit.canvas,ochre];
   const neon={pink:0xff3b9a,cyan:0x33e6ff,amber:0xffad4c,white:0xc3ebff};
-  const blades=[['海景賓館','pink'],['九龍冰室','cyan'],['永安押','amber'],['新光酒樓','pink'],
-    ['萬興茶莊','cyan'],['大華戲院','pink'],['明記燒味','amber'],['金龍麵家','cyan'],
-    ['昌記海味','pink'],['恆發藥房','cyan'],['美華理髮','amber'],['東方旅店','cyan']];
-  const shopNames=[['海記','pink'],['永興行','amber'],['龍城冰室','cyan'],['福記','amber'],
-    ['新華茶餐廳','pink'],['南洋','cyan'],['廣記餅家','white']];
+  // Keep the original number of glyphs per tube and advertise the trade.
+  const blades=[['客房出租','pink'],['港式奶茶','cyan'],['典當舖','amber'],['港式點心','pink'],
+    ['茶葉批發','cyan'],['電影放映','pink'],['明爐燒味','amber'],['手打魚蛋','cyan'],
+    ['海味乾貨','pink'],['中西藥房','cyan'],['男士理髮','amber'],['旅客住宿','cyan']];
+  const shopNames=[['鮮魚','pink'],['雜貨舖','amber'],['凍檸檬茶','cyan'],['粥品','amber'],
+    ['港式茶餐廳','pink'],['冰飲','cyan'],['蛋撻酥餅','white']];
   let bladeNo=0,signNo=0;
   const uv=(u=0,v=0,U=1,V=1)=>[[u,v],[U,v],[U,V],[u,V]];
   const chart=(x,y,w,h,size=1024)=>uv((x+2)/size,1-(y+h-2)/size,(x+w-2)/size,1-(y+2)/size);

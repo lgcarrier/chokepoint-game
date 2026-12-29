@@ -832,3 +832,19 @@ const CP_WEAPON_DATA = {
 };
 
 export { CP_WEAPON_DATA };
+
+// Ammo pool keys also drive pricing, pickups and refunds. Translate only the
+// label shown in the shop and the player reference.
+export function ammoLabel(type, t = en => en) {
+  switch (type) {
+    case '.40 S&W': return '.40';
+    case '.338 Lapua Magnum': return '.338 Magnum';
+    case '9mm Parabellum': return '9×19 mm';
+    case '.45 ACP': return '.45';
+    case '5.56 NATO': return '5.56×45 mm';
+    case '5.56 NATO (box)': return t('5.56×45 mm (box)', '5.56×45 mm (boîte)');
+    case '7.62 NATO': return '7.62×51 mm';
+    case '12-gauge buckshot': return t(type, 'Chevrotine cal. 12');
+    default: return type;
+  }
+}

@@ -135,35 +135,35 @@ Press **2** for a pistol or **1** for a primary. Either team can use a recovered
 
 | Weapon | Sold to | Price | Ammo pool | Pack / cost | Loaded | Low at | Reserve | Reload (s) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Volk 9x19 | Both | $400 | 9mm Parabellum | 30 / $20 | 20 | 4 | 120 | 2.2 |
-| R&H .45 Covert | Both | $500 | .45 ACP | 12 / $25 | 12 | 2 | 100 | 2.7 |
+| Volk 9x19 | Both | $400 | 9×19 mm | 30 / $20 | 20 | 4 | 120 | 2.2 |
+| R&H .45 Covert | Both | $500 | .45 | 12 / $25 | 12 | 2 | 100 | 2.7 |
 | Kron P-28 | Both | $600 | .357 Kron | 13 / $50 | 13 | 2 | 52 | 2.7 |
 | Falcon .50 | Both | $650 | .50 AE | 7 / $40 | 7 | 1 | 35 | 2.2 |
-| Moretti Twin .40 | Mercs | $800 | .40 S&W | 30 / $20 | 30 | 6 | 120 | 4.5 |
+| Moretti Twin .40 | Mercs | $800 | .40 | 30 / $20 | 30 | 6 | 120 | 4.5 |
 | Arden 5.7 | Spec-Ops | $750 | 5.7mm | 50 / $50 | 20 | 4 | 100 | 2.7 |
 | Moretti 12G | Both | $1,700 | 12-gauge buckshot | 8 / $65 | 8 | 1 | 32 | 4.15 |
 | Moretti Auto-12 | Both | $3,000 | 12-gauge buckshot | 8 / $65 | 7 | 1 | 32 | 2.65 |
-| M-10 Micro | Mercs | $1,400 | .45 ACP | 12 / $25 | 30 | 6 | 100 | 3.15 |
-| Bauer S-9 | Spec-Ops | $1,250 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 2.12 |
-| R&H Sub-5 | Both | $1,500 | 9mm Parabellum | 30 / $20 | 30 | 6 | 120 | 2.63 |
-| R&H U-45 | Both | $1,700 | .45 ACP | 12 / $25 | 25 | 5 | 100 | 3.5 |
+| M-10 Micro | Mercs | $1,400 | .45 | 12 / $25 | 30 | 6 | 100 | 3.15 |
+| Bauer S-9 | Spec-Ops | $1,250 | 9×19 mm | 30 / $20 | 30 | 6 | 120 | 2.12 |
+| R&H Sub-5 | Both | $1,500 | 9×19 mm | 30 / $20 | 30 | 6 | 120 | 2.63 |
+| R&H U-45 | Both | $1,700 | .45 | 12 / $25 | 25 | 5 | 100 | 3.5 |
 | Arden R90 | Both | $2,350 | 5.7mm | 50 / $50 | 50 | 10 | 100 | 3.4 |
-| Sentinel 5.56 | Mercs | $2,000 | 5.56 NATO | 30 / $60 | 35 | 7 | 90 | 2.45 |
-| Rafale 5.56 | Spec-Ops | $2,250 | 5.56 NATO | 30 / $60 | 25 | 5 | 90 | 3.3 |
-| KZ-47 | Mercs | $2,500 | 7.62 NATO | 30 / $80 | 30 | 6 | 90 | 2.45 |
-| Kestrel M4 | Spec-Ops | $3,100 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.05 |
-| Kron 552 | Mercs | $3,500 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3 |
-| Bauer A-77 | Spec-Ops | $3,500 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.3 |
-| Bauer Recon | Both | $2,750 | 7.62 NATO | 30 / $80 | 10 | 2 | 90 | 2 |
-| Apex .338 | Both | $4,750 | .338 Lapua Magnum | 10 / $125 | 10 | 2 | 30 | 2.5 |
-| R&H 308 Auto | Mercs | $5,000 | 7.62 NATO | 30 / $80 | 20 | 4 | 90 | 3.5 |
-| Kron 550 DMR | Spec-Ops | $4,200 | 5.56 NATO | 30 / $60 | 30 | 6 | 90 | 3.35 |
-| Arden SAW-249 | Both | $5,750 | 5.56 NATO (box) | 30 / $60 | 100 | 20 | 200 | 4.7 |
+| Sentinel 5.56 | Mercs | $2,000 | 5.56×45 mm | 30 / $60 | 35 | 7 | 90 | 2.45 |
+| Rafale 5.56 | Spec-Ops | $2,250 | 5.56×45 mm | 30 / $60 | 25 | 5 | 90 | 3.3 |
+| KZ-47 | Mercs | $2,500 | 7.62×51 mm | 30 / $80 | 30 | 6 | 90 | 2.45 |
+| Kestrel M4 | Spec-Ops | $3,100 | 5.56×45 mm | 30 / $60 | 30 | 6 | 90 | 3.05 |
+| Kron 552 | Mercs | $3,500 | 5.56×45 mm | 30 / $60 | 30 | 6 | 90 | 3 |
+| Bauer A-77 | Spec-Ops | $3,500 | 5.56×45 mm | 30 / $60 | 30 | 6 | 90 | 3.3 |
+| Bauer Recon | Both | $2,750 | 7.62×51 mm | 30 / $80 | 10 | 2 | 90 | 2 |
+| Apex .338 | Both | $4,750 | .338 Magnum | 10 / $125 | 10 | 2 | 30 | 2.5 |
+| R&H 308 Auto | Mercs | $5,000 | 7.62×51 mm | 30 / $80 | 20 | 4 | 90 | 3.5 |
+| Kron 550 DMR | Spec-Ops | $4,200 | 5.56×45 mm | 30 / $60 | 30 | 6 | 90 | 3.35 |
+| Arden SAW-249 | Both | $5,750 | 5.56×45 mm (box) | 30 / $60 | 100 | 20 | 200 | 4.7 |
 
 <!-- /supply -->
 
-- **Shared pools.** Identical ammo names draw from the same reserve. The Volk, S-9 and Sub-5 share 9mm Parabellum. The SAW’s boxed ammunition has its own pool. Starting pistols include two spare magazines, 24 rounds for Spec-Ops or 40 for Mercs.
-- **Moretti Twin .40.** The pair uses its own .40 S&W reserve. Spending your initial $800 on the Twin gives you 30 rounds loaded and no spare .40 rounds. Your 40 starting 9mm rounds remain available for a compatible gun. Each $20 pack adds up to 30 .40 rounds, with a 120-round reserve limit.
+- **Shared pools.** Identical ammo names draw from the same reserve. The Volk, S-9 and Sub-5 share 9×19 mm rounds. The SAW’s boxed 5.56×45 mm ammunition has its own pool. Starting pistols include two spare magazines, 24 rounds for Spec-Ops or 40 for Mercs.
+- **Moretti Twin .40.** The pair uses its own .40 reserve. Spending your initial $800 on the Twin gives you 30 rounds loaded and no spare .40 rounds. Your 40 starting 9×19 mm rounds remain available for a compatible gun. Each $20 pack adds up to 30 .40 rounds, with a 120-round reserve limit.
 - **Pack purchases.** Comma buys one primary pack and period buys one pistol pack. B → 6 or B → 7 fills the corresponding reserve within budget. You pay the full pack price even when only a few rounds fit.
 - **Magazine reloads.** Press R. Rounds transfer when the timer ends. Pulling the trigger on an empty gun schedules a reload after 0.32 s if you have reserve ammo.
 - **Shell reloads.** Both shotguns start with 0.55 s of preparation. Add 0.45 s per shell on the 12G or 0.30 s on the Auto-12. The first shell arrives at 1.00 or 0.85 s. Fire to interrupt once you have a shell loaded. The table gives the time from empty to full.

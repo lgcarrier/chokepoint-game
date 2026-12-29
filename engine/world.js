@@ -3286,22 +3286,32 @@ function l3(i, e = 4) {
       (v.strokeStyle = An(Ut.black)),
       v.stroke());
   }
-  function l(v, g, x, y, b, m, A, _) {
-    v.fillStyle = v.strokeStyle = An(y);
-    let M = x;
-    (v.save(),
-      v.translate(M * 0.5, M * 0.5),
-      b(v, M * 0.38, An(_ || y)),
-      v.restore(),
-      qa(v, m, M * 1, x * 0.6, x * 0.42, An(y), { weight: 900, bridges: !1, maxW: g - M * 1.05, spacing: x * 0.012 }),
-      (v.fillStyle = An(_ || y)),
-      v.fillRect(M * 1, x * 0.67, g - M * 1.12, x * 0.022),
-      qa(v, A, M * 1, x * 0.84, x * 0.115, An(y), {
-        font: 'sans',
-        weight: 600,
-        spacing: x * 0.035,
-        maxW: g - M * 1.1,
-      }));
+  // Keep the decal slots and print dimensions stable for existing map kits.
+  // Each two-ink mark has a silhouette that also reads on a small crate.
+  function freightMark(slot, title, line, ink, accent, symbol) {
+    return () => r(slot, 640, 192, (ctx, width, height, random) => {
+      ctx.save();
+      ctx.translate(12, 16);
+      symbol(ctx, An(ink), An(accent));
+      ctx.restore();
+      const left = 188, span = width - left - 20;
+      qa(ctx, title, left, 105, 93, An(ink), {
+        font: 'sans', weight: 900, spacing: 1, fitW: span,
+      });
+      ctx.fillStyle = An(accent);
+      ctx.fillRect(left, 118, 44, 9);
+      ctx.fillRect(left + 50, 118, 12, 9);
+      ctx.fillStyle = An(ink);
+      ctx.fillRect(left + 68, 118, span - 68, 3);
+      qa(ctx, line, left, 162, 34, An(ink), {
+        font: 'sans', weight: 700, spacing: 7, maxW: span,
+      });
+      Ks(ctx, width, height, .26, random);
+    }, { bleed: ink, text: true });
+  }
+  function silhouette(ctx, color, path) {
+    ctx.fillStyle = color;
+    ctx.fill(new Path2D(path));
   }
   let c = {
       hazard_flammable: () =>
@@ -3439,158 +3449,43 @@ function l3(i, e = 4) {
           },
           { bleed: Ut.red },
         ),
-      logo_a: () =>
-        r(
-          'logo_a',
-          640,
-          192,
-          (v, g, x, y) => {
-            (l(
-              v,
-              g,
-              x,
-              Ut.white,
-              (b, m, A) => {
-                ((b.lineWidth = m * 0.13),
-                  b.beginPath(),
-                  b.arc(0, 0, m * 0.92, 0.25 * Math.PI, 1.75 * Math.PI),
-                  b.stroke(),
-                  b.beginPath(),
-                  b.moveTo(0, -m * 1.08),
-                  b.lineTo(m * 0.26, 0),
-                  b.lineTo(0, m * 0.62),
-                  b.lineTo(-m * 0.26, 0),
-                  b.closePath(),
-                  b.fill(),
-                  b.beginPath(),
-                  b.moveTo(m * 0.5, 0),
-                  b.lineTo(m * 1.12, -m * 0.1),
-                  b.lineTo(m * 1.12, m * 0.1),
-                  b.closePath(),
-                  b.fill());
-              },
-              'NORDKAP LINE',
-              'ARCTIC  \xB7  ATLANTIC  \xB7  FEEDER',
-            ),
-              Ks(v, g, x, 0.35, y));
-          },
-          { bleed: Ut.white, text: !0 },
-        ),
-      logo_b: () =>
-        r(
-          'logo_b',
-          640,
-          192,
-          (v, g, x, y) => {
-            (l(
-              v,
-              g,
-              x,
-              Ut.white,
-              (b, m, A) => {
-                b.fillStyle = A;
-                for (let _ = 0; _ < 2; _++) {
-                  let M = -m * 0.35 + _ * m * 0.55,
-                    E = m * (0.3 - _ * 0.06);
-                  (b.beginPath(),
-                    b.moveTo(-m * 1.05, M - m * 0.25),
-                    b.quadraticCurveTo(-m * 0.3, M - m * 0.2, 0, M + m * 0.35),
-                    b.quadraticCurveTo(m * 0.3, M - m * 0.2, m * 1.05, M - m * 0.25),
-                    b.quadraticCurveTo(m * 0.35, M + E * 0.2, 0, M + m * 0.35 + E),
-                    b.quadraticCurveTo(-m * 0.35, M + E * 0.2, -m * 1.05, M - m * 0.25),
-                    b.fill());
-                }
-              },
-              'TERN OCEANIC',
-              'CONTAINER SERVICES',
-              Ut.orange,
-            ),
-              Ks(v, g, x, 0.35, y));
-          },
-          { bleed: Ut.white, text: !0 },
-        ),
-      logo_c: () =>
-        r(
-          'logo_c',
-          640,
-          192,
-          (v, g, x, y) => {
-            (l(
-              v,
-              g,
-              x,
-              Ut.navy,
-              (b, m, A) => {
-                (b.beginPath(),
-                  b.arc(0, m * 0.25, m * 0.55, Math.PI, 0),
-                  b.closePath(),
-                  b.fill(),
-                  (b.lineWidth = m * 0.1),
-                  (b.lineCap = 'butt'));
-                for (let _ = 0; _ < 7; _++) {
-                  let M = Math.PI + ((_ + 0.5) / 7) * Math.PI;
-                  (b.beginPath(),
-                    b.moveTo(Math.cos(M) * m * 0.7, m * 0.25 + Math.sin(M) * m * 0.7),
-                    b.lineTo(Math.cos(M) * m * 1.05, m * 0.25 + Math.sin(M) * m * 1.05),
-                    b.stroke());
-                }
-                (b.fillRect(-m * 1.05, m * 0.42, m * 2.1, m * 0.13), b.fillRect(-m * 0.8, m * 0.68, m * 1.6, m * 0.1));
-              },
-              'AUREL PACIFIC',
-              'DEEP SEA  \xB7  REEFER  \xB7  BULK',
-            ),
-              Ks(v, g, x, 0.35, y));
-          },
-          { bleed: Ut.navy, text: !0 },
-        ),
-      logo_d: () =>
-        r(
-          'logo_d',
-          640,
-          192,
-          (v, g, x, y) => {
-            (l(
-              v,
-              g,
-              x,
-              Ut.white,
-              (b, m, A) => {
-                (b.fillRect(-m, -m, m * 0.5, m * 2),
-                  b.fillRect(m * 0.5, -m, m * 0.5, m * 2),
-                  b.fillRect(-m, -m * 0.2, m * 2, m * 0.4),
-                  (b.fillStyle = A),
-                  b.fillRect(-m * 0.32, -m, m * 0.64, m * 0.5),
-                  b.fillRect(-m * 0.32, m * 0.5, m * 0.64, m * 0.5));
-              },
-              'HOLMGARD',
-              'INTERMODAL  FREIGHT',
-              Ut.yellow,
-            ),
-              Ks(v, g, x, 0.35, y));
-          },
-          { bleed: Ut.white, text: !0 },
-        ),
-      berth4: () =>
-        r(
-          'berth4',
-          640,
-          224,
-          (v, g, x, y) => {
-            ((v.strokeStyle = An(Ut.yellow)),
-              (v.lineWidth = 12),
-              v.strokeRect(14, 14, g - 28, x - 28),
-              (v.globalCompositeOperation = 'destination-out'));
-            for (let b of [g * 0.25, g * 0.75]) v.fillRect(b - 6, 0, 12, x);
-            ((v.globalCompositeOperation = 'source-over'),
-              qa(v, 'BERTH 4', g / 2, x * 0.76, x * 0.66, An(Ut.yellow), {
-                align: 'center',
-                weight: 900,
-                maxW: g - 80,
-              }),
-              Ks(v, g, x, 0.55, y));
-          },
-          { bleed: Ut.yellow, text: !0 },
-        ),
+      // Bow seen head-on between the two arms of a breakwater.
+      logo_a: freightMark('logo_a', 'CHOKEPOINT', 'MARITIME', Ut.white, Ut.yellow, (ctx, ink, gold) => {
+        silhouette(ctx, ink, 'M8 17H62L48 35H26V105L66 146H40L8 113Z M152 17H98L112 35H134V105L94 146H120L152 113Z');
+        silhouette(ctx, gold, 'M80 37L124 63L109 103L80 143L51 103L36 63Z');
+        silhouette(ctx, ink, 'M59 40V22H72V9H88V22H101V40L80 28Z M75 62L85 62L80 119Z');
+      }),
+      // A quay crane inside the open counter of a Q.
+      logo_b: freightMark('logo_b', 'QUAI 67', 'FRET  /  MONTRÉAL', Ut.white, Ut.orange, (ctx, ink, orange) => {
+        silhouette(ctx, ink, 'M10 40L40 10H116L146 40V102L128 120L111 103L122 92V50L106 34H50L34 50V102L50 118H85L109 142H40L10 112Z');
+        silhouette(ctx, orange, 'M76 98H108L158 148H126Z');
+        silhouette(ctx, ink, 'M42 54H113V64H104V80H110V91H88V80H94V64H68V107H52V64H42Z');
+      }),
+      // The two peaks from the Aurora station seal, under a polar star.
+      logo_c: freightMark('logo_c', 'AURORA', 'LOGISTICS', Ut.navy, Ut.white, (ctx, ink, white) => {
+        silhouette(ctx, white, 'M0 137L68 23L95 59L116 34L160 137Z');
+        silhouette(ctx, ink, 'M6 134L68 32L94 68L115 43L155 134H126L112 94L94 111L68 81L35 134Z M41 142H138L150 153H31Z');
+        silhouette(ctx, white, 'M106 0L111 16L129 21L111 26L106 42L101 26L83 21L101 16Z');
+      }),
+      // Sawtooth roofline cut into a crescent, with lit windows.
+      logo_d: freightMark('logo_d', 'NIGHTSHIFT', 'INDUSTRIAL', Ut.white, Ut.yellow, (ctx, ink, gold) => {
+        silhouette(ctx, ink, 'M8 97V129H152V68L108 93V68L62 93V68Z M8 139H152V149H8Z');
+        silhouette(ctx, gold, 'M110 9A49 49 0 0 0 35 73L52 64A39 39 0 0 1 110 9Z M128 14L133 29L148 34L133 39L128 54L123 39L108 34L123 29Z');
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        for (let x = 20; x < 140; x += 23) ctx.fillRect(x, 104, 13, 12);
+        ctx.restore();
+      }),
+      berth4: () => r('berth4', 640, 224, (ctx, width, height, random) => {
+        ctx.fillStyle = An(Ut.yellow);
+        ctx.fillRect(12, 18, 616, 10);
+        ctx.fillRect(12, 196, 616, 10);
+        for (let x = 18; x < 70; x += 25) {
+          silhouette(ctx, An(Ut.yellow), 'M' + x + ' 180l32 -136h15l-32 136Z');
+        }
+        qa(ctx, 'TERMINAL 07', 118, 166, 142, An(Ut.yellow), {weight: 900, maxW: 489});
+        Ks(ctx, width, height, .4, random);
+      }, { bleed: Ut.yellow, text: true }),
       caution_stripes: () =>
         r(
           'caution_stripes',
@@ -3868,150 +3763,62 @@ function l3(i, e = 4) {
           },
           { rough: 0.95, bleed: [20, 19, 18] },
         ),
-      graffiti_tag: () =>
-        r(
-          'graffiti_tag',
-          384,
-          256,
-          (v, g, x, y) => {
-            ((v.lineCap = 'round'), (v.lineJoin = 'round'));
-            let b = (_, M, E) => {
-                ((v.strokeStyle = E), (v.lineWidth = M), v.beginPath(), v.moveTo(_[0][0], _[0][1]));
-                for (let w = 1; w < _.length - 1; w += 2)
-                  v.quadraticCurveTo(_[w][0], _[w][1], _[w + 1][0], _[w + 1][1]);
-                v.stroke();
-              },
-              m = 'rgba(206,214,208,0.92)',
-              A = [
-                [
-                  [40, 60],
-                  [36, 130],
-                  [48, 200],
-                  [70, 150],
-                  [44, 128],
-                  [80, 110],
-                  [104, 70],
-                ],
-                [
-                  [104, 70],
-                  [76, 140],
-                  [108, 190],
-                  [150, 200],
-                  [150, 110],
-                  [140, 60],
-                  [112, 84],
-                ],
-                [
-                  [168, 196],
-                  [172, 120],
-                  [186, 62],
-                  [200, 110],
-                  [226, 92],
-                  [214, 150],
-                  [236, 196],
-                ],
-                [
-                  [250, 76],
-                  [300, 60],
-                  [318, 66],
-                  [282, 110],
-                  [262, 178],
-                  [300, 200],
-                  [334, 176],
-                ],
-              ];
-            for (let _ of A) (b(_, 12, 'rgba(206,214,208,0.25)'), b(_, 7, m));
-            (b(
-              [
-                [30, 222],
-                [180, 236],
-                [352, 206],
-              ],
-              5,
-              m,
-            ),
-              b(
-                [
-                  [330, 40],
-                  [344, 30],
-                  [356, 44],
-                ],
-                5,
-                m,
-              ));
-            for (let _ = 0; _ < 7; _++) {
-              let M = 50 + y() * 290,
-                E = 150 + y() * 50,
-                w = 12 + y() * 46,
-                S = v.createLinearGradient(0, E, 0, E + w);
-              (S.addColorStop(0, m),
-                S.addColorStop(1, 'rgba(206,214,208,0)'),
-                (v.fillStyle = S),
-                v.fillRect(M, E, 2 + y() * 2, w));
-            }
-            for (let _ = 0; _ < 260; _++)
-              ((v.fillStyle = `rgba(206,214,208,${y() * 0.5})`), v.fillRect(30 + y() * 330, 40 + y() * 190, 1.2, 1.2));
-            Ks(v, g, x, 0.25, y);
-          },
-          { rough: 0.6, bleed: [206, 214, 208] },
-        ),
-      csc_plate: () =>
-        r(
-          'csc_plate',
-          288,
-          200,
-          (v, g, x, y) => {
-            let b = v.createLinearGradient(0, 0, g, x);
-            (b.addColorStop(0, 'rgb(150,152,150)'),
-              b.addColorStop(0.5, 'rgb(176,178,176)'),
-              b.addColorStop(1, 'rgb(138,140,138)'),
-              (v.fillStyle = b),
-              v.beginPath(),
-              v.roundRect ? v.roundRect(3, 3, g - 6, x - 6, 8) : v.rect(3, 3, g - 6, x - 6),
-              v.fill(),
-              (v.strokeStyle = 'rgba(40,42,44,0.8)'),
-              (v.lineWidth = 2),
-              v.strokeRect(11, 11, g - 22, x - 22));
-            for (let [_, M] of [
-              [20, 20],
-              [g - 20, 20],
-              [20, x - 20],
-              [g - 20, x - 20],
-            ])
-              ((v.fillStyle = 'rgb(96,98,98)'),
-                v.beginPath(),
-                v.arc(_, M, 5, 0, 7),
-                v.fill(),
-                (v.fillStyle = 'rgba(230,232,232,0.7)'),
-                v.beginPath(),
-                v.arc(_ - 1.2, M - 1.2, 2, 0, 7),
-                v.fill());
-            let m = 'rgba(28,30,32,0.92)';
-            (qa(v, 'SAFETY APPROVAL PLATE', g / 2, 46, 19, m, {
-              font: 'sans',
-              weight: 600,
-              align: 'center',
-              spacing: 1.5,
-              maxW: g - 60,
-            }),
-              [
-                'APPROVAL REF   SL/PA-4207/19',
-                'DATE MANUFACTURED   03/2019',
-                'IDENT NO   SLTU 402719 6',
-                'MAX GROSS   30 480 KG',
-                'STACKING LOAD   192 000 KG',
-                'RACKING TEST   150 KN',
-                'NEXT EXAM   09/2027',
-              ].forEach((_, M) => {
-                (qa(v, _, 30, 70 + M * 16.5, 11, m, { font: 'mono', weight: 500, spacing: 0, maxW: g - 60 }),
-                  (v.fillStyle = 'rgba(28,30,32,0.35)'),
-                  v.fillRect(30, 73 + M * 16.5, g - 60, 1));
-              }),
-              (v.fillStyle = 'rgba(60,40,24,0.25)'));
-            for (let _ = 0; _ < 30; _++) (ra(v, y() * g, y() * x, 2 + y() * 9, y, 0.5, 7), v.fill());
-          },
-          { rough: 0.45, metal: 0.75, text: !0 },
-        ),
+      graffiti_tag: () => r('graffiti_tag', 384, 256, (ctx, width, height, random) => {
+        // A handwritten CP and a fast underline, laid over a rust-red shadow.
+        const strokes = new Path2D('M155 79C196 -16 51 68 38 142S120 186 158 123 M150 198L211 49 M173 77C309 -16 369 77 186 123 M63 222Q180 172 343 156 M305 119L353 57 M339 123L365 88');
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const [offset, color, size] of [[6,'#8c372d',21],[0,'#dfe6d4',13]]) {
+          ctx.setTransform(1, 0, 0, 1, offset, offset);
+          ctx.lineWidth = size;
+          ctx.strokeStyle = color;
+          ctx.stroke(strokes);
+        }
+        ctx.restore();
+        ctx.fillStyle = '#dfe6d4';
+        for (const [x,y] of [[43,170],[104,205],[231,169],[315,158]]) {
+          ctx.fillRect(x, y, 3, 13 + random()*24);
+          for (let i = 0; i < 42; i++) ctx.fillRect(x + random()*42-21, y + random()*29-12, 2, 2);
+        }
+        Ks(ctx, width, height, .28, random);
+      }, { rough: .68, bleed: Ut.white }),
+      csc_plate: () => r('csc_plate', 288, 200, (ctx, width, height, random) => {
+        // One fleet service plate is shared by the container doors and forklifts.
+        const steel = ctx.createLinearGradient(0, 0, width, height);
+        steel.addColorStop(0, '#858f8d');
+        steel.addColorStop(.44, '#e0dfce');
+        steel.addColorStop(1, '#a4afad');
+        ctx.fillStyle = steel;
+        ctx.fillRect(3, 3, 282, 194);
+        for (let y = 4; y < height - 3; y += 2) {
+          ctx.fillStyle = An(Ut.white, random() * .26);
+          ctx.fillRect(4, y, 280, 1);
+        }
+        const ink = '#162c3a';
+        ctx.fillStyle = ink;
+        ctx.fillRect(8, 8, 272, 45);
+        ctx.fillStyle = '#e5ae37';
+        ctx.fillRect(8, 53, 272, 6);
+        qa(ctx, 'CHOKEPOINT', 30, 41, 33, '#f3f0e0', { font:'sans', weight:900, spacing:3, maxW:228 });
+        const fields = [['FLEET / PARC', 'CP-07'], ['REF.', 'CP-MT-2719'], ['LOT', '07-318']];
+        fields.forEach(([label, value], row) => {
+          const y = 83 + row * 27;
+          qa(ctx, label, 27, y, 16, ink, { font:'mono', spacing:0 });
+          qa(ctx, value, 261, y, 17, ink, { font:'mono', align:'right', spacing:0 });
+          ctx.fillStyle = ink;
+          ctx.fillRect(27, y + 6, 234, 1);
+        });
+        for (let x = 29; x < 259; x += 5) ctx.fillRect(x, 154, 1 + Math.floor(random()*4), 23);
+        for (const x of [17,271]) for (const y of [19,181]) {
+          ctx.fillStyle = '#585d5d';
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, 2*Math.PI);
+          ctx.fill();
+          ctx.fillStyle = '#cfd3c9';
+          ctx.fillRect(x - 3, y - 2, 6, 1);
+        }
+      }, { rough: .5, metal: .62, text: true }),
       numbers_0_9: () =>
         r(
           'numbers_0_9',
@@ -4938,7 +4745,7 @@ var Bc = 2.438,
     container40: { type: '42G1', gross: '32,500', tare: '3,750', net: '28,750', cu: '67.7', def: 'blue' },
     container40hc: { type: '45G1', gross: '32,500', tare: '3,940', net: '28,560', cu: '76.3', def: 'green' },
   },
-  v1 = ['SLTU 482915 7', 'HBMU 307144 2', 'NRDU 665201 9', 'OKTU 119873 4', 'VSLU 850362 1', 'TQLU 274590 6'],
+  v1 = ['CP-07 482915', 'CP-67 307144', 'CP-78 665201', 'CP-02 119873', 'CP-07 850362', 'CP-67 274590'],
   v3 = ['logo_a', 'logo_b', 'logo_c', 'logo_d'],
   jg = ['red', 'blue', 'green', 'yellow', 'orange', 'white', 'grey', 'teal'],
   Jt = { body: !0 },
@@ -6488,7 +6295,7 @@ function N3(i, e = {}) {
     for (let b of [0.12, 0.22, 0.32]) t.cyl(a, b, b, 0.006, d + 0.1, y, x, { seg: 20, open: !0, rot: [0, 0, wi / 2] });
   }
   t.decal(
-    Mi(i, 'KELVAR  MARINE  REFRIGERATION', { color: 'black', font: 'sans', distress: 0.2 }),
+    Mi(i, 'REFRIGERATION UNIT 04', { color: 'black', font: 'sans', distress: 0.2 }),
     0.05,
     0.2505,
     2.255,
@@ -6728,7 +6535,7 @@ function B3(i, e = {}) {
       O - 0.1,
     ),
     o.decal(
-      Mi(i, 'HARBORMASTER UPLINK', { color: 'white', font: 'sans', distress: 0.15 }),
+      Mi(i, 'SECURITY UPLINK', { color: 'white', font: 'sans', distress: 0.15 }),
       0.034,
       0.013 + O / 2,
       U - 0.1,
@@ -6747,7 +6554,7 @@ function B3(i, e = {}) {
     r.box(c, 0.03, 1.1, 0.014, O - 0.07, U, -0.018, { r: 0.003 }),
     r.box(u, 0.24, 0.3, 0.02, O / 2, U - 0.05, -0.02, { r: 0.004 }),
     r.add(
-      Mi(i, 'WIRING DIAGRAM  SLT-R4', { color: 'white', font: 'sans', distress: 0.1 }).material,
+      Mi(i, 'WIRING DIAGRAM  CP-R7', { color: 'white', font: 'sans', distress: 0.1 }).material,
       je(cn(0.2, 0.03), O / 2, U + 0.03, -0.0305, [0, es, 0]),
       null,
       !0,
@@ -7646,7 +7453,7 @@ function S1(i, e, { broken: t = !1, stamp: n = !0, bevel: s = !1 } = {}) {
     }),
     n)
   ) {
-    let u = i.G.mats.label('EUR', { color: 'black', font: 'sans', distress: 0.6 });
+    let u = i.G.mats.label('CP', { color: 'black', font: 'sans', distress: 0.6 });
     (i.decal(u, 0.085, { p: [-0.5275, 0.062, 0.5015] }),
       i.decal(u, 0.085, { p: [0.5275, 0.062, -0.5015], r: [0, At, 0] }));
   }
@@ -7670,7 +7477,7 @@ function WA(i, e) {
   }
   return t.finish({ size: [1.2, s * 0.144, 1] });
 }
-function E1(i, e, t, n, { detail: s = !0, label: o = 'FRAGILE', code: r = 'B4-117', skids: a = !0 } = {}) {
+function E1(i, e, t, n, { detail: s = !0, label: o = 'FRAGILE', code: r = 'CP-117', skids: a = !0 } = {}) {
   let l = i.rng,
     c = i.G,
     u = 0.022,
@@ -7780,7 +7587,7 @@ function GA(i, e) {
   return (
     E1(t, 1.1, 1, 0.9, {
       label: e.label === void 0 ? ['FRAGILE', 'THIS SIDE UP', 'KEEP DRY', 'MACHINE PARTS'][t.seed % 4] : e.label,
-      code: e.code || 'B4-' + [117, 204, 318][t.seed % 3],
+      code: e.code || 'CP-' + [117, 204, 318][t.seed % 3],
     }),
     t.finish()
   );
@@ -7788,7 +7595,7 @@ function GA(i, e) {
 function qA(i, e) {
   let t = new Kn(i, 'crate_stack', e.seed || 0),
     n = t.rng;
-  E1(t, 1.2, 0.95, 1, { label: 'HEAVY', code: 'SLT 04' + (t.seed % 2) });
+  E1(t, 1.2, 0.95, 1, { label: 'HEAVY', code: 'CP-04' + (t.seed % 2) });
   let s = {
     x: n.range(-0.1, 0.02),
     z: n.range(-0.05, 0.05),
@@ -7797,7 +7604,7 @@ function qA(i, e) {
     W: 0.72,
   };
   (t.push({ p: [s.x, 0.95, s.z], r: [0, s.th, 0] }),
-    E1(t, s.L, 0.6, s.W, { detail: !1, skids: !1, label: 'FRAGILE', code: 'B4-204' }),
+    E1(t, s.L, 0.6, s.W, { detail: !1, skids: !1, label: 'FRAGILE', code: 'CP-204' }),
     t.pop());
   let o = { x: s.x + n.range(-0.05, 0.05), z: s.z + n.range(-0.04, 0.04), th: n.range(-0.12, 0.12) };
   (t.push({ p: [o.x, 1.55, o.z], r: [0, o.th, 0] }),
@@ -8464,7 +8271,7 @@ function KA(i, e) {
   }
   return (
     t.cdecal(
-      i.mats.label('API 5L X52  273.1 x 12.5  HEAT 40719', { color: 'white', font: 'stencil', distress: 0.5 }),
+      i.mats.label('INDUSTRIAL STEEL  ·  GRADE 52  ·  273 × 12.5', { color: 'white', font: 'stencil', distress: 0.5 }),
       s + 0.002,
       0.2,
       { p: [0.9, r + s + 2 * u, s], r: [-tt + 0.9, 0, tt] },
@@ -9614,7 +9421,7 @@ function aR(i, e) {
   );
   let b = (M) => u + ((M - l) * (h - u)) / (c - l) + 0.003;
   (t.label(
-    e.label || 'B4 WASTE ' + (11 + (t.seed % 2)),
+    e.label || 'INDUSTRIAL WASTE ' + (11 + (t.seed % 2)),
     { color: 'white', font: 'stencil', distress: 0.5 },
     0.36,
     0.09,

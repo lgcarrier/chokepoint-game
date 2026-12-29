@@ -1,4 +1,5 @@
 import { marqueeWheel } from '../../shared/marquee-exterior.js';
+import { freightPanel } from './tarmac-aircraft.js';
 
 // One chart for stamped and printed detail, shared by the apron and terminal.
 // Coordinates are in pixels, with an inset around each rectangle for mipmaps.
@@ -18,17 +19,6 @@ function tarmacEquipmentChart(T){
     regions[id]=[[l,b],[r,b],[r,t],[l,t]];
     c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();
     rect(base,0,0,w,h);paint();c.restore();
-  }
-  function airline(x,y,scale){
-    c.save();c.translate(x,y);c.scale(scale,scale);
-    rect(navy,0,0,144,132);
-    c.fillStyle=white;c.beginPath();c.moveTo(10,104);c.lineTo(61,22);
-    c.lineTo(86,61);c.lineTo(98,44);c.lineTo(137,104);
-    c.lineTo(97,71);c.lineTo(78,91);c.lineTo(59,59);c.fill();
-    c.fillStyle=blue;c.beginPath();c.moveTo(16,112);c.lineTo(138,89);c.lineTo(81,112);c.fill();
-    label('NORD',175,115,132,navy,388,'italic 900');
-    label('AIR',580,115,132,blue,251,'italic 900');
-    c.restore();
   }
   function barcode(x,y,w,h){
     for(let j=0;j<w;j+=7)rect(ink,x+j,y,1+(31*j%5),h);
@@ -50,7 +40,7 @@ function tarmacEquipmentChart(T){
         }
       }
       rect(white,107,94,810,170);
-      airline(155,123,.86);
+      freightPanel(c,155,123,.86);
       rect(white,107,286,810,144);
       rect(white,109,504,282,167);rect(ink,109,504,282,39);
       label('YMX  /  SERVICE',121,533,25);
@@ -62,7 +52,7 @@ function tarmacEquipmentChart(T){
       }
     });
   }
-  region('counter',0,768,1024,224,white,()=>airline(66,41,1.07));
+  region('counter',0,768,1024,224,white,()=>freightPanel(c,66,41,1.07));
   const flights=[
     ['Vancouver','YVR','384','06:40'],['Paris','CDG','740','07:35'],
     ['Québec','YQB','125','07:55'],['Calgary','YYC','526','08:25']
@@ -74,7 +64,7 @@ function tarmacEquipmentChart(T){
       label('DÉPART  /  DEPARTURE',36,73,56);label(time,820,73,56,white,174);
       label(name,33,282,140);
       rect('#486986',35,319,951,4);
-      label('NR  '+no,38,416,68);label(code,805,416,68);
+      label('TF  '+no,38,416,68);label(code,805,416,68);
       rect(gold,0,463,1024,113);
       label('EMBARQUEMENT  /  BOARDING',40,543,62,ink,942);
     });
@@ -87,7 +77,7 @@ function tarmacEquipmentChart(T){
     });
   for(let j=0;j<16;j++)
     region('serial'+j,256*(j%4),1760+48*Math.floor(j/4),256,48,white,()=>{
-      label('AKE  0'+(5613+137*j)+'  NR',9,36,31,ink,236);
+      label('AKE  0'+(5613+137*j)+'  TF',9,36,31,ink,236);
     });
   region('case',0,1952,512,96,white,()=>{
     label('YMX',16,76,77,ink);barcode(221,14,273,69);

@@ -1,3 +1,4 @@
+import { harborProps } from '../../../engine/world.js';
 
 // Retain inventory UVs, normals and material inputs in the static batches.
 function tarmacDressing(G,layout,kit,inventory){
@@ -5,7 +6,10 @@ function tarmacDressing(G,layout,kit,inventory){
   const catalog=new Map(window.portProps.map(p=>[p.id,p])),models=new Map(),finishes=new Map();
   function place(id,x,y,z,w,h,d,yaw=0){
     if(!models.has(id)){
-      const obj=window.buildPortInventoryProp(G,catalog.get(id),'industrial');
+      // The shared catalogue only has a placeholder for the lighting mast.
+      // Use the detailed model here without registering any new colliders.
+      const obj=id==='light_mast'?harborProps(G).build(id):
+        window.buildPortInventoryProp(G,catalog.get(id),'industrial');
       const bounds=new T.Box3().setFromObject(obj),center=bounds.getCenter(new T.Vector3());
       models.set(id,{obj,center,size:bounds.getSize(new T.Vector3()),base:bounds.min.y});
     }
@@ -139,8 +143,7 @@ function tarmacDressing(G,layout,kit,inventory){
     lampSites.push({x,y:y-.24,z});
   }
   for(const [x,z] of [[6,42],[98,36],[66,11],[67,88],[14,85],[34,57]]){
-    place('light_mast',x,-.08,z,2.5,12,1.8);
-    beam(k.glow,[x-1,11.4,z],[x+1,11.4,z],.22);
+    place('light_mast',x,-.08,z,1.18,12,2.5,Math.PI/2);
     lampSites.push({x,y:5,z});
   }
   for(let i=0;i<4;i++)place('jersey_barrier',68+i*2.58,-.055,42.9,2.4,.93,.58);

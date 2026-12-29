@@ -2,7 +2,7 @@
 // Run with --check to detect drift without rewriting either file.
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
-import {CP_WEAPON_DATA as arsenal} from '../engine/combat/arsenal.js';
+import {CP_WEAPON_DATA as arsenal, ammoLabel} from '../engine/combat/arsenal.js';
 import {CPCombatRules, CPWeaponRules, typedArmor, aimFov, aimSensitivity, isSniper, lowAmmoLimit, reticleType,
   scopeFov, scopeLevels, scopeZoomLabel, showAimDot, sightLookScale, suppressorDuration, weaponModeProfile} from '../engine/combat/firearms.js';
 import {MATCH_ROUND_CONFIG} from '../engine/rules/config.js';
@@ -151,7 +151,7 @@ table('sights', ['View','How to enter it','Vertical field of view','Image size',
 ],2);
 
 table('supply', ['Weapon','Sold to','Price','Ammo pool','Pack / cost','Loaded','Low at','Reserve','Reload (s)'],
-  guns.map(p => [p.name,team(p.id),price(config.items[p.id].price),p.ammoType,
+  guns.map(p => [p.name,team(p.id),price(config.items[p.id].price),ammoLabel(p.ammoType),
     ammo(p.id).count+' / '+price(ammo(p.id).price),p.magSize,lowAmmoLimit(p.magSize),p.reserveMax,fullReload(p)]),2);
 
 table('handling', ['Weapon','Trigger','Cycle (ms)','RPM','Run (m/s)','Scoped (m/s)','Shot sound (m)'],
@@ -336,7 +336,7 @@ const rows = variants.map(({p,label,following}) => {
   const [low,high,side] = following ? [0,0,0] : kick(p);
   const row = {
     ...common(id,p.name,p.category,label,key,reticles[reticleType(id)],advice[id][1]),
-    'Ammo pool':p.ammoType, 'Pack rounds':pack.count, 'Pack ($)':pack.price, Loaded:p.magSize,
+    'Ammo pool':ammoLabel(p.ammoType), 'Pack rounds':pack.count, 'Pack ($)':pack.price, Loaded:p.magSize,
     'Low ammo (rounds)':lowAmmoLimit(p.magSize), 'Reserve cap':p.reserveMax, 'Full reload (s)':fullReload(p), Trigger:p.trigger === 'semi' ? 'Tap' : 'Hold',
     'Cycle (ms)':round(p.cycleTime*1000), RPM:rpm(p), 'Run (m/s)':speed(p), 'Shot sound (m)':noise(p),
     'Base per projectile':p.damage, 'Projectiles per shot':p.pellets, 'Range (m)':p.maxDistance,

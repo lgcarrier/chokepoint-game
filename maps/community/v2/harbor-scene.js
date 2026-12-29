@@ -2,6 +2,7 @@ import {Ka,Qa,Ef,e0,av,lv,oi,harborProps,ob,$e,ot,rb,By} from '../../../engine/w
 import {robotAtlas} from './robots.js';
 import {harborGround} from './harbor-ground.js';
 import {harborBackdrop} from './harbor-backdrop.js';
+import {isOriginalBlackSquall} from './harbor-format.js';
 
 function polygon(T,data) {
   const g=new T.BufferGeometry();
@@ -148,7 +149,26 @@ function buildYard(G,layout){
     }
   };
 }
+// Old harbor packages contain printed signs as data. Repaint that edition
+// without editing the installed archive, its replay hash or mission script.
+function harborPrints(data) {
+  const {port, yard, apron} = data;
+  if (!isOriginalBlackSquall(data)) return data;
+  const signs = new Map([['BERTH 4 WORKSHOP', 'TERMINAL 07 WORKSHOP'], ['BOAT STN 4', 'LAUNCH 07']]);
+  return {
+    port: {...port, shipName:'FRIMAS', craneId:'QUAI 67'},
+    yard: {...yard, pieces:yard.pieces.map(piece => {
+      const [kind, args] = piece;
+      if (kind !== 'label' || !signs.has(args[0])) return piece;
+      return [kind, [signs.get(args[0]), ...args.slice(1)]];
+    })},
+    apron: {...apron, marks:apron.marks.map(mark =>
+      mark[0] === 'label' && mark[1] === 'BERTH 4'
+        ? ['label', 'TERMINAL 07', mark[2], mark[3], mark[4]*.68, ...mark.slice(5)] : mark)},
+  };
+}
 export function createHarbor(data,variant){
+  const {port, yard, apron} = harborPrints(data);
   return {
     boxPhysics:true,
     configure(){
@@ -156,7 +176,7 @@ export function createHarbor(data,variant){
       Object.assign(oi,{groundY,seaY,quayX});
     },
     level(G){
-      const level=buildYard(G,data.yard);
+      const level=buildYard(G,yard);
       level.harbor=true;
       level.solo=variant==='original';
       level.visitorSalt=data.yard.visitor[variant];
@@ -164,8 +184,8 @@ export function createHarbor(data,variant){
       else level.training=data.training;
       return level;
     },
-    backdrop:G=>harborBackdrop(G,data.port),
-    ground:G=>harborGround(G,data.apron),
+    backdrop:G=>harborBackdrop(G,port),
+    ground:G=>harborGround(G,apron),
     installRounds(){}
   };
 }

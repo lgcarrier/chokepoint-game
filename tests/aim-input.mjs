@@ -61,6 +61,17 @@ const pad = {connected:true, mapping:'standard', axes:[1,0,0,0], buttons:{
   1:{pressed:true}, 6:{value:.8}, 7:{pressed:true},
 }};
 
+test('Holding L3 engages quiet walking until release', async t => {
+  const {input, advance, navigator} = await fixture(t);
+  navigator.getGamepads = () => [{...pad, buttons:{10:{pressed:true}}}];
+  advance();
+  assert.equal(input.down('walk'), true);
+  assert.equal(input.sprint, false);
+  navigator.getGamepads = () => [{...pad, buttons:{}}];
+  advance();
+  assert.equal(input.down('walk'), false);
+});
+
 for (const reason of ['disconnect', 'poll failure']) {
   test(`Gamepad ${reason} stops held fire, aim and movement, then permits reconnection`, async t => {
     const {input, weapon, advance, navigator} = await fixture(t);

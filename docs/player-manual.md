@@ -160,7 +160,7 @@ Assigning a key replaces its previous shortcut. If you bind **G** to a grenade, 
 
 On a **touchscreen**, move with your left thumb and look with your right. Use **FIRE**, **AIM**, **RLD** and **JUMP** on screen. Hold **USE** for objectives and tap **B Buy** to shop.
 
-With a **standard gamepad**, use the sticks to move and look, the left trigger to aim and the right trigger to fire. **A** jumps, **B** crouches, **X** reloads and **Y** interacts.
+With a **standard gamepad**, use the sticks to move and look, the left trigger to aim and the right trigger to fire. Press and hold the left stick button (**L3**) to walk quietly. **A** jumps, **B** crouches, **X** reloads and **Y** interacts.
 
 ### Spectating
 
@@ -229,7 +229,7 @@ Firing or dropping a gun ends its refund eligibility. Refunding an unused gun in
 
 ### Ammo, pickups and cash
 
-New guns come loaded. Check the reserve before leaving spawn, since extra ammo costs money. Guns that use the same ammo type share a reserve. The Volk 9x19 and R&H Sub-5 share 9mm rounds. The Moretti Twin .40 uses a separate .40 S&W reserve. See [ammunition and reloads](weapon-reference.md#ammunition-and-reloads) for pack sizes and prices.
+New guns come loaded. Check the reserve before leaving spawn, since extra ammo costs money. Guns that use the same ammo type share a reserve. The Volk 9x19 and R&H Sub-5 share 9×19 mm rounds. The Moretti Twin .40 uses a separate .40 reserve. See [ammunition and reloads](weapon-reference.md#ammunition-and-reloads) for pack sizes and prices.
 
 You can carry one primary weapon and one pistol. Buying a replacement drops the old weapon. To take a fallen player’s gun, free the slot with **G** or **Backspace**, then walk over the gun or press **E** beside it. You can pick up weapons sold to the other side.
 

@@ -2,7 +2,7 @@ import { drydockFinish } from '../../shared/drydock-finishes.js';
 import { createMasonryFinish } from '../../shared/masonry-finishes.js';
 import { createIndustrialMaterials } from '../../shared/terracotta-materials.js';
 import { villageProceduralFinish } from '../../shared/village-procedural-finishes.js';
-import { tarmacAirframe } from './tarmac-aircraft.js';
+import { tarmacAirframe, freightPanel } from './tarmac-aircraft.js';
 
 // A 4.8 m repeat of honed stone chips, with shallow joints and a matching
 // roughness field. Dry Dock provides the adjoining pours and rolled metal.
@@ -73,7 +73,7 @@ function tarmacGraphics(T,gates){
       const y=148+i*51;
       rect(i%2?'#1c3950':'#132c43',8,y-39,1008,47);
       text('0'+(6+(i>>2))+' h '+['00','15','35','50'][i%4],27,y,32,gold);
-      text('NA '+(106+31*i),192,y,32);text(name,355,y,34);
+      text('TF '+(106+31*i),192,y,32);text(name,355,y,34);
       text('A'+(12+i%4),653,y,34,aqua);text(i<2?'EMBARQUEMENT':i===3?'RETARDÉ':'À L’HEURE',759,y,26,i===3?'#ff8652':i<2?gold:'#90ecc0');
     });
   });
@@ -116,8 +116,9 @@ function tarmacGraphics(T,gates){
     rect('#bd371f',20,439,466,43);
   });
   chart('brand',0,1808,1536,240,()=>{
-    rect('#f6faf9',0,0,1536,240);text('NORD',38,197,191,'#133357',596,900);text('AIR',635,197,191,'#137fbe',313,900);
-    text('FRET',1036,117,110,navy);text('C A R G O',1045,196,68,navy);
+    rect('#f6faf9',0,0,1536,240);freightPanel(c,32,36,1.27);
+    rect('#137fbe',1128,46,6,148);
+    text('FRET',1179,113,88,navy);text('C A R G O',1184,190,62,navy,311);
   });
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   const material=new T.MeshStandardMaterial({name:'ymx-signs',map,roughness:.46,alphaTest:.45,vertexColors:true,

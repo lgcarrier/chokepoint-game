@@ -1,4 +1,5 @@
 import { createTeamEconomy } from './combat/slots.js';
+import { ammoLabel } from './combat/arsenal.js';
 import { MATCH_ROUND_CONFIG } from './rules/config.js';
 
 // Solo and network play share all rendering, navigation and purchase intent.
@@ -131,7 +132,7 @@ export function createBuyMenu({rounds, nameOf, onOpen, onClose, notify, denied, 
         const disabled = !refund && (!!reason || rounds.human.money < entry.price);
         const icon = CPCombatUI.icon(entry.id, 'buy', {variant:disabled ? 'dim' : 'base'});
         if (icon) button.append(icon);
-        if (ammo && entry.weapon && entry.count) label.append(make('small','cp-ammo-caliber',entry.ammoType + ' · +' + entry.count));
+        if (ammo && entry.weapon && entry.count) label.append(make('small','cp-ammo-caliber',ammoLabel(entry.ammoType,t) + ' · +' + entry.count));
         if (refund && !reason && entry.price <= rounds.human.money)
           label.append(make('small','cp-ammo-caliber',t('Click to buy','Clic pour acheter') + ' · $' + entry.price));
         const price = make('span','cp-ammo-price',refund ? '+$'+refund : (unsupported?.(entry.id) ? '' : reason) || '$' + entry.price);

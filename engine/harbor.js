@@ -747,7 +747,7 @@ function z1(i, e, t = {}) {
       ],
       { post: 1, tint: En },
     ));
-  let me = i.mats.label('QUAY 04', { color: 'white', font: 'stencil', distress: 0.35 }),
+  let me = i.mats.label(t.craneId || 'QUAI 67', { color: 'white', font: 'stencil', distress: 0.35 }),
     ee = Math.max(1, me.aspect || 6);
   {
     let R = Math.min(1.15, 8.6 / ee);
@@ -887,7 +887,7 @@ var D1 = class {
     let t = Math.imul(i + 31, 374761393) ^ Math.imul(e + 17, 668265263);
     return ((t = Math.imul(t ^ (t >>> 13), 1274126177)), ((t ^ (t >>> 16)) >>> 0) / 4294967295);
   };
-function vb(i, e) {
+function vb(i, e, shipName = 'FRIMAS') {
   let t = new io(),
     n = so(i, 'hull_paint'),
     s = so(i, 'hull_red'),
@@ -1033,7 +1033,7 @@ function vb(i, e) {
       f(r, jt(V(me - 0.95, ee - 2.45, 0.34), V(me + 0.95, ee - 2.45, 0.34), 0.42, 0.42, 0.05)));
     for (let Y of [-0.8, 0.8]) f(r, jt(V(me + Y, ee - 2.4, 0.3), V(me + Y * 1.1, ee - 1.1, 0.34), 0.5, 0.12, 0.02));
   }
-  let A = i.mats.label('KITTIWAKE', { color: 'white', font: 'sans', distress: 0.3 });
+  let A = i.mats.label(shipName, { color: 'white', font: 'sans', distress: 0.3 });
   {
     let ue = Math.min(12, 1.7 * Math.max(2, A.aspect || 6));
     (f(A.material, ul(7.6, 7.6 + ue, 10.25, 10.25 + 1.7, -1, 0.014, 10, 1)),
@@ -1277,7 +1277,7 @@ function vb(i, e) {
     { min: [37.7, -5, -13], max: [44.3, 16, -9.3] },
     { min: [rt - 7.2, 13, T], max: [rt + 7.2, 24.4, U] },
   ];
-  return { root: F, radar: ne, colliders: re, tris: t.tris, name: 'KITTIWAKE' };
+  return { root: F, radar: ne, colliders: re, tris: t.tris, name: shipName };
 }
 
 export { fn, hs, pb, ul, vb, z1, io, so, _t, xt, kr, ua, Ee, Ke, jt, Bn, rl, ns };

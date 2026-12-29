@@ -68,9 +68,9 @@ const finishes = {
   tarmac: {
     cement:['drydock-concrete','concrete'],
     deck:['ymx-terrazzo','ymx-asphalt','drydock-deck'],
-    enamel:['drydock-enamel','ymx-teal','ymx-fascia','ymx-orange','nordair-enamel'],
+    enamel:['drydock-enamel','ymx-teal','ymx-fascia','ymx-orange','tarmac-freight-enamel'],
     steel:['drydock-zinc','ymx-frames','ymx-alloy','ymx-champagne','ymx-kickplate',
-      'nordair-steel','nordair-aluminum','tarmac-brushed','tarmac-graphite','tarmac-alloy'],
+      'tarmac-freight-steel','tarmac-freight-aluminum','tarmac-brushed','tarmac-graphite','tarmac-alloy'],
     wood:['ymx-oak']
   },
   kowloon: {

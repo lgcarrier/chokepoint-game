@@ -1,4 +1,4 @@
-import {isHarbor,validateHarbor} from './maps/community/v2/harbor-format.js';
+import {isHarbor,isOriginalBlackSquall,validateHarbor} from './maps/community/v2/harbor-format.js';
 import {isDistrict,districtLimit,validateDistrict,districtBlocks} from './maps/community/v2/district.js';
 import { landscapeLimit, isLandscape, validateLandscape, buffers } from './maps/community/v2/landscape.js';
 import { presentationEntry } from './maps/community/v2/presentation.js';
@@ -208,7 +208,9 @@ import { validateV2, previewPlan } from './maps/community/v2/format.js';
     const art=isLandscape(data)||isDistrict(data)||isHarbor(data) ? presentationEntry(data.presentation) : null;
     const arid=isDistrict(data)&&data.climate==='sandstone'&&data.variants[0].id==='defusal';
     if(arid)art.loading.arid=true;
-    const preview = art?.image ?? image(data);
+    // This edition's thumbnail has the old freight logos baked into it.
+    // Its own loading painting is unmarked and already the right aspect ratio.
+    const preview = isOriginalBlackSquall(data) ? art.loading.poster : art?.image ?? image(data);
     const variants = data.variants.map(({id:mission,group=mission,names,objective}) => ({
       id:mission, group, ...(names?{names}:{}), ...(objective?{objective}:{}),
       ...(group==='solo'?{}:{defaultBots:'tactical'}), ...(art ? {loading:art.loading} : {}),
