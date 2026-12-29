@@ -2,6 +2,7 @@ import { VintageAssets } from './atlas.js';
 import { createCarrierSatchel } from './carrier.js';
 import { elevationBand, isPole, jumpStage, operatorFrame, operatorPivot } from './operator-pose.js';
 import { isKneeling, poseYaw, spriteDirection } from '../simulation/hit-volumes.js';
+import { hostageClips } from '../simulation/hostage-frames.js';
 import { CPEquipmentRules, grenadeIds as grenadeItems } from '../simulation/equipment.js';
 
 // Distance is horizontal travel since the last simulation sample. Camera-only
@@ -731,7 +732,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
           operatorFrame(rec, grid.actions, mode, locomotion, crouched, raised, jump, actionProgress);
       const readyPose = propNeeded && ['fire','fireLeft','reload'].includes(mode) &&
         grid.actions[crouched ? 'objectiveRaisedKneeling' : 'objectiveShelfStanding'];
-      const clip = grid.actions[poseFrame?.clip ?? mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
+      const clip = (hostagePose && hostageClips[mode]) ||
+        grid.actions[poseFrame?.clip ?? mode] || readyPose || (mode === 'fireLeft' && grid.actions.fire) ||
         (crouched && (grid.actions[locomotion] || grid.actions.crouch)) || grid.actions.idle;
       const step = Math.floor(rec.age * clip.fps);
       let frame = mode === 'death' ? Math.min(clip.count - 1, step) : step % clip.count;
@@ -799,7 +801,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       diagnostics.activeClips[label] = (diagnostics.activeClips[label] || 0) + 1;
       const pose = diagnostics.poses[player.id];
       Object.assign(pose, {team: player.team, skin: rec.skin, hostage: rec.hostage, visible: rec.mesh.visible,
-        action: label, clip:clipName, gait:locomotion,stance: crouched ? 'kneeling' : 'standing', item, atlas: key, direction, elevation, frame, row: rec.row, illumination: rec.lighting,
+        action: label, clip:clipName, gait:locomotion,stance: crouched || mode === 'cower' ? 'kneeling' : 'standing', item, atlas: key, direction, elevation, frame, row: rec.row, illumination: rec.lighting,
         heldProp: rec.heldProp?.visible ? variant : null});
     }
     releaseUnusedHeld();

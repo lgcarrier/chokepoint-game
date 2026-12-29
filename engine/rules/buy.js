@@ -4,6 +4,8 @@ import { CPWeaponRules, weaponModeProfile } from '../combat/firearms.js';
 import { knifeArmorRatio, knifeHitgroup, knifeRange, knifeSwing } from '../combat/knife.js';
 import { resolveRoundDamage } from '../simulation/round.js';
 import { classicHostages, hostageFrames, hostageThemes } from '../simulation/hostage-frames.js';
+import { createHostageFear } from './hostage-fear.js';
+import { createHostageMotion, createHostageRecovery } from '../bots/rescue.js';
 
 // Match-local buying and weapon selection for the tactical game controller.
 (function (CZ) {
@@ -591,6 +593,7 @@ import { classicHostages, hostageFrames, hostageThemes } from '../simulation/hos
         skin: skins[i],
         position: { ...p },
         yaw: p.yaw ?? 0,
+        cower: 0,
         health: c.hostageHealth,
         leader: null,
         rescued: false,
@@ -598,7 +601,11 @@ import { classicHostages, hostageFrames, hostageThemes } from '../simulation/hos
         used: false,
       })),
     });
-    m.damageHostage = (id, amount, attacker) => {
+    const motion = createHostageMotion(m,o.hostages);
+    const fear = createHostageFear(m,o.hostages,motion);
+    const recover = createHostageRecovery(m);
+    m.hostageGunfire = fear.gunfire;
+    m.damageHostage = (id, amount, attacker, origin) => {
       const h = o.hostages.find((h) => h.id === id);
       if (
         !h ||
@@ -609,81 +616,85 @@ import { classicHostages, hostageFrames, hostageThemes } from '../simulation/hos
         return false;
       const damage = Math.min(h.health, Math.max(0, amount));
       h.health -= damage;
+      if (damage > 0 && h.health > 0) fear.hit(h,attacker,origin);
       if (damage > 0) m.emit("hostageDamage", { id, amount: damage, attacker });
       m.award(attacker, -damage * c.hostageDamagePenalty);
       if (h.health <= 0) {
         h.leader = null;
+        fear.reset(h);
         m.award(attacker, -c.hostageKillPenalty);
         m.emit("hostageKilled", { id });
       }
       return true;
     };
+    function recruit(h,p) {
+      const reassure = h.fear === 'panic';
+      fear.reset(h,reassure ? 2 : 0);
+      h.leader = p.id;
+      if (!h.used) {
+        m.award(p.id, c.hostageUseReward + c.hostageLeadReward);
+        h.used = true;
+      }
+      m.emit("hostageFollow", { id: h.id, player: p.id });
+    }
+    function extract(h,leader) {
+      if (!(m.map.rescueZones || []).some(v => CZ.contains(v,h.position))) return false;
+      fear.reset(h);
+      h.rescued = true;
+      leader.points++;
+      m.award(leader.id, c.hostageRescueReward);
+      m.emit("hostageRescued", { id: h.id, player: leader.id });
+      return true;
+    }
     return {
       update(dt, inputs) {
         for (const h of o.hostages) {
           if (h.rescued || h.health <= 0) continue;
-          let leader = m.getPlayer(h.leader);
-          if (!leader?.alive) {
-            h.leader = null;
-            leader = null;
-          }
-          if (!leader) {
-            const p = m
-              .alive("OPS")
-              .find((p) => inputs[p.id]?.interact &&
-                (!inputs[p.id].hostageId || inputs[p.id].hostageId === h.id) &&
-                m.inRange(p, h.position));
-            if (p) {
-              if (h.actor !== p.id) h.progress = 0;
-              h.actor = p.id;
-              h.progress += dt;
-              if (h.progress >= c.hostageUseTime) {
-                h.leader = p.id;
-                h.progress = 0;
-                if (!h.used) {
-                  m.award(p.id, c.hostageUseReward + c.hostageLeadReward);
-                  h.used = true;
-                }
-                m.emit("hostageFollow", { id: h.id, player: p.id });
+          const leader = m.getPlayer(h.leader);
+          if (!leader?.alive) h.leader = null;
+          // Crossing the threshold always wins over a new cover order.
+          if (h.leader && extract(h,leader)) continue;
+          fear.update(h,h.leader && leader,dt);
+          if (!h.leader) {
+            const p = m.alive("OPS").find(p => inputs[p.id]?.interact &&
+              (!inputs[p.id].hostageId || inputs[p.id].hostageId === h.id) &&
+              m.inRange(p, h.position));
+            if (!h.fear) motion.wait(h,dt,p);
+            else if (h.fear === 'flinch') fear.flinch(h);
+            if (!p || h.actor !== p.id) h.progress = 0;
+            h.actor = p?.id ?? null;
+            if (!p || (h.progress += dt) < c.hostageUseTime-1e-8) continue;
+            if (h.fear === 'panic') {
+              for (const other of o.hostages) {
+                if (other !== h && other.fear === 'panic' && other.fearLeader === h.fearLeader &&
+                    other.health > 0 && !other.rescued && m.inRange(p,other.position)) recruit(other,p);
               }
-            } else {
-              h.progress = 0;
-              h.actor = null;
             }
+            recruit(h,p);
+            extract(h,p);
           } else {
-            if (
-              CZ.distance(h.position, leader.position) > c.hostageFollowDistance
-            )
-              m.move(
-                h,
-                leader.position,
-                dt,
-                c.hostageSpeed *
-                  (m.environment?.speedMultiplier?.(h.position) ?? 1) *
-                  (m.environment?.hostageSpeedMultiplier?.(h.position) ?? 1),
-              );
-            if (
-              (m.map.rescueZones || []).some((v) => CZ.contains(v, h.position))
-            ) {
-              h.rescued = true;
-              leader.points++;
-              m.award(leader.id, c.hostageRescueReward);
-              m.emit("hostageRescued", { id: h.id, player: leader.id });
-            }
+            if (h.fear !== 'cover') motion.follow(h,leader,dt);
+            if (h.fear === 'flinch') fear.flinch(h);
+            extract(h,leader);
           }
         }
         if (o.hostages.length && o.hostages.every((h) => h.rescued))
           m.endRound("OPS", "hostages rescued", { objective: true });
       },
       onDeath(p) {
-        for (const h of o.hostages) if (h.leader === p.id) h.leader = null;
+        for (const h of o.hostages) if (h.leader === p.id) {
+          h.leader = null;
+          fear.reset(h);
+        }
       },
       botTarget(p) {
         if (p.team === "OPS") {
+          const panic = recover(p,s.players);
+          if (panic) return panic;
           if (o.hostages.some((h) => h.leader === p.id && !h.rescued))
             return { position: CZ.groundCenter(m.map.rescueZones[0]) };
           const h = o.hostages.find(
-            (h) => !h.rescued && h.health > 0 && !h.leader,
+            (h) => !h.rescued && h.health > 0 && !h.leader && h.fear !== "panic",
           );
           if (h) return { position: h.position, interact: true };
         }

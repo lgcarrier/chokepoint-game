@@ -1,6 +1,21 @@
 import '../rules/simulation.js';
 import { hostageClips, hostageFrames, contours } from './hostage-frames.js';
 
+function hostageGait(actor, speed = 0) {
+  // Use the bent-knee, hands-up drawing on the way down and back up.
+  // A small collision correction shouldn't make a kneeling civilian walk.
+  if ((!actor.leader || actor.fear) && actor.cower >= .20) return actor.cower >= .75 ? 'cower' : 'follow';
+  if (actor.botMoving || speed > .12) return 'walk';
+  return actor.leader ? 'follow' : 'idle';
+}
+
+// Keep the original cadence for ordinary walking. Integrate the rate into
+// the clock so switching between shuffling and running preserves foot phase.
+function strideRate(speed) {
+  if (speed < 1.7) return Math.max(.75, 1 - (1.7 - speed) * .35);
+  return Math.min(1.45, 1 + Math.max(0, speed - 3) * .18);
+}
+
 // All rescue sheets use these clip timings. Choose the image once per
 // simulation tick, including on a headless host and between camera redraws.
 function resetHostagePose(actor) {
@@ -9,7 +24,7 @@ function resetHostagePose(actor) {
     actor.hostagePose = null;
     return;
   }
-  const gait = actor.leader ? 'follow' : 'idle';
+  const gait = hostageGait(actor);
   const {x,z} = actor.position;
   actor.hostagePose = {mode:gait, gait, frame:0, age:0, x, z, health:actor.health};
 }
@@ -19,14 +34,14 @@ function advanceHostagePose(actor, dt) {
   if (!pose || !actor.position || actor.rescued || actor.health <= 0) return resetHostagePose(actor);
   if (!(dt > 0)) return;
   const {x,z} = actor.position;
-  const moving = actor.botMoving || Math.hypot(x-pose.x,z-pose.z) > .12 * dt;
-  const gait = moving ? 'walk' : actor.leader ? 'follow' : 'idle';
+  const speed = Math.hypot(x-pose.x,z-pose.z) / dt;
+  const gait = hostageGait(actor, speed);
   // A new impact restarts the reaction, even during another hit. Pellets
   // from one discharge all resolve against the same preceding image.
   const hit = actor.health < pose.health;
   const reacting = pose.mode === 'hit' && pose.age + dt + 1e-9 < hostageClips.hit.count / hostageClips.hit.fps;
   const mode = hit || reacting ? 'hit' : gait;
-  const age = hit || mode !== pose.mode ? 0 : pose.age + dt;
+  const age = hit || mode !== pose.mode ? 0 : pose.age + dt * (mode === 'walk' ? strideRate(speed) : 1);
   const clip = hostageClips[mode];
   const frame = Math.floor((age + 1e-9) * clip.fps) % clip.count;
   Object.assign(pose, {mode, gait, frame, age, x, z, health:actor.health});
@@ -122,7 +137,7 @@ function hostageRow(actor) {
       !(actor.id?.startsWith?.('hostage-') || (actor.health!=null && actor.alive==null))) return;
   const sheet = hostageFrames[actor.skin] ?? hostageFrames.hostage;
   const pose = actor.hostagePose;
-  const clip = sheet[pose?.mode] ?? (actor.leader ? sheet.follow : sheet.idle);
+  const clip = sheet[pose?.mode] ?? sheet[hostageGait(actor)];
   return clip[pose?.frame ?? 0] ?? clip[0];
 }
 
@@ -314,9 +329,9 @@ function viewBands(actor, viewYaw, objective) {
         actor.hitboxScale = 1;
       }
     }
-    function update(dt) {
+    function update(dt, advanceCivilians = true) {
       const {players, objective} = getMatch().state;
-      for (const actor of objective.hostages || []) advanceHostagePose(actor,dt);
+      if (advanceCivilians) for (const actor of objective.hostages || []) advanceHostagePose(actor,dt);
       const delta = Math.min(1, Math.max(0, dt) / .1);
       for (const actor of players) {
         if (actor.human) continue;

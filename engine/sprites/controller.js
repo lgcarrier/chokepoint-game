@@ -102,7 +102,7 @@ async function dm(i) {
     state.lastShot = state.t;
     origin.copy(player.eye || camera.position);
     const hit = CPWeaponRules.firePellets(weapon, origin, camera.quaternion, Vector3,
-      modes.random, i.combat, direction);
+      modes.random, i.combat, direction, i.matchRounds);
     if (hit?.point) end.copy(hit.point);
     else end.copy(origin).addScaledVector(direction, weapon.profile.maxDistance || 300);
     muzzleWorld(muzzle);

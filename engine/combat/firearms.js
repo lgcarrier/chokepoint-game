@@ -98,11 +98,12 @@ const CPWeaponRules = {
     do{x=rng()+rng()-1;y=rng()+rng()-1;}while(pellets>1&&x*x+y*y>1);
     return {x:x*spread,y:y*spread};
   },
-  firePellets(weapon,origin,quaternion,Vector,rng,combat,outDirection){
+  firePellets(weapon,origin,quaternion,Vector,rng,combat,outDirection,match,shooter=match?.human){
     const profile=weapon.cpEffectiveProfile||weapon.profile,pellets=profile?.pellets||1,range=profile?.maxDistance||300;
     const spread=profile?.shotgunSpread??weapon.spread;
     const shot = profile && combat.beginWeaponShot?.(profile);
     const impactGroup = pellets>1 ? shot || {} : undefined;
+    const segments = match?.hostageGunfire ? [] : null;
     let result=null;
     for(let pellet=0;pellet<pellets;pellet++){
       let x,y;
@@ -114,9 +115,10 @@ const CPWeaponRules = {
       }
       const direction=new Vector(x,y,-1).normalize().applyQuaternion(quaternion);
       if(pellet===0)outDirection.copy(direction);
-      const hit=combat.playerShot(origin,direction,{damage:profile?.damage??weapon.damage,range,profile,shot,impactGroup,damageAtDistance:profile?distance=>CPWeaponRules.damageAtDistance(profile,distance):null});
+      const hit=combat.playerShot(origin,direction,{damage:profile?.damage??weapon.damage,range,profile,shot,impactGroup,segments,damageAtDistance:profile?distance=>CPWeaponRules.damageAtDistance(profile,distance):null});
       if(pellet===0)result=hit;
     }
+    if (segments) match.hostageGunfire?.(shooter,segments);
     return result;
   },
 };
@@ -288,8 +290,12 @@ export function tracePlayerPellet(physics, origin, dir, profile, options, {
     if (enemy) {
       const base=(options.damageAtDistance?options.damageAtDistance(total):CPWeaponRules.damageAtDistance(profile,total))*multiplier;
       last=actorHit(enemy,base,total,pass>0);
+      options.segments?.push({from:start,to:last?.shield?.point ?? enemy.point ?? start.clone().addScaledVector(dir,segment)});
       break;
     }
+    // Record open air only. A verified exit starts a separate segment,
+    // while a stopped bullet cannot frighten someone beyond the wall.
+    options.segments?.push({from:start,to:wall?.point ?? start.clone().addScaledVector(dir,segment)});
     if (!wall) break;
     last={point:wall.point,normal:wall.normal,dist:total,surface:wall.surface,enemy:null,dir,from:'player',impactGroup:options.impactGroup};
     worldHit(last);

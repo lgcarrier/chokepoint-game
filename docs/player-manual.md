@@ -61,6 +61,8 @@ As the carrier, enter **A** or **B** and look for the plant prompt. Stop moving 
 
 **Spec-Ops** must bring every hostage into a rescue zone. Face a hostage at close range and hold **E** for 0.6 seconds. Repeat for each person you want to lead. Check the **Escorting** count, then walk far enough into the zone for the last hostage to cross. If an escort dies, another teammate can recruit the stranded hostages.
 
+If shots pass close, hostages duck. Under sustained fire they seek cover. Stay nearby and they’ll follow again after two quiet seconds. If you go more than 6 m away and out of sight for three seconds, look for **H!**. Return, face the frightened hostage and hold **E** for 0.6 seconds. A nearby teammate or bot can also reassure them. One hold can bring back several members of the same group within sight and reach.
+
 **Mercs** guard the hostages and block the rescue routes. Friendly fire is off, but either side can hurt hostages. Each point of hostage damage costs $20, with an additional $2,500 penalty for a kill. If a hostage dies, Spec-Ops can still win by eliminating the Mercs.
 
 ### VIP Escort

@@ -5,7 +5,7 @@
 Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
 - **Solo** offers 26 maps, 46 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
-- **Multiplayer** supports Bomb Defusal on Frimas, Gorge, Line 42, Spillway, Ruelle, Ferry, Béton and Sugar Shack. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
+- **Multiplayer** supports Bomb Defusal on Frimas, Gorge, Line 42, Spillway, Ruelle, Ferry, Béton and Sugar Shack. The matching server build also offers [Hostage Rescue](docs/hostage-rescue.md) on maps with a rescue layout. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
 
 [Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
 

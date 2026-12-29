@@ -255,7 +255,10 @@ function createTacticalRadar(G, rounds, map, visiblePoint, eyeHeight) {
     }
     if (human.team === 'OPS') {
       ctx.globalAlpha = .7+.3*Math.sin(time*9);
-      for (const h of obj.hostages || []) if (!h.rescued && h.health>0) circle(...project(h.position),4,'#38bdf8',true);
+      for (const h of obj.hostages || []) if (!h.rescued && h.health>0) {
+        if (h.fear === 'panic') label(...project(h.position),'H!','#fbbf24');
+        else circle(...project(h.position),4,'#38bdf8',true);
+      }
       ctx.globalAlpha = 1;
     } else if (!obj.resolution && (obj.dropped || (obj.planted && obj.position))) {
       const [x,y] = project(obj.dropped || obj.position);

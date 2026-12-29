@@ -35,10 +35,10 @@ function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
   }
   // Probes and knife swings stop at cover. Only a fired round can verify
   // an exit and continue, using the same travel and damage as a human shot.
-  function pellet(bot,direction,profile,impactGroup){
+  function pellet(bot,direction,profile,impactGroup,segments){
     const origin=vec(bot.position),dir=vec(direction);
     origin.y+=eyeHeight(bot);
-    const result=tracePlayerPellet(G.physics,origin,dir,profile,{impactGroup},{
+    const result=tracePlayerPellet(G.physics,origin,dir,profile,{impactGroup,segments},{
       raycastActors:(from,ray,limit,eye)=>raycastActors(from,ray,limit,bot.id,eye),
       worldHit:hit=>G.events?.emit?.('impact',{...hit,from:'enemy',source:bot}),
       actorHit(hit,damage,dist,wallbang){
@@ -93,13 +93,15 @@ function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
     const base=options.profile?aimWithRecoil(normalized(options.direction),bot?.punch):normalized(options.direction),hits=[];
     if(!base||!bot?.position)return {hits,direction:base};
     const profile=options.profile||{},pellets=Math.max(1,Math.min(32,Math.floor(options.pellets||profile.pellets||1)));
-    const spread=Math.max(0,Number(profile.shotgunSpread??options.spread)||0),range=options.profile?(profile.maxDistance||300):knifeRange(options.secondaryKnife),random=getMatch().random;
+    const match=getMatch(),random=match.random;
+    const spread=Math.max(0,Number(profile.shotgunSpread??options.spread)||0),range=options.profile?(profile.maxDistance||300):knifeRange(options.secondaryKnife);
     const impactGroup=pellets>1?{}:undefined;
+    const segments=options.profile && match.hostageGunfire ? [] : null;
     counters.shots++;let first=null,firstDistance=range,contact='miss';
     for(let i=0;i<pellets;i++){
       const offset=options.profile ? CPWeaponRules.sampleSpread(pellets,spread,random) : {x:0,y:0};
       const dir=directionWithSpread(base,offset.x,offset.y);if(!first)first=dir;
-      const result=options.profile ? pellet(bot,dir,profile,impactGroup) : trace(bot,dir,range);
+      const result=options.profile ? pellet(bot,dir,profile,impactGroup,segments) : trace(bot,dir,range);
       if(i===0){firstDistance=result.dist;contact=result.kind;}
       counters.pellets++;
       // Only resolveShot represents a discharge. Aim and visibility probes also call trace.
@@ -119,6 +121,7 @@ function createMatchBotCombat(G,{getMatch,raycastActors,eyeHeight}) {
         if(result.kind==='ballistic_shield')counters.blockedBallisticShield++;
       }
     }
+    if (segments) match.hostageGunfire(bot,segments);
     return {hits,direction:first||base,distance:firstDistance,contact};
   }
   return {resolveShot,canFire,canFireAt,inspectRay,aimHeight,aimWithRecoil,diagnostics:()=>({...counters}),reset};

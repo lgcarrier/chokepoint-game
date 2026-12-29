@@ -28,8 +28,8 @@ export function startGrenadeRecovery(actor, now) {
 
 // Sample the same body point for range and cover. The crouched hull is half
 // as tall as the standing hull. Camera and animation easing do not move it.
-export function fragTarget(feet, crouching) {
-  return new Vector3(feet.x, feet.y + (crouching ? .4 : .8), feet.z);
+export function fragTarget(feet, crouching, hostagePose) {
+  return new Vector3(feet.x, feet.y + (crouching || hostagePose?.mode === 'cower' ? .4 : .8), feet.z);
 }
 
 export function blastAt(physics, position, point, damage, radius, type) {
@@ -239,11 +239,13 @@ export function createRoundEquipment({ match, physics, getAI, eyeHeight, resolve
   }
 
   function blast(position, damage, radius, type, ownerId, blind) {
-    for (const actor of state.players) {
-      if (!actor.alive) continue;
-      const point = fragTarget(actor.position, actor.crouching);
+    const targets = state.objective?.kind === 'hostage'
+      ? state.players.concat(state.objective.hostages) : state.players;
+    for (const actor of targets) {
+      if (actor.rescued || !(actor.alive ?? actor.health > 0)) continue;
+      const point = fragTarget(actor.position, actor.crouching, actor.hostagePose);
       const amount = blastAt(physics, position, point, damage, radius, type);
-      if (amount > 0) resolveDamage(actor, amount, ownerId, { armorRatio: .5, hitgroup: 'generic', type, ownerId, blind });
+      if (amount > 0) resolveDamage(actor, amount, ownerId, { armorRatio: .5, hitgroup: 'generic', type, ownerId, blind, blastOrigin:position });
     }
     event('detonate', { type, ownerId, position, damage, radius });
   }

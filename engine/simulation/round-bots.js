@@ -122,6 +122,8 @@ export function createRoundBots(G, {
   }
   const hooks = {
     lineOfSight: visible,
+    hostageSight: nav.lineOfSight,
+    hostageWalk: nav.directWalk,
     movePlayer: moveActor,
     settlePlayer: nav.settle,
     beforeBots(dt) {

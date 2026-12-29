@@ -4,6 +4,7 @@ import { CPEquipmentRules, grenadeIds, startGrenadeRecovery } from './equipment.
 import { createHumanMovement } from './human-movement.js';
 import { createHumanCombat } from './human-combat.js';
 import { validRadio } from './radio.js';
+import { selectHostage } from './round.js';
 
 const buttons = new Set(['fire','ads','secondary','reload','jump','walk','crouch','interact']);
 const purchases = new Set(['primammo','secammo','autobuy','rebuy']);
@@ -59,6 +60,11 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
   function eye(actor) {
     const {x,y,z} = actor.position;
     return new Vector3(x,y+eyeHeight(actor),z);
+  }
+
+  function hostageTarget(actor) {
+    if (actor?.human && state.objective.kind === 'hostage')
+      return selectHostage(match,actor,eye(actor),humanAim(actor));
   }
 
   function validate(commands) {
@@ -119,7 +125,13 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     const human = kind==='human';
     if (actor.human===human) return false;
     const yaw = actor.yaw ?? 0, pitch = actor.pitch ?? 0;
-    match.mode.cancelInteraction(actor);
+    match.mode.cancelInteraction?.(actor);
+    for (const h of state.objective.hostages || []) {
+      if (h.actor === id && h.progress > 0) {
+        h.actor = null;
+        h.progress = 0;
+      }
+    }
     cancelActions(actor);
     // Humans act before the match clock advances and bots act just after.
     // Translate an active deadline so a handoff cannot add or skip a tick.
@@ -193,7 +205,7 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     }
     if (input.drop) {
       if (input.drop==='bomb') {
-        if (actor.onGround) match.mode.drop(actor);
+        if (actor.onGround) match.mode.drop?.(actor);
       } else if (match.drop(id,{weaponOnly:true})) {
         actor.drawUntil = state.elapsed+CZ.botDrawSeconds;
         actor.scoped = false;
@@ -203,11 +215,16 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
       return;
     }
     const use = input.interact && !actor.reload && !(actor.drawUntil>state.elapsed);
-    if (use && (o.carrier===id && match.mode.siteFor(actor) || match.mode.canDefuse(actor))) {
+    const hostage = use && hostageTarget(actor);
+    if (hostage) {
+      blocked();
+      return {interact:true, moving, hostageId:hostage.id};
+    }
+    if (use && o.kind==='defusal' && (o.carrier===id && match.mode.siteFor(actor) || match.mode.canDefuse(actor))) {
       blocked();
       return {interact:true, moving, stance:actor.crouching?'kneeling':'standing'};
     }
-    if (use && match.mode.canRecover(actor)) {
+    if (use && o.kind==='defusal' && match.mode.canRecover(actor)) {
       blocked();
       return {recoverBomb:true};
     }
@@ -256,5 +273,5 @@ export function createHumanControllers({match, seats, physics, bots, equipment, 
     return inputs;
   }
 
-  return {reset,cancelActions,stow,validate,update,setController,eyeHeight,eye,movementState:movement.capture};
+  return {reset,cancelActions,stow,validate,update,setController,eyeHeight,eye,hostageTarget,movementState:movement.capture};
 }

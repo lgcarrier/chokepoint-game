@@ -6,6 +6,7 @@ import '../rules/demolition.js';
 import { MATCH_ROUND_CONFIG } from '../rules/config.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { createDefusalBotObjectives } from '../bots/defusal.js';
+import { createRescueBotObjectives } from '../bots/rescue.js';
 import { createSimulationPolicy } from '../bots/policy.js';
 import { actorEyeHeight, createRoundBots } from './round-bots.js';
 import { roundConfig, resolveRoundDamage } from './round.js';
@@ -19,13 +20,23 @@ import { MAX_REWIND_TICKS } from './hit-volumes.js';
 export const TICK_RATE = 60;
 // Increment for incompatible controller, simulation or snapshot contracts.
 export const FRIMAS_PROTOCOL = 7;
-export { MULTIPLAYER_MAPS } from './multiplayer-maps.js';
+export { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS } from './multiplayer-maps.js';
 export { MAX_REWIND_TICKS };
 const dt = 1 / TICK_RATE;
 
-// One isolated Bomb Defusal match. The host assigns controllers and
+// Only send the chosen image and public objective state. Never retain
+// references to mutable poses, pathfinding or the host's reaction timers.
+function civilianSnapshot(h) {
+  const {id, skin, position, yaw, health, leader, used, rescued, progress, cower, fear, fearLeader, hostagePose} = h;
+  const {x,y,z} = position;
+  return {id, skin, position:{x,y,z}, yaw, health, leader, used, rescued, progress,
+    actor:progress > 0 ? h.actor : null, cower, fear: fear ?? null, fearLeader: fearLeader ?? null,
+    hostagePose:hostagePose && {mode:hostagePose.mode, gait:hostagePose.gait, frame:hostagePose.frame}};
+}
+
+// One isolated match. The host assigns controllers and
 // advances time. The returned state is privileged and for local use only.
-export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
+export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal', seed = 18, model = null, humans = [], teamSizes, onEquipment, maxRewindTicks = 0 } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) {
     throw RangeError('Expected a seed between 1 and 4294967295');
   }
@@ -44,15 +55,17 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
   if (seats.size && model) throw Error('Human seats require scripted bots');
   let controllers;
   const eyeHeight = actor => actor.human ? controllers.eyeHeight(actor) : actorEyeHeight(actor);
-  const { physics, map, surfaces } = createFrimasWorld({
+  const { physics, map, surfaces, rescueBots } = createFrimasWorld({
     player:actor => ({eye:controllers.eye(actor),crouching:actor.crouching,tuning:CZ.movement}),
     direction:(out,actor) => humanAim(actor,out),
-  }, mapId);
+  }, mapId, variant);
+  const rescue = variant === 'hostage';
   const host = { THREE: { Vector3 }, physics };
   const config = roundConfig(MATCH_ROUND_CONFIG, {
-    mode:'defusal', settings:CZMatchRules.settings('defusal','chokepoint'),
+    mode:variant, settings:CZMatchRules.settings(variant,'chokepoint'),
     tactical:true, firearms:Object.keys(CP_WEAPON_DATA.guns),
   });
+  if (rescue) config.hostageSpeed = 4.9;
   let tick = 0, round = 0, clock = 0, hearing;
   const channels = createRadioChannels((command,sender) => {
     if (!seats.size) return;
@@ -61,14 +74,13 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
   });
   const blinded = bot => bot.visionBlockedUntil > state.elapsed;
   const bots = createRoundBots(host, {
-    map, tactical:true, createBotObjective:createDefusalBotObjectives, eyeHeight,
+    map, tactical:true, createBotObjective:rescue ? rescueBots ?? createRescueBotObjectives : createDefusalBotObjectives, eyeHeight,
     sampleFootsteps:seconds => hearing.sampleFootsteps(seconds),
     blinded,
     onRadioContact:sender => channels.admit(clock, 'enemyspot', sender),
     onGrenade:sender => channels.admit(clock, 'grenade', sender),
   });
-  const hooks = {
-    ...bots.hooks,
+  const objectiveHooks = rescue ? {hostageRoster:{mapId}} : {
     stationaryDefuse:true,
     defuseView:actor => ({eye:controllers.eye(actor),direction:humanAim(actor)}),
     bombPosition:surfaces.groundPosition,
@@ -77,7 +89,8 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     canMaintainPlant:surfaces.canMaintainPlant,
     canUsePlantedBomb:surfaces.canUsePlantedBomb,
   };
-  const match = CZ.createMatch({ config, map, mode:'defusal', playerTeam:'spectator', humanSeats:seats, teamSizes, seed, hooks });
+  const hooks = {...bots.hooks, ...objectiveHooks};
+  const match = CZ.createMatch({ config, map, mode:variant, playerTeam:'spectator', humanSeats:seats, teamSizes, seed, hooks });
   const { state } = match;
   const getAI = () => bots.ai;
   hearing = createRoundHearing({ match, map, physics, getAI, aimHeight:eyeHeight });
@@ -110,7 +123,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     }
     hearing.onEvent(event);
   };
-  bots.installBrain(match, seed, (target, origin) =>
+  bots.installBrain(match, seed, rescue ? undefined : (target, origin) =>
     surfaces.approachFeet(target, origin, 1.8, 1.68, config.defuseDistance));
   if (model) {
     host.botPolicy = createSimulationPolicy(host, {
@@ -126,7 +139,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     bots.reset();
     host.cpEquipment.reset();
     bots.hitVolumes.reset();
-    surfaces.reset();
+    surfaces?.reset();
     controllers.reset();
   }
   resetRound();
@@ -152,7 +165,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     match.tick(dt, inputs, dt);
     if (state.round !== round) resetRound();
     bots.afterTick(dt);
-    surfaces.stepPlanter(match, dt);
+    surfaces?.stepPlanter(match, dt);
     clock += dt;
     tick++;
     if (maxRewindTicks && (state.phase==='live' || state.phase==='planted'))
@@ -160,7 +173,11 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     return state;
   }
 
-  return { step, state, seed, mapId, get tick() { return tick; },
+  return { step, state, seed, mapId, variant, get tick() { return tick; },
+    hostageTarget(id) { return controllers.hostageTarget(match.getPlayer(id)); },
+    objectiveSnapshot() {
+      return rescue ? {kind:variant,hostages:state.objective.hostages.map(civilianSnapshot)} : state.objective;
+    },
     canBuy(id) { return !!match.canBuy(id); },
     refunds(id) {
       const refundable = match.refundable(id);
@@ -175,7 +192,8 @@ export function createFrimasSimulation({ mapId = 'frontenac', seed = 18, model =
     // Network interest uses the same sight samples, walls and smoke as the
     // match. Never trust a browser's list of visible opponents.
     canSee(observerId,targetId) {
-      const observer=match.getPlayer(observerId), target=match.getPlayer(targetId);
+      const observer=match.getPlayer(observerId), target=match.getPlayer(targetId) ??
+        state.objective.hostages?.find(h=>h.id===targetId && h.health>0 && !h.rescued);
       return !!(observer?.alive && target?.position && bots.visiblePoint(observer,target));
     },
     canSeePoint(observerId,point) {

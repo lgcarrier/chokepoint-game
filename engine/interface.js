@@ -285,15 +285,9 @@ function installMatchRoundUI(G, rounds, radar) {
       return t('Escort the VIP','Escorter le VIP')+' · '+exits+' · '+Math.ceil(o.vip.health)+' '+t('HP','PV');
     }
     if (!defusal) {
-      let escorted = 0, rescued = 0;
-      for (const h of o.hostages) {
-        if (h.rescued) rescued++;
-        else if (h.leader === human.id && h.health > 0) escorted++;
-      }
       if (s.phase === 'freeze')
         return human.team === 'OPS' ? t('Rescue hostages','Secourir les otages') : t('Guard hostages','Garder les otages');
-      const count = t('Hostages','Otages') + '  ' + rescued + '/' + o.hostages.length;
-      return escorted ? count + ' · ' + t('Escorting ','En escorte ') + escorted : count;
+      return hostageStatus(o,human,t);
     }
     if (o.resolution) return (o.resolution === 'defused' ? t('Defused','Désamorcé') : t('Detonated','Explosé')) + ' · ' + o.site;
     if (o.planted) return (human.team === 'OPS' ? t('Defuse','Désamorcer') : t('Defend','Défendre')) + ' · ' + o.site;
@@ -520,3 +514,21 @@ function installMatchRoundUI(G, rounds, radar) {
 }
 
 export { installMatchRoundUI };
+
+// Used by the offline HUD and the multiplayer snapshot client.
+export function hostageStatus(objective, human, t) {
+  let following = 0, rescued = 0, cover = 0, panic = 0;
+  for (const h of objective.hostages) {
+    if (h.rescued) rescued++;
+    else if (h.health > 0 && human?.team === 'OPS') {
+      if (h.fear === 'panic') panic++;
+      else if (h.fear === 'cover') cover++;
+      else if (h.leader === human.id) following++;
+    }
+  }
+  const parts = [t('Hostages','Otages')+'  '+rescued+'/'+objective.hostages.length];
+  if (following) parts.push(t('Escorting ','En escorte ')+following);
+  if (cover) parts.push(cover+t(' in cover',' à couvert'));
+  if (panic) parts.push('H! '+panic+t(' to reassure',' à rassurer'));
+  return parts.join(' · ');
+}

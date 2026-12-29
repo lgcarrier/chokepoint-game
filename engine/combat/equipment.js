@@ -291,12 +291,12 @@ function installCPEquipment(G){
   function blast(position,damage,radius,type,ownerId,blind=false,humanThrow){
     for(const enemy of G.enemies.list||[]){
       if(!enemy.alive)continue;
-      const point=type==='frag_grenade' ? fragTarget(enemy.pos,enemy.roundActor?.crouching??enemy.crouching)
+      const point=type==='frag_grenade' ? fragTarget(enemy.pos,enemy.roundActor?.crouching??enemy.crouching,enemy.roundActor?.hostagePose)
         : enemy.pos.clone().add(new T.Vector3(0,.8,0));
       const amount=blastAt(G.physics,position,point,damage,radius,type);
       if(!amount)continue;
       const direction=point.clone().sub(position).normalize();
-      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind,humanThrow});else enemy.damage(amount,point,direction,'body');
+      if(G.cpCombat?.damageEnemy)G.cpCombat.damageEnemy(enemy,amount,point,direction,'generic',{armorRatio:.5,type,ownerId,blind,humanThrow,blastOrigin:position});else enemy.damage(amount,point,direction,'body');
     }
     const point=type==='frag_grenade' ? fragTarget(G.player.pos,G.player.crouching) : G.player.eye.clone();
     const amount=blastAt(G.physics,position,point,damage,radius,type);
@@ -373,7 +373,7 @@ function installCPEquipment(G){
     G.weapon.startCycle(profile);
     const origin=G.player.eye.clone(),direction=new T.Vector3(),rng=G.cpModes.random;
     const spread=CPWeaponRules.prepareAccuracy(profile,G.player,ballisticShieldAccuracy,elapsed,{silenced:!!profile.silenced});
-    const hit=CPWeaponRules.firePellets({profile,spread,damage:profile.damage},origin,G.camera.quaternion,T.Vector3,rng,G.combat,direction);
+    const hit=CPWeaponRules.firePellets({profile,spread,damage:profile.damage},origin,G.camera.quaternion,T.Vector3,rng,G.combat,direction,G.matchRounds);
     const muzzle=G.weapon.visualMuzzleWorld?.(new T.Vector3())||origin.clone().addScaledVector(direction,.5),end=hit?.point||origin.clone().addScaledVector(direction,profile.maxDistance);
     if(G.vintageAssets)G.vintageAssets.queueTracer(muzzle,end,ballisticShieldCompanion);
     else if(G.weapon.queueVisualTracer)G.weapon.queueVisualTracer(end);

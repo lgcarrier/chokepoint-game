@@ -52,6 +52,7 @@ export function createRoundHearing({ match, map, physics, getAI, aimHeight }) {
     emit, surfaceAt,
     sampleFootsteps(dt) {
       for (const player of match.state.players) footfalls.sample(player, dt);
+      for (const civilian of match.state.objective?.hostages || []) footfalls.sample(civilian, dt);
     },
     onEvent(event) {
       emit(roundSound(event, match.getPlayer(event.player), aimHeight, true));

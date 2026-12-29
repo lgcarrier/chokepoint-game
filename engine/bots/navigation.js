@@ -1,3 +1,4 @@
+import { hostageBlocker, hostageSpacing } from './rescue.js';
 
 // Automatic doors should respond to every living round participant. During
 // ordinary missions (or before rounds initialize), preserve the native player.
@@ -97,6 +98,10 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
   }
 
   function keepsCourse(a,b) {
+    // The same operator can switch to picking up another captive mid-escort.
+    // Their own followers must still yield when the operator doubles back.
+    if (!a.team && a.leader===b.id) return false;
+    if (!b.team && b.leader===a.id) return true;
     const [first,second]=String(a.id)<String(b.id)?[a,b]:[b,a];
     const key=JSON.stringify([first.id,second.id]);
     const facts=[!!first.anchored,!!second.anchored,!!first.escort,!!second.escort,!!first.urgent,!!second.urgent].join('/');
@@ -495,6 +500,17 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
   function movePlayer(actor,target,dt,speed,options={}) {
     if(tactical&&!actor.human&&actor.team)return tacticalMove(actor,target,dt,speed,options??{});
     const pos=vec(actor.position), key=actor.id ?? actor;
+    if (!actor.team && target.localStep) {
+      // Waiting and sidestepping must not snap to graph nodes, go around
+      // a partition, walk off a ledge or replace the current escort route.
+      const end=vec(target), length=distance(pos,end);
+      if (!(length>0 && dt>0) || !physics.nav.clearLine(pos,end)) return actor.position;
+      const scale=Math.min(speed,length/dt)/length;
+      const velocity=new V((end.x-pos.x)*scale,-.1,(end.z-pos.z)*scale);
+      const contact=physics.moveCapsule(pos,velocity,dt,.32,1.8,true);
+      if (!contact.onGround || contact.hitWall || Math.abs(pos.y-actor.position.y)>.14) return actor.position;
+      return {x:pos.x,y:pos.y,z:pos.z};
+    }
     let state=routes.get(key);
     if(!state || distance(state.target,target)>.65 || Math.abs(state.target.y-target.y)>.5 || state.age>2 && !state.path?.[state.index]?.dropLanding || state.stuck>.8) {
       state={...state,target:{...target},path:findPath(pos,target),index:0,age:0,stuck:0,verticalVelocity:state?.verticalVelocity ?? 0}; routes.set(key,state);
@@ -505,12 +521,19 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
       while(state.index<state.path.length-1 && distance(pos,state.path[state.index])<.25) {
         const next=state.path[state.index];
         if(next.dropLanding && (!actor.onGround || Math.abs(pos.y-next.y)>.12)) break;
+        // The graph can insert a short connector around a corner. The
+        // following civilian must clear the wall before cutting that turn.
+        if(!actor.team && actor.leader && distance(pos,next)>.015 &&
+           !physics.nav.clearLine(pos,state.path[state.index+1])) break;
         state.index++;
       }
       goal=state.path[state.index];
       // The final graph node is already snapped to the target's valid floor.
       if(state.index===state.path.length-1 && physics.nav.clearLine(pos,vec(target))) goal=target;
-
+      // At a tight turn the capsule can still catch on a corner that the
+      // sampled graph edge misses. Take a checked step to clear the lip.
+      if(!actor.team && actor.leader && actor.onGround && state.stuck>.12 && !goal.dropLanding)
+        goal=correction(pos,goal) ?? goal;
     }
     // Continue falling through the native swept capsule even if the graph
     // cannot resolve an airborne position after leaving a stair or ledge.
@@ -534,6 +557,8 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
       if (!(step>0)) return;
       const pos=vec(actor.position),before=pos.clone();
       physics.moveCapsule(pos,new V(x*step/dt,-.1,z*step/dt),dt,.28,actor.team ? (actor.crouching ? CZ.movement.crouchHeight : CZ.movement.standHeight) : 1.8,true);
+      // A late player nudge must not undo the space left by the escort.
+      if(!actor.team && hostageBlocker(living,actor,before,pos))return;
       remaining.set(actor,Math.max(0,remaining.get(actor)-distance(before,pos)));
       actor.position={x:pos.x,y:pos.y,z:pos.z};
     }
@@ -541,10 +566,11 @@ function createMatchRoundNav(G, map, {tactical=false}={}) {
       const a=living[i],b=living[j];
       if(Math.abs(a.position.y-b.position.y)>1)continue;
       let dx=a.position.x-b.position.x,dz=a.position.z-b.position.z;
-      const d=Math.hypot(dx,dz); if(d>=.58)continue;
+      const spacing=!a.team && !b.team ? hostageSpacing : .58;
+      const d=Math.hypot(dx,dz); if(d>=spacing-1e-8)continue;
       if(d<1e-6){const angle=((i+1)*2.399963229728653+(j+1)*.61803398875);dx=Math.cos(angle);dz=Math.sin(angle);}
       else {dx/=d;dz/=d;}
-      const correction=.58-d;
+      const correction=spacing-d;
       if(tactical) {
         const rank=p=>({...frame.get(idOf(p)),id:idOf(p),anchored:!!anchored(p),waited:frame.get(idOf(p))?.waited??0});
         const yields=keepsCourse(rank(a),rank(b))?b:a;

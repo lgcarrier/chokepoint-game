@@ -19,7 +19,7 @@ function footfalls(G){
   };
 }
 
-export function roundMap(G,rescue){
+export function roundMap(G,rescue,mission=globalThis.__CHOKEPOINT_MAP?.variant){
   const l=G.level.layout,{floor,staging}=createDefusalLocations(G,'Gorge');
   const at=pts=>pts.map(p=>floor(...p)),spawns={},buyZones={};
   for(const team of ['OPS','MRC']){
@@ -33,7 +33,6 @@ export function roundMap(G,rescue){
     return {...map,sites:l.sites,crates:l.crates,staging,siteGoals:{A,B},
       sitePositions:{A:[A,...at([[58,9.5,15],[69,9.5,24]])],B:[B,...at([[74,1.5,64],[81,1.5,72]])]}};
   }
-  const mission=globalThis.__CHOKEPOINT_MAP?.variant;
   return {...map,missionTeam:mission==='gorge_church_siege'?'OPS':mission==='gorge_high_ground_hold'?'MRC':undefined,
     hostages:at(l.hostages),rescueGoal:floor(...l.rescueGoal),rescueZones:l.rescueZones,
     guardPositions:at([[61.5,9.5,12.5],[68,9.5,18.6],[48,8,19.5],[74,4.5,44],[74,1.5,72]]),

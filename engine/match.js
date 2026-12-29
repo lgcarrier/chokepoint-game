@@ -1,8 +1,8 @@
 import { createVintageActors } from './sprites/actors.js';
-import { MULTIPLAYER_MAPS } from './simulation/multiplayer-maps.js';
+import { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS } from './simulation/multiplayer-maps.js';
 import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
 import { hitScale } from './simulation/hit-volumes.js';
-import { resolveRoundDamage, roundConfig } from './simulation/round.js';
+import { resolveRoundDamage, roundConfig, selectHostage } from './simulation/round.js';
 import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
 import { grenadeIds } from './simulation/equipment.js';
@@ -460,34 +460,44 @@ async function installMatchRounds(G, config, {
   }
 
   function canUseHostage() {
-    if (mode === 'vip' || !human?.alive || human.team !== 'OPS' || match.state.phase !== 'live' || ui?.open) return null;
-    const eye = player.eye;
-    const facing = new Vector3();
-    G.camera.getWorldDirection(facing);
-    let selected = null, distance = Infinity;
-    for (const h of hostages()) {
-      if (h.health <= 0 || h.rescued || h.leader || CZ.distance(human.position, h.position) > matchConfig.interactionDistance) continue;
-      const body = vec(h.position, .97);
-      const offset = body.clone().sub(eye);
-      if (offset.dot(facing) < offset.length() * .52 || !visible(human.position, h.position)) continue;
-      if (offset.lengthSq() < distance) { selected = h; distance = offset.lengthSq(); }
-    }
-    return selected;
+    if (mode !== 'hostage' || !human?.alive || ui?.open) return null;
+    return selectHostage(match,human,player.eye,G.camera.getWorldDirection(new Vector3()));
   }
 
   function closestDrop() {
     return match.state.drops.find(d => match.freeSlot(human,d.item) && CZ.distance(d.position, human.position) <= matchConfig.pickupDistance && visible(human.position, d.position));
   }
 
-  function updateMarkers() {
-    const unaided = hostages().filter(h => h.health > 0 && !h.rescued && !h.leader);
-    const rescue = hostages().some(h => h.leader === human?.id && !h.rescued);
-    const key = human?.alive ? [human.team, rescue, ...unaided.map(h => h.id)].join(':') : 'spectator';
-    if (key === markerKey) return;
+  // HUD elements are cached by objective ID. Keep their world anchors live
+  // as waiting civilians take small steps, without rebuilding the HUD.
+  const hostageMarkers = [];
+  function trackHostages(group) {
+    const pos = new Vector3();
+    const update = () => group.reduce((p,h) => p.add(h.position),pos.set(0,0,0)).divideScalar(group.length);
+    hostageMarkers.push(update);
+    return update();
+  }
+
+  function updateMarkers(human = api.human) {
+    const civilians = hostages();
+    const waiting = civilians.filter(h => h.position && h.health > 0 && !h.rescued && !h.leader);
+    const panic = human?.team === 'OPS' ? waiting.filter(h => h.fear === 'panic') : [];
+    const unaided = waiting.filter(h => !panic.includes(h));
+    const rescue = civilians.some(h => h.leader === human?.id && !h.rescued);
+    const key = human?.alive ? [match.state.round, human.id, human.team, rescue, ...panic.map(h => h.id), "waiting", ...unaided.map(h => h.id)].join(':') : 'spectator';
+    if (key === markerKey) {
+      for (const update of hostageMarkers) update();
+      return;
+    }
+    hostageMarkers.length = 0;
     markerKey = key;
     if (!human?.alive) { G.hud?.setMarkers?.([]); return; }
+    const show = markers => {
+      for (const h of panic) markers.push({id:h.id, short:'H!', pos:trackHostages([h]), kind:'objective'});
+      G.hud?.setMarkers?.(markers);
+    };
     if (map.exits && (mode === 'vip' || rescue)) {
-      G.hud?.setMarkers?.(Object.entries(map.exits).map(([id,exit]) => ({
+      show(Object.entries(map.exits).map(([id,exit]) => ({
         id:'extraction-'+id, short:id, pos:exit.goal, kind:'extract',
       })));
       return;
@@ -495,13 +505,12 @@ async function installMatchRounds(G, config, {
     const zone = rescue ? map.rescueZones[0] : null;
     if (individualHostageMarkers) {
       const markers = zone ? [{ id: 'rescue', short: 'RZ', pos: map.rescueGoal || CZ.groundCenter(zone), kind: 'extract' }]
-        : unaided.map(h => ({ id: h.id, short: 'H', pos: h.position, kind: 'objective' }));
-      G.hud?.setMarkers?.(markers);
+        : unaided.map(h => ({ id: h.id, short: 'H', pos: trackHostages([h]), kind: 'objective' }));
+      show(markers);
       return;
     }
-    const average = unaided.reduce((p, h) => p.add(vec(h.position)), new Vector3()).divideScalar(unaided.length || 1);
-    G.hud?.setMarkers?.(zone ? [{ id: 'rescue', short: 'RZ', pos: CZ.groundCenter(zone), kind: 'extract' }]
-      : unaided.length ? [{ id: 'hostages', short: 'H', pos: average, kind: 'objective' }] : []);
+    show(zone ? [{ id: 'rescue', short: 'RZ', pos: CZ.groundCenter(zone), kind: 'extract' }]
+      : unaided.length ? [{ id: 'hostages', short: 'H', pos: trackHostages(unaided), kind: 'objective' }] : []);
   }
 
   G.renderer.domElement.dataset.spectatorWorld = '';
@@ -564,6 +573,7 @@ async function installMatchRounds(G, config, {
     if (G.input.touch || G.input.gamepad && !G.input.locked) {
       const weaponDrop = objective && api.canMove && !action ? closestDrop() : null;
       G.hud?.setPrompt?.(action?.label || (weaponDrop ? 'Pick up ' + (itemLabel(weaponDrop.item) || weaponDrop.item.toUpperCase())
+        : hostage?.fear === 'panic' ? (window.CZMapLanguage?.language === 'fr' ? 'Rassurer' : 'Reassure')
         : hostage ? 'Escort hostage' : null), action?.progress ?? (hostage?.progress || 0) / matchConfig.hostageUseTime);
     }
     const input = !human?.alive ? {} : objective ? objective.captureInput(action)
@@ -706,6 +716,7 @@ async function installMatchRounds(G, config, {
     get matchId() { return match.matchId; },
     get careerSaved() { return match.careerSaved; },
     get human() { return human; },
+    get hostageGunfire() { return !G.gameplay?.playback && this.canFight ? match.hostageGunfire : undefined; },
     get spectatorOnly() { return selection === 'spectator'; },
     onDeploy() {
       if (!human && G.input.locked) G.input.exitLock?.();
@@ -768,6 +779,8 @@ async function installMatchRounds(G, config, {
       const action = objective?.interaction();
       if (action) return action;
       const hostage = objective ? null : canUseHostage();
+      if (hostage?.fear === 'panic') return {text: fr ? 'Maintenir E pour rassurer' : 'Hold E to reassure',
+        progress:hostage.progress / matchConfig.hostageUseTime};
       if (hostage) return {text: fr ? 'Maintenir E pour escorter' : 'Hold E to escort', progress:hostage.progress / matchConfig.hostageUseTime};
       const drop = this.canFight && closestDrop();
       return drop ? {text:(fr ? 'E · Ramasser ' : 'E · Pick up ') + (itemLabel(drop.item) || drop.item.toUpperCase()), progress:0} : null;
@@ -860,10 +873,11 @@ async function installMatchRounds(G, config, {
   // match, step the planter, or drive a native player from remote input.
   if ((privateClient || ['127.0.0.1','localhost'].includes(location.hostname)) &&
       ['coop','versus'].includes(query.get('localMatch')) &&
-      MULTIPLAYER_MAPS.includes(query.get('map')) && query.get('variant') === 'defusal' &&
+      MULTIPLAYER_MAPS.includes(query.get('map')) && query.get('variant') === mode && MULTIPLAYER_VARIANTS.includes(mode) &&
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      if (mode === 'hostage') api.snapshotMarkers = updateMarkers;
       api.prepareSnapshotActors = snapshot => actors.prepareRound(snapshot);
       radio.network = true;
       const cues = createSnapshotCues(id => match.getPlayer(id), G.audio);
@@ -875,14 +889,15 @@ async function installMatchRounds(G, config, {
           G.audio?.resetRound?.();
           G.fx?.clear?.();
           footfalls.reset();
-          objective.reset();
+          objective?.reset();
           actors.reset(match);
         }
         for (const event of state.events) onEvent(event);
         syncDrops();
-        objective.update(0);
+        objective?.update(0);
         // Remote seats carry the stance, not the local spectator's hitbox scale.
-        hitVolumes.update(0);
+        // Civilian animation frames already came from the authoritative tick.
+        hitVolumes.update(0, false);
         sampleFootsteps(dt);
         present(dt);
         state.events.length = 0;

@@ -96,7 +96,7 @@ export function createHumanCombat({ match, physics, bots, eyeHeight, equipment, 
         });
         return hit;
       },
-    }, new Vector3());
+    }, new Vector3(), match, actor);
     if (!following) {
       CPWeaponRules.recoil(base, actor, accuracy, punch, match.random);
       // Retain the sub-tick fraction for held automatic fire only.

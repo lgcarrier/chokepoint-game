@@ -1,3 +1,4 @@
+import { createHostageRecovery } from './rescue.js';
 
 /* Offline Chokepoint bots. Enemy coordinates cross into the brain only through
  * visual observations or copied, deliberately imprecise sound reports. */
@@ -55,6 +56,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
   const finitePoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
   const groundCenter = b => ({ x: (b.min.x + b.max.x) / 2, y: b.min.y, z: (b.min.z + b.max.z) / 2 });
   const rescue = map.rescueZones?.[0] ? groundCenter(map.rescueZones[0]) : null;
+  const recover = rescue && !objectiveStrategy && createHostageRecovery(match,nav);
   const guard = map.guardPositions || map.hostages || [];
 
   const passageKey = p => nav?.passageKey?.(p) ??
@@ -458,9 +460,15 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
          visualThreat:brain.visual && time-brain.visual.seenAt<=.24 ? brain.visual.position : null} : undefined);
     const h = (match.state.objective.hostages || []).filter(p => p.health > 0 && !p.rescued);
     if (bot.team === 'OPS') {
-      if (rescue && h.some(p => p.leader === bot.id)) return { role: 'escort', position: rescue };
+      const busy = new Set();
+      const help = recover && recover(bot,roster,busy);
+      if (help) return help;
+      if (rescue && h.some(p => p.leader === bot.id)) {
+        const wait = h.some(p => p.leader === bot.id && p.fear === 'cover');
+        return { role: 'escort', position: wait ? point(bot.position) : rescue };
+      }
       const human = match.state.players.find(a => a.human && a.team === 'OPS' && a.alive);
-      const eligible = roster.filter(a => a.team === 'OPS' && a.alive && !h.some(p => p.leader === a.id));
+      const eligible = roster.filter(a => a.team === 'OPS' && a.alive && !busy.has(a.id) && !h.some(p => p.leader === a.id));
       const helper = human && h.some(p => p.leader === human.id) ? eligible[0] : null;
       if (helper === bot) {
         const destination = rescue || human.position;
@@ -471,7 +479,7 @@ function createMatchBotAI({ match, map, nav, tactics, visible, visiblePoint, sou
           z: human.position.z - Math.cos(heading) * 1.7,
         } };
       }
-      const waiting = h.filter(p => !p.leader);
+      const waiting = h.filter(p => !p.leader && p.fear !== 'panic');
       if (waiting.length) {
         const target = waiting[ordinal % waiting.length];
         return { role: 'rescue', position: point(target.position), interact: true, hostageId: target.id,
