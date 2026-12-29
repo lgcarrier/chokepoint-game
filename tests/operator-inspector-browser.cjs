@@ -210,6 +210,30 @@ async function inspect(browser) {
   };
   const select = async (id, value) => { await el(id).selectOption(value); await ready(); };
   const angle = index => page.locator('#angles button[data-direction="' + index + '"]');
+  const canvasUrls = selector => page.locator(selector+' canvas').evaluateAll(nodes=>nodes.map(c=>c.toDataURL()));
+  async function checkHitboxes(selector,toggle,name) {
+    const clean = await canvasUrls(selector);
+    assert.equal(clean.length,8);
+    assert.equal(await el(toggle).getAttribute('aria-pressed'),'false');
+    await click(toggle);
+    const visible = await canvasUrls(selector);
+    assert.ok(visible.every((url,i)=>url!==clean[i]),'All eight '+name+' canvases show an overlay');
+    await shot('hitboxes-'+name);
+    if (name==='level') {
+      assert.equal(new URL(page.url()).searchParams.get('hitboxes'),'1');
+      assert.match(await el('hit-legend').innerText(),/Chest & arms/);
+      await click('focus');
+      assert.equal(await el('big').evaluate(c=>c.toDataURL()),visible[0]);
+      await click('flag');
+      assert.equal(await el('proof').evaluate(c=>c.toDataURL()),clean[0]);
+      await page.keyboard.press('Escape');
+      const [png] = await Promise.all([page.waitForEvent('download'),click('save')]);
+      assert.equal(require('node:fs').readFileSync(await png.path(),'base64'),clean[0].split(',')[1]);
+      await click('all');
+    }
+    await click(toggle);
+    assert.deepEqual(await canvasUrls(selector),clean);
+  }
   const checkGrid = async () => {
     const canvases = page.locator('#angles button[data-direction] canvas');
     assert.equal(await canvases.count(), 8);
@@ -288,12 +312,15 @@ async function inspect(browser) {
     await checkGrid();
     if (roster.artRevision==='whole-v2') {
       assert.match(await el('source-info').getAttribute('title'),/gi_7-kestrel_m4\.motion\.webp/);
+      await checkHitboxes('#angles','hitboxes','level');
       await select('elevation','top');
+      await checkHitboxes('#angles','hitboxes','top');
       await checkGrid();
       assert.match(await el('source-info').getAttribute('title'),/gi_7-kestrel_m4\.top\.webp/);
       assert.equal(await el('scrub').inputValue(),'5');
       await click('pass');
       await select('elevation','bottom');
+      await checkHitboxes('#angles','hitboxes','bottom');
       assert.match(await el('angle').textContent(),/Unreviewed/);
       assert.match(await el('source-info').getAttribute('title'),/gi_7-kestrel_m4\.bottom\.webp/);
       await checkGrid();
@@ -357,6 +384,7 @@ async function inspect(browser) {
   await el('line-direction').selectOption('0');
   assert.equal(await page.locator('#comparison canvas').count(),8);
   await shot('lineup');
+  if (roster.artRevision==='whole-v2') await checkHitboxes('#comparison','line-hitboxes','lineup');
   assert.equal(await el('line-toggle').getAttribute('aria-label'),'Play lineup');
   await click('line-next');
   assert.equal(await el('line-frame').textContent(),'2 / '+lineupFrames);
@@ -409,6 +437,7 @@ async function inspect(browser) {
   await checkGrid();
   await shot('mobile');
   await select('operator','vip');
+  assert.ok(await el('hitboxes').isHidden());
   assert.ok(await el('elevation').isHidden());
   await select('action','idle');
   await checkGrid();

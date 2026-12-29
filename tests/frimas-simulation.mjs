@@ -36,7 +36,7 @@ test('Two rooms share no roster, controller, navigation or clock state', () => {
   assert.deepEqual(b.state.events,a.state.events);
 });
 
-test('Seed 1 preserves the opening knife run, first shot and five-second B defuse', () => {
+test('Seed 1 preserves the opening knife run and first shot, then interrupts a B defuse', () => {
   const {events,snapshots} = round(1);
   const runner = snapshots.find(s=>s.tick===420).players.find(p=>p.id==='MRC-0');
   assert.deepEqual([runner.weapon,runner.position],['combat_knife',[47.123,-7,98.875]]);
@@ -47,16 +47,18 @@ test('Seed 1 preserves the opening knife run, first shot and five-second B defus
     [1137,'MRC-1','volk_9x19','OPS-1',208.077]);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1962,'plantStarted','B','MRC-1'],[1962+3*TICK_RATE,'planted','B','MRC-1'],
-    [3542,'defuseStarted','B','OPS-4'],[3542+5*TICK_RATE,'defused','B','OPS-4'],
+    [1984,'plantStarted','B','MRC-1'],[1984+3*TICK_RATE,'planted','B','MRC-1'],
+    [3465,'defuseStarted','B','OPS-0'],
   ]);
+  assert.equal(events.find(e=>e.type==='death'&&e.player==='OPS-0').tick,3674);
 });
 
-test('Seed 16 loses both A planters before they can finish', () => {
-  const {events,reason} = round(16);
+test('Seed 4 loses four A planters before they can finish', () => {
+  const {events,reason} = round(4);
   const actions = events.filter(e=>e.type==='plantStarted'||e.type==='planted');
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1553,'plantStarted','A','MRC-4'],[1855,'plantStarted','A','MRC-0'],
+    [1314,'plantStarted','A','MRC-1'],[1972,'plantStarted','A','MRC-3'],
+    [2334,'plantStarted','A','MRC-2'],[2585,'plantStarted','A','MRC-0'],
   ]);
   for (const {tick,player} of actions) {
     const death = events.find(e=>e.type==='death' && e.player===player);
@@ -70,29 +72,39 @@ test('Seed 3 completes a fresh three-second plant at A after an interruption', (
   const {events,reason} = round(3);
   const actions = events.filter(e=>e.type==='plantStarted'||e.type==='planted');
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1711,'plantStarted','A','MRC-4'],
-    [2427,'plantStarted','A','MRC-3'],[2427+3*TICK_RATE,'planted','A','MRC-3'],
+    [1945,'plantStarted','A','MRC-1'],
+    [2252,'plantStarted','A','MRC-2'],[2252+3*TICK_RATE,'planted','A','MRC-2'],
   ]);
   assert.equal(reason,'elimination');
+});
+
+test('Seed 7 completes the five-second B defuse with a kit', () => {
+  const {events} = round(7);
+  const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
+  assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
+    [1962,'plantStarted','B','MRC-1'],[1962+3*TICK_RATE,'planted','B','MRC-1'],
+    [3060,'defuseStarted','B','OPS-4'],[3060+5*TICK_RATE,'defused','B','OPS-4'],
+  ]);
 });
 
 test('Seed 22 completes the ten-second B defuse without a kit', () => {
   const {events} = round(22);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1454,'plantStarted','B','MRC-1'],[1454+3*TICK_RATE,'planted','B','MRC-1'],
-    [2547,'defuseStarted','B','OPS-3'],[2547+10*TICK_RATE,'defused','B','OPS-3'],
+    [1445,'plantStarted','B','MRC-1'],[1445+3*TICK_RATE,'planted','B','MRC-1'],
+    [2999,'defuseStarted','B','OPS-4'],[2999+10*TICK_RATE,'defused','B','OPS-4'],
   ]);
 });
 
-test('Seed 29 restarts the B defuse with a five-second kit after an interruption', () => {
-  const {events} = round(29);
+test('Seed 9 restarts the A defuse with a five-second kit after an interruption', () => {
+  const {events} = round(9);
   const actions = events.filter(e=>['plantStarted','planted','defuseStarted','defused'].includes(e.type));
   assert.deepEqual(actions.map(e=>[e.tick,e.type,e.site,e.player]),[
-    [1454,'plantStarted','B','MRC-1'],[1454+3*TICK_RATE,'planted','B','MRC-1'],
-    [1909,'defuseStarted','B','OPS-0'],
-    [2600,'defuseStarted','B','OPS-2'],[2600+5*TICK_RATE,'defused','B','OPS-2'],
+    [1573,'plantStarted','A','MRC-2'],[1573+3*TICK_RATE,'planted','A','MRC-2'],
+    [2071,'defuseStarted','A','OPS-1'],
+    [2772,'defuseStarted','A','OPS-4'],[2772+5*TICK_RATE,'defused','A','OPS-4'],
   ]);
+  assert.equal(events.find(e=>e.type==='death'&&e.player==='OPS-1').tick,2413);
 });
 
 test('Seed 21 lets the 35-second B fuse expire', () => {

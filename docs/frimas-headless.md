@@ -62,7 +62,7 @@ The pilot uses a 0.32-second draw lock. Clients predict the 0.18-second sight ra
 
 `engine/simulation/frimas.js` exposes `createFrimasSimulation({seed, humans, model, onEquipment})`. The Node adapter in `tools/frimas-headless.mjs` loads optional weights and exposes `createNodeMatch({seed, humans, policy, onEquipment})`. Each instance owns its state, world, navigation caches, equipment, AI, sensor histories and round clock. The existing shared rule definitions still use the game's CZ namespace. The engine uses the vendored Three.js vector math without creating a renderer.
 
-Each `step()` validates the frame, updates active equipment, moves all humans, resolves their actions in roster order and advances the match. It then resets round state if needed, updates stance and hit volumes, separates actors and applies planter movement. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
+Each `step()` validates the frame, updates active equipment, moves all humans, resolves their actions in roster order and advances the match. It then resets round state if needed, separates actors, applies planter movement and records the resulting stance and operator animation frame. Passing the fixed interval as active time preserves the browser rule that a newly discovered interaction begins accruing progress on the following frame. Calling `step()` after match end leaves the clock stopped.
 
 | Responsibility | Shared code |
 | --- | --- |
@@ -73,6 +73,20 @@ Each `step()` validates the frame, updates active equipment, moves all humans, r
 | Damage, armor, shot volumes, grenade motion, smoke and flash | `engine/simulation/{round,hit-volumes,equipment,flashbang}.js`, `engine/combat/{firearms,knife,timing}.js` |
 
 The headless host has direct access to every position and decision. Treat that state as private to the server. The offline host still controls rendering, audio playback, menus, browser visibility, cameras, practice and recordings. No legacy, ML training or private map repository is needed to run this pilot.
+
+### Checking C++++ hit zones
+
+Run `npm run inspector:operators` and toggle **Hitboxes** in Views, Detail or Lineup. The overlay follows the displayed frame. In a match, playing seats use the base frames for moving reloads and hit reactions and tilt the level drawing beyond 69°. This keeps shot resolution independent of optional artwork loading. The host records the animation row for lag compensation. All eight uniforms use the same [damage zones](weapon-reference.md#hit-zones-and-armor) for a given pose.
+
+After editing the rig or clips, run `node tools/operators/hit-frames.mjs` to regenerate `engine/simulation/operator-data.js`. The following checks leave the data unchanged. The atlas audit needs `dwebp` on the command path. Append a loadout ID such as `kestrel_m4` to the last command for a shorter scan.
+
+```sh
+node tools/operators/hit-frames.mjs --check
+node --test tests/operator-state.mjs tests/operator-hitboxes.mjs tests/operator-angles.mjs
+node tools/operators/hit-audit.mjs
+```
+
+Read the `combat` row for playing seats. The initial fit covered 669,376 live views. Of the projected hittable pixels, 0.90% fell over transparent artwork, compared with 19.76% before fitting. For the head alone the figures were 1.70% and 25.26%. These percentages describe silhouette alignment. A held item can obscure the body, and cosmetic details can extend outside a hit zone. The `level`, `top` and `bottom` rows measure the fully loaded artwork available to observers.
 
 ## Phase 3 local multiplayer
 
@@ -99,7 +113,7 @@ The local browser predicts the controlled player's movement at 60 Hz. The server
 
 `createMovementPrediction(physics)` in `engine/simulation/prediction.js` uses the existing movement controller and the rendered map's collision world. Reset it with the owner's snapshot and the roster, then call `step(input)` once per pending command. The server repository's `public/reconciliation.js` discards acknowledged commands, replays the rest and smooths small corrections only on screen. Other human blockers and the equipped item use the most recent snapshot. A new round, death or reconnection clears prediction. Replaying a jump or fall cannot deal damage, play sounds, spend money or fire another shot.
 
-The server opts into hit history with `createFrimasSimulation({humans, maxRewindTicks:15})`. The default history size is zero. Only the trusted host supplies `step(commands, viewTicks)`, where each value in the second argument is an absolute, possibly fractional tick for that shooter's view. The server measures round-trip time, bounds each requested tick and caps compensation at 250 ms. An unavailable historical frame falls back to the live shot path. Actor poses and stance are interpolated in a fixed-size history. Current world cover, shooter position, ammo, armor and deaths remain authoritative. Only human firearm traces use historical targets. Bot attacks, knives and grenades keep their normal timing.
+The server opts into hit history with `createFrimasSimulation({humans, maxRewindTicks:15})`. The default history size is zero. Only the trusted host supplies `step(commands, viewTicks)`, where each value in the second argument is an absolute, possibly fractional tick for that shooter's view. The server measures round-trip time, bounds each requested tick and caps compensation at 250 ms. An unavailable historical frame falls back to the live shot path. The fixed-size history interpolates position and yaw. For animated bodies it takes the nearest recorded frame, so a shot between ticks still sees one complete pose. Only the selected operator row travels with a visible player. The host keeps the animation clock and resolves the fitted silhouette independently of the client’s skin and texture cache. Current world cover, shooter position, ammo, armor and deaths remain authoritative. Only human firearm traces use historical targets. Bot attacks, knives and grenades keep their normal timing.
 
 To reproduce the browser tests, rebuild this game with `npm run build`, then run the following commands in the server checkout.
 
@@ -239,7 +253,7 @@ For a field test, use ten players across at least three networks. Try a full 30-
 
 ## Reproduce the offline reference
 
-The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `9063e4b08aec7120bb10` with [directional hit zones for standing and crouched operators](weapon-reference.md#hit-zones-and-armor). Of the 30 scripted openings, 21 ended by elimination, seven by defusal and two by explosion. Seed 1 covers a knife run and a five-second defuse at B. Seed 16 interrupts two plants at A and seed 3 completes a plant after an interruption. Seed 22 covers a ten-second defuse, seed 29 restarts a defuse with a kit and seed 21 covers the full 35-second fuse. The seed-1 visual checks sample the first shot at tick 1,137 and the plant at tick 2,100.
+The [current reference](../tests/fixtures/frimas-rounds.json) was captured in Chrome 159 from build `229a9fcd0e978c349123` with [C++++ pose-based hit zones](weapon-reference.md#hit-zones-and-armor). Of the 30 scripted openings, 15 ended by elimination, 11 by defusal and four by explosion. Seed 1 covers a knife run, the first shot at tick 1,137 and an interrupted B defuse. Seed 4 interrupts four plants at A. Seed 3 completes a fresh plant after an interruption. Seeds 7 and 22 cover the five- and ten-second B defuses. Seed 9 restarts a defuse with a kit at A. Seed 21 covers the full 35-second fuse.
 
 The directional update exposed a difference at tick 81,986 of the scripted match. Both runtimes missed the player and hit the same stone wall at 56.226 m. The wall shares a face with another solid. Rounding changed which of the two opposing faces the penetration check returned. The check now gives the entering face priority at coincident intersections. In Chrome this changed three shot distances in the scripted match and six in the V3-B match. Damage, snapshots, equipment and round results were identical with and without this tie-break.
 
@@ -284,6 +298,12 @@ Both browser matches reproduced the original event streams and halftime exactly.
 `npm test` includes isolated rooms, both sites, stance-dependent shot volumes, economy, interrupted planting, stationary defuse, an exact fuse tie, layered hearing, grenades, smoke, flash, V3-B inference and collision. The browser suite exercised launcher localization, community map handling, recording and replay, and all 65 official missions. After sharing the Frimas ground material lookup, all four Frimas missions and the four round-transition cases were rerun. A pre-existing downward ray near the top of a crate at X 23, Z 26.55 can still reject placement against its cap. Floor planting and defusing passed at both sites. This branch retains the original collision behavior.
 
 ### Runtime sensitivity of V3-B
+
+With C++++ hit zones, Node 25.6.0 and Chrome 159.0.8154.113 matched on all 30 scripted openings and the complete seed-18 match, including 397 equipment events. Spec-Ops won 16–8 in 73,966 ticks. Human multiplayer seats use this scripted policy.
+
+The optional V3-B opening 2 matched across runtimes. Openings 1 and 18 and the full V3-B match diverged in Node 25.6.0. At tick 1,326 of opening 1 a shot measures 23.733 m in Node and 23.732 m in Chrome. Running the headless simulation in the same Chrome runtime reproduced both openings and the full match, including all 310 equipment events. Spec-Ops won 16–9 in 88,227 ticks.
+
+#### Before the C++++ pose update
 
 With directional hit zones, Node 25.6.0 and Chrome 159.0.8154.113 agreed on all 30 scripted openings and the full scripted match used for multiplayer checks. The Mercs won 16–11 after 89,003 ticks. All 462 equipment events agreed.
 

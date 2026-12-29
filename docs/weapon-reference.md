@@ -390,18 +390,18 @@ Shots resolve instantly along a line from the player’s eye. There is no bullet
 
 ### Hit zones and armor
 
-| Zone | Standing centre | Crouched centre | Depth | Damage | Protection |
-|---|---:|---:|---:|---:|---|
-| Head | 1.48–1.8288 m | 0.91–1.26 m | 0.36 m | 4× | Helmet with armor remaining |
-| Chest | 1.02–1.48 m | 0.64–0.91 m | 0.58 m | 1× | Vest |
-| Stomach | 0.72–1.02 m | 0.43–0.64 m | 0.50 m | 1.25× | Vest |
-| Legs | 0.04–0.72 m | 0.04–0.43 m | 0.46 m | 0.75× | None |
+| Zone | Includes | Front contact offset | Damage | Protection |
+|---|---|---:|---:|---|
+| Head | Face and skull | 0.18 m | 4× | Helmet with armor remaining |
+| Chest | Upper torso, neck, arms and hands | 0.29 m | 1× | Vest |
+| Stomach | Abdomen and pelvis | 0.25 m | 1.25× | Vest |
+| Legs | Thighs, knees, shins and boots | 0.23 m | 0.75× | None |
 
-Heights are measured from the feet along the centre of a standard operator. The first volume the shot intersects determines the hit. Shoulder and arm hits count as chest hits. The outer part of a tucked knee counts as a leg hit, even beside the abdomen. The VIP's raised hands use chest damage.
+Aim at the moving body. A crouching operator leans forward, a raised hand can cover the face, and a shot between separated legs passes through. The visible body part determines damage. The front contact offset measures how far the impact sits in front of the sprite along the shot.
 
-The eight operator skins share the same collision profile in solo and multiplayer. Seven horizontal bands follow the sprite's eight viewing directions. For example, standing operators span 68 cm across the shoulders and 82 cm across the arms from the front. From the side, the head reaches 30 cm forward and 12 cm back when standing, or 29 cm forward and 12 cm back when crouched. The VIP has separate standing and crouched profiles. Hostages have their own sizes and poses. These shapes approximate the body throughout movement. Weapons and bags have no dedicated damage volume.
+All eight operators share the same hit zones for each pose in solo and multiplayer. Hair, hoods and other uniform details can extend beyond them. A weapon or bag alone takes no damage. The [ballistic shield](#knife-and-shield) has its own blocking rules. The VIP and hostages have separate profiles.
 
-The multiplayer host records orientation as well as position and posture for lag compensation. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance. The separate 0.9144 m movement hull still controls clearance under low obstacles.
+The multiplayer host records the animation frame, position and orientation for lag compensation. A steady shooter’s eyes are **1.68 m** above the feet when standing and **0.762 m** when crouched. The view eases between those heights as you change stance. The separate 0.9144 m crouched movement hull still controls clearance under low obstacles.
 
 For a protected hit, multiply the damage after distance, cover and hit zone by the weapon’s armor percentage. The vest spends **one armor point for every two HP prevented**. If you have only 3 armor left, the vest can save at most 6 HP on that hit. A helmet uses the same pool. The hit that spends the last point still benefits from protection. At zero armor you lose the helmet. Buying a vest alone restores torso protection only.
 

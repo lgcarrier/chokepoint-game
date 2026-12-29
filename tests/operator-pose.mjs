@@ -298,3 +298,50 @@ test('Whole-body elevated defuse and overhead plant retain the authored height a
   assert.equal(pose.item, 'c4');
   assert.equal(pose.atlas, 'skin-unarmed');
 });
+
+test('Eight views and camera redraws hold the sampled pose across a network weapon swap', async t => {
+  const { operatorRow } = await import('../engine/simulation/operator-frames.js');
+  const {G, player, pose, check, emit} = await fixture(t);
+  player.networkHuman = true;
+  player.operatorRow = operatorRow('moretti_twin_40', 'crouchWalkFireLeft', 13);
+  player.weapon = 'combat_knife';
+  player.crouching = false;
+  emit('damage');
+  for (let i=0; i<8; i++) {
+    G.camera.position.set(5*Math.sin(i*Math.PI/4),4,5*Math.cos(i*Math.PI/4));
+    check('crouchWalkFireLeft',13,.2);
+    assert.equal(pose.direction,i);
+    assert.equal(pose.item,'moretti_twin_40');
+    assert.equal(pose.atlas,'skin-moretti_twin_40');
+    assert.equal(pose.stance,'kneeling');
+    assert.equal(pose.gait,'crouchWalk');
+    assert.equal(pose.action,'fireLeft');
+  }
+  player.operatorRow = operatorRow('ballistic_shield_rh_45_covert_suppressed','raisedCrouchJump',1);
+  check('raisedCrouchJump',1);
+  assert.equal(pose.item,'ballistic_shield');
+  assert.equal(pose.atlas,'skin-ballistic_shield_rh_45_covert_suppressed');
+});
+
+test('Combat selects a stable base frame and level plane even with cached motion and pole sheets', async t => {
+  const { operatorRow } = await import('../engine/simulation/operator-frames.js');
+  const {G, player, pose, check, state, atlases} = await fixture(t);
+  const atlas = atlases['skin-kz_47'];
+  Object.assign(atlas, {motionReady:true,actorImage:'skin-kz_47.webp'});
+  Object.assign(atlas.frames, {poles:['top','bottom'],supplement:'kz_47.motion.json'});
+  atlases['skin-kz_47.top'] = sheet('skin-kz_47.top');
+  atlases['skin-kz_47.bottom'] = sheet('skin-kz_47.bottom');
+  G.matchRounds = {human:{}};
+  player.operatorRow = operatorRow('kz_47','crouchWalkReload',19);
+  for (const phase of ['freeze','live','planted']) {
+    state.phase = phase;
+    for (const y of [-10,16]) {
+      G.camera.position.set(0,y,.1);
+      check('crouchReload',2);
+      assert.equal(pose.elevation,'level');
+    }
+  }
+  state.phase='roundEnd';
+  G.camera.position.set(0,4,5);
+  check('crouchWalkReload',19);
+});

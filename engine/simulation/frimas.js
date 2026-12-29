@@ -16,6 +16,7 @@ import { createRoundHearing } from './hearing.js';
 import { createRadioChannels, dispatchRadio } from './radio.js';
 import { createHumanControllers, humanAim, humanSeats } from './human-controllers.js';
 import { MAX_REWIND_TICKS } from './hit-volumes.js';
+import { operatorEvent } from './operator-state.js';
 
 export const TICK_RATE = 60;
 // Increment for incompatible controller, simulation or snapshot contracts.
@@ -105,6 +106,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
     onGrenade:sender => channels.admit(clock,'grenade',sender) });
   hooks.onEvent = event => {
     const { type } = event;
+    if (type === 'shot' || type === 'damage') operatorEvent(match.getPlayer(event.player), type, event.weapon);
     if (type === 'planted' || type === 'bombDropped') {
       const actor = match.getPlayer(event.player);
       if (actor?.human && actor.weapon === 'c4') controllers.stow(actor);
@@ -145,6 +147,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
   }
   resetRound();
 
+  const stepObjective = surfaces && (seconds => surfaces.stepPlanter(match, seconds));
   function step(commands, viewTicks, readyForCombat) {
     if (state.phase === 'matchEnd') return state;
     controllers.validate(commands);
@@ -165,8 +168,7 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
     }
     match.tick(dt, inputs, dt);
     if (state.round !== round) resetRound();
-    bots.afterTick(dt);
-    surfaces?.stepPlanter(match, dt);
+    bots.afterTick(dt, stepObjective);
     clock += dt;
     tick++;
     if (maxRewindTicks && (state.phase==='live' || state.phase==='planted'))

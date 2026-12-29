@@ -1,4 +1,5 @@
 import './hit-volumes.js';
+import { markApproachingOperator } from './operator-state.js';
 import { createMatchRoundNav } from '../bots/navigation.js';
 import { createMatchBotTactics } from '../bots/tactics.js';
 import { createMatchBotCombat } from '../bots/combat.js';
@@ -206,7 +207,7 @@ export function createRoundBots(G, {
     }
   }
 
-  function afterTick(dt) {
+  function afterTick(dt, stepObjective) {
     for (const p of match.state.players) {
       if (p.primedGrenade && (!p.alive || !activePhase())) p.primedGrenade = null;
     }
@@ -217,6 +218,9 @@ export function createRoundBots(G, {
       nav.separateActors([...match.state.players, ...hostages()], dt, anchoredDefusalKit);
       cpu.movementMs += performance.now() - began;
     }
+    // Planting can still move a worker after crowd separation. Capture the
+    // completed step before sampling stride and recording the rewind pose.
+    if (stepObjective) markApproachingOperator(stepObjective(dt));
     hitVolumes.update(dt);
   }
 

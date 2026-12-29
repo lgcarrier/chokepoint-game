@@ -73,7 +73,7 @@ async function fixture(id, hz = 60, shield = false) {
     for (let i = 0; i < count; ++i) step(held);
   }
   return {weapon, modes, camera:host.camera, input:host.input, inventory, equipment:host.cpEquipment,
-    shots, rays, step, advance};
+    player:host.player, shots, rays, step, advance};
 }
 
 for (const [id, spread] of [[apex, .001], ['bauer_recon', .007]]) {
@@ -172,6 +172,34 @@ test('Refreshing the same loadout keeps cooldowns, a new round and a respawn cle
   weapon.reset();
   step(true);
   assert.equal(shots.length, 3);
+});
+
+test('Solo shield protection follows the frontal plate immediately, independent of stance', async () => {
+  const {equipment, player, advance} = await fixture(pistol, 60, true);
+  player.pos = new THREE.Vector3(2,3,4);
+  assert.ok(await equipment.select('ballistic_shield'));
+  advance(12);
+  function shot(x,y,from=-5,to=0) {
+    const start = player.pos.clone().add(new THREE.Vector3(x,y,from));
+    const end = player.pos.clone().add(new THREE.Vector3(x,y,to));
+    return equipment.blocksShot(start,end.clone().sub(start).normalize(),end);
+  }
+  assert.equal(shot(0,1),false);
+  assert.ok(equipment.secondary());
+  for (const crouching of [false,true]) {
+    player.crouching = crouching;
+    assert.equal(shot(0,1).dist,4.55);
+    for (const side of [-1,1]) {
+      assert.ok(shot(side*.459,1.05+side*.649));
+      assert.equal(shot(side*.461,1.05),false);
+      assert.equal(shot(0,1.05+side*.651),false);
+    }
+    assert.equal(shot(0,1,5),false); // Rear attack.
+    assert.equal(shot(0,1,-5,-1),false); // Contact before the plate.
+  }
+  advance(21);
+  assert.ok(equipment.secondary());
+  assert.equal(shot(0,1),false);
 });
 
 test('The Falcon keeps its 225 ms cycle across both directions of a shield switch', async () => {

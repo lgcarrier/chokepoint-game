@@ -216,6 +216,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
     }
     if (position) charge.setBrick(o.planted ? o.fuse : null, c4Light(), (o.placement || workTarget)?.yaw);
     updateMarkers(o);
+    return approachingOperator;
   }
   return {
     interaction, captureInput, canEquipC4, blocksCombat, drop,

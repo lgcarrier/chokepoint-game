@@ -2,6 +2,7 @@ import { createVintageActors } from './sprites/actors.js';
 import { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS } from './simulation/multiplayer-maps.js';
 import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
 import { hitScale } from './simulation/hit-volumes.js';
+import { bindNativeOperator, operatorEvent } from './simulation/operator-state.js';
 import { resolveRoundDamage, roundConfig, selectHostage } from './simulation/round.js';
 import { roundSound } from './simulation/hearing.js';
 import { createCPFootsteps, itemLabel } from './audio/scene.js';
@@ -144,6 +145,7 @@ async function installMatchRounds(G, config, {
     spectator.event(event);
     radio.event(event);
     const who = match.getPlayer(event.player);
+    if (event.type === 'shot' || event.type === 'damage') operatorEvent(who, event.type, event.weapon);
     const cue = roundSound(event, who, eyeHeight);
     // Firearms reach the mixer through match:botShot after positioning the tracer.
     if (cue && cue.type !== 'shot') {
@@ -382,6 +384,7 @@ async function installMatchRounds(G, config, {
     }
     syncVitals();
     hitVolumes.reset();
+    if (human) bindNativeOperator(human, G);
     if (human?.isVip && G.game.state === 'title') {
       // Choosing VIP moves the player out of the first escort slot. Fill it
       // just for the opening camera, without adding a combatant to the match.
@@ -432,6 +435,7 @@ async function installMatchRounds(G, config, {
     human.human = false;
     human = target;
     human.human = true;
+    bindNativeOperator(human, G);
     G.events.emit('match:takeover');
     human.botMoving = human.botTriggerHeld = false;
     human.reload = human.action = null;
@@ -623,11 +627,10 @@ async function installMatchRounds(G, config, {
       if (next) takeOver(next.id);
       else if (G.input.locked) G.input.exitLock?.();
     }
-    bots.afterTick(dt);
+    bots.afterTick(dt, objective?.update);
     syncVitals();
     syncDrops();
-    if (objective) objective.update(dt);
-    else updateMarkers();
+    if (!objective) updateMarkers();
     G.botPolicy?.end();
     // Directional sprites need the camera that will render this frame.
     present(dt);
@@ -861,8 +864,12 @@ async function installMatchRounds(G, config, {
   G.events.on('equipment:detonate', event => {
     if (!api.snapshotCues && event.ownerId) ai?.grenadeDetonated?.(event.ownerId, event.type, event.position);
   });
+  G.events.on('weapon:fire', event => operatorEvent(human, 'shot', event.weaponId));
+  G.events.on('equipment:combat_knife', () => operatorEvent(human, 'shot', 'combat_knife'));
+  G.events.on('equipment:ballisticShieldFire', event => operatorEvent(human, 'shot', event.weapon));
   G.events.on('equipment:throw', event => {
     const sender = event.ownerId ? match.getPlayer(event.ownerId) : human;
+    if (sender === human) operatorEvent(sender, 'throw', event.type);
     if (activePhase() && sender?.alive && grenadeIds.has(event.type)) radio.grenade(sender);
   });
   G.events.on('game:state', () => {
@@ -896,6 +903,9 @@ async function installMatchRounds(G, config, {
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      // A legacy host can omit rows. Discard the local preview's poses
+      // before the first packet so those clients retain local animation.
+      for (const actor of match.state.players) delete actor.operatorRow;
       if (mode === 'hostage') api.snapshotMarkers = updateMarkers;
       api.prepareSnapshotActors = snapshot => actors.prepareRound(snapshot);
       radio.network = true;

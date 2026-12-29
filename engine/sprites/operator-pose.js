@@ -1,5 +1,8 @@
 export const isPole = angle => angle === 'top' || angle === 'bottom';
 
+// Keep a level sheet legible even when viewed straight down or up.
+export const operatorTilt = pitch => Math.sign(pitch) * Math.max(0, Math.abs(pitch) - 69 * Math.PI / 180);
+
 // Hysteresis prevents repeatedly swapping sheets at the same camera angle.
 // Above and below use the ordinary eight views except on studies that
 // include separate intermediate drawings.
@@ -78,4 +81,48 @@ export function operatorFrame(rec, clips, mode, gait, crouched, raised, jump, pr
     (mode === gait || mode.startsWith('raised')) && moving.has(gait)
       ? Math.floor(rec.stride.phase * clip.count) : elapsed % clip.count;
   return {clip: mode, frame, action: mode};
+}
+
+// Distance is horizontal travel since the last simulation sample. Camera-only
+// redraws and airborne travel keep the current foot phase.
+export function advanceOperatorStride(stride, distance, dt, grounded, walking, crouched) {
+  if (dt > 0 && distance > dt * 9 + .1) {
+    // A spawn or position correction is not a step.
+    stride.phase = 0;
+    stride.speed = 0;
+    stride.stillTime = 0;
+  } else if (dt > 0 && grounded) {
+    const speed = distance / dt;
+    // A fixed-step host can render several times between position updates.
+    stride.stillTime = speed > .12 ? 0 : stride.stillTime + dt;
+    stride.speed += (speed - stride.speed) * -Math.expm1(-dt / .06);
+    if (stride.stillTime >= .06) stride.speed = 0;
+  }
+  stride.running = !walking && stride.speed > (stride.running ? 3.4 : 3.7);
+  if (stride.speed <= .12) return crouched ? 'crouch' : 'idle';
+  if (dt > 0 && grounded) {
+    // Metres between successive contacts of the same boot. Running matches
+    // the 1.8 m spacing between alternating step sounds in the simulation.
+    const cycleLength = crouched ? 1.6 : stride.running ? 3.6 : 2.2;
+    stride.phase = (stride.phase + distance / cycleLength) % 1;
+  }
+  if (crouched) return 'crouchWalk';
+  return stride.running ? 'run' : 'walk';
+}
+
+export const raisedPoses = {idle: 'raised', walk: 'raisedWalk', run: 'raisedRun',
+    crouch: 'raisedCrouch', crouchWalk: 'raisedCrouchWalk'};
+
+export function objectivePose(action, height, crouched) {
+  if (action === 'plant') {
+    if (crouched) {
+      if (height > 1.18) return 'objectiveOverheadKneeling';
+      return height > .55 ? 'objectiveRaisedKneeling' : 'objective';
+    }
+    if (height > 1.18) return 'objectiveRaisedStanding';
+    if (height > .72) return 'objectiveShelfStanding';
+  }
+  if (action === 'defuse' && height > .55) return crouched ? 'objectiveRaisedKneeling' : 'objectiveRaisedStanding';
+  if (crouched) return 'objective';
+  return height < .4 ? 'objectiveLowStanding' : 'objectiveStanding';
 }

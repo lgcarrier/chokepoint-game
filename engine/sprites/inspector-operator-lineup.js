@@ -1,4 +1,5 @@
 import {loadOperator} from './inspector-operator-render.js';
+import {bindHitboxes, overlayHitboxes} from './inspector-operator-hitboxes.js';
 const $=id=>document.getElementById(id);
 
 // Keep only the chosen level clip in the lineup. Retaining eight complete
@@ -32,7 +33,8 @@ function snapshot(model,action) {
 export function createLineup({roster, log, characterName, directions, choose, syncLink}) {
   const dialog=$('lineup'), grid=$('comparison'), toggle=$('line-toggle');
   const owned=new Set();
-  let token=0,timer;
+  let token=0,timer,redraw;
+  const showHitboxes=bindHitboxes($('line-hitboxes'),$('line-hit-legend'),()=>redraw?.());
   function pause() {
     clearInterval(timer);
     timer=null;
@@ -44,6 +46,7 @@ export function createLineup({roster, log, characterName, directions, choose, sy
     pause();
     for (const model of owned) model.close();
     owned.clear();
+    redraw=null;
     grid.replaceChildren();
     dialog.onkeydown=toggle.onclick=$('line-direction').onchange=$('line-prev').onclick=$('line-next').onclick=null;
     syncLink();
@@ -57,6 +60,7 @@ export function createLineup({roster, log, characterName, directions, choose, sy
     toggle.disabled=true;
     const actors=[...roster.OPS,...roster.MRC];
     const cell={...original}, action=active.actions[cell.action];
+    showHitboxes(!$('hitboxes').hidden,!$('hit-legend').hidden);
     const options=action.directions || directions.map((_,i)=>i);
     $('line-direction').replaceChildren(...options.map(i=>new Option(directions[i]+' · '+i*45+'°',i)));
     $('line-direction').value=cell.direction;
@@ -99,6 +103,7 @@ export function createLineup({roster, log, characterName, directions, choose, sy
       entry.canvas??=document.createElement('canvas');
       const target=entry.canvas;
       const result=model.render(cell.action,cell.frame-1,cell.direction,{gameScale,side,target});
+      if (!$('line-hit-legend').hidden && !model.fallback) overlayHitboxes(target,cell);
       if (!target.isConnected) button.append(target);
       name.textContent=characterName(operator)+(model.fallback?' · Prop':'');
       button.title=result.layer+' · '+result.width+' × '+result.height+' px';
@@ -145,6 +150,7 @@ export function createLineup({roster, log, characterName, directions, choose, sy
       e.preventDefault();
       if (!e.repeat || e.key!==' ') command.click();
     };
+    redraw=update;
     dialog.showModal();
     update();
     link();

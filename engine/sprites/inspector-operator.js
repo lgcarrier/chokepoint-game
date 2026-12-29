@@ -4,6 +4,7 @@ import {VintageAssets} from './atlas.js';
 import {loadOperator, hasItemSheet, shieldPrefix} from './inspector-operator-render.js';
 import {openLog, selection, tags} from './inspector-operator-log.js';
 import {createLineup} from './inspector-operator-lineup.js';
+import {bindHitboxes, hasHitboxes, overlayHitboxes} from './inspector-operator-hitboxes.js';
 import {createPilot} from './inspector-operator-pilot.js';
 import {createAnatomy} from './inspector-operator-anatomy.js';
 
@@ -16,6 +17,7 @@ const make = (tag, text, css) => {
 };
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
 const press = (id,on) => $(id).setAttribute('aria-pressed',String(on));
+const showHitboxes = bindHitboxes($('hitboxes'), $('hit-legend'), () => setFrame(state.frame));
 const directions = ['Front','Front left','Left','Rear left','Rear','Rear right','Right','Front right'];
 const everyAngle = directions.map((_,i)=>i);
 const actionLabels = {idle:'Idle', fireLeft:'Fire left', rearPistol:'Rear pistol reaction',
@@ -202,6 +204,7 @@ function syncLink() {
   const url = new URL(pageLink(state,pressed('focus')));
   if (pressed('pixels')) url.searchParams.set('crisp','1');
   if (pressed('scale')) url.searchParams.set('height','1');
+  if (pressed('hitboxes')) url.searchParams.set('hitboxes','1');
   if (!playing && url.href!==location.href) history.replaceState(null,'',url);
 }
 function linkPeers() {
@@ -288,6 +291,8 @@ function setAction(action,frame=1) {
   if (action!==previous) notify('That pose is unavailable. Showing idle.');
   clip=model.actions[action];
   state.action=action;
+  showHitboxes(model.wholeBody && !model.fallback && hasPoles(state.operator) &&
+    hasHitboxes({...state,frame:1}),pressed('hitboxes'));
   if (!activeDirections().includes(state.direction)) state.direction=activeDirections()[0];
   $('action').value=action;
   $('scrub').max=clip.count;
@@ -316,6 +321,7 @@ function setFrame(frame) {
     poses.set(i,pose);
     const {canvas,dimensions}=cells.get(i);
     paint(canvas,pose.canvas);
+    if (!$('hit-legend').hidden) overlayHitboxes(canvas,state,i);
     dimensions.textContent=pose.width+' × '+pose.height;
   }
   $('scrub').value=frame;
@@ -353,7 +359,7 @@ function updateSelection() {
   $('batch').hidden=pressed('focus');
   $('batch').firstChild.nodeValue=remaining?'Pass '+remaining+' & next':'Next frame';
   $('turn-prev').hidden=$('turn-next').hidden=angles.length===1;
-  if (pressed('focus')) paint($('big'),pose.canvas);
+  if (pressed('focus')) paint($('big'),cells.get(direction).canvas);
   syncLink();
 }
 function selectDirection(i) {
@@ -731,6 +737,7 @@ async function start() {
   const operator=characters.has(intro.get('operator'))?intro.get('operator'):preview||trial?'cold_front':state.operator;
   if (intro.get('crisp')==='1') $('pixels').click();
   press('scale',intro.get('height')==='1');
+  press('hitboxes',intro.get('hitboxes')==='1');
   focus(intro.get('detail')==='1');
   await choose({operator,item:intro.get('item') || (trial?'unarmed':preview?'moretti_twin_40':state.item),
     action:intro.get('action') || (trial==='motion'?'walk':preview?'crouchWalk':'idle'),

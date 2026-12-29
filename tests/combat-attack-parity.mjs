@@ -115,6 +115,7 @@ for (const bot of [false, true]) {
   test(who + ' knife treats all body contacts alike and applies vest and helmet protection', () => {
     for (const height of [.4, .9, 1.22, 1.6]) {
       const {victim, attack, events} = duel(bot, .5, height);
+      if (height===.4) victim.position.x=.15; // Aim through a shin, clear of the leg gap.
       Object.assign(victim, {armor:100, helmet:true});
       assert.ok(attack());
       const head = height > 1.48;
@@ -201,7 +202,7 @@ test('A shared wall face cannot expose a shoulder behind a second solid', () => 
     for (const gap of [null,0,1e-13,-1e-13]) {
       const d = duel(bot,10,1.36);
       recover(d,'kestrel_m4',{});
-      d.victim.position.x=.32;
+      d.victim.position.x=.28;
       const physics = addTrianglePhysics(createBoxPhysics({bounds:[-4,4,-4,20],min:[-4,0,-4],max:[4,4,20]}));
       function face(z,entry) {
         physics.addTriangles([-2,0,z, 2,0,z, 0,4,z],entry ? [0,2,1] : [0,1,2],'wood');
@@ -260,23 +261,24 @@ test('Standing and crouched operators share the same physical hit zones and firi
   assert.equal(attacker.hitboxScale,1.26 / CZ.standingHitHeight);
   bots.hitVolumes.update(.1);
   assert.ok(Math.abs(actorEyeHeight(attacker)-.762)<1e-9);
-  const ray = height => bots.hitVolumes.raycast(new Vector3(0,height,-3),new Vector3(0,0,1),20,'observer');
-  for (const [height,part] of [[.2,'leg'],[.55,'stomach'],[.82,'chest'],[.913,'head'],[1.10,'head'],[1.259,'head']]) {
-    assert.equal(ray(height).actor,attacker);
-    assert.equal(ray(height).part,part);
+  const ray = (height,x=0) => bots.hitVolumes.raycast(new Vector3(x,height,-3),new Vector3(0,0,1),20,'observer');
+  assert.equal(ray(.2),null); // Two visible gaps between the boots.
+  for (const [height,part,x] of [[.2,'leg',.15],[.55,'stomach'],[.82,'chest'],[.913,'chest'],[1.10,'head'],[1.27,'head']]) {
+    assert.equal(ray(height,x).actor,attacker);
+    assert.equal(ray(height,x).part,part);
   }
-  assert.equal(ray(1.261).actor,victim);
-  assert.equal(ray(1.828).part,'head');
-  assert.equal(ray(1.829),null);
+  assert.equal(ray(1.29).actor,victim);
+  assert.equal(ray(1.81).part,'head');
+  assert.equal(ray(1.83),null);
 });
 
 test('Human and bot shots use the same damage factors at the centre and lateral edges', () => {
   for (const bot of [false,true]) {
     for (const [height,zone,factor,x=0,crouching=true,yaw=Math.PI] of [
-      [1.10,'head',4],[.82,'chest',1],[.54,'stomach',1.25],[.28,'legs',.75],
-      [1.35,'chest',1,.32,false],[1.12,'chest',1,.39,false],
+      [1.10,'head',4],[.82,'chest',1],[.54,'stomach',1.25],[.28,'legs',.75,.17],
+      [1.35,'chest',1,.27,false],[1.22,'chest',1,.32,false],
       [1.64,'head',4,-.26,false,Math.PI/2],[1.10,'head',4,-.26,true,Math.PI/2],
-      [.72,'chest',1,.33],[.5,'legs',.75,.31],[.34,'legs',.75,.34],
+      [.72,'chest',1,.28],[.5,'chest',1,.31],[.34,'legs',.75,.28],
     ]) {
       const d = duel(bot,10,height);
       recover(d,'kestrel_m4',{});
@@ -299,17 +301,23 @@ test('A crouched face or crown above cover is visible, and a covered head stays 
   bots.hitVolumes.update(dt);
   const visible = height => bots.hitVolumes.visiblePoint(attacker,victim,actorEyeHeight,
     (from,point)=>point.y>height);
-  assert.equal(visible(0).y,bots.botCombat.aimHeight(victim));
-  assert.equal(visible(1).y,1.10);
+  function visibleGroup(height) {
+    const point=visible(height),eye=new Vector3(0,actorEyeHeight(attacker),0);
+    const hit=bots.hitVolumes.raycast(eye,point.clone().sub(eye).normalize(),20,attacker.id);
+    assert.equal(hit.actor,victim);
+    return hit.part;
+  }
+  assert.equal(visibleGroup(0),'chest');
+  assert.equal(visibleGroup(1),'head');
   assert.ok(visible(1.20).y > 1.20);
-  assert.equal(visible(1.26),null);
+  assert.equal(visible(1.29),null);
   victim.crouching = false;
   Object.assign(match.state.objective,{actor:victim.id,action:'defuse',stance:null});
   bots.hitVolumes.update(dt);
-  assert.equal(visible(1).y,1.10);
+  assert.equal(visibleGroup(1),'head');
   match.state.objective.stance = 'standing';
   bots.hitVolumes.update(dt);
-  assert.equal(visible(1.26).y,1.62);
+  assert.equal(visibleGroup(1.40),'head');
 });
 
 test('A friendly or a raised shield still intercepts a bot shot after an exit', () => {

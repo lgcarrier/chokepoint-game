@@ -1,5 +1,10 @@
 import '../rules/simulation.js';
 import { hostageClips, hostageFrames, contours } from './hostage-frames.js';
+import { advanceOperatorPose, isKneeling, resetOperatorPose } from './operator-state.js';
+import { operatorBaseRow } from './operator-frames.js';
+import { operatorContact, operatorShape, operatorVisiblePoint } from './operator-shapes.js';
+
+export { isKneeling };
 
 function hostageGait(actor, speed = 0) {
   // Use the bent-knee, hands-up drawing on the way down and back up.
@@ -55,13 +60,6 @@ const standing = {top:CZ.movement.standHeight, head:1.48, chest:1.02, stomach:.7
 const crouched = {top:1.26, head:.91, chest:.64, stomach:.43, leg:.04};
 const crouchScale = crouched.top / standing.top;
 export const hitScale = kneeling => kneeling ? crouchScale : 1;
-export function isKneeling(actor, objective) {
-  if (objective?.actor != null && objective.actor === actor.id) {
-    if (objective.stance) return objective.stance === 'kneeling';
-    if (objective.action === 'defuse') return true;
-  }
-  return !!actor.crouching;
-}
 const scaleOf = actor => actor.hitboxScale ?? hitScale(actor.crouching);
 export function hitBounds(actor, viewYaw = 0) {
   const row=hostageRow(actor);
@@ -93,6 +91,7 @@ export function poseYaw(actor, objective, fallback = actor.yaw ?? 0) {
   return fallback;
 }
 
+// Legacy unposed probes (including the practice target) and VIP drawings.
 // Screen-left/right offsets in cm from the foot pivot, sampled on the Vintage
 // sheets. Rows run from front to back in 45° steps. Mirror the opposite side.
 // Exclude barrels, backpacks and loose equipment. Cosmetic operator selection
@@ -239,6 +238,11 @@ const vipShapes = [profiles(vip,false),profiles(crouchedVip,true)];
 function bodyShapes(actor) {
   return actor.isVip || actor.skin === 'vip' ? vipShapes : playerShapes;
 }
+function animatedShape(actor,viewYaw,objective){
+  if(actor.operatorRow==null||actor.isVip||actor.skin==='vip')return;
+  const view=spriteDirection(viewYaw,poseYaw(actor,objective));
+  return operatorShape(operatorBaseRow(actor.operatorRow),view);
+}
 function viewBands(actor, viewYaw, objective) {
   const view = spriteDirection(viewYaw,poseYaw(actor,objective));
   const shapes = actor.shapes ?? bodyShapes(actor);
@@ -268,8 +272,9 @@ function viewBands(actor, viewYaw, objective) {
       const p = actor.position;
       const dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
       const lateral = dx*z - dz*x;
-      // The longest open stride reaches beyond the VIP's elbows.
-      if (lateral*lateral > (.80**2+.29**2)*(x*x+z*z)) continue;
+      // Allow extended hands, toe-off and the lean on steep shots.
+      const radius2=actor.operatorRow==null ? .80**2+.29**2 : 1.25**2;
+      if (lateral*lateral > radius2*(x*x+z*z)) continue;
       // After a wall exit the segment starts at the wall. Keep the same
       // orientation and lateral origin as the original firing eye.
       const ex=p.x-eye.x, ez=p.z-eye.z, range=Math.sqrt(ex*ex+ez*ez);
@@ -278,8 +283,15 @@ function viewBands(actor, viewYaw, objective) {
       const offset=eye===origin ? 0 : dx*nz-dz*nx;
       // Local X is the horizontal screen axis, local Z points into the sprite.
       const u=nx*z-nz*x, v=nx*x+nz*z;
-      if ((v<=0 && flat>.29) || (v>=0 && flat<-.29)) continue;
       const viewYaw=range ? Math.atan2(-ex,-ez) : 0;
+      const pose=animatedShape(actor,viewYaw,objective);
+      if(pose){
+        const contact=operatorContact(pose,range,eye.y-p.y,offset,flat,dy,u,v,y);
+        if(contact && contact.dist<=limit && (!closest||contact.dist<closest.dist))
+          closest={actor,part:contact.part,dist:contact.dist};
+        continue;
+      }
+      if ((v<=0 && flat>.29) || (v>=0 && flat<-.29)) continue;
       const row=hostageRow(actor);
       const shape=row && hostageShape(row[spriteDirection(viewYaw,actor.yaw ?? 0)]);
       const bands=shape ? shape.bands : viewBands(actor,viewYaw,objective);
@@ -324,16 +336,18 @@ function viewBands(actor, viewYaw, objective) {
       targets = players.concat(objective.hostages || []);
       for (const actor of objective.hostages || []) resetHostagePose(actor);
       for (const actor of players) {
+        resetOperatorPose(actor,objective);
         if (actor.human) continue;
         actor.crouchBlend = 0;
         actor.hitboxScale = 1;
       }
     }
-    function update(dt, advanceCivilians = true) {
-      const {players, objective} = getMatch().state;
-      if (advanceCivilians) for (const actor of objective.hostages || []) advanceHostagePose(actor,dt);
+    function update(dt, advancePoses = true) {
+      const {players, objective, elapsed} = getMatch().state;
+      if (advancePoses) for (const actor of objective.hostages || []) advanceHostagePose(actor,dt);
       const delta = Math.min(1, Math.max(0, dt) / .1);
       for (const actor of players) {
+        if (advancePoses) advanceOperatorPose(actor,objective,dt,elapsed);
         if (actor.human) continue;
         const kneeling = isKneeling(actor, objective);
         const progress = actor.crouchBlend || 0;
@@ -369,6 +383,7 @@ function viewBands(actor, viewYaw, objective) {
         pose.z = z;
         pose.yaw = poseYaw(actor,getMatch().state.objective);
         pose.hostageRow = hostageRow(actor);
+        pose.operatorRow = actor.operatorRow;
         if (!pose.hostageRow) {
           pose.bounds = hitBounds(actor);
           pose.shapes = bodyShapes(actor);
@@ -403,7 +418,7 @@ function viewBands(actor, viewYaw, objective) {
           id:actor.id, source:actor,
           position:{x:lerp(a.x,b.x),y:lerp(a.y,b.y),z:lerp(a.z,b.z)},
           yaw:a.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*fraction,
-          shapes:pose.shapes, hostageRow:pose.hostageRow, rewoundBounds,
+          shapes:pose.shapes, hostageRow:pose.hostageRow, operatorRow:pose.operatorRow, rewoundBounds,
           // A previous shooter or pellet may already have killed this actor.
           get alive() { return !actor.rescued && (actor.alive ?? actor.health > 0); },
         });
@@ -433,12 +448,15 @@ function viewBands(actor, viewYaw, objective) {
           !(target.alive ?? target.health > 0) || observer === target) return null;
       const a=observer.position, b=target.position;
       const from=new T.Vector3(a.x,a.y+eyeHeight(observer),a.z);
-      const dx=b.x-a.x, dz=b.z-a.z, flat=Math.hypot(dx,dz) || 1;
+      const dx=b.x-a.x, dz=b.z-a.z, flat=Math.hypot(dx,dz);
+      const nx=flat?dx/flat:0, nz=flat?dz/flat:-1;
       const sample=new T.Vector3(), dir=new T.Vector3();
-      function exposed(height, side=0) {
-        sample.set(b.x+side*dz/flat,b.y+height,b.z-side*dx/flat);
+      function exposed(height, side=0, depth=0) {
+        sample.set(b.x+side*nz+depth*nx,b.y+height,b.z+depth*nz-side*nx);
         return (!inView || inView(sample)) && sampleClear(observer,target,from,sample,dir,clearSegment);
       }
+      const pose=animatedShape(target,flat?Math.atan2(-dx,-dz):0,getMatch().state.objective);
+      if(pose)return operatorVisiblePoint(pose,flat,from.y-b.y,exposed)?sample:null;
       const row=hostageRow(target);
       if (row) {
         const view=spriteDirection(Math.atan2(-dx,-dz),target.yaw ?? 0);

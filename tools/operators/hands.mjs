@@ -167,12 +167,17 @@ function forearm(skin){
   return levels;
 }
 
-export function sleeve(g,skin,m,s,shoulder,palm,reach,near,study,kind,seam=shoulder){
-  const palette=colors[skin],bare=palette.length===3;
+export function armBend(s,shoulder,palm,reach,study,kind){
   const relaxed=kind==='idle'&&study?.freeArmPole?.(s);
   const elbow=bend(shoulder,palm,reach==='fall'?[s*.35,-.15,1]:relaxed||[s*.46,-1,-.28],
     study?.armLength?.(shoulder,palm)??37);
   if(reach==='fall')elbow[1]=Math.max(elbow[1],13);
+  return elbow;
+}
+
+export function sleeve(g,skin,m,s,shoulder,palm,reach,near,study,kind,seam=shoulder){
+  const palette=colors[skin],bare=palette.length===3;
+  const elbow=armBend(s,shoulder,palm,reach,study,kind);
   const axis=unit(sub(elbow,palm)),back=d=>add(palm,scale(axis,d));
   const options={sections:true,flip:s<0,light:near?1:.86};
   // The wrist is always connected, including end-on views of a bent arm.

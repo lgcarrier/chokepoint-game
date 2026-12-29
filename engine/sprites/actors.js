@@ -1,35 +1,32 @@
 import { VintageAssets } from './atlas.js';
 import { createCarrierSatchel } from './carrier.js';
-import { elevationBand, isPole, jumpStage, operatorFrame, operatorPivot } from './operator-pose.js';
+import { advanceOperatorStride, elevationBand, isPole, jumpStage, objectivePose, operatorFrame, operatorPivot, operatorTilt, raisedPoses } from './operator-pose.js';
 import { isKneeling, poseYaw, spriteDirection } from '../simulation/hit-volumes.js';
 import { hostageClips } from '../simulation/hostage-frames.js';
+import { operatorBaseRow, operatorFrameInfo } from '../simulation/operator-frames.js';
 import { CPEquipmentRules, grenadeIds as grenadeItems } from '../simulation/equipment.js';
 
-// Distance is horizontal travel since the last simulation sample. Camera-only
-// redraws and airborne travel keep the current foot phase.
-function advanceOperatorStride(stride, distance, dt, grounded, walking, crouched) {
-  if (dt > 0 && distance > dt * 9 + .1) {
-    // A spawn or position correction is not a step.
-    stride.phase = 0;
-    stride.speed = 0;
-    stride.stillTime = 0;
-  } else if (dt > 0 && grounded) {
-    const speed = distance / dt;
-    // A fixed-step host can render several times between position updates.
-    stride.stillTime = speed > .12 ? 0 : stride.stillTime + dt;
-    stride.speed += (speed - stride.speed) * -Math.expm1(-dt / .06);
-    if (stride.stillTime >= .06) stride.speed = 0;
-  }
-  stride.running = !walking && stride.speed > (stride.running ? 3.4 : 3.7);
-  if (stride.speed <= .12) return crouched ? 'crouch' : 'idle';
-  if (dt > 0 && grounded) {
-    // Metres between successive contacts of the same boot. Running matches
-    // the 1.8 m spacing between alternating step sounds in the simulation.
-    const cycleLength = crouched ? 1.6 : stride.running ? 3.6 : 2.2;
-    stride.phase = (stride.phase + distance / cycleLength) % 1;
-  }
-  if (crouched) return 'crouchWalk';
-  return stride.running ? 'run' : 'walk';
+// An interpolated network player may already carry the next sample's
+// inventory. Derive the visible item, stance and gesture from one row.
+const samples = new Map();
+function sampledOperator(row) {
+  const info = operatorFrameInfo(row);
+  if (!info) return;
+  let sample = samples.get(row);
+  if (sample) return sample;
+  const {clip, variant, frame} = info;
+  const suffix = clip.match(/(fireLeft|fire|reload|hit|throw|prime)$/i)?.[0];
+  const action = suffix ? suffix[0].toLowerCase() + suffix.slice(1) : clip;
+  const raw = suffix ? clip.slice(0,-suffix.length) : clip;
+  const crouched = /crouch|kneeling/i.test(clip) || clip === 'objective';
+  const gait = /crouchWalk/i.test(raw) ? 'crouchWalk' : /walk/i.test(raw) ? 'walk' :
+    /run/i.test(raw) ? 'run' : crouched ? 'crouch' : 'idle';
+  const jump = /jump/i.test(raw) ? frame % 4 : -1;
+  const item = variant.startsWith('ballistic_shield') ? 'ballistic_shield' :
+    variant === 'unarmed' ? null : variant.replace(/_suppressed$/, '');
+  sample = {...info, item, action, gait, jump, crouched};
+  samples.set(row, sample);
+  return sample;
 }
 
 // Character sprites consume the same feet, yaw, action events and hit volumes as the native match.
@@ -81,8 +78,6 @@ async function createVintageActors(G, {match, localOnly = false}) {
   // Unauthored operator/item combinations use the weapon's native pickup artwork.
   const propFrames = new Map();
   const propPlane = new T.PlaneGeometry(1, 1);
-  const raisedPoses = {idle: 'raised', walk: 'raisedWalk', run: 'raisedRun',
-    crouch: 'raisedCrouch', crouchWalk: 'raisedCrouchWalk'};
   function requestAtlas(key, load, retry = false) {
     if (atlases[key]) return;
     const held = load === VintageAssets.loadHeldActor;
@@ -275,11 +270,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
     rec.pivot = operatorPivot(clip, frame + 1);
     rec.pitch = Math.atan2(cameraPos.y - pos.y - rec.pivot, Math.hypot(cameraPos.x - pos.x, cameraPos.z - pos.z));
     rec.band = elevationBand(rec.pitch, rec.band);
-    if (!isPole(rec.band) || !atlas.frames.poles.includes(rec.band)) return key;
+    // A competitive view must match the same level projection on every
+    // device, even if a previous spectator camera warmed a pole sheet.
+    if (!stream || !isPole(rec.band) || !atlas.frames.poles.includes(rec.band)) return key;
     // Death and unarmed poses can use the operator's base alias. Follow
     // the actual drawing so its pole always uses the same rows and item.
     const pole = atlas.actorImage.slice(0, -5) + '.' + rec.band;
-    if (!stream && !atlases[pole]) return key;
     visibleHeld.add(pole);
     requestAtlas(pole, VintageAssets.loadHeldActor);
     return atlases[pole] ? pole : key;
@@ -334,18 +330,6 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (rec.grenade) return rec.grenade;
     }
     return actor.weapon;
-  }
-
-  function plantPose(height, kneeling) {
-    // Measure the support from the boots so the same ledge can be worked
-    // from either the ground or a platform beside it.
-    if (kneeling) {
-      if (height > 1.18) return 'objectiveOverheadKneeling';
-      return height > .55 ? 'objectiveRaisedKneeling' : 'objective';
-    }
-    if (height > 1.18) return 'objectiveRaisedStanding';
-    if (height > .72) return 'objectiveShelfStanding';
-    return height < .4 ? 'objectiveLowStanding' : 'objectiveStanding';
   }
 
   function itemVariant(rec, item) {
@@ -552,7 +536,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
     inCombat = fighting();
     if (inCombat && !wasFighting) cancelUnneeded();
     // Once preparation starts, the roster is the sole source of new work.
-    // Keep all resident angle and motion detail available throughout.
+    // Competitive hits and drawings both resolve optional motion rows
+    // to their guaranteed base-page frame regardless of cache residency.
     loadoutOnly = inCombat || (competitive() && match.state.phase === 'freeze');
     const sampleSeconds = Math.max(0, dt || 0);
     dt = Math.min(.1, sampleSeconds);
@@ -601,9 +586,11 @@ async function createVintageActors(G, {match, localOnly = false}) {
           (player.isVip ? roster.special : roster[player.team]).includes(player.skin))
         rec.skin = rec.mesh.userData.skin = player.skin;
       const objectiveAction = objective?.actor === player.id ? objective.action : null;
-      const item = objectiveAction === 'plant' ? 'c4' :
-        objectiveAction === 'defuse' ? (player.hasDefusalKit ? 'defusal_kit' : null) : heldItem(rec);
       const baseGrid = atlases[rec.skin].frames;
+      const sampled = rec.stride && baseGrid.wholeBody && player.alive && player.operatorRow >= 0 &&
+        sampledOperator(loadoutOnly ? operatorBaseRow(player.operatorRow) : player.operatorRow);
+      const item = objectiveAction === 'plant' ? 'c4' :
+        sampled ? sampled.item : objectiveAction === 'defuse' ? (player.hasDefusalKit ? 'defusal_kit' : null) : heldItem(rec);
       const dx = rec.previous ? pos.x - rec.previous.x : 0;
       const dz = rec.previous ? pos.z - rec.previous.z : 0;
       if (Number.isFinite(player.yaw)) rec.yaw = player.yaw + (G.actorYawOffset || 0);
@@ -624,11 +611,11 @@ async function createVintageActors(G, {match, localOnly = false}) {
       const alive = rec.npc || (rec.hostage ? player.health > 0 : player.alive);
       const hostagePose = rec.hostage && !player.isVip && alive ? player.hostagePose : null;
       // Match the collision stance even while the camera is still easing.
-      const crouched = !rec.hostage && !rec.npc && alive && (player.human && !(objectiveAction && objective.stance)
+      const crouched = sampled ? sampled.crouched : !rec.hostage && !rec.npc && alive && (player.human && !(objectiveAction && objective.stance)
         ? G.player.crouching : isKneeling(player, objective));
       // The world mesh supplies the brick during the empty-handed plant pose.
       const visualItem = planting ? null : item;
-      const variant = itemVariant(rec, visualItem);
+      const variant = sampled ? sampled.variant : itemVariant(rec, visualItem);
       const itemGrid = atlases[rec.skin + '-' + variant]?.frames ?? baseGrid;
       const wholeBody = rec.stride && itemGrid.wholeBody;
       if (item !== rec.impulseItem) {
@@ -638,7 +625,12 @@ async function createVintageActors(G, {match, localOnly = false}) {
       const rearShot = !wholeBody && rec.shotAge < .26 && direction === baseGrid.directions / 2;
       let jump = -1;
       let locomotion = crouched ? 'crouch' : moving ? 'walk' : rec.hostage && player.leader ? 'follow' : 'idle';
-      if (hostagePose) locomotion = hostagePose.gait;
+      if (sampled) {
+        locomotion = sampled.gait;
+        jump = sampled.jump;
+        // A substitute atlas may only have the neutral locomotion loop.
+        if (jump < 0 && /walk|run/i.test(locomotion)) rec.stride.phase = (sampled.frame % 8) / 8;
+      } else if (hostagePose) locomotion = hostagePose.gait;
       else if (rec.stride) {
         const mover = player.human ? G.player : player;
         locomotion = advanceOperatorStride(rec.stride, distance, sampleSeconds,
@@ -648,21 +640,14 @@ async function createVintageActors(G, {match, localOnly = false}) {
         else rec.air = null;
       }
       let mode = locomotion, crouchAction = null, actionProgress = null, raised = false;
-      if (rec.npc) mode = player.action || locomotion;
+      if (sampled) mode = sampled.action;
+      else if (rec.npc) mode = player.action || locomotion;
       else if (!alive) mode = 'death';
       else if (hostagePose) mode = hostagePose.mode;
       else if (approaching) mode = rec.stride ? locomotion : crouched ? 'crouch' : 'walk';
       else if (objectiveAction === 'plant' || objectiveAction === 'defuse') {
-        mode = 'objective';
         const height = reaching ? reaching.y - pos.y : 0;
-        if (planting) mode = plantPose(height, crouched);
-        else if (defusing) {
-          if (height > .55) {
-            mode = crouched ? 'objectiveRaisedKneeling' : 'objectiveRaisedStanding';
-          } else if (!crouched) {
-            mode = height < .4 ? 'objectiveLowStanding' : 'objectiveStanding';
-          }
-        }
+        mode = objectivePose(objectiveAction, height, crouched);
       }
       else {
         const reload = player.reload?.weapon === item ? player.reload : null;
@@ -728,7 +713,8 @@ async function createVintageActors(G, {match, localOnly = false}) {
       if (mode !== rec.mode || (!grid.wholeBody && key !== rec.atlas)) { rec.mode = mode; rec.age = 0; }
       const reach = fallback && ['prime','throw','fire','fireLeft','reload'].includes(mode) &&
         (crouched ? 'objectiveRaisedKneeling' : 'objectiveRaisedStanding');
-      const poseFrame = reach && grid.actions[reach]
+      const poseFrame = sampled && grid.actions[sampled.clip] ? sampled :
+        reach && grid.actions[reach] && (!sampled || (jump < 0 && !/walk|run/i.test(locomotion)))
         ? {clip:reach, frame:mode === 'throw' ? 0 : 1, action:mode}
         : grid.wholeBody && rec.stride &&
           operatorFrame(rec, grid.actions, mode, locomotion, crouched, raised, jump, actionProgress);
@@ -761,7 +747,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       const vertical = drawing !== key;
       // The pole sheet already owns its moving reactions. While waiting
       // for that one view, don't also fetch the level supplement.
-      const supplement = stream && (!loadoutOnly || atlases[key].motionReady) && !isPole(rec.band) &&
+      const supplement = stream && !loadoutOnly && !isPole(rec.band) &&
         grid.supplement && clip.strideCount && (mode === 'reload' || (mode === 'hit' && frame < clip.strideCount));
       useMotion(rec, supplement ? atlases[key] : undefined);
       if (sharedPistol) writeFrame(rec, key, grid.rearPistolRow, frame);
@@ -778,7 +764,7 @@ async function createVintageActors(G, {match, localOnly = false}) {
       } else {
         // A vertical level plane vanishes edge-on. Beyond 69 degrees lean
         // just enough to keep a readable silhouette at the steeper angles.
-        const pitch = tilt ? Math.sign(rec.pitch) * Math.max(0, Math.abs(rec.pitch) - 69 * Math.PI / 180) : 0;
+        const pitch = tilt ? operatorTilt(rec.pitch) : 0;
         rec.mesh.rotation.set(-pitch, facingCamera, 0, 'YXZ');
       }
       // Legacy gaits and raised defuses need height correction around the

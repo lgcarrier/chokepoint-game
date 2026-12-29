@@ -177,13 +177,16 @@ for (const {pose,crouch,rewind,group} of [
     const [shooter,target] = game.state.players;
     Object.assign(shooter.position,{x:53,y:5.5,z:54});
     Object.assign(target.position,{x:58,y:5.5,z:54});
-    for (let i=0; i<35; i++) game.step({[opponent]:{crouch:true}});
+    // The crouched head leans forward of the feet. Face the shooter for
+    // this centre-line stance test. The profile test below aims off axis.
+    const yaw = -Math.PI/2;
+    for (let i=0; i<35; i++) game.step({[opponent]:{crouch:true,yaw}});
     assert.equal(target.crouching,true);
     const observed = game.tick;
-    for (let i=0; i<3; i++) game.step({[opponent]:{crouch}});
+    for (let i=0; i<3; i++) game.step({[opponent]:{crouch,yaw}});
     assert.equal(target.crouching,crouch);
     const pitch = Math.atan2(1.10-game.eyeHeight(ops),5);
-    game.step({[ops]:{yaw:Math.PI/2,pitch,fire:true}, [opponent]:{crouch}},
+    game.step({[ops]:{yaw:Math.PI/2,pitch,fire:true}, [opponent]:{crouch,yaw}},
       rewind ? {[ops]:observed} : undefined);
     const shot = game.state.events.findLast(e=>e.type==='shot' && e.player===ops);
     assert.equal(shot.rewindTick,rewind ? observed : undefined);

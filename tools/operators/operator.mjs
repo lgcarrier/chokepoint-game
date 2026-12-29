@@ -15,7 +15,7 @@ const lower=(p,h)=>add(p,[0,-h,0]);
 
 // The profile panel faces the camera even as the rib cage twists. Project
 // its painted opening with the same tilt and depth padding as Raster.fabric.
-function profileSeam(a,b,width,depth,side,[u,v]){
+export function profileSeam(a,b,width,depth,side,[u,v]){
   const [dx,dy,dz]=sub(a,b),length=Math.hypot(dy,dz);
   const height=length+depth*Math.abs(dx)/Math.hypot(dx,length);
   const up=(.5-v)*height/length,back=(u-.5)*width/length;

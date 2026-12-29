@@ -12,7 +12,7 @@ const study = process.argv.includes('--tailored');
 const stage = root+(study?'c/roster/':'stage/'), output = root+(study?'c/audit/':'audit/');
 const threshold = Math.ceil(.46*255), minimum = 12;
 const pgm = Buffer.allocUnsafe(4096*4096+128);
-const masks = new Uint16Array(65537*16);
+export const masks = new Uint16Array(65537*16);
 
 // Once the base page has been checked, gather just the masks named by a
 // compact supplemental page. Read every source before overwriting any ID.

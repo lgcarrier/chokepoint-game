@@ -105,6 +105,7 @@
         <canvas id="lens" width="200" height="200" hidden></canvas>
         <div id="loading" role="status">Loading sprites…</div>
       </div>
+      <div id="hit-legend" class="hit-legend" hidden></div>
       <div id="transport">
         <button id="before" class="bare" title="Previous frame (←)" aria-label="Previous frame"><svg><use href="#prev"/></svg></button>
         <button id="toggle" class="primary" title="Play / pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
@@ -114,6 +115,7 @@
         <span id="fps"></span>
         <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select>
         <button id="pixels" aria-pressed="false" title="Toggle nearest-neighbor scaling (P)">Crisp</button>
+        <button id="hitboxes" aria-pressed="false" aria-controls="hit-legend" hidden>Hitboxes</button>
         <button id="scale" aria-pressed="false" title="Preview the crouch height adjustment" hidden>Game height</button>
       </div>
       <footer>
@@ -213,9 +215,11 @@
       </div>
       <span id="line-frame"></span>
       <select id="line-direction" aria-label="Lineup direction"></select>
+      <button id="line-hitboxes" aria-pressed="false" aria-controls="line-hit-legend" hidden>Hitboxes</button>
       <button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
     </div>
     <div id="comparison"></div>
+    <div id="line-hit-legend" class="hit-legend" hidden></div>
   </dialog>
   <dialog id="defect" aria-label="Flag a frame">
     <div class="bar"><h2>Flag a frame</h2><button class="bare dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>

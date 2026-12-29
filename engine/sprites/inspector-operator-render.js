@@ -36,6 +36,10 @@ function spritePath(url) {
 }
 
 export const shieldPrefix = 'ballistic_shield_';
+export function poleRotation(elevation, direction) {
+  const delta=direction*Math.PI/4;
+  return elevation==='top' ? delta-Math.PI : -delta;
+}
 export function hasItemSheet(roster, skin, item) {
   if (item.startsWith(shieldPrefix)) return !!roster.shieldCompanions?.[skin]?.includes(item.slice(shieldPrefix.length));
   return item === 'base' || !!roster.heldItems[skin]?.includes(item);
@@ -151,9 +155,8 @@ export async function loadOperator(skin, item = 'base', elevation = 'level') {
     }
     ctx.imageSmoothingEnabled = !layers?.tiles;
     if (pole) {
-      const delta=direction*Math.PI/4;
       ctx.translate(w/2,h/2);
-      ctx.rotate(elevation==='top' ? delta-Math.PI : -delta);
+      ctx.rotate(poleRotation(elevation,direction));
       ctx.translate(-grid.cellWidth,-grid.cellHeight);
       ctx.scale(2,2);
     } else ctx.setTransform(2, 0, 0, 2 * scale, pad, footY * (1 - scale));

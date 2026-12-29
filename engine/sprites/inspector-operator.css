@@ -127,6 +127,10 @@ small {display:block;font-size:12px;line-height:1.5;color:var(--muted)}
 #frame {color:white;padding-left:6px}
 #speed {padding:0 5px;min-height:30px}
 #transport button:not(.bare):not(.primary) {font-size:12px;min-height:30px}
+.hit-legend {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:5px 15px;padding:8px 12px;background:#15171a;border-top:1px solid var(--line);font-size:12px}
+.hit-legend span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hit-legend span::before {content:"";width:10px;height:10px;border-radius:2px;background:var(--chip)}
+.hit-legend small {flex:1 1 310px;max-width:60ch;line-height:1.35;font-size:11px}
 footer {min-height:66px;gap:6px}
 #selection {min-width:0;flex:1;line-height:1.6}
 #angle {font-weight:550;font-size:13px}
@@ -232,7 +236,9 @@ dd {font:12px var(--mono);color:var(--accent);text-align:right}
   #scale {font-size:11px;padding-inline:6px}
   #source-info {font-size:10px}
   #transport .bare {padding:0}
-  #speed,#pixels {font-size:11px;min-height:27px;padding:0 4px}
+  #speed,#pixels,#hitboxes,#line-hitboxes {font-size:11px;min-height:27px;padding:0 4px}
+  .hit-legend {gap:4px 10px;padding:5px;font-size:11px}
+  .hit-legend small {text-align:center}
 }
 
 #lineup {width:min(1320px,96vw);height:min(790px,94dvh);max-height:94dvh}
