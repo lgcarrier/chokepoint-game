@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const official = require('../registry.json');
+const variants = official.flatMap(map => map.variants.filter(v=>v.id!=='practice'));
+const count = group => variants.filter(v=>v.group===group).length;
+const soloMaps = official.filter(m=>m.variants.some(v=>v.group==='solo' && v.side)).length;
 const { version } = require('../package.json');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
 const example = path.join(__dirname, '../examples/kiln-gardens.cpmap');
@@ -62,10 +65,11 @@ async function quickPlay(page) {
   const quick = page.locator('#modes a[href="#solo"]');
   assert.equal(await quick.locator('.mode-label').textContent(),fr ? 'Partie rapide' : 'Quick play');
   assert.equal(await quick.locator('strong').textContent(),fr ? 'Missions en une manche' : 'Single-round missions');
-  assert.equal(await quick.locator('small').textContent(),fr ? '50 missions · 25 cartes · 1 manche' : '50 missions · 25 maps · 1 round');
+  assert.equal(await quick.locator('small').textContent(),count('solo')+' missions · '+soloMaps+(fr ? ' cartes · 1 manche' : ' maps · 1 round'));
   assert.equal(await page.locator('.full-heading h3').textContent(),fr ? 'Parties complètes' : 'Full matches');
   assert.match(await page.locator('.full-heading p').textContent(),/16/);
-  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),[26,21,3]);
+  assert.deepEqual(await page.locator('#full-modes small').evaluateAll(nodes=>nodes.map(el=>+el.textContent.split(' · ')[1].split(' ')[0])),
+    ['defusal','hostage','vip'].map(count));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await quick.click();
   const random = page.locator('#random-mission');
@@ -76,7 +80,7 @@ async function quickPlay(page) {
   assert(await random.isDisabled());
   await page.click('#clear-filters');
   await page.fill('#map-search',fr ? 'Forces spéciales' : 'Spec-Ops');
-  assert.equal(await page.locator('#maps a:visible').count(),25);
+  assert.equal(await page.locator('#maps a:visible').count(),variants.filter(v=>v.side==='OPS').length);
   await page.fill('#map-search',fr ? 'Escorte de VIP' : 'VIP Escort');
   assert.equal(await page.locator('#maps a:visible').count(),2);
   // Return the same URL as Change mission. Gameplay itself is covered by test:solo:missions.
@@ -113,7 +117,7 @@ async function quickPlay(page) {
 }
 
 async function gallery(page) {
-  const counts = {defusal:26,hostage:21,vip:3,solo:50,all:28};
+  const counts = {defusal:count('defusal'),hostage:count('hostage'),vip:count('vip'),solo:count('solo'),all:official.length};
   for (const [group,count] of Object.entries(counts)) {
     await page.goto(base+'#'+group);
     await page.waitForSelector('#maps .card');
@@ -174,8 +178,80 @@ async function gallery(page) {
     return urls.sort();
   });
   const expected = official.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id)).sort();
-  assert.equal(expected.length,101);
   assert.deepEqual(allLinks,expected);
+  await page.click('#maps [data-map="caldera"]');
+  const climate = page.locator('#map-dialog [data-weather-for="caldera"]');
+  const fr = await page.evaluate(()=>CZMapLanguage.language === 'fr');
+  assert.deepEqual(await climate.locator('option').evaluateAll(opts=>opts.map(o=>[o.value,o.text])),
+    [['coastal-wind',fr?'Vent marin':'Maritime wind'],['rainstorm',fr?'Pluie côtière':'Coastal rain'],
+      ['summer',fr?'Vague de chaleur':'Heat wave']]);
+  await page.selectOption('#map-dialog [data-time-for="caldera"]','custom');
+  assert.equal(await page.locator('#map-dialog [data-hour-for="caldera"] option').count(),24);
+  for (const [layer,hour] of [['coastal-wind','6'],['summer','14'],['rainstorm','23']]) {
+    await climate.selectOption(layer);
+    await page.selectOption('#map-dialog [data-hour-for="caldera"]',hour);
+    const links = await page.locator('#map-activities a').evaluateAll(nodes=>nodes.map(a=>a.href));
+    assert.equal(links.length,4);
+    assert.equal(new URL(links[0]).searchParams.get('variant'),'defusal');
+    for (const href of links) {
+      const params = new URL(href).searchParams;
+      assert.equal(params.get('map'),'caldera');
+      assert.equal(params.get('layer'),layer);
+      assert.equal(params.get('hour'),hour);
+    }
+  }
+  await page.click('#close-map');
+  for (const [id,initial,first,second] of [
+    ['monsoon','rainstorm','monsoon_service_intercept','monsoon_bungalow_sweep'],
+    ['medina','coastal-wind','medina_gallery_hold','medina_rooftop_sweep']
+  ]) {
+    await page.click('#maps [data-map="'+id+'"]');
+    const field = name => page.locator('#map-dialog [data-'+name+'-for="'+id+'"]');
+    const weather = field('weather');
+    assert.deepEqual(await weather.locator('option').evaluateAll(opts=>opts.map(o=>[o.value,o.text])),
+      [['coastal-wind',fr?'Vent côtier':'Coastal wind'],['rainstorm',fr?'Tempête tropicale':'Tropical storm'],
+        ['coastal-rain',fr?'Pluie côtière':'Coastal rain'],['heat-wave',fr?'Vague de chaleur':'Heat wave']]);
+    assert.equal(await weather.inputValue(),initial);
+    await field('time').selectOption('custom');
+    assert.equal(await field('hour').locator('option').count(),24);
+    for (const [layer,hour] of [['coastal-wind','6'],['heat-wave','15'],['coastal-rain','20'],['rainstorm','0']]) {
+      await weather.selectOption(layer);
+      await field('hour').selectOption(hour);
+      const links = await page.locator('#map-activities a').evaluateAll(nodes=>nodes.map(a=>new URL(a.href).search));
+      assert.deepEqual(links.map(link=>new URLSearchParams(link).get('variant')),['defusal','hostage',first,second]);
+      for (const link of links) {
+        const params = new URLSearchParams(link);
+        assert.equal(params.get('map'),id);
+        assert.equal(params.get('layer'),layer);
+        assert.equal(params.get('hour'),hour);
+      }
+    }
+    await weather.selectOption(initial);
+    await page.click('#close-map');
+  }
+  await page.click('#maps [data-map="aurora"]');
+  const polar = field => page.locator('#map-dialog [data-'+field+'-for="aurora"]');
+  const layers = ['clear','rainstorm','coastal-rain','heat-wave','winter','snowstorm'];
+  assert.deepEqual(await polar('weather').locator('option').evaluateAll(opts=>opts.map(o=>o.value)),layers);
+  assert.equal(await polar('weather').inputValue(),'clear');
+  await polar('time').selectOption('custom');
+  assert.equal(await polar('hour').locator('option').count(),24);
+  for (const [i,layer] of layers.entries()) {
+    const hour = String((19+i)%24);
+    await polar('weather').selectOption(layer);
+    await polar('hour').selectOption(hour);
+    const links = await page.locator('#map-activities a').evaluateAll(nodes=>nodes.map(a=>a.href));
+    const parameters = links.map(href=>new URL(href).searchParams);
+    assert.deepEqual(parameters.map(p=>p.get('variant')),['defusal','hostage','aurora_skybridge_hold','aurora_blackout_breach']);
+    for (const p of parameters) {
+      assert.equal(p.get('map'),'aurora');
+      assert.equal(p.get('layer'),layer==='clear'?null:layer);
+      assert.equal(p.get('hour'),hour);
+    }
+  }
+  await polar('weather').selectOption('clear');
+  await polar('time').selectOption('default');
+  await page.click('#close-map');
   await page.click('#maps [data-map="gorge"]');
   const storm = page.locator('#map-dialog [data-weather-for="gorge"]');
   assert.equal(await storm.locator('[value=rainstorm]').textContent(),
@@ -267,12 +343,147 @@ async function crossings(page) {
               (rescue ? !actor?.style.backgroundImage.includes('/'+follower+'.webp') : actor))
             throw Error('Wrong loading scene for '+variant.url+' and '+team);
         }
-        for (const value of ['--poster','--deck','--weather']) files.add(scene.style.getPropertyValue(value));
+        if (map.id === 'monsoon') {
+          const [side,task] = {
+            defusal:[team,team==='OPS'?'disarm':'deliver'],
+            hostage:[team,team==='OPS'?'rescue':'guard'],
+            monsoon_service_intercept:['OPS','hold'],
+            monsoon_bungalow_sweep:['MRC','deliver']
+          }[variant.id];
+          const lamp = getComputedStyle(scene.querySelector('.cp-signal'));
+          const follower = scene.querySelector('.cp-follower .cp-strip');
+          if (scene.dataset.scene !== 'monsoon' || scene.dataset.side !== side || scene.dataset.task !== task ||
+              scene.dataset.light !== 'storm' || scene.dataset.sky !== 'storm' || scene.dataset.weather !== 'rain' ||
+              !scene.style.getPropertyValue('--poster').includes('/loading/posters/monsoon.webp') ||
+              !scene.style.getPropertyValue('--deck').includes('/loading/decks/monsoon.webp') ||
+              !lamp.backgroundImage.includes('/loading/monsoon-details.webp') || lamp.animationName !== 'none' ||
+              (task === 'deliver' && scene.querySelector('.cp-site')?.textContent !== 'B') ||
+              (task === 'rescue' ? !follower?.style.backgroundImage.includes('/marina.webp') : follower))
+            throw Error('Wrong Monsoon loading scene for '+variant.id+' and '+team);
+          files.add(lamp.backgroundImage);
+        }
+        if (map.id === 'aurora') {
+          const side = variant.side || team;
+          const task = {
+            defusal:side === 'OPS' ? 'disarm' : 'deliver',
+            hostage:side === 'OPS' ? 'rescue' : 'guard',
+            aurora_skybridge_hold:'hold', aurora_blackout_breach:'deliver'
+          }[variant.id];
+          const follower = scene.querySelector('.cp-follower .cp-strip');
+          if (scene.dataset.scene !== map.id || scene.dataset.side !== side || scene.dataset.task !== task ||
+              scene.dataset.weather !== 'none' || scene.dataset.light !== 'night' ||
+              (task === 'rescue' ? !follower?.style.backgroundImage.includes('/field_biologist.webp') : follower) ||
+              !scene.style.getPropertyValue('--poster').includes('/loading/posters/aurora.webp') ||
+              !scene.style.getPropertyValue('--deck').includes('/loading/decks/aurora.webp') ||
+              (variant.side && !scene.querySelector('.cp-crossing-mode').textContent.includes(variant.names[CZMapLanguage.language])))
+            throw Error('Wrong Aurora loading scene for '+variant.id+' and '+team);
+        }
+        if (map.id === 'caldera') {
+          const [side,task] = {
+            defusal:[team,team==='OPS'?'disarm':'deliver'],
+            hostage:[team,team==='OPS'?'rescue':'guard'],
+            caldera_rooftop_watch:['OPS','hold'],
+            caldera_cliff_breach:['MRC','deliver']
+          }[variant.id];
+          const follower = scene.querySelector('.cp-follower .cp-strip');
+          const mill = getComputedStyle(scene.querySelector('.cp-signal'));
+          if (scene.dataset.scene !== 'caldera' || scene.dataset.side !== side || scene.dataset.task !== task ||
+              scene.dataset.weather !== 'none' || scene.querySelector('.cp-sky') ||
+              !mill.backgroundImage.includes('/loading/caldera-sails.webp') || mill.animationName !== 'none' ||
+              !scene.style.getPropertyValue('--poster').includes('/loading/posters/caldera.webp') ||
+              !scene.style.getPropertyValue('--deck').includes('/loading/decks/caldera.webp') ||
+              (task === 'rescue' ? !follower?.style.backgroundImage.includes('/marina.webp') : follower))
+            throw Error('Wrong Caldera loading scene for '+variant.id+' and '+team);
+          files.add(mill.backgroundImage);
+        }
+        for (const value of ['--poster','--deck']) files.add(scene.style.getPropertyValue(value));
+        if (scene.dataset.weather !== 'none') files.add(scene.style.getPropertyValue('--weather'));
         for (const actor of scene.querySelectorAll('.cp-strip')) files.add(actor.style.backgroundImage);
         scene.remove();
       }
     }
+    const monsoon = maps.find(map=>map.id==='monsoon');
+    for (const [params,light,weather] of [
+      ['layer=coastal-wind&hour=12','day','none'], ['layer=heat-wave&hour=13','heat','none'],
+      ['layer=coastal-rain&hour=11','rain','rain'], ['layer=rainstorm&hour=5','night','rain'],
+      ['hour=6','twilight','rain'], ['weather=coastal-wind&timeOfDay=18','twilight','none'],
+      ['layer=heat-wave&hour=19','night','none'], ['layer=unknown&hour=24','storm','rain']
+    ]) {
+      CPCrossing.depart(monsoon.id,monsoon.variants[0],new URLSearchParams(params));
+      const scene = document.querySelector('.cp-crossing');
+      const poster = scene.style.getPropertyValue('--poster');
+      if (scene.dataset.light !== light || scene.dataset.weather !== weather ||
+          !!scene.querySelector('.cp-sky') !== (weather === 'rain') ||
+          !poster.includes('/loading/posters/monsoon'+(light==='storm'?'':'-'+light)+'.webp'))
+        throw Error('Wrong Monsoon loading scene for '+params);
+      files.add(poster);
+      scene.remove();
+    }
+    const polar = maps.find(map=>map.id==='aurora');
+    for (const [layer,hour,weather,light] of [
+      ['clear',5,'none','night'], ['clear',6,'none','twilight'], ['clear',12,'none','day'],
+      ['winter',18,'snow','twilight'], ['winter',19,'snow','night'], ['heat-wave',13,'none','heat'],
+      ['coastal-rain',13,'rain','overcast'], ['rainstorm',22,'rain','storm'],
+      ['snowstorm',12,'snow','overcast'], ['snowstorm',0,'snow','storm']
+    ]) {
+      CPCrossing.depart(polar.id,polar.variants[0],new URLSearchParams({layer,hour}));
+      const scene = document.querySelector('.cp-crossing');
+      const poster = scene.style.getPropertyValue('--poster');
+      if (scene.dataset.weather !== weather || !!scene.querySelector('.cp-sky') !== (weather !== 'none') ||
+          scene.dataset.light !== light || !poster.includes('/loading/posters/aurora'+(light==='night'?'':'-'+light)+'.webp'))
+        throw Error('Wrong Aurora loading scene for '+layer+' at '+hour);
+      files.add(poster);
+      scene.remove();
+    }
     const district = maps.find(map=>map.id==='yokocho');
+    for (const map of maps.filter(m=>m.id==='monsoon'||m.id==='medina')) {
+      for (const [layer,weather] of Object.entries({'coastal-wind':'none',rainstorm:'rain','heat-wave':'none','coastal-rain':'rain'})) {
+        CPCrossing.depart(map.id,map.variants[0],new URLSearchParams({layer}));
+        const scene = document.querySelector('.cp-crossing');
+        if (scene.dataset.weather !== weather || !!scene.querySelector('.cp-sky') !== (weather !== 'none'))
+          throw Error('Wrong '+map.id+' loading weather for '+layer);
+        scene.remove();
+      }
+    }
+    const caldera = maps.find(map=>map.id==='caldera');
+    for (const [query,variant,side,task] of [
+      ['localMatch=coop&private=join','hostage','OPS','rescue'],
+      ['localMatch=versus&private=join','defusal','MRC','deliver'],
+      ['localMatch=versus&private=guest','hostage','MRC','guard'],
+      ['localMatch=versus&private=host&size=2v3','defusal','OPS','disarm']
+    ]) {
+      for (const map of [caldera, polar, monsoon]) {
+        CPCrossing.depart(map.id,map.variants.find(v=>v.id===variant),new URLSearchParams(query));
+        const scene = document.querySelector('.cp-crossing');
+        if (scene.dataset.side !== side || scene.dataset.task !== task ||
+            (query.includes('size=') && !/2(?:v| c\. )3/.test(scene.querySelector('.cp-crossing-mode').textContent)))
+          throw Error('Wrong '+map.id+' multiplayer loading scene for '+query);
+        if (map === polar || map === monsoon) {
+          const [ops,merc,light] = map === monsoon ? ['navtac','free_rifles','storm'] : ['c_squadron','cold_front','night'];
+          const leader = side === 'OPS' ? ops : task === 'deliver' ? merc+'-c4' : merc;
+          if (scene.dataset.light !== light ||
+              !scene.querySelector('.cp-leader .cp-strip').style.backgroundImage.includes('/'+leader+'.webp') ||
+              !!scene.querySelector('.cp-follower') !== (task === 'rescue'))
+            throw Error('Wrong '+map.id+' multiplayer cast or light for '+query);
+        }
+        scene.remove();
+      }
+    }
+    for (const [layer,sky] of Object.entries({'coastal-wind':'day',rainstorm:'rain',summer:'heat','coastal-rain':'rain','heat-wave':'heat'})) {
+      for (const hour of [0,6,14,18,23]) {
+        CPCrossing.depart(caldera.id,caldera.variants[0],new URLSearchParams({layer,hour}));
+        const scene = document.querySelector('.cp-crossing');
+        const poster = scene.style.getPropertyValue('--poster');
+        const weather = sky==='rain' ? 'rain' : 'none';
+        const light = [0,23].includes(hour) ? 'night' : [6,18].includes(hour) && sky!=='rain' ? 'twilight' : sky;
+        if (!poster.includes('/loading/posters/caldera'+(light==='day'?'':'-'+light)+'.webp') ||
+            scene.dataset.weather !== weather || !!scene.querySelector('.cp-sky') !== (weather === 'rain'))
+          throw Error('Wrong Caldera loading scene for '+layer+' at '+hour);
+        files.add(poster);
+        if (weather === 'rain') files.add(scene.style.getPropertyValue('--weather'));
+        scene.remove();
+      }
+    }
     for (const [layer,weather] of Object.entries({'coastal-wind':'none',rainstorm:'rain',winter:'snow',snowstorm:'snow'})) {
       CPCrossing.depart(district.id,district.variants[0],new URLSearchParams({layer}));
       const scene = document.querySelector('.cp-crossing');
@@ -327,6 +538,24 @@ async function crossingMotion(browser) {
       return animations.length === 1 && animations[0].animationName === 'cp-guard';
     });
   },null,{timeout:3000});
+  // A scene-level pseudo-element can keep animating even when all walkers stop.
+  await page.evaluate(() => {
+    CPCrossing.finish(false);
+    CPCrossing.depart('aurora',{id:'defusal',group:'defusal'},new URLSearchParams({team:'OPS'}));
+  });
+  const lights = page.locator('.cp-crossing[data-scene="aurora"]');
+  assert.ok(await lights.evaluate(root=>root.getAnimations({subtree:true}).some(a=>a.animationName==='cp-polar-glow')));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.deepEqual(await lights.evaluate(root=>root.getAnimations({subtree:true}).map(a=>a.animationName)),[]);
+  await lights.evaluate(root => {
+    root.remove();
+    CPCrossing.depart('monsoon',{id:'defusal',group:'defusal'},new URLSearchParams({team:'OPS'}));
+  });
+  const lagoon = page.locator('.cp-crossing[data-scene="monsoon"]');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.ok(await lagoon.evaluate(root=>root.getAnimations({subtree:true}).some(a=>a.animationName==='cp-monsoon-sway')));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.deepEqual(await lagoon.evaluate(root=>root.getAnimations({subtree:true}).map(a=>a.animationName)),[]);
   await page.close();
 }
 
@@ -419,7 +648,7 @@ async function run() {
       await page.waitForSelector('#play');
     }
     assert.deepEqual(errors,[]);
-    console.log('Launcher: 28 maps, 101 variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
+    console.log('Launcher:',official.length,'maps,',variants.length+1,'variants, quick play, mission navigation, localization, weather, mobile layout and local map management passed.');
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode=1; });

@@ -351,9 +351,22 @@ async function C1(i) {
     }
   });
   function reset() {
+    if (snapshotView) return;
     for (const item of destructibles) {
       item.hp = item.data.health; item.dead = false; item.object.visible = true;
       if (!item.box) item.box = drydockBreakableBox(i.physics, item.data);
+    }
+  }
+  // The network snapshots carry players and objectives, but no glass state.
+  // Match the host's open vents and skylights for every seat, even late joins.
+  let snapshotView = false;
+  function useSnapshotView() {
+    snapshotView = true;
+    for (const item of destructibles) {
+      if (item.box) i.physics.removeBox(item.box);
+      item.box = null;
+      item.dead = true;
+      item.object.visible = false;
     }
   }
 
@@ -403,7 +416,7 @@ async function C1(i) {
       const hit = i.physics.raycast(vector(x, probe, z), vector(0, -1, 0), 18);
       return hit?.surface || 'concrete';
     },
-    reset,
+    reset, useSnapshotView,
     update() { i.render.post.wet = 0; },
   };
 }

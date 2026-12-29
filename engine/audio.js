@@ -274,7 +274,10 @@
       const src=ctx.createBufferSource(), vol=ctx.createGain(), list=[src,vol];
       const v={id,type:event.type,source:src,nodes:list,position:spatial?{...p}:null,range,
         inset:event.occlusionInset??.12,gain:playbackGain,volume:vol,blocked:false};
-      src.buffer=spatial?mono(buf):buf;src.loop=!!id;src.playbackRate.value=event.pitch??action?.pitch??1;
+      if(spatial)buf=mono(buf);
+      if(step && event.eqProfile && G.level?.footstepResponse)
+        buf=G.level.footstepResponse(ctx,buf,event.eqProfile);
+      src.buffer=buf;src.loop=!!id;src.playbackRate.value=event.pitch??action?.pitch??1;
       let tail=eqChain(event.eqProfile,list,src);
       if(spatial){
         v.filter=ctx.createBiquadFilter();v.filter.type='lowpass';v.filter.Q.value=.65;

@@ -42,7 +42,39 @@
     }
     return clip;
   }
+  // A distant, unintelligible crowd. Each voice excites two short vocal
+  // resonances with a jittered pulse. Render once during map audio preload.
+  function marketMurmur(ctx) {
+    const rate=12000, length=rate*12, clip=ctx.createBuffer(1,length,rate);
+    const mix=clip.getChannelData(0);
+    let seed=0x50a4;
+    const rand=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+    const pole=hz=>1.91*Math.cos(2*Math.PI*hz/rate);
+    for(let voice=0;voice<14;voice++){
+      const pitch=97+106*rand();
+      let phase=0,low=0,a=0,b=0,c=0,d=0;
+      for(let i=0;i<length;){
+        const n=Math.floor(rate*(.12+.18*rand()));
+        const start=pitch*(.84+.35*rand())/rate, change=(rand()-.57)*.32*start/n;
+        const f1=pole(300+rand()*480),f2=pole(970+rand()*810);
+        const gain=rand()<.25?0:.012+.014*rand();
+        for(let j=0;j<n&&i<length;j++,i++){
+          phase+=start+change*j;
+          const pulse=phase>=1?1:0;
+          phase-=pulse;
+          const source=pulse-start+.12*(rand()-.5);
+          const x=source+f1*a-.92*b, y=source+f2*c-.92*d;
+          b=a;a=x;d=c;c=y;
+          low+=(x+.61*y-low)*.44;
+          mix[i]+=gain*low*Math.min(1,j/390,(n-j)/760);
+        }
+      }
+    }
+    for(let i=0;i<length;i++)mix[i]*=Math.min(1,i/900,(length-i)/900);
+    return clip;
+  }
   function makeBuffer(ctx, synth) {
+    if(synth==='market_murmur')return marketMurmur(ctx);
     if(synth==='alpine_blizzard'||synth==='sand_wind')return blowingWind(ctx,synth==='sand_wind');
     const rate=12000, tau=2*Math.PI, song=songs[synth];
     const duration=song ? song.beat*song.notes.length : synth==='bird' ? .72 : 4;

@@ -100,7 +100,7 @@ function patrol(k,{box,beam,face},{x,y,z,w,h,d}){
   beam(olive,p(-.498,.551,0),p(-.49,.551,0),.23,.23,16);
 }
 
-function crate(k,{box,beam,face},{x,y,z,w,h,d}){
+export function crate(k,{box,beam,face},{x,y,z,w,h,d}){
   const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2;
   box(k.wood,a+.054,y+.024,c+.054,b-.054,y+h-.03,e-.054,{shade:.74});
   for(let j=0;j<6;j++)box(k.wood,a+.01,y+h-.06,c+d*j/6,b-.01,y+h,e-d*(5-j)/6-.01,{shade:.74+j%3*.11});
@@ -175,7 +175,7 @@ function pitcher(k,{lathe,beam},x,y,z,m,h){
   }
 }
 
-function bottleCase(k,{box,lathe},x,y,z){
+export function bottleCase(k,{box,lathe},x,y,z){
   box(k.wood,x-.31,y,z-.195,x+.31,y+.07,z+.195,{shade:.5});
   for(const s of [-1,1]){
     const a=x+s*.295,b=z+s*.18;
@@ -323,7 +323,7 @@ function counter(k,mesh,place,{x,y,z,w,h,d}){
 
 // Ceramic street pots with curved, folded leaves and a few tropical sprays.
 // The leaves grow out of the mouth and arch over the rim toward the cobbles.
-function planter(k,{lathe,face,beam},x,y,z){
+export function planter(k,{lathe,face,beam},x,y,z){
   const seed=x+z*1.6,glaze=Math.sin(seed)>.42?k.tileEdge:k.shutter;
   const profile=(m,points)=>lathe(m,x,y,z,points,16);
   profile(glaze,[[0,.17],[.05,.194],[.34,.282],[.51,.28],[.62,.219],[.675,.238]]);

@@ -1,5 +1,21 @@
 # Hostage rescue
 
+## Aurora
+
+Choose **Aurora → Hostage Rescue** in Solo or multiplayer. Find both researchers at the southern snowcat pad. The heated trench leads to Mid below the skybridge. Continue north to the bunker to complete the rescue. The [station plan](aurora.md#reading-the-layout) shows the ramps and tunnel junction.
+
+## Caldera
+
+In Solo or multiplayer, choose **Caldera → Hostage Rescue**. Both hostages start in Village Square. Escort them south to the marked zone at Harbor Landing. The [route plan](caldera.md) shows where the stairs lead into and out of the vault.
+
+## Monsoon
+
+Choose **Monsoon → Hostage Rescue** in Solo or multiplayer. Both guests start in the spa bungalows at B. Take the [staff laundry route](monsoon-plan.svg) below the lagoon or cross the garden and promenade to reach the arrival pier. Escort both guests into the marked zone.
+
+## Medina
+
+In Solo or multiplayer, choose **Medina → Hostage Rescue**. Spec-Ops start at the south gate. Reach the riad in the north, recruit both hostages and return to the marked area by the gate. The [district plan](medina-plan.svg) shows the elevated bridge and the cellar route.
+
 ## Frimas and Sugar Shack
 
 Choose **Hostage Rescue** in Solo or the multiplayer lobby. Each map has four hostages per round.

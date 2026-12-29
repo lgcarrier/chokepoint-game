@@ -1,7 +1,7 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // Named routes use the same doorways and floor elevations as the collision shell.
-function createIsotopeRoundMap(G) {
+function createIsotopeRoundMap(G, variant) {
   const {layout, crates} = G.level;
   const {floor, staging} = createDefusalLocations(G, 'Isotope');
   const point = id => floor(...layout.anchors[id]);
@@ -80,7 +80,6 @@ function createIsotopeRoundMap(G) {
       };
     },
   };
-  const variant = globalThis.__CHOKEPOINT_MAP?.variant;
   if (variant === 'vent-blitz' || variant === 'core-retake') {
     const retake = variant === 'core-retake';
     map.missionTeam = retake ? 'OPS' : 'MRC';
@@ -114,10 +113,4 @@ function createIsotopeRoundMap(G) {
   return map;
 }
 
-function installIsotopeRounds(G, config) {
-  const mission = globalThis.__CHOKEPOINT_MAP?.group === 'solo';
-  return installDefusalRounds(G, mission ? {...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200} : config,
-    'Isotope', createIsotopeRoundMap);
-}
-
-export { installIsotopeRounds };
+export { createIsotopeRoundMap };

@@ -277,6 +277,227 @@
     ]
   },
   {
+    "id": "caldera",
+    "names": {
+      "en": "Caldera",
+      "fr": "Caldera"
+    },
+    "description": "Climb the cliff walk to the blue-domed chapel at A or take the volcanic tunnel to the wine cellar at B. Listen for footsteps beneath the rooftops at Mid.",
+    "image": "assets/launcher/vintage-maps/caldera.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/caldera.jpg",
+    "coastalWind": true,
+    "summer": true,
+    "rainstorm": true,
+    "defaultWeather": "coastal-wind",
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=caldera&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=caldera&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "caldera_rooftop_watch",
+        "label": "Blue Steps",
+        "url": "chokepoint.html?map=caldera&variant=caldera_rooftop_watch",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Blue Steps",
+          "fr": "Les marches bleues"
+        },
+        "objective": "defusal",
+        "side": "OPS",
+        "summary": {
+          "en": "Watch Mid from the rooftops and defend the cellar at B.",
+          "fr": "Surveillez le centre depuis les toits et défendez la cave au site B."
+        },
+        "briefing": {
+          "en": "Hold the blue stairs above Mid. Listen for footsteps echoing in the vault below. When the Mercs push east, fall back to the wine cellar at B.",
+          "fr": "Tenez l’escalier bleu qui domine le centre. Guettez l’écho des pas sous la voûte. Dès que les mercenaires avancent vers l’est, repliez-vous à la cave au site B."
+        }
+      },
+      {
+        "id": "caldera_cliff_breach",
+        "label": "Aegean Sweep",
+        "url": "chokepoint.html?map=caldera&variant=caldera_cliff_breach",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "names": {
+          "en": "Aegean Sweep",
+          "fr": "Assaut en mer Égée"
+        },
+        "objective": "defusal",
+        "side": "MRC",
+        "summary": {
+          "en": "Take the blue stairs and plant the C4 on the chapel terrace.",
+          "fr": "Montez l’escalier bleu et posez le C4 sur la terrasse de la chapelle."
+        },
+        "briefing": {
+          "en": "Three teammates take the cliff walk. Push through the vault and fire through the oak barrels if guards take cover. Clear the blue stairs, smoke the chapel parapet and plant at A.",
+          "fr": "Trois coéquipiers longent la falaise. Traversez la cave et tirez à travers les fûts de chêne si les gardes s’y abritent. Dégagez l’escalier bleu, lancez une fumigène au parapet de la chapelle et posez le C4 au site A."
+        }
+      }
+    ]
+  },
+  {
+    "id": "monsoon",
+    "names": {
+      "en": "Monsoon",
+      "fr": "Monsoon"
+    },
+    "description": "Cross the lagoon bridges to the infinity pool at A or follow the sound of boots in the service tunnel to the spa at B.",
+    "image": "assets/launcher/vintage-maps/monsoon.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/monsoon.jpg",
+    "coastalWind": true,
+    "rainstorm": true,
+    "coastal-rain": true,
+    "heat-wave": true,
+    "defaultWeather": "rainstorm",
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=monsoon&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=monsoon&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "monsoon_service_intercept",
+        "label": "Eye of the Storm",
+        "names": {
+          "en": "Eye of the Storm",
+          "fr": "L’œil de la tempête"
+        },
+        "url": "chokepoint.html?map=monsoon&variant=monsoon_service_intercept",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "summary": {
+          "en": "Hold the lagoon bridges and listen for footsteps below the spa.",
+          "fr": "Défendez les ponts du lagon et écoutez les pas sous le spa."
+        },
+        "briefing": {
+          "en": "Watch the bridges from the lagoon cabana. If boots echo in the service tunnel, cut off the Mercs at the laundry stairs before they reach B.",
+          "fr": "Surveillez les ponts depuis le pavillon du lagon. Si des pas résonnent dans le tunnel de service, interceptez les mercenaires dans l’escalier de la buanderie avant qu’ils atteignent le site B."
+        }
+      },
+      {
+        "id": "monsoon_bungalow_sweep",
+        "label": "Squall Line",
+        "names": {
+          "en": "Squall Line",
+          "fr": "Ligne de grains"
+        },
+        "url": "chokepoint.html?map=monsoon&variant=monsoon_bungalow_sweep",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "summary": {
+          "en": "Carry the C4 from the pier to the infinity pool or the bungalows.",
+          "fr": "Transportez le C4 du quai jusqu’à la piscine à débordement ou aux bungalows."
+        },
+        "briefing": {
+          "en": "Take the west promenade to A, where heavy rain can mask your approach. If you push B instead, fire through the thin timber partitions to clear the suites before planting.",
+          "fr": "Suivez la promenade ouest vers le site A. Une forte pluie peut couvrir le bruit de vos pas. Si vous attaquez le site B, tirez à travers les minces cloisons de bois pour déloger les défenseurs avant de poser le C4."
+        }
+      }
+    ]
+  },
+  {
+    "id": "medina",
+    "names": {
+      "en": "Medina",
+      "fr": "Medina"
+    },
+    "description": "Climb Spice Alley to the tannery roofs at A or follow the vaulted cellar to the dye vats at B. A cedar bridge crosses the souk above the bazaar.",
+    "image": "assets/launcher/vintage-maps/medina.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/medina.jpg",
+    "coastalWind": true,
+    "rainstorm": true,
+    "coastal-rain": true,
+    "heat-wave": true,
+    "defaultWeather": "coastal-wind",
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "url": "chokepoint.html?map=medina&variant=defusal",
+        "defaultBots": "tactical",
+        "group": "defusal"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "url": "chokepoint.html?map=medina&variant=hostage",
+        "defaultBots": "tactical",
+        "group": "hostage"
+      },
+      {
+        "id": "medina_gallery_hold",
+        "label": "Saffron & Stone",
+        "names": {
+          "en": "Saffron & Stone",
+          "fr": "Safran et pierre"
+        },
+        "url": "chokepoint.html?map=medina&variant=medina_gallery_hold",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "summary": {
+          "en": "Defend the dye vats at B from the cedar gallery.",
+          "fr": "Défendez les cuves de teinture du site B depuis la galerie de cèdre."
+        },
+        "briefing": {
+          "en": "Hold the gallery above the vats. If footsteps echo under the brick vault, watch the cellar stairs. If the bridge creaks, cover the arch from the souk.",
+          "fr": "Tenez la galerie au-dessus des cuves. Si des pas résonnent sous la voûte de brique, surveillez l’escalier de la cave. Si la passerelle craque, couvrez l’arche du souk."
+        }
+      },
+      {
+        "id": "medina_rooftop_sweep",
+        "label": "Old Quarter",
+        "names": {
+          "en": "Old Quarter",
+          "fr": "Vieux quartier"
+        },
+        "url": "chokepoint.html?map=medina&variant=medina_rooftop_sweep",
+        "defaultBots": "tactical",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "summary": {
+          "en": "Cross the souk bridge and plant on the tannery roof at A.",
+          "fr": "Traversez la passerelle du souk et posez le C4 sur le toit de la tannerie au site A."
+        },
+        "briefing": {
+          "en": "While your teammates climb Spice Alley, cross the bridge from the souk. Throw a flash over the parapet, check behind the drying hides and plant the C4 at A.",
+          "fr": "Pendant que vos coéquipiers montent la ruelle des épices, prenez la passerelle du souk. Lancez une grenade éclair par-dessus le parapet, vérifiez derrière les peaux qui sèchent et posez le C4 au site A."
+        }
+      }
+    ]
+  },
+  {
     "id": "gorge",
     "names": {
       "en": "Gorge",
@@ -591,6 +812,80 @@
       "fr": "Gouffre"
     },
     "vintageImage": "assets/launcher/vintage-maps/chasm.jpg"
+  },
+  {
+    "id": "aurora",
+    "names": {
+      "en": "Aurora",
+      "fr": "Aurora"
+    },
+    "description": "Cross the glass bridge between the cryo dome and the geothermal hall, or take the heated trench beneath the snow.",
+    "image": "assets/launcher/vintage-maps/aurora.jpg",
+    "vintageImage": "assets/launcher/vintage-maps/aurora.jpg",
+    "rainstorm": true,
+    "coastal-rain": true,
+    "heat-wave": true,
+    "winter": true,
+    "snowstorm": true,
+    "timeOfDay": true,
+    "variants": [
+      {
+        "id": "defusal",
+        "label": "Bomb Defusal",
+        "group": "defusal",
+        "url": "chokepoint.html?map=aurora&variant=defusal",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "hostage",
+        "label": "Hostage Rescue",
+        "group": "hostage",
+        "url": "chokepoint.html?map=aurora&variant=hostage",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "aurora_skybridge_hold",
+        "label": "Solar Wind",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "OPS",
+        "names": {
+          "en": "Solar Wind",
+          "fr": "Vent solaire"
+        },
+        "summary": {
+          "en": "Hold the skybridge and protect the generators at B.",
+          "fr": "Tenez la passerelle et protégez les génératrices au site B."
+        },
+        "briefing": {
+          "en": "Watch the snow courtyard through the glass. Listen for boots on the pipe grates and rotate east to stop the plant at B.",
+          "fr": "Surveillez la cour enneigée à travers les vitres. Au bruit des pas sur les grilles de la tranchée, filez vers l’est pour empêcher la pose au site B."
+        },
+        "url": "chokepoint.html?map=aurora&variant=aurora_skybridge_hold",
+        "defaultBots": "tactical"
+      },
+      {
+        "id": "aurora_blackout_breach",
+        "label": "Cryo Breach",
+        "group": "solo",
+        "objective": "defusal",
+        "side": "MRC",
+        "names": {
+          "en": "Cryo Breach",
+          "fr": "Percée sous le dôme"
+        },
+        "summary": {
+          "en": "Follow the orange beacons and plant the C4 in the cryo lab.",
+          "fr": "Suivez les balises orange et posez le C4 au laboratoire de cryogénie."
+        },
+        "briefing": {
+          "en": "Carry the C4 up the west snowcat road. Walk quietly past the containers, flash the airlock and get through the partitions to A.",
+          "fr": "Emportez le C4 sur le chemin des chenillettes à l’ouest. Longez les conteneurs en silence, lancez une grenade aveuglante dans le sas et franchissez les cloisons pour atteindre le site A."
+        },
+        "url": "chokepoint.html?map=aurora&variant=aurora_blackout_breach",
+        "defaultBots": "tactical"
+      }
+    ]
   },
   {
     "id": "whiteout",

@@ -72,21 +72,4 @@ function marqueeLighting(G,root,fixtures) {
   return {lamps,update};
 }
 
-function createMarqueeFootfalls(G) {
-  const origin=new G.THREE.Vector3(),down=new G.THREE.Vector3(0,-1,0);
-  const ranges={carpet:16,tile:22,marble:22,wood:26,metal:28,grate:28};
-  return (event,emit)=>{
-    if(event.type!=='step') return emit(event);
-    const {x,y,z}=event.position;
-    const hit=G.physics.raycast(origin.set(x,y+.24,z),down,.78);
-    const surface=hit?.surface;
-    if(!Object.hasOwn(ranges,surface)) return emit(event);
-    const contact={...event,range:ranges[surface]/(event.loudness||1)};
-    if(surface==='tile'||surface==='marble') contact.audioMaterial='stone';
-    if(surface==='carpet') Object.assign(contact,{gain:.38,eqProfile:'muffled_wall'});
-    else if(surface==='wood'||surface==='marble'||surface==='tile') contact.eqProfile='stone_vault';
-    return emit(contact);
-  };
-}
-
-export { createMarqueeFootfalls, marqueeBackdrop, marqueeConfigure, marqueeGround, marqueeLighting };
+export { marqueeBackdrop, marqueeConfigure, marqueeGround, marqueeLighting };

@@ -1,6 +1,4 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // Resolve the surface under the actor, not the uppermost deck at that X/Z.
 function createTarmacFootfalls(G) {
@@ -22,7 +20,7 @@ function createTarmacFootfalls(G) {
   };
 }
 
-function createTarmacRoundMap(G,mode) {
+export function createTarmacRoundMap(G,mode) {
   const {layout,crates}=G.level,{floor,staging}=createDefusalLocations(G,'Tarmac');
   const spawns={},buyZones={};
   for(const team of ['OPS','MRC']){
@@ -69,7 +67,7 @@ function createTarmacRoundMap(G,mode) {
   // The service and conveyor routes meet just inside the cargo gate.
   const views=[gate('a-long'),gate('a-short'),gate('central'),cargoGate,cargoGate];
   const posts=guards.map((position,i)=>({position,lookAt:views[i]}));
-  const variant=globalThis.__CHOKEPOINT_MAP?.variant;
+  const variant=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const hold=variant==='tarmac_jetway_hold',breach=variant==='tarmac_conveyor_breach';
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const siteGoals={A:floor(...layout.siteGoals.A),B:floor(...layout.siteGoals.B)};
@@ -122,17 +120,3 @@ function createTarmacRoundMap(G,mode) {
   }
   return map;
 }
-
-function installTarmacDefusalRounds(G,config) {
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Tarmac',game=>createTarmacRoundMap(game,'defusal'));
-}
-
-function installTarmacHostageRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{mapName:'Tarmac',
-    createMap:game=>createTarmacRoundMap(game,'hostage'),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort the four hostages from the lounge and cargo apron to the curbside vans.'});
-}
-
-export { installTarmacDefusalRounds, installTarmacHostageRounds };

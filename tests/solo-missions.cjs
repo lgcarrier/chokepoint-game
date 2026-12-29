@@ -56,7 +56,10 @@ async function finish(page, {win,fullMatch=false}) {
       r.damageEnvironment(r.human.id,1000);
       qa.step();
       if (r.human.alive || !window.__spectator.setHUD(false)) throw Error('Expected teammate view');
-      s.remaining = .01;
+      if (r.mode==='defusal' && r.human.team==='OPS') {
+        // Defenders win on timeout. Lose this attempt by elimination.
+        for (const p of s.players) if (p.alive && p.team===r.human.team) r.damageEnvironment(p.id,1000);
+      } else s.remaining = .01;
     }
     qa.step();
     if (s.phase !== 'roundEnd') throw Error('Expected round end, got '+s.phase);
@@ -88,7 +91,6 @@ async function exercise(browser, lang, map, variant, nextMap, nextVariant) {
   try {
     const mission = await enter(page,map,variant,lang);
     const end = page.locator(debrief);
-    // Both opening sides lose on timeout (rescuers and bomb attackers).
     const previous = await finish(page,{win:false});
     const retry = end.locator('[data-cz-retry]'), next = end.locator('[data-cz-next]');
     assert.equal(await end.locator('h2').textContent(),labels[lang].lost);
@@ -135,7 +137,8 @@ async function exercise(browser, lang, map, variant, nextMap, nextVariant) {
   const browser = await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome'});
   try {
     await exercise(browser,'en','gorge','gorge_church_siege','gorge','gorge_high_ground_hold');
-    // In French Cabane à sucre follows Béton. In English Canopy does.
+    await exercise(browser,'fr','monsoon','monsoon_service_intercept','monsoon','monsoon_bungalow_sweep');
+    // In French Cabane à sucre follows Béton. In English Caldera does.
     await exercise(browser,'fr','beton','beton_garage_breach','sugar-shack','sugar_boiler_hold');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

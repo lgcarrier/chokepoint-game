@@ -49,6 +49,97 @@ body > .cp-crossing {position:fixed; z-index:2000}
 }
 @keyframes cp-drift {to {transform:translateY(448px)}}
 
+/* Light sits behind the ground haze, lettering, objectives and actors. The
+   two twilight hours use opposite horizons even when sharing a photograph. */
+.cp-air {
+  position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none;
+  background:var(--cloud,linear-gradient(transparent,transparent)),var(--sun);
+}
+.cp-crossing[data-phase="day"] {
+  --sun:radial-gradient(ellipse 53% 69% at var(--azimuth) 0%,#ffe6a81c,transparent);
+  --lamp-intensity:.24;
+}
+.cp-crossing[data-phase="dawn"] {
+  --sun:radial-gradient(ellipse 59% 51% at 44% 33%,#ffbd8661,transparent),
+    linear-gradient(#637cca52,#e4a2bb17 52%,#4d617924);
+  --ground-light:brightness(.92) saturate(.9);
+}
+.cp-crossing[data-phase="dusk"] {
+  --sun:radial-gradient(ellipse 51% 58% at 95% 32%,#ff963951,transparent),
+    linear-gradient(#53294d47,#b75c2317 45%,transparent);
+  --ground-light:sepia(.19) saturate(1.18) brightness(.86);
+}
+.cp-crossing[data-phase="night"] {
+  --sun:radial-gradient(ellipse 51% 73% at var(--azimuth) 0%,#689dd635,transparent),
+    linear-gradient(#101c471f,transparent);
+  --ground-light:brightness(.72) saturate(.83) contrast(1.05);
+}
+.cp-crossing[data-ambient][data-phase="night"] .cp-air {background-color:#08164161}
+.cp-crossing[data-ambient][data-phase="day"] .cp-air {
+  background-image:radial-gradient(ellipse 58% 74% at var(--azimuth) 0%,#ffdd9f43,transparent);
+}
+.cp-crossing[data-sky="heat"],.cp-crossing[data-sky="summer"] {
+  --cloud:radial-gradient(ellipse at 80% 10%,#ffb54c36,transparent 70%);
+  --surface:sepia(.12) saturate(1.18);
+}
+.cp-crossing[data-sky="autumn"] {
+  --cloud:linear-gradient(150deg,transparent 30%,#d555183d);
+  --surface:sepia(.38) saturate(1.45);
+}
+.cp-crossing[data-weather="rain"] {
+  --cloud:linear-gradient(#0b213958,transparent 52%,#94bfcc1c);
+  --surface:saturate(.8) brightness(.87) contrast(1.1);
+}
+.cp-crossing[data-weather="snow"] {
+  --cloud:linear-gradient(#bddbf51c,transparent 38%,#daedff29);
+  --surface:brightness(1.13) saturate(.68);
+}
+.cp-crossing[data-weather="sand"] {
+  --cloud:linear-gradient(#bb672628,#f7b4535e 49%,#a83e1236);
+  --surface:sepia(.4) saturate(1.3);
+}
+.cp-crossing[data-sky="rain"] .cp-sky {opacity:.26}
+.cp-crossing[data-sky="rain"] .cp-sky::before {animation-duration:.96s}
+.cp-crossing[data-sky="blizzard"] .cp-sky {opacity:.94}
+.cp-crossing[data-weather="leaves"] .cp-sky {opacity:.88}
+.cp-crossing[data-sky="blizzard"] .cp-sky::before {
+  left:-448px; animation:cp-flurry 1.85s linear infinite;
+}
+.cp-crossing[data-weather="leaves"] .cp-sky::before {
+  left:-448px; animation:cp-flurry 8.5s linear infinite;
+}
+.cp-crossing[data-weather="sand"] .cp-sky::before {
+  inset:0 0 0 -448px; animation:cp-gust 1.38s linear infinite;
+}
+@keyframes cp-flurry {to {transform:translate(448px,448px)}}
+@keyframes cp-gust {to {transform:translateX(448px)}}
+/* Wind-swept haze is confined to the horizon. Only move the layer, so the
+   compositor can carry it across a long map-construction frame. */
+.cp-crossing:is([data-sky="blizzard"],[data-weather="sand"],[data-sky="storm"]) .cp-air::after {
+  content:""; position:absolute; inset:19% -32% 24%;
+  background:radial-gradient(ellipse 37% 47% at 24% 57%,currentColor,transparent),
+    radial-gradient(ellipse 44% 29% at 72% 65%,currentColor,transparent);
+  color:#9fbfdb45; animation:cp-scud 5.3s ease-in-out infinite alternate;
+}
+.cp-crossing[data-weather="sand"] .cp-air::after {color:#edaf638c; animation-duration:2.7s}
+.cp-crossing[data-sky="blizzard"] .cp-air::after {color:#e3f3ffa1; animation-duration:3.4s}
+@keyframes cp-scud {
+  from {transform:translateX(-18%);opacity:.38}
+  to {transform:translateX(18%);opacity:.84}
+}
+/* Submerged daylight and theatre spotlights stay inside their own worlds. */
+.cp-crossing[data-scene="abyss"] .cp-air::before {
+  content:""; position:absolute; inset:-8% -5% 27%;
+  background:repeating-linear-gradient(116deg,transparent 4% 8%,#7ef8ff1f 9%,transparent 11%,#9affff23 13%,transparent 17%);
+  mask-image:linear-gradient(#000,transparent); animation:cp-caustics 6s ease-in-out infinite alternate;
+}
+@keyframes cp-caustics {to {transform:translateX(5%) skewX(-8deg);opacity:.45}}
+.cp-crossing[data-scene="marquee"] .cp-air::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse 26% 59% at 69% 0%,#ffc16b59,transparent);
+  animation:cp-pulse 4.7s ease-in-out infinite alternate;
+}
+
 .cp-crossing svg {
   display:block; width:100%; overflow:visible; fill:currentColor;
   font:400 202px var(--display);
@@ -77,6 +168,7 @@ body > .cp-crossing {position:fixed; z-index:2000}
 .cp-deck::before {
   content:""; position:absolute; width:100%; height:var(--deck-height);
   top:calc(-.70968 * var(--deck-height)); background:var(--deck) center / 100% 100% no-repeat;
+  filter:var(--ground-light,) var(--surface,);
   mask-image:linear-gradient(black 73%,transparent 100%);
 }
 .cp-destination {
@@ -319,11 +411,179 @@ body > .cp-crossing {position:fixed; z-index:2000}
 /* Small moving details between the map painting and the walkway.
    One em is half a strip (155 design pixels). Animate only transform and opacity.
    The shared reduced-motion rule in crossing.css leaves these as static poses. */
+/* Light spill is pinned to the 1672 × 310 foregrounds. At dusk the globes
+   and lanterns stay bright against the darker stone and timber. */
+.cp-crossing:is([data-scene="beton"],[data-scene="gorge"],[data-scene="ruelle"],[data-scene="sugar-shack"],[data-scene="line42"]) .cp-signal {
+  z-index:0; width:100%; height:var(--deck-height); bottom:calc(-.29032 * var(--deck-height));
+  mix-blend-mode:screen; opacity:var(--lamp-intensity,.85);
+}
+[data-scene="beton"] .cp-signal {
+  background:radial-gradient(ellipse 4% 22% at 13% 31%,#ffe6a7,transparent),
+    radial-gradient(ellipse 4% 22% at 46.35% 31%,#ffe6a7,transparent),
+    radial-gradient(ellipse 4% 22% at 83.67% 31%,#ffe6a7,transparent);
+}
+[data-scene="gorge"] .cp-signal {
+  background:radial-gradient(ellipse 4% 22% at 26.44% 31%,#ffb348,transparent),
+    radial-gradient(ellipse 4% 22% at 47.49% 31%,#ffb348,transparent),
+    radial-gradient(ellipse 4% 22% at 68.54% 31%,#ffb348,transparent);
+}
+[data-scene="ruelle"] .cp-signal {
+  background:radial-gradient(ellipse 18% 10% at 28% 33%,#ffb9568a,transparent),
+    radial-gradient(ellipse 18% 10% at 69% 35%,#ffb9568a,transparent);
+}
+[data-scene="sugar-shack"] .cp-signal {
+  background:radial-gradient(ellipse 7% 32% at 92.82% 46%,#ffbb5ccb,transparent);
+}
+[data-scene="line42"] .cp-signal {
+  background:radial-gradient(ellipse 4% 15% at 30.2% 34%,#98fbff,transparent),
+    radial-gradient(ellipse 4% 15% at 67.4% 34%,#98fbff,transparent);
+}
+[data-scene="spillway"] .cp-signal {
+  z-index:0; left:19%; width:62%; height:calc(.22 * var(--deck-height));
+  background:radial-gradient(ellipse at 50% 86%,#cafbff87,transparent 68%) left/33.333% 100%;
+  transform-origin:bottom; animation:cp-spray 2.2s ease-in-out infinite alternate;
+}
+@keyframes cp-spray {from {opacity:.42;transform:scaleY(.73)} to {opacity:.86;transform:scaleY(1.3)}}
+[data-scene="ferry"] .cp-signal {
+  z-index:0; left:43%; width:30%; height:calc(.24 * var(--deck-height)); bottom:calc(.303 * var(--deck-height));
+  transform-origin:right; background:linear-gradient(90deg,transparent,#ffdc9866 60%,#fff4cf);
+  clip-path:polygon(0 0,100% 47%,100% 53%,0 100%); animation:cp-lighthouse 7s ease-in-out infinite;
+}
+@keyframes cp-lighthouse {
+  0%,100% {transform:scaleX(.95) rotate(-7deg);opacity:.62}
+  25%,75% {transform:scaleX(0);opacity:.16}
+  50% {transform:scaleX(-.72) rotate(5deg);opacity:.66}
+}
+
 :where([data-signal="train"],[data-signal="harbour"],[data-signal="gantry"],[data-signal="packets"],[data-signal="impeller"],[data-scene="dry-dock"],
  [data-scene="isotope"],[data-scene="nightshift"],[data-scene="tarmac"],[data-scene="rig09"],[data-scene="bastion"])
  :is(.cp-signal,.cp-signal-detail) {
   font-size:calc(.5 * var(--deck-height));
   &::before, &::after {content:""; position:absolute; inset:0}
+}
+
+/* Caldera. The quay is drawn at 1672 × 310, with its axle at (133,77)
+   and its landing at y=220. Keep the sail circle round even on narrow screens. */
+.cp-crossing[data-scene="caldera"] {
+  --mill-cycle:16.5s;
+  background-position:center,73% 18%;
+}
+@media (min-width:581px) {
+  [data-scene="caldera"] .cp-crossing-track {bottom:calc(.712 * var(--floor))}
+}
+[data-scene="caldera"][data-light="heat"] {--mill-cycle:85s}
+[data-scene="caldera"][data-weather="rain"] {--mill-cycle:10.6s}
+[data-scene="caldera"] .cp-signal {
+  z-index:0; left:7.955%; bottom:calc(.46129 * var(--deck-height));
+  width:min(14.8vw, .5129 * var(--deck-height)); aspect-ratio:1;
+  translate:-50% 50%;
+  background:url("assets/launcher/loading/caldera-sails.webp") center / contain no-repeat;
+  animation:cp-caldera-mill var(--mill-cycle) linear infinite;
+}
+@keyframes cp-caldera-mill {to {transform:rotate(-1turn)}}
+[data-scene="caldera"] .cp-signal-detail {
+  z-index:0; left:87.5%; width:9%; height:calc(.49 * var(--deck-height));
+  background:radial-gradient(ellipse at 50% 73%,#ffedac,transparent 67%);
+  mix-blend-mode:screen; opacity:.23; transition:opacity .45s;
+}
+[data-scene="caldera"].cp-approach .cp-signal-detail {opacity:.92}
+[data-scene="caldera"][data-light="night"] .cp-deck::before,
+[data-scene="caldera"][data-light="night"] .cp-signal {
+  filter:brightness(.69) saturate(.84);
+}
+
+/* Monsoon. The lantern hangs at (1538,86) on the 1672 × 310 teak walkway. */
+.cp-crossing[data-scene="monsoon"] {
+  --sway:7deg;
+  background-position:center,63% 24%;
+}
+[data-scene="monsoon"][data-sky="storm"] {--sway:15deg}
+[data-scene="monsoon"][data-sky="heat"] {--sway:2deg}
+[data-scene="monsoon"][data-sky="rain"] .cp-sky {opacity:.24}
+[data-scene="monsoon"][data-sky="rain"] .cp-sky::before {animation-duration:.94s}
+[data-scene="monsoon"][data-light="night"] .cp-deck::before,
+[data-scene="monsoon"][data-light="night"] .cp-signal-detail {filter:brightness(.71) saturate(.85)}
+/* Both halves of the details sheet stay square as the bridge stretches. */
+[data-scene="monsoon"] .cp-signal,
+[data-scene="monsoon"] .cp-signal-detail::before,
+[data-scene="monsoon"] .cp-signal-detail::after {
+  background:url("assets/launcher/loading/monsoon-details.webp") center top / 100% 200% no-repeat;
+}
+[data-scene="monsoon"] .cp-signal {
+  z-index:0; left:92%; top:calc(-.43226 * var(--deck-height));
+  width:calc(.229 * var(--deck-height)); aspect-ratio:1;
+  translate:-50% 0; transform-origin:50% 0;
+  animation:cp-monsoon-sway 1.38s ease-in-out infinite alternate;
+}
+@keyframes cp-monsoon-sway {
+  from {transform:rotate(calc(-1 * var(--sway)))}
+  to {transform:rotate(var(--sway))}
+}
+[data-scene="monsoon"] .cp-signal-detail {
+  z-index:0; bottom:calc(.12258 * var(--deck-height)); width:100%;
+  &::before, &::after {
+    content:""; position:absolute; left:24.88%; translate:-50% -50%;
+    width:min(5.3vw,.203 * var(--deck-height)); aspect-ratio:1; background-position:bottom;
+  }
+  &::after {left:71.17%}
+}
+[data-scene="monsoon"] .cp-destination {left:92%; height:calc(.49 * var(--deck-height))}
+@media (max-aspect-ratio:1/1) {
+  .cp-crossing[data-scene="monsoon"] {background-position:center,62% center}
+}
+
+/* Medina. Lantern chains attach to the cedar eaves at (222,38) and (1336,38)
+   in a 1672 × 310 design. The squad walks at y=220. */
+.cp-crossing[data-scene="medina"] {
+  --swing:7deg;
+  background-position:center,62% 39%;
+  background-image:linear-gradient(90deg,#100c0edb,#160e1655 40%,transparent 63%),var(--poster);
+}
+.cp-crossing[data-scene="medina"]:is([data-mode="hostage"],[data-variant="medina_rooftop_sweep"]) {
+  background-position:center,73% 42%;
+}
+[data-scene="medina"][data-sky="heat"] {--swing:2deg}
+[data-scene="medina"][data-sky="storm"] {--swing:14deg}
+[data-scene="medina"][data-sky="rain"] .cp-sky {opacity:.22}
+[data-scene="medina"][data-sky="rain"] .cp-sky::before {animation-duration:.98s}
+[data-scene="medina"] :is(.cp-signal,.cp-signal-detail) {
+  z-index:0; left:13.28%; top:calc(-.5871 * var(--deck-height)); bottom:auto;
+  height:calc(.416 * var(--deck-height)); aspect-ratio:104 / 142;
+  translate:-50% 0; transform-origin:50% 0;
+  background:url("assets/launcher/loading/medina-lantern.webp") center / contain no-repeat;
+  animation:cp-medina-lantern 2.9s ease-in-out infinite alternate;
+}
+[data-scene="medina"] .cp-signal-detail {left:79.9%; animation-delay:-1.74s}
+@keyframes cp-medina-lantern {
+  from {transform:rotate(calc(-1 * var(--swing)))}
+  to {transform:rotate(var(--swing))}
+}
+[data-scene="medina"] .cp-destination {
+  left:92.16%; height:calc(.49 * var(--deck-height));
+  background:radial-gradient(ellipse at 50% 60%,#ffcd62ce,transparent 65%);
+}
+[data-scene="medina"][data-light="night"] .cp-deck::before {filter:brightness(.68) saturate(.84)}
+[data-scene="medina"][data-light="twilight"] .cp-deck::before {filter:brightness(.83)}
+@media (min-width:581px) {
+  [data-scene="medina"] .cp-crossing-track {
+    bottom:calc(.66 * var(--floor)); box-shadow:0 0 0 2px #0b1016aa;
+  }
+}
+@media (max-aspect-ratio:1/1) {
+  /* Keep the team count off Spice Alley's painted route marker. */
+  [data-scene="medina"][data-variant="defusal"] .cp-crossing-title {top:36%}
+  [data-scene="medina"] .cp-crossing-mode {text-shadow:0 1px 3px #090611,0 0 6px #090611}
+  [data-scene="medina"] .cp-crossing-name.cp-short + .cp-crossing-data {
+    margin-top:calc(5.5vw + 10px);
+    font-size:clamp(12px,3.35vw,15px);
+    text-wrap:wrap;
+  }
+  [data-scene="medina"] .cp-crossing-data span {white-space:nowrap}
+}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1) {
+  [data-scene="medina"] .cp-crossing-title,
+  [data-scene="medina"][data-variant="defusal"] .cp-crossing-title {top:18%}
+  [data-scene="medina"] .cp-crossing-name.cp-short {width:42vw!important}
 }
 
 /* A reef shark passes behind the glass. Keep the swimming lane above the handrail. */
@@ -805,12 +1065,12 @@ body > .cp-crossing {position:fixed; z-index:2000}
 
 /* Frosted lamps light the path towards the funicular. */
 [data-scene="frimas"] .cp-signal {
-  z-index:0; left:9%;bottom:.9em;width:3.2%;height:.6em;
+  z-index:0; left:9%;bottom:.41em;width:3.2%;height:.6em;
   background:radial-gradient(ellipse at center,#fff3bcbd,#ff99233b 50%,transparent 72%);
   animation:cp-winter-lamp 3.7s ease-in-out alternate infinite;
 }
 [data-scene="frimas"] .cp-signal-detail {
-  z-index:0;left:48.5%;bottom:.9em;width:3.6%;height:.6em;
+  z-index:0;left:48.5%;bottom:.41em;width:3.6%;height:.6em;
   background:radial-gradient(ellipse at center,#fff3bcbd,#ff99233b 50%,transparent 72%);
   opacity:0; transition:opacity .7s ease-in;
 }
@@ -863,6 +1123,37 @@ body > .cp-crossing {position:fixed; z-index:2000}
   0%,60% {transform:rotate(9deg) skewY(8deg) scaleX(.85)}
   23%,100% {transform:rotate(-8deg) skewY(-3deg)}
   77% {transform:rotate(2deg) scale(.95,.81)}
+}
+
+/* Aurora. Survey masts at (188,65) and (1211,74) on the 1672 × 310 strip. */
+[data-scene="aurora"] :is(.cp-signal,.cp-signal-detail) {
+  z-index:0; left:11.24%; bottom:calc(.5 * var(--deck-height));
+  width:calc(.17 * var(--deck-height)); aspect-ratio:1; translate:-50% 50%;
+  background:radial-gradient(#fff3df 3%,#ff5d35 8%,#ff351653 30%,transparent 68%);
+  animation:cp-polar-beacon 2.8s ease-in-out infinite;
+}
+[data-scene="aurora"] .cp-signal-detail {
+  left:72.43%; bottom:calc(.471 * var(--deck-height)); animation-delay:-1.4s;
+}
+@keyframes cp-polar-beacon {0%,36%,100% {opacity:.09} 15% {opacity:1}}
+[data-scene="aurora"] .cp-destination {
+  left:91.9%; height:calc(.47 * var(--deck-height));
+  background:radial-gradient(ellipse at 50% 40%,#5de7ffae,transparent 62%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cp-crossing[data-scene="aurora"][data-light="night"]::after {
+    content:""; position:absolute; z-index:-1; inset:0 -8% 60%; pointer-events:none;
+    background:radial-gradient(ellipse at 42% 56%,#19edbd3d,transparent 27%),
+      radial-gradient(ellipse at 78% 23%,#846aff42,transparent 31%);
+    animation:cp-polar-glow 4.8s ease-in-out alternate infinite;
+  }
+}
+@keyframes cp-polar-glow {
+  from {opacity:.3; transform:translateX(-6%)}
+  to {opacity:.95; transform:translateX(6%)}
+}
+@media (max-aspect-ratio:1/1) {
+  .cp-crossing[data-scene="aurora"] {background-position:center,48% center}
 }
 
 /* Whiteout. Spindrift peels off the wreck, with a flare at its torn joint. */

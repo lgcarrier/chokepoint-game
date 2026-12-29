@@ -1,6 +1,4 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // Both game modes keep the same sea-gate and parapet starts. The bridge and
 // cistern overlap in plan, so resolve every footstep on its actual storey.
@@ -27,7 +25,7 @@ function createBastionFootfalls(G) {
   };
 }
 
-function createBastionRoundMap(G,mode) {
+export function createBastionRoundMap(G,mode) {
   const {layout,crates}=G.level, {floor,staging}=createDefusalLocations(G,'Bastion');
   const dock='spawn_mercs_zodiac_dock', west='west_battery_stairs', east='east_cell_galleries';
   const cistern='mid_sunken_cistern', mid='mid_courtyard_catwalk';
@@ -62,7 +60,7 @@ function createBastionRoundMap(G,mode) {
   };
   const views=[at(west),at(northwest),at(cistern),at(east),at(northeast)];
   const posts=layout.posts.map((p,i)=>({position:floor(...p),lookAt:views[i]}));
-  const variant=globalThis.__CHOKEPOINT_MAP?.variant;
+  const variant=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const hold=variant==='bastion_courtyard_hold', breach=variant==='bastion_zodiac_assault';
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const siteGoals={A:floor(...layout.siteGoals.A),B:floor(...layout.siteGoals.B)};
@@ -117,17 +115,3 @@ function createBastionRoundMap(G,mode) {
   }
   return map;
 }
-
-function installBastionDefusalRounds(G,config) {
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Bastion',game=>createBastionRoundMap(game,'defusal'));
-}
-
-function installBastionHostageRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{mapName:'Bastion',
-    createMap:game=>createBastionRoundMap(game,'hostage'),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort all four hostages from the Zodiac dock to the north parapet.'});
-}
-
-export { installBastionDefusalRounds, installBastionHostageRounds };

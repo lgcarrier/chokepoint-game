@@ -1,13 +1,12 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { playNocturneFootfall } from './nocturne-audio.js';
 import { createNocturneWindowBots } from './nocturne-window-bots.js';
 import { createNocturneCoverBots } from './nocturne-cover-bots.js';
 import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
-import { installMatchRounds } from '../../../engine/match.js';
 
 // Match positions are in world metres, with the manor to the north. Both
 // variants resolve feet against the same layered collision and navigation.
-function createNocturneRoundMap(G, mode) {
+function createNocturneRoundMap(G, mode, metadata = {}) {
   const {layout} = G.level;
   const {floor, staging} = createDefusalLocations(G, 'Nocturne');
   const anchor = name => floor(...layout.anchors[name]);
@@ -46,8 +45,8 @@ function createNocturneRoundMap(G, mode) {
     hostages:layout.hostages.map(p => floor(...p)), rescueZones:layout.rescueZones,
     rescueGoal:floor(...layout.rescueGoal),
     guardPositions:[west, square, apartments, manor, 'olive_alley_east'].map(anchor),
-    scenario:globalThis.__CHOKEPOINT_MAP?.variant,
-    missionTeam:globalThis.__CHOKEPOINT_MAP?.side,
+    scenario:metadata.variant,
+    missionTeam:metadata.side,
     routes:{
       market:route([bridge, square]),
       parvis:route([bridge, square, 'manor_parvis', manor]),
@@ -149,18 +148,4 @@ function createNocturneHostageBots(options) {
   }};
 }
 
-function installNocturneHostageRounds(G, config) {
-  const mission = globalThis.__CHOKEPOINT_MAP?.side;
-  const settings = {...config, hostageSpeed:4.9, ...(mission && {mp_maxrounds:1, mp_halftime:0})};
-  return installMatchRounds(G, settings, {
-    mapName:'Nocturne', createMap:game => createNocturneRoundMap(game,'hostage'),
-    createBotObjective:createNocturneHostageBots, individualHostageMarkers:true,
-    titlePremise:'Escort all four manor hostages across the village to the bridge, or defend the manor.',
-  });
-}
-
-function installNocturneDefusalRounds(G, config) {
-  return installDefusalRounds(G, config, 'Nocturne', game => createNocturneRoundMap(game,'defusal'));
-}
-
-export { installNocturneDefusalRounds, installNocturneHostageRounds };
+export { createNocturneRoundMap, createNocturneHostageBots };

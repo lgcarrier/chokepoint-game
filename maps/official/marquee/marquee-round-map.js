@@ -1,12 +1,26 @@
-import { createDefusalLocations } from '../../../engine/defusal.js';
-import { createMarqueeFootfalls } from './marquee-environment.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
-function createMarqueeRoundMap(G, mode) {
+function createMarqueeFootfalls(G) {
+  const origin=new G.THREE.Vector3(),down=new G.THREE.Vector3(0,-1,0);
+  const ranges={carpet:16,tile:22,marble:22,wood:26,metal:28,grate:28};
+  return (event,emit)=>{
+    if(event.type!=='step') return emit(event);
+    const {x,y,z}=event.position;
+    const hit=G.physics.raycast(origin.set(x,y+.24,z),down,.78);
+    const surface=hit?.surface;
+    if(!Object.hasOwn(ranges,surface)) return emit(event);
+    const contact={...event,range:ranges[surface]/(event.loudness||1)};
+    if(surface==='tile'||surface==='marble') contact.audioMaterial='stone';
+    if(surface==='carpet') Object.assign(contact,{gain:.38,eqProfile:'muffled_wall'});
+    else if(surface==='wood'||surface==='marble'||surface==='tile') contact.eqProfile='stone_vault';
+    return emit(contact);
+  };
+}
+
+export function createMarqueeRoundMap(G, mode) {
   const {layout} = G.level;
   const {floor} = createDefusalLocations(G,'Marquee');
-  const scenario = globalThis.__CHOKEPOINT_MAP?.variant;
+  const scenario = G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const missionTeam = {marquee_encore_escape:'OPS', marquee_box_seat:'MRC'}[scenario];
   const worldPoint = ([x,y,z]) => ({x,y,z});
   const royal='spawn_spec_ops_vip', foyer='grand_foyer', corridor='north_dressing_corridor';
@@ -61,7 +75,7 @@ function createMarqueeRoundMap(G, mode) {
   };
 }
 
-function createMarqueeVipBots({match,map,seed=0,visible}) {
+export function createMarqueeVipBots({match,map,seed=0,visible}) {
   let objective, exit, waypoint=0, sighting=null, sightingsExpire=0, nextObservation=0;
   const near = (from,to) => Math.abs(from.y-to.y)<.85 && Math.hypot(from.x-to.x,from.z-to.z)<1.1;
   function observeDefenders(vip) {
@@ -116,23 +130,3 @@ function createMarqueeVipBots({match,map,seed=0,visible}) {
     return {role:'escort-support',position:{...vip.position},walking:gap<5,teammateId:leader?.id};
   }};
 }
-
-function installMarqueeVipRounds(G,config) {
-  const mission=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  const settings={...config,hostageSpeed:5.38,...(mission && {mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200})};
-  return installMatchRounds(G,settings,{
-    mode:'vip',mapName:'Marquee',createMap:game=>createMarqueeRoundMap(game,'vip'),
-    createBotObjective:createMarqueeVipBots,
-    titlePremise:'Escort the VIP to the marquee limousine or the loading dock vans.',
-  });
-}
-
-function installMarqueeHostageRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{
-    mapName:'Marquee',createMap:game=>createMarqueeRoundMap(game,'hostage'),
-    createBotObjective:createRescueBotObjectives,individualHostageMarkers:true,
-    titlePremise:'Bring the opera staff to the limousine or the loading dock vans.',
-  });
-}
-
-export { installMarqueeHostageRounds, installMarqueeVipRounds };

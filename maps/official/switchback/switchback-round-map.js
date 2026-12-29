@@ -1,10 +1,9 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
-import { installMatchRounds } from '../../../engine/match.js';
 
 // All positions are in world metres. Both modes and both solo missions share
 // the same doorways, stair landings and stacked objective floors.
-function createSwitchbackRoundMap(G, mode) {
+function createSwitchbackRoundMap(G, mode, metadata = {}) {
   const {layout, crates} = G.level;
   const {floor, staging} = createDefusalLocations(G, 'Switchback');
   const anchor = name => floor(...layout.anchors[name]);
@@ -40,7 +39,6 @@ function createSwitchbackRoundMap(G, mode) {
     }
     return points;
   }
-  const metadata = globalThis.__CHOKEPOINT_MAP || {};
   return {...map, scenario:metadata.variant, missionTeam:metadata.side,
     hostages:layout.hostages.map(coords => floor(...coords)), rescueGoal:floor(...layout.rescueGoal),
     rescueZones:layout.rescueZones, guardPositions:[suite,veranda,garage,basement,gardens].map(anchor),
@@ -127,19 +125,4 @@ function createSwitchbackHostageBots(options) {
   }};
 }
 
-function installSwitchbackHostageRounds(G, config) {
-  const mission = globalThis.__CHOKEPOINT_MAP?.group === 'solo';
-  const settings = {...config,hostageSpeed:4.9};
-  if (mission) Object.assign(settings,{mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200});
-  return installMatchRounds(G,settings,{
-    mapName:'Switchback',createMap:game=>createSwitchbackRoundMap(game,'hostage'),
-    createBotObjective:createSwitchbackHostageBots,individualHostageMarkers:true,
-    titlePremise:'Escort all four manor hostages to the lower road turnout.',
-  });
-}
-
-function installSwitchbackDefusalRounds(G, config) {
-  return installDefusalRounds(G,config,'Switchback',game=>createSwitchbackRoundMap(game,'defusal'));
-}
-
-export { installSwitchbackDefusalRounds, installSwitchbackHostageRounds };
+export { createSwitchbackRoundMap, createSwitchbackHostageBots };

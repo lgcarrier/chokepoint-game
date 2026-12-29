@@ -1,7 +1,7 @@
 
 // Wet only upward-facing stone, soil and metal open to the sky. A covered floor
 // shares coordinates with the roof above it and must sample its own world height.
-function applyMapRainWetness(root,cover) {
+function applyMapRainWetness(root,cover,rainScale=1) {
   const materials=new Set();
   root.traverse(mesh=>{
     if(!mesh.isMesh)return;
@@ -15,6 +15,7 @@ function applyMapRainWetness(root,cover) {
       before(shader,renderer);
       shader.uniforms.uMapRoof={value:cover.texture};
       shader.uniforms.uMapBounds={value:cover.bounds};
+      shader.uniforms.uMapRainScale={value:rainScale};
       shader.vertexShader='varying vec3 mapWetPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         vec4 mapWetVertex=vec4(transformed,1.);
@@ -22,7 +23,7 @@ function applyMapRainWetness(root,cover) {
           mapWetVertex=instanceMatrix*mapWetVertex;
         #endif
         mapWetPos=(modelMatrix*mapWetVertex).xyz;`);
-      shader.fragmentShader='varying vec3 mapWetPos;uniform sampler2D uMapRoof;uniform vec4 uMapBounds;\n'+
+      shader.fragmentShader='varying vec3 mapWetPos;uniform sampler2D uMapRoof;uniform vec4 uMapBounds;uniform float uMapRainScale;\n'+
         shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
           #include <roughnessmap_fragment>
           vec2 mapRoofUv=(mapWetPos.xz-uMapBounds.x)/uMapBounds.y;
@@ -30,7 +31,7 @@ function applyMapRainWetness(root,cover) {
           float mapRain=smoothstep(-.29,-.02,mapWetPos.y-mapTop);
           vec3 mapFace=cross(dFdx(mapWetPos),dFdy(mapWetPos));
           float mapUp=abs(mapFace.y)/max(length(mapFace),.00000001);
-          float mapDamp=mapRain*mix(.12,.83,mapUp*mapUp);
+          float mapDamp=uMapRainScale*mapRain*mix(.12,.83,mapUp*mapUp);
           roughnessFactor=mix(roughnessFactor,.26,mapDamp);
           diffuseColor.rgb*=1.-mapDamp*.19;`);
     };

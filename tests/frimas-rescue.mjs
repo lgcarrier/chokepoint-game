@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createFrimasSimulation, MULTIPLAYER_MAPS, TICK_RATE } from '../engine/simulation/frimas.js';
+import { createFrimasSimulation, MULTIPLAYER_RESCUE_MAPS, TICK_RATE } from '../engine/simulation/frimas.js';
 import { hostageSpacing } from '../engine/bots/rescue.js';
 
 const ops='OPS-0', merc='MRC-0';
-const catalog=JSON.parse(readFileSync(new URL('../registry.json',import.meta.url)));
 const options={mapId:'sugar-shack',variant:'hostage',teamSizes:{OPS:1,MRC:1},humans:[ops,merc]};
 
 function live(game) {
@@ -22,15 +20,13 @@ test('Rooms default to defusal and reject unrelated mission IDs',()=>{
     assert.throws(()=>createFrimasSimulation({variant}),/Unsupported multiplayer variant/);
 });
 
-for(const mapId of MULTIPLAYER_MAPS) {
-  const mission=catalog.find(m=>m.id===mapId).variants.find(v=>v.id==='hostage');
-  if (!mission) continue;
+for(const mapId of MULTIPLAYER_RESCUE_MAPS) {
   test(mapId+' hosts its official Rescue mission with mixed human and bot seats',()=>{
     const game=createFrimasSimulation({...options,mapId,teamSizes:{OPS:2,MRC:2}});
     const {objective,players}=game.state;
     assert.equal(game.variant,'hostage');
     assert.equal(objective.kind,'hostage');
-    assert.equal(objective.hostages.length,['abyss','gorge','ruelle','beton'].includes(mapId)?2:4);
+    assert.equal(objective.hostages.length,['abyss','gorge','ruelle','beton','caldera','aurora','monsoon','medina'].includes(mapId)?2:4);
     assert.equal(new Set(objective.hostages.map(h=>h.skin)).size,objective.hostages.length);
     assert.ok(players.every(p=>game.canBuy(p.id)&&!p.hasDefusalKit));
     assert.throws(()=>game.validateInput(ops,{buy:'defusal_kit'}),/Invalid human input/);
@@ -43,7 +39,57 @@ for(const mapId of MULTIPLAYER_MAPS) {
     assert.ok(packet.hostages.every((h,i)=>h.hostagePose.mode==='idle' && !h.leader &&
       h.position!==objective.hostages[i].position && h.hostagePose!==objective.hostages[i].hostagePose &&
       Object.keys(h.hostagePose).sort().join()==='frame,gait,mode'));
-    assert.ok(objective.hostages.every(h=>h.progress===0));
+    // Marquee's second Spec-Ops seat can already reach the dressing room.
+    // The human holding E at spawn must not recruit anyone at a distance.
+    for(const h of objective.hostages) {
+      if(mapId==='marquee' && h.id==='hostage-0') {
+        assert.equal(h.actor,'OPS-1');
+        assert.ok(h.progress>0);
+      } else assert.equal(h.progress,0);
+    }
+  });
+}
+
+// Stage only the operator at each pickup and exit. Every hostage navigates
+// from the authored spawn to extraction on the host's own round clock.
+const exits={
+  bastion:[[46,11.35,31.2]],
+  bayou:[[52,0,88]],
+  canopy:[[52,0,91]],
+  cloister:[[51.5,0,91]],
+  kowloon:[[45,0,90]],
+  marquee:[[11.6,0,65.9],[106.8,0,23]],
+  nightshift:[[50,0,87]],
+  nocturne:[[50,0,88]],
+  rig09:[[49,-4,89]],
+  switchback:[[50,0,90]],
+  tarmac:[[45,0,91]],
+};
+for(const [mapId,zones] of Object.entries(exits)) {
+  test(mapId+' lets a human recruit and extract all four hostages and resets the round',()=>{
+    const game=createFrimasSimulation({...options,mapId});
+    const {state}=game, leader=state.players[0], {hostages}=state.objective;
+    const spawns=game.objectiveSnapshot().hostages.map(h=>h.position);
+    live(game);
+    for(const [i,h] of hostages.entries()) {
+      Object.assign(leader.position,{...h.position,z:h.position.z+.75});
+      for(let tick=0;tick<36;tick++)game.step({[ops]:{yaw:Math.PI,pitch:-.75,interact:true}});
+      assert.equal(h.leader,ops,h.id+' was not recruited');
+      const [x,y,z]=zones[i%zones.length];
+      Object.assign(leader.position,{x,y,z});
+      game.step();
+      assert.equal(h.rescued,false,'The hostage must cross the threshold');
+      for(let tick=0;tick<40*TICK_RATE && !h.rescued;tick++)game.step();
+      assert.ok(h.rescued,h.id+' did not reach extraction');
+      assert.equal(state.phase,i===hostages.length-1?'roundEnd':'live');
+    }
+    assert.equal(state.reason,'hostages rescued');
+    assert.equal(state.score.OPS,1);
+    for(let tick=0;tick<6*TICK_RATE && state.phase==='roundEnd';tick++)game.step();
+    assert.equal(state.round,2);
+    const next=game.objectiveSnapshot().hostages;
+    assert.deepEqual(next.map(h=>h.position),spawns);
+    assert.ok(next.every(h=>!h.leader && !h.rescued && !h.used));
   });
 }
 
@@ -121,12 +167,12 @@ test('Two near misses, separation and reassurance are reflected in host snapshot
 
 // Exercise the authoritative controller using inputs only, with a neutral opponent.
 function escortRound(mapId,route) {
-  // Each room draws Athlete on the first round without reseeding the match.
-  const hostageSeed=mapId==='frontenac' ? 19 : 10;
+  // Rooms with a custom cast pool draw Athlete without reseeding the match.
+  const hostageSeed={frontenac:19,'sugar-shack':10}[mapId];
   const game=createFrimasSimulation({...options,mapId,maxRewindTicks:10,hostageSeed});
   assert.equal(game.seed,18);
   assert.equal(game.objectiveSnapshot().castSeed,hostageSeed);
-  assert.ok(game.objectiveSnapshot().hostages.some(h=>h.skin==='athlete'));
+  if(hostageSeed!==undefined)assert.ok(game.objectiveSnapshot().hostages.some(h=>h.skin==='athlete'));
   const {state}=game, leader=state.players[0], {hostages}=state.objective;
   const spawns=game.objectiveSnapshot().hostages.map(h=>h.position);
   game.step({[ops]:{weapon:'combat_knife'}});
@@ -164,7 +210,7 @@ function escortRound(mapId,route) {
   for(let n=0;n<5*TICK_RATE && state.phase==='live';n++)step();
   assert.equal(state.reason,'hostages rescued');
   assert.equal(state.winner,'OPS');
-  assert.equal(state.events.filter(e=>e.type==='hostageRescued').length,4);
+  assert.equal(state.events.filter(e=>e.type==='hostageRescued').length,spawns.length);
   const saved=game.objectiveSnapshot();
   for(let i=0;i<6*TICK_RATE && state.phase==='roundEnd';i++)game.step();
   assert.equal(state.round,2);
@@ -175,6 +221,50 @@ function escortRound(mapId,route) {
   assert.ok(next.every(h=>!h.leader && !h.rescued && !h.used));
   assert.ok(saved.hostages.every(h=>h.rescued));
 }
+
+test('Medina escorts both hostages from the riad down Spice Alley to Medina Gate and resets',()=>{
+  escortRound('medina',({follow,recruit})=>{
+    const bazaar=[[49,85],[49,78],[49,59],[41,59],[41,45],[43,45],[43,39.3],[48,39.3]];
+    const souk=[[58,39],[66,38],[66,33.2],[65,28],[62,28],[62,13],[54,12],[50,11]];
+    follow([...bazaar,...souk]);
+    recruit(1,47,11.2);
+    recruit(0,44,11.2);
+    const tannery=[[40,13],[40.8,19],[38,21],[38,28],[30,28],[29.5,30.2],[22,31],[18,33],[18,38]];
+    const alley=[[10,39],[10,68],[18,68],[18,85],[28,85.5],[43,93]];
+    follow([...tannery,...alley]);
+  });
+});
+
+test('Monsoon escorts both spa guests along the promenade to the arrival pier and resets',()=>{
+  escortRound('monsoon',({follow,recruit})=>{
+    const laundry=[[53,85],[53,61],[65,61],[69,60],[77,60],[84,57],[84,38],[83,31]];
+    follow(laundry);
+    recruit(1,79.5,29.5);
+    recruit(0,76,28.5);
+    const garden=[[79.5,26],[79.5,22],[74.6,22],[69,21],[61,21],[58.6,20],[58.6,13],[53,12.8],[47,21]];
+    const promenade=[[41,19.5],[28,21],[26,29],[21,30],[21,33.5],[16,34],[17,55],[17,69],[17,85],[42,88]];
+    follow([...garden,...promenade]);
+  });
+});
+
+test('Aurora escorts both researchers through the heated trench to the north bunker and resets',()=>{
+  escortRound('aurora',({follow,recruit})=>{
+    const trench=[[48,23],[48,32],[50,41],[50,58],[50.7,71],[50,81],[50,85]];
+    follow(trench);
+    recruit(1,53,85.6);
+    recruit(0,48,85.6);
+    follow([...trench.toReversed(),[48,13]]);
+  });
+});
+
+test('Caldera escorts both villagers through the lower vault to the harbor and resets',()=>{
+  escortRound('caldera',({follow,recruit})=>{
+    follow([[48,84],[48,68],[40,68],[40,53],[38,43],[38,31],[36,18],[39,18]]);
+    recruit(0,42.7,11.6);
+    recruit(1,45,11.3);
+    follow([[47.8,14],[48,41],[42,43],[40,53],[40,68],[48,68],[48,88],[53,95]]);
+  });
+});
 
 test('A human leads all four from Sugar Shack to extraction and starts a clean next round',()=>{
   escortRound('sugar-shack',({hostages,follow,recruit})=>{

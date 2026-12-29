@@ -1,7 +1,7 @@
-import { createDefusalLocations, createWindHearing, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations, createWindHearing } from '../../../engine/simulation/defusal.js';
 
 // Sandstone routes are expressed in the same metres, storeys and doorways as its collision mesh.
-function createSandstoneRoundMap(G) {
+export function createSandstoneRoundMap(G) {
   const {layout, crates} = G.level;
   const {floor, staging} = createDefusalLocations(G, 'Sandstone');
   const anchor = id => floor(...layout.anchors[id]);
@@ -34,7 +34,7 @@ function createSandstoneRoundMap(G) {
   };
   const post = (at, towards) => ({position:anchor(at),lookAt:anchor(towards)});
   const posts = [post(A,long),post(short,mid),post(mid,lower),post(B,tunnel),post(cross,mid)];
-  const scenario = globalThis.__CHOKEPOINT_MAP?.variant;
+  const scenario = G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const midControl = scenario === 'sandstone_mid_control', breach = scenario === 'sandstone_desert_split';
   const map = {
     spawns, buyZones:layout.buyZones, sites:layout.sites, siteGoals, staging, crates,
@@ -117,11 +117,3 @@ function createSandstoneFootfalls(G) {
     return emit(contact ? {...event,...contact,range:contact.range / (event.loudness || 1)} : event);
   };
 }
-
-function installSandstoneRounds(G, config) {
-  const mission = globalThis.__CHOKEPOINT_MAP?.group === 'solo';
-  return installDefusalRounds(G,mission ? {...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200} : config,
-    'Sandstone',createSandstoneRoundMap);
-}
-
-export { installSandstoneRounds };

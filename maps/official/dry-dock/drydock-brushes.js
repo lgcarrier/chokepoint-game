@@ -583,7 +583,7 @@ function drydockTriangles(polys) {
   return out;
 }
 
-function addDrydockCollision(physics, layout) {
+function addDrydockCollision(physics, layout, { openPanes = false } = {}) {
   for (const brush of layout.boxes) {
     brush.solid = physics.addBox(brush.min, brush.max, { surface: DRYDOCK_SURFACES[brush.material],
       tag: 'drydock-' + brush.material, noNav: brush.noNav, playerOnly: brush.playerOnly });
@@ -604,7 +604,7 @@ function addDrydockCollision(physics, layout) {
     ({ normal: [0, -1, 0], points: [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]] }));
   register(drydockTriangles(caps), 'concrete');
   // Glass carries the player until it is shot out. Bots never route across it.
-  const panes = layout.breakables.map(data => ({ data,
+  const panes = openPanes ? [] : layout.breakables.map(data => ({ data,
     box: drydockBreakableBox(physics, data) }));
   registerDrydockPropCollision(register);
   physics.build();

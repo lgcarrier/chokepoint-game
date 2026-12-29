@@ -90,6 +90,10 @@ Read the `combat` row for playing seats. The initial fit covered 669,376 live vi
 
 ## Phase 3 local multiplayer
 
+The multiplayer simulation shares the official Solo layout, collision and round builders. The room selects its own map and objective. `engine/simulation/multiplayer-maps.js` lists supported combinations for the host and spectator. The server compares them with the built registry before accepting players. Older links default to Frimas and Bomb Defusal. Marquee requires an explicit `variant=hostage`.
+
+Run `node --test tests/multiplayer-maps.mjs tests/frimas-rescue.mjs tests/multiplayer-movement.mjs` to check catalog parity, both bombsites on every defusal map, human and bot rescue seats, hostage extraction and Bayou water recovery. The objective drills stage operators at the interaction points and use the round clock for planting, defusing and escorting. Bayou uses movement inputs from spawn and checks prediction after reconciliation.
+
 The separate `chokepoint-game-server` checkout imports the built `dist/engine/simulation/frimas.js` module and serves browser assets from the same build. Rebuild this game before restarting the server. The default sibling layout works without extra configuration.
 
 ```sh
@@ -99,9 +103,9 @@ npm ci
 npm start
 ```
 
-Open [co-op](http://127.0.0.1:8769/coop) or [versus](http://127.0.0.1:8769/versus) in Chrome and choose **Open second client**. Hold Tab for team statistics or F4 for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
+Open the [local lobby](http://127.0.0.1:8769/) and choose a mission, map and teams. For a quick test with two tabs, open [Marquee rescue](http://127.0.0.1:8769/coop?map=marquee&variant=hostage) or [Dry Dock defusal](http://127.0.0.1:8769/versus?map=dry-dock) in both tabs. Hold Tab for team statistics or F4 for controls. The server assigns seats before the first buy period and starts the clock once both clients join. The normal offline launcher never connects to this server.
 
-The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires the manual Frimas spectator on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns the WebSocket and room code. Multiplayer uses the game’s buy menu with server snapshots and validates purchase commands on the host.
+The host calls `game.validateInput(id,input)` per sender before queuing a command. The complete frame is also validated by `step`. The host uses `game.eyeHeight(id)` to send the actual eye height, including changes when crouching or landing. The browser's `useSnapshotView()` hook in `engine/match.js` requires a manual spectator on a supported map and mission on loopback or a private HTTPS page marked by the match server. It routes server poses, combat events and drops through the Vintage renderer without advancing a local match. The server checkout owns the WebSocket and room code. Multiplayer uses the game’s buy menu with server snapshots and validates purchase commands on the host.
 
 For human seats the renderer uses the server's `crouching` flag to select the Vintage pose. The continuously eased eye height can still be rising after the body stands. The client keeps `networkHuman` separate from the offline controller's `human` flag, so a bot taking over the same seat resumes its own stance animation. Run `npm run test:stance` in the server checkout to check both players' views of grounded and airborne poses.
 

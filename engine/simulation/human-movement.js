@@ -175,18 +175,19 @@ export function createHumanMovement({ physics, match, players = match.state.play
         damage = Math.max(0, landingSpeed - 13) * 7;
       }
       state.airTime = state.fallSpeed = 0;
-      if (pos.y > -20) state.lastSafe.copy(pos);
+      if (pos.y > -20 && (!physics.waterRecovery || physics.waterRecovery.safeAt(pos))) state.lastSafe.copy(pos);
     } else {
       state.airTime += dt;
       state.fallSpeed = Math.max(state.fallSpeed, -vel.y);
     }
-    if (pos.y < -12) {
+    const water = physics.waterRecovery;
+    if (pos.y < (water?.threshold ?? -12)) {
       pos.copy(state.lastSafe);
       vel.set(0, 0, 0);
       actor.onGround = true;
-      actor.yaw += Math.PI;
+      if (!water) actor.yaw += Math.PI;
       state.airTime = state.fallSpeed = 0;
-      damage = 12;
+      damage = water ? 0 : 12;
       cause = 'world';
     }
     actor.position = { x:pos.x, y:pos.y, z:pos.z };

@@ -196,6 +196,7 @@ test('Two visual editions share one defusal terrain and support time and weather
   const preview=await mods.preview(file(m));
   assert.equal(preview.timeOfDay,true);
   assert.equal(preview.sandstorm,true);
+  assert.ok(preview.variants.every(v=>v.loading.arid));
   assert.deepEqual(preview.variants.map(v=>v.id),['defusal','remaster']);
   const selected=await districtBlocks(m,0);
   assert.equal(selected.length,m.editions[0].graphics.sizes.length);
@@ -241,6 +242,7 @@ test('Three rescue and solo variants share two bounded graphics packages without
   const entry=await mods.preview(file(m));
   assert.deepEqual(entry.variants.map(v=>v.id),['hostage','restored','remaster']);
   assert.ok(!entry.sandstorm&&!entry.timeOfDay);
+  assert.ok(entry.variants.every(v=>!v.loading.arid));
   const blocks=await districtBlocks(m,1);
   assert.equal(blocks.length,m.editions[1].graphics.sizes.length);
   const g=m.editions[1].graphics;

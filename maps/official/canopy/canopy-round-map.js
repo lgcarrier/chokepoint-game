@@ -1,8 +1,7 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
-import { installMatchRounds } from '../../../engine/match.js';
 
-function createCanopyRoundMap(G,mode) {
+export function createCanopyRoundMap(G,mode) {
   const {layout,crates}=G.level;
   const {floor,staging}=createDefusalLocations(G,'Canopy');
   const anchor=id=>floor(...layout.anchors[id]),spawns={},buyZones={};
@@ -39,7 +38,7 @@ function createCanopyRoundMap(G,mode) {
     }
     return path;
   }
-  const scenario=globalThis.__CHOKEPOINT_MAP?.variant;
+  const scenario=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const raid=scenario==='canopy_hangar_snatch',hold=scenario==='canopy_aqueduct_hold';
   if(hold){
     spawns.MRC[0]={...anchor(M),yaw:Math.PI};
@@ -55,7 +54,7 @@ function createCanopyRoundMap(G,mode) {
     intercept:{mid:anchor(M),west:anchor(W),river:anchor(R)}};
 }
 
-function createCanopyHostageBots(options) {
+export function createCanopyHostageBots(options) {
   const {match,map,seed=0}=options,shared=createRescueBotObjectives(options);
   const near=(a,b)=>Math.abs(a.y-b.y)<.75&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   let objective;
@@ -100,17 +99,3 @@ function createCanopyHostageBots(options) {
     return job;
   }};
 }
-
-function installCanopyHostageRounds(G,config){
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installMatchRounds(G,{...config,hostageSpeed:4.9,...(solo&&{mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200})},{
-    mapName:'Canopy',createMap:game=>createCanopyRoundMap(game,'hostage'),createBotObjective:createCanopyHostageBots,
-    individualHostageMarkers:true,titlePremise:globalThis.__CHOKEPOINT_MAP?.variant==='canopy_hangar_snatch'
-      ?'Lead the captives from the signal hangar to the jungle clearing.'
-      :'Lead the captives from the temple and signal hangar to the jungle clearing.'});
-}
-function installCanopyDefusalRounds(G,config){
-  return installDefusalRounds(G,config,'Canopy',game=>createCanopyRoundMap(game,'defusal'));
-}
-
-export { installCanopyDefusalRounds, installCanopyHostageRounds };

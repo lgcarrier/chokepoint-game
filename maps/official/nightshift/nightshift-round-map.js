@@ -1,9 +1,8 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { createNightshiftFootfalls } from './nightshift-audio.js';
 import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
-import { installMatchRounds } from '../../../engine/match.js';
 
-function createNightshiftRoundMap(G, mode) {
+function createNightshiftRoundMap(G, mode, metadata = {}) {
   const {layout, crates} = G.level;
   const {floor, staging} = createDefusalLocations(G,'Nightshift');
   const anchor = id => floor(...layout.anchors[id]);
@@ -37,7 +36,7 @@ function createNightshiftRoundMap(G, mode) {
     }
     return path;
   }
-  const scenario = globalThis.__CHOKEPOINT_MAP?.variant;
+  const scenario = metadata.variant;
   const missionTeam = {nightshift_after_hours:'OPS', nightshift_hostile_takeover:'MRC'}[scenario];
   const hostages = scenario === 'nightshift_after_hours' ? layout.suiteHostages : layout.hostages;
   return {...map, missionTeam, scenario,
@@ -82,19 +81,4 @@ function createNightshiftHostageBots(options) {
   }};
 }
 
-function installNightshiftHostageRounds(G, config) {
-  const mission = globalThis.__CHOKEPOINT_MAP?.group === 'solo';
-  const settings = {...config, hostageSpeed:4.9};
-  if (mission) Object.assign(settings,{mp_maxrounds:1, mp_halftime:0, mp_startmoney:3200});
-  return installMatchRounds(G,settings,{
-    mapName:'Nightshift',createMap:game=>createNightshiftRoundMap(game,'hostage'),
-    createBotObjective:createNightshiftHostageBots,individualHostageMarkers:true,
-    titlePremise:'Escort the employees to South Plaza, or defend the executive wing.',
-  });
-}
-
-function installNightshiftDefusalRounds(G, config) {
-  return installDefusalRounds(G,config,'Nightshift',game=>createNightshiftRoundMap(game,'defusal'));
-}
-
-export { installNightshiftDefusalRounds, installNightshiftHostageRounds };
+export { createNightshiftRoundMap, createNightshiftHostageBots };

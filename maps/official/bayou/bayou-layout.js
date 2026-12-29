@@ -297,6 +297,18 @@ function addBayouCollision(physics,layout) {
   for(const {surface,vertices,noNav} of groups.values())
     physics.addTriangles(Float32Array.from(vertices),Uint32Array.from({length:vertices.length/3},(_,i)=>i),surface,{noNav});
   physics.build();
+  // Solo, remote movement prediction and the host all check the full hull.
+  // A single point could save a rail or the lip of a boardwalk as safe ground.
+  const down={x:0,y:-1,z:0},offsets=[[.34,0],[-.34,0],[0,.34],[0,-.34]];
+  physics.waterRecovery={
+    threshold:-2.8,
+    safeAt({x,y,z}) {
+      for(const [dx,dz] of offsets) {
+        if(!physics.raycast({x:x+dx,y:y+.24,z:z+dz},down,.48))return false;
+      }
+      return true;
+    },
+  };
   return {crates:layout.crates};
 }
 

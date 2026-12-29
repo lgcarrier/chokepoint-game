@@ -1,10 +1,9 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
-import { installMatchRounds } from '../../../engine/match.js';
 
 // Both objectives use the same deck and spawn elevations. Defusal sends the
 // attacking Mercs from the landing and puts its defenders in the ranger post.
-function createBayouRoundMap(G,mode) {
+function createBayouRoundMap(G, mode, metadata = {}) {
   const {layout,crates}=G.level,{floor,staging}=createDefusalLocations(G,'Bayou');
   const anchor=id=>floor(...layout.anchors[id]);
   const spawns={},buyZones={};
@@ -33,7 +32,7 @@ function createBayouRoundMap(G,mode) {
     return points;
   }
   const hostages=layout.hostages.map(p=>floor(...p));
-  return {...shared,scenario:globalThis.__CHOKEPOINT_MAP?.variant,missionTeam:globalThis.__CHOKEPOINT_MAP?.side,
+  return {...shared,scenario:metadata.variant,missionTeam:metadata.side,
     hostages,atMill:hostages.map(p=>CZ.contains(layout.sites.A,p)),
     rescueZones:layout.rescueZones,rescueGoal:floor(...layout.rescueGoal),
     routes:{west:route(dock,west),bridge:route(dock,canal,bridge),culvert:route(dock,culvert)},
@@ -93,16 +92,4 @@ function createBayouHostageBots(options) {
   }};
 }
 
-function installBayouHostageRounds(G,config) {
-  const settings={...config,hostageSpeed:4.9};
-  if(globalThis.__CHOKEPOINT_MAP?.group==='solo')Object.assign(settings,{mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200});
-  return installMatchRounds(G,settings,{mapName:'Bayou',createMap:game=>createBayouRoundMap(game,'hostage'),
-    createBotObjective:createBayouHostageBots,individualHostageMarkers:true,
-    titlePremise:'Bring the sawmill and smuggler compound hostages to the airboat landing.'});
-}
-
-function installBayouDefusalRounds(G,config) {
-  return installDefusalRounds(G,config,'Bayou',game=>createBayouRoundMap(game,'defusal'));
-}
-
-export { installBayouDefusalRounds, installBayouHostageRounds };
+export { createBayouRoundMap, createBayouHostageBots };

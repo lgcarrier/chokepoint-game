@@ -7,10 +7,10 @@ const groups = {
   kowloon: ['kowloon','yokocho'],
   canopy: ['canopy','gorge'],
   harbour: ['ferry','rig09','dry-dock','bastion'],
-  sandstone: ['sandstone'],
-  limestone: ['limestone','clay','cloister','basilique','beton','ruelle'],
+  sandstone: ['sandstone','medina'],
+  limestone: ['limestone','clay','cloister','basilique','beton','ruelle','caldera'],
   alpine: ['alpine','sugar-shack','spillway','switchback','proving-grounds','frontenac'],
-  frost: ['loft','whiteout','chasm'],
+  frost: ['aurora','loft','whiteout','chasm'],
   marsh: ['bayou'],
   dusk: ['abyss','line42','isotope','nocturne','nightshift','marquee']
 };

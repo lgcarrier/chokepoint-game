@@ -1,6 +1,4 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // A deck may have another one over it. Resolve footfalls at the actor's feet.
 function createRig09Footfalls(G){
@@ -23,7 +21,7 @@ function createRig09Footfalls(G){
   };
 }
 
-function createRig09RoundMap(G,mode){
+export function createRig09RoundMap(G,mode){
   const {layout,crates}=G.level,{floor,staging}=createDefusalLocations(G,'Rig 09');
   const spawns={},buyZones={};
   for(const team of ['OPS','MRC']){
@@ -62,7 +60,7 @@ function createRig09RoundMap(G,mode){
     const gate=layout.gates.find(g=>g.id===id);
     return {position:guards[i],lookAt:floor(...gate.q(gate.center))};
   });
-  const variant=globalThis.__CHOKEPOINT_MAP?.variant;
+  const variant=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const watch=variant==='rig09_helipad_defense',breach=variant==='rig09_rhib_assault';
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const siteGoals={A:floor(...layout.siteGoals.A),B:floor(...layout.siteGoals.B)};
@@ -111,17 +109,3 @@ function createRig09RoundMap(G,mode){
   }
   return map;
 }
-
-function installRig09DefusalRounds(G,config){
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Rig 09',game=>createRig09RoundMap(game,'defusal'));
-}
-
-function installRig09HostageRounds(G,config){
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{mapName:'Rig 09',
-    createMap:game=>createRig09RoundMap(game,'hostage'),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort the four crew members from the derrick and processing hall to the supply dock.'});
-}
-
-export { installRig09DefusalRounds, installRig09HostageRounds };

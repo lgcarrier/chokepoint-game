@@ -1,7 +1,7 @@
-import { createDefusalLocations, createWindHearing, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations, createWindHearing } from '../../../engine/simulation/defusal.js';
 import { createChasmContactAudio } from './chasm-audio.js';
 
-function createChasmRoundMap(G) {
+export function createChasmRoundMap(G) {
   const {layout, crates} = G.level;
   const {floor, staging} = createDefusalLocations(G, 'Chasm');
   const point = coordinates => floor(...coordinates);
@@ -43,7 +43,7 @@ function createChasmRoundMap(G) {
   const {onIce, playFootfall} = createChasmContactAudio(G);
   const map = {
     spawns, buyZones:layout.buyZones, sites:layout.sites, siteGoals, staging, crates, playFootfall,
-    ...createWindHearing(G),
+    ...(G.level.windAcousticsAt && createWindHearing(G)),
     sitePositions:{A:[siteGoals.A, terrace, cloister], B:[siteGoals.B, gallery, ascent]},
   };
   map.createOpening = options => createChasmOpening(options, routes, posts, onIce);
@@ -95,9 +95,3 @@ function createChasmOpening({match, site, seed, round}, routes, posts, onIce) {
     };
   };
 }
-
-function installChasmRounds(G, config) {
-  return installDefusalRounds(G, config, 'Chasm', createChasmRoundMap);
-}
-
-export { installChasmRounds };

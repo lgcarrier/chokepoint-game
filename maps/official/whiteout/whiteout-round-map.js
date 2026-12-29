@@ -1,4 +1,4 @@
-import { createDefusalLocations, createWindHearing, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations, createWindHearing } from '../../../engine/simulation/defusal.js';
 
 // Read contacts at the actor's feet, including the two levels at the bridge.
 function createWhiteoutFootfalls(G) {
@@ -23,7 +23,7 @@ function createWhiteoutFootfalls(G) {
   };
 }
 
-function createWhiteoutRoundMap(G) {
+export function createWhiteoutRoundMap(G) {
   const {layout,crates} = G.level;
   const {floor,staging} = createDefusalLocations(G,'Whiteout');
   const A='site_a_crash', B='site_b_village', valley='spawn_mercs_valley';
@@ -57,7 +57,7 @@ function createWhiteoutRoundMap(G) {
     {position:siteGoals.A,lookAt:trail}, {position:at('north_ridge_connector'),lookAt:siteGoals.A},
     {position:mid,lookAt:at(ravine)}, {position:siteGoals.B,lookAt:exit}, {position:exit,lookAt:east},
   ];
-  const mission=globalThis.__CHOKEPOINT_MAP?.variant;
+  const mission=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const blackbox=mission==='whiteout_blackbox', breach=mission==='whiteout_ice_breach';
   const map={
     spawns,sites:layout.sites,buyZones:layout.buyZones,crates,siteGoals,staging,
@@ -117,11 +117,3 @@ function createWhiteoutRoundMap(G) {
   }
   return map;
 }
-
-function installWhiteoutRounds(G,config) {
-  const single=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,single ? {...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200} : config,
-    'Whiteout',createWhiteoutRoundMap);
-}
-
-export { installWhiteoutRounds };

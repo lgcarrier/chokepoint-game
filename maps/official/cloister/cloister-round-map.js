@@ -1,8 +1,6 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
-function createCloisterRoundMap(G,mode) {
+export function createCloisterRoundMap(G,mode) {
   const {layout,crates}=G.level,{floor,staging}=createDefusalLocations(G,'Cloister');
   const S='spawn_mercs_gatehouse',A='site_a_bell_tower',B='site_b_wine_cellar';
   const W='west_coastal_lane',K='cloister_steps_short',M='mid_pillared_cloister',R='mid_rainwater_cistern';
@@ -41,7 +39,7 @@ function createCloisterRoundMap(G,mode) {
   const post=(position,lookAt)=>({position,lookAt});
   const posts=[post(floor(23.1,3.5,31.5),anchor(W)),post(floor(22.5,3.5,24.9),anchor(K)),
     post(floor(48.6,.5,43),anchor(R)),post(floor(89.7,0,25.6),anchor(E)),post(floor(79.4,0,20),anchor(C))];
-  const variant=globalThis.__CHOKEPOINT_MAP?.variant;
+  const variant=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const hold=variant==='cloister_vintage_hold',breach=variant==='cloister_abbey_split';
   const near=(a,b)=>Math.abs(a.y-b.y)<.85&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const map={spawns,buyZones,crates,sites:layout.sites,siteGoals,staging,playFootfall,
@@ -82,15 +80,3 @@ function createCloisterRoundMap(G,mode) {
   }
   return map;
 }
-function installCloisterDefusalRounds(G,config) {
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Cloister',game=>createCloisterRoundMap(game,'defusal'));
-}
-function installCloisterHostageRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{mapName:'Cloister',
-    createMap:game=>createCloisterRoundMap(game,'hostage'),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort the abbey captives from the bell tower and wine cellar to the village gate.'});
-}
-
-export { installCloisterDefusalRounds, installCloisterHostageRounds };

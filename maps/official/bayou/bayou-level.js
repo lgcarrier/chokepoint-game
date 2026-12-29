@@ -10,16 +10,16 @@ import { en } from '../../../engine/world.js';
 // hull on the boardwalk so a ledge, a rail or the canal water below the bridge
 // cannot replace the last safe position on a different elevation.
 function bayouWaterRecovery(G,layout) {
-  const T=G.THREE,down=new T.Vector3(0,-1,0),probe=new T.Vector3(),safe=new T.Vector3();
+  const safe=new G.THREE.Vector3(),water=G.physics.waterRecovery;
   let lastRound,team,timer=0,ready=false,recoveries=0;
   function reset(){ready=false;timer=0;}
   return {reset,count:()=>recoveries,update(dt){
-    const player=G.player,rounds=G.matchRounds||G.matchRounds,human=rounds?.human;
+    const player=G.player,rounds=G.matchRounds,human=rounds?.human;
     if(!player?.pos||G.game?.state!=='playing'||(rounds&&!human?.alive))return;
     const round=rounds?.state?.round,side=human?.team||'OPS';
     if(round!==lastRound||side!==team){reset();lastRound=round;team=side;}
     const feet=player.pos;
-    if(feet.y< -2.8){
+    if(feet.y<water.threshold){
       if(!ready){
         const spawnSide=rounds?.mode==='defusal'?(side==='OPS'?'MRC':'OPS'):side;
         safe.fromArray(layout.spawns[spawnSide][2]);
@@ -31,10 +31,7 @@ function bayouWaterRecovery(G,layout) {
     timer-=dt;
     if(timer>0||!player.onGround)return;
     timer=.18;
-    for(const [dx,dz] of [[.34,0],[-.34,0],[0,.34],[0,-.34]]){
-      const hit=G.physics.raycast(probe.set(feet.x+dx,feet.y+.24,feet.z+dz),down,.48);
-      if(!hit)return;
-    }
+    if(!water.safeAt(feet))return;
     safe.copy(feet);ready=true;
   }};
 }

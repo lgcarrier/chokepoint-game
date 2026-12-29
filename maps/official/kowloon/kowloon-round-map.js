@@ -1,6 +1,4 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
-import { createRescueBotObjectives } from '../../../engine/bots/rescue.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // Resolve contact directly below each actor, including overlapped levels in Mid.
 function createKowloonFootfalls(G) {
@@ -21,7 +19,7 @@ function createKowloonFootfalls(G) {
   };
 }
 
-function createKowloonRoundMap(G,mode) {
+export function createKowloonRoundMap(G,mode) {
   const {layout,crates}=G.level,{floor,staging}=createDefusalLocations(G,'Kowloon');
   const north='spawn_spec_ops_transit_plaza',south='spawn_mercs_intersection';
   const terrace='site_a_market_terrace',hall='site_b_wet_market_hall',west='west_tenement_street';
@@ -63,7 +61,7 @@ function createKowloonRoundMap(G,mode) {
   // The catwalk post looks over the south rail, past the stalls in Mid.
   const views=[floor(19,4.5,44),at(bridge),floor(45,0,65),floor(79,4,44),floor(58,4.2,37)];
   const posts=layout.posts.map((p,i)=>({position:floor(...p),lookAt:views[i]}));
-  const variant=globalThis.__CHOKEPOINT_MAP?.variant;
+  const variant=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const watch=variant==='kowloon_catwalk_watch',breach=variant==='kowloon_subway_breach';
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const siteGoals={A:floor(...layout.siteGoals.A),B:floor(...layout.siteGoals.B)};
@@ -117,17 +115,3 @@ function createKowloonRoundMap(G,mode) {
   }
   return map;
 }
-
-function installKowloonDefusalRounds(G,config) {
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Kowloon',game=>createKowloonRoundMap(game,'defusal'));
-}
-
-function installKowloonHostageRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:4.9},{mapName:'Kowloon',
-    createMap:game=>createKowloonRoundMap(game,'hostage'),createBotObjective:createRescueBotObjectives,
-    individualHostageMarkers:true,titlePremise:'Escort the four hostages from the market to the south intersection.'});
-}
-
-export { installKowloonDefusalRounds, installKowloonHostageRounds };

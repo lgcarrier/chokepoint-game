@@ -13,7 +13,10 @@
   const language = window.CZMapLanguage;
   const t = (fr,en) => language.language === 'fr' ? fr : en;
   const match = ['defusal','hostage','vip'].includes(mode);
+  const network = query.has('localMatch') && !!document.querySelector('meta[name="chokepoint-network"]');
+  const inviteOnly = network && ['guest','viewer'].includes(query.get('private'));
   const destination = () => {
+    if (network) return new URL('./', location.href).href;
     const url = new URL('index.html', location.href);
     if (fromHome) url.hash = 'home';
     else {
@@ -23,7 +26,8 @@
     }
     return url.href;
   };
-  const backLabel = () => fromHome ? t('Menu principal','Main menu') : missions ? t('Retour aux missions','Back to missions') : t('Retour aux cartes','Back to maps');
+  const backLabel = () => network ? t('Retour au salon','Back to lobby') :
+    fromHome ? t('Menu principal','Main menu') : missions ? t('Retour aux missions','Back to missions') : t('Retour aux cartes','Back to maps');
   let menu, dialog, returnFocus, stopped = false;
   const safe = (object, method, ...args) => {
     try { const result = object?.[method]?.(...args); result?.catch?.(() => {}); } catch (_) { /* Navigation must still complete. */ }
@@ -285,6 +289,24 @@
     dialog.addEventListener('keydown', event => event.stopPropagation());
   }
   function rescuePremise(side) {
+    if (map.id === 'aurora') return side === 'OPS'
+      ? t('Ramenez les deux chercheurs des chenillettes au bunker nord.', 'Escort both researchers from the snowcats to the north bunker.')
+      : t('Gardez les deux chercheurs près des chenillettes.', 'Guard both researchers by the snowcats.');
+    if (map.id === 'monsoon') return side === 'OPS'
+      ? t('Ramenez les deux otages des bungalows du spa jusqu’au quai de la plage.',
+          'Escort both hostages from the spa bungalows to the beach pier.')
+      : t('Gardez les deux otages dans les bungalows du spa.',
+          'Guard both hostages in the spa bungalows.');
+    if (map.id === 'medina') return side === 'OPS'
+      ? t('Ramenez les deux otages du riad à la porte sud.',
+          'Escort both hostages from the riad to the south gate.')
+      : t('Gardez les deux otages dans le riad.',
+          'Guard both hostages in the riad.');
+    if (map.id === 'caldera') return side === 'OPS'
+      ? t('Ramenez les deux otages de la place du village au quai du port.',
+          'Escort both hostages from the village square to the harbor landing.')
+      : t('Gardez les deux otages sur la place du village.',
+          'Guard both hostages in the village square.');
     if (map.id === 'abyss') return side === 'OPS'
       ? t('Ramenez les otages du laboratoire et du restaurant à la billetterie.',
           'Escort the lab and restaurant staff to the ticket atrium.')
@@ -420,7 +442,7 @@
       const mark = boot.querySelector('.boot-mark');
       if (mark) mark.textContent = window.__CHOKEPOINT_MAP.name;
     }
-    if (boot && !boot.querySelector('.cz-loading-back')) {
+    if (boot && !inviteOnly && !boot.querySelector('.cz-loading-back')) {
       const back = document.createElement('a'); back.className = 'cz-loading-back'; back.href = destination(); back.textContent = backLabel(); back.addEventListener('click', event => { if (window.__ready || window.__G?.game?.state && window.__G.game.state !== 'title') { event.preventDefault(); return; } stop(); }); boot.append(back);
     }
     const ready = !!window.__ready && !window.__fatal;
@@ -469,9 +491,9 @@
           const last = {map:map.id, variant:map.variant, mapHash:map.hash, rules:game?.matchRounds?.rules,
             lineup:game?.matchRounds?.lineup, scrimmage:map.scrimmage};
           const params = new URLSearchParams(location.search);
-          const climate = window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZYokochoClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
+          const climate = window.CZAuroraClimate ?? window.CZMedinaClimate ?? window.CZMonsoonClimate ?? window.CZCalderaClimate ?? window.CZTarmacClimate ?? window.CZRig09Climate ?? window.CZKowloonClimate ?? window.CZYokochoClimate ?? window.CZBayouClimate ?? window.CZCanopyClimate ?? window.CZCloisterClimate ?? window.CZBastionClimate ?? window.CZFrontenacClimate ?? window.CZBasiliqueClimate;
           const layer = climate?.weather ?? params.get('layer');
-          if (['sandstorm','winter','snowstorm','rainstorm','coastal-wind','autumn','summer'].includes(layer)) last.layer = layer;
+          if (['sandstorm','winter','snowstorm','rainstorm','coastal-wind','coastal-rain','heat-wave','autumn','summer'].includes(layer)) last.layer = layer;
           const hour = climate ? climate.hour : window.__whiteout ? window.__whiteout.hour : window.CZDesertDaylight?.hour;
           const authoredMidday = window.CZCanopyClimate && !params.has('hour') && !params.has('timeOfDay');
           if (Number.isInteger(hour) && !authoredMidday) last.hour = hour;

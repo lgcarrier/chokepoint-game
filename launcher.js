@@ -72,9 +72,9 @@
         label.dataset.hour = select.selectedOptions[0].text.split(' · ').pop();
       } else if (value === 'autumn') {
         path.setAttribute('d','M3 21 16 8M6 18C0 7 10 5 21 3 19 14 17 24 6 18ZM10 14V9m0 5h5');
-      } else if (value === 'clear' || value === 'summer') {
+      } else if (value === 'clear' || value === 'summer' || value === 'heat-wave') {
         path.setAttribute('d','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2');
-      } else if (value === 'rainstorm') {
+      } else if (value === 'rainstorm' || value === 'coastal-rain') {
         path.setAttribute('d','M6 15a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8H6m2 3-1 3m6-3-1 4m6-4-1 3');
       } else if (value === 'winter') {
         path.setAttribute('d','M5 13a4 4 0 0 1 0-8 6 6 0 0 1 12 1 4 4 0 0 1 1 8H5M6 17v1m6 2v1m6-4v1');
@@ -94,13 +94,20 @@
   function weatherControl(map, updateLink) {
     const select = document.createElement('select');
     select.dataset.weatherFor = map.id;
+    const caldera = map.id === 'caldera';
     select.add(map.coastalWind
-      ? new Option(text('Vent côtier','Coastal wind'), 'coastal-wind')
+      ? new Option(caldera ? text('Vent marin','Maritime wind') : text('Vent côtier','Coastal wind'), 'coastal-wind')
       : new Option(text('Temps clair','Clear skies'), 'clear'));
     const names = {summer:['Été','Summer'],autumn:['Automne','Autumn'],
+      'coastal-rain':['Pluie côtière','Coastal rain'], 'heat-wave':['Vague de chaleur','Heat wave'],
       winter:['Hiver · Neige légère','Winter · Light snow'],
       snowstorm:['Tempête de neige','Snowstorm'], sandstorm:['Tempête de sable','Sandstorm'],
       rainstorm:map.coastalWind || ['spillway','line42','beton','ruelle','sugar-shack'].includes(map.id) ? ['Pluie d’orage','Rainstorm'] : ['Orage tropical','Tropical rainstorm']};
+    if (caldera) {
+      names.summer = ['Vague de chaleur','Heat wave'];
+      names.rainstorm = ['Pluie côtière','Coastal rain'];
+    }
+    if (map.id === 'aurora' || map.id === 'monsoon' || map.id === 'medina') names.rainstorm = ['Tempête tropicale','Tropical storm'];
     for (const layer of weatherLayers(map)) select.add(new Option(text(...names[layer]), layer));
     select.value = weatherFor(map);
     select.onchange = () => {

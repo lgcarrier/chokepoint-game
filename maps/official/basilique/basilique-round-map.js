@@ -1,5 +1,4 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
-import { installMatchRounds } from '../../../engine/match.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // The wooden stair and crypt overlap. Resolve sound at the actor's feet so a
 // listener below hears the right material even when the camera is outdoors.
@@ -24,7 +23,7 @@ function createBasiliqueFootfalls(G) {
   };
 }
 
-function createBasiliqueRoundMap(G,mode) {
+export function createBasiliqueRoundMap(G,mode) {
   const {layout,crates}=G.level;
   const {floor,staging}=createDefusalLocations(G,'Basilique');
   const north='spawn_spec_ops_sanctuary', south='spawn_mercs_boulevard', plaza='south_lower_esplanade';
@@ -75,7 +74,7 @@ function createBasiliqueRoundMap(G,mode) {
   // pier or a change of grade, so its zone center is often out of sight.
   const sights=[crossing('west-stair'),crossing('a-short'),at(plaza),crossing('nave-south'),crossing('nave-west')];
   const posts=layout.posts.map((p,i)=>({position:floor(...p),lookAt:sights[i]}));
-  const scenario=globalThis.__CHOKEPOINT_MAP?.variant;
+  const scenario=G.missionVariant ?? globalThis.__CHOKEPOINT_MAP?.variant;
   const hold=scenario==='basilique_dome_hold', breach=scenario==='basilique_autumn_assault';
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.25;
   const siteGoals={A:floor(...layout.siteGoals.A),B:floor(...layout.siteGoals.B)};
@@ -132,7 +131,7 @@ function createBasiliqueRoundMap(G,mode) {
   return map;
 }
 
-function createBasiliqueVipBots({match,map,seed=0}) {
+export function createBasiliqueVipBots({match,map,seed=0}) {
   let objective,route,index;
   const near=(a,b)=>Math.abs(a.y-b.y)<.9&&Math.hypot(a.x-b.x,a.z-b.z)<1.15;
   return {objective(bot,ordinal,roster,context) {
@@ -160,19 +159,3 @@ function createBasiliqueVipBots({match,map,seed=0}) {
     return {role:'escort-support',position:{...vip.position},walking:gap<5,teammateId:leader?.id};
   }};
 }
-
-function installBasiliqueDefusalRounds(G,config) {
-  const solo=globalThis.__CHOKEPOINT_MAP?.group==='solo';
-  return installDefusalRounds(G,solo?{...config,mp_maxrounds:1,mp_halftime:0,mp_startmoney:3200}:config,
-    'Basilique',game=>createBasiliqueRoundMap(game,'defusal'));
-}
-
-function installBasiliqueVipRounds(G,config) {
-  return installMatchRounds(G,{...config,hostageSpeed:5.38},{
-    mode:'vip',mapName:'Basilique',createMap:game=>createBasiliqueRoundMap(game,'vip'),
-    createBotObjective:createBasiliqueVipBots,
-    titlePremise:'Escort the VIP from the sanctuary to the vans on the boulevard.',
-  });
-}
-
-export { installBasiliqueDefusalRounds, installBasiliqueVipRounds };

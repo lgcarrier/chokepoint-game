@@ -21,7 +21,8 @@ function nightshiftGuardGlass(G,root,layout,material){
     transform.scale.set(...max.map((v,i)=>broken?0:v-min[i]));
     transform.updateMatrix();panes.setMatrixAt(item.index,transform.matrix);panes.instanceMatrix.needsUpdate=true;
   }
-  function reset(){for(const item of items)sync(item,false);panes.computeBoundingSphere();}
+  let snapshot=false;
+  function reset(){for(const item of items)sync(item,snapshot);panes.computeBoundingSphere();}
   G.events.on('impact',hit=>{
     const p=hit?.point;
     if(!p||hit.enemy||hit.surface!=='glass')return;
@@ -29,7 +30,7 @@ function nightshiftGuardGlass(G,root,layout,material){
     if(item){sync(item,true);hit.audioHandled=true;G.events.emit('world:glassBreak',{position:p,source:hit.source});}
   });
   reset();
-  return {reset,broken:()=>items.filter(i=>i.broken).map(i=>i.id)};
+  return {reset,useSnapshotView(){snapshot=true;reset();},broken:()=>items.filter(i=>i.broken).map(i=>i.id)};
 }
 async function C1(G) {
   matchPerformance(G);
@@ -85,7 +86,7 @@ async function C1(G) {
     groundSurfaceAt(x,z){
       const feet=G.player?.pos,y=feet&&Math.hypot(x-feet.x,z-feet.z)<.85?feet.y+.43:8.8;
       return G.physics.raycast(probe.set(x,y,z),down,15)?.surface||'concrete';
-    },reset:glass.reset,update(dt){lights.update();updateProjector(dt);}
+    },reset:glass.reset,useSnapshotView:glass.useSnapshotView,update(dt){lights.update();updateProjector(dt);}
   };
 }
 

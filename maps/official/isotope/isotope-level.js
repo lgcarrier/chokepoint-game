@@ -85,11 +85,12 @@ function isotopeFittings(G, root, layout) {
     item.box = item.broken ? null : G.physics.addBox(
       item.min,item.max,{surface:item.surface,tag:item.id,noNav:true});
   }
+  let snapshot = false;
   function reset() {
     opening = hold = 0; priorOpen = false;
     leaf.mesh.position.copy(origin);
     for (const item of items) {
-      item.broken = false; item.mesh.visible = true;
+      item.broken = snapshot; item.mesh.visible = !snapshot;
       collider(item);
     }
   }
@@ -112,6 +113,7 @@ function isotopeFittings(G, root, layout) {
   });
   reset();
   return {
+    useSnapshotView() { snapshot = true; reset(); },
     reset, broken:() => items.filter(item => item.broken).map(item => item.id),
     cutaway(active) {for (const item of items) if (item.id.startsWith('skylight')) item.mesh.visible = !active && !item.broken;},
     update(dt) {
@@ -237,6 +239,7 @@ async function C1(G) {
     'control_hut','breaker_squeaky','ct_rot_heaven','secret_service_tunnel','ct_rot_west_ramp'];
   return {
     root, layout, rainCover, crates, stats, diagnostics, reset:fittings.reset, update:fittings.update,
+    useSnapshotView:fittings.useSnapshotView,
     playerStart:{pos:start,yaw:0},extraction:{pos:start,radius:2},
     objectives:[],enemySpawns:[],coverPoints:[],placed:[],zones:layout.zones,
     cinematicPath:path.map(name => ({pos:shots[name].slice(0,3),look:shots[name].slice(3)})),

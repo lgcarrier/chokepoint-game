@@ -4,8 +4,8 @@
 
 Chokepoint is a tactical first-person shooter for the browser, available in English and French. It pairs 3D environments with animated 2D operators, weapons and equipment.
 
-- **Solo** offers 28 maps, 50 single-round missions and a practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
-- **Multiplayer** supports Bomb Defusal on Abyss, Béton, Ferry, Frimas, Gorge, Line 42, Ruelle, Spillway, Sugar Shack and Yokocho. The matching server build also offers [Hostage Rescue](docs/hostage-rescue.md) on maps with a rescue layout, including Abyss and Yokocho. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
+- **Solo** offers 31 combat maps, 58 single-round missions and the Proving Grounds practice course. Play a standard 5v5 match against bots or [customize the teams](docs/player-manual.md#custom-matches) and take over a surviving teammate after elimination.
+- **Multiplayer** supports all 31 official combat maps in the matching game and server builds. Select **Bomb Defusal** for 30 maps or **[Hostage Rescue](docs/hostage-rescue.md)** for 25. The [player manual](docs/player-manual.md#multiplayer-maps) lists the maps that support one mode. Choose **Co-op**, **Versus** or **Custom teams** with one to five players per side. Select **Create private match**, send each guest a separate invitation and keep the host tab open.
 
 [Play locally](#play-locally) · [Match server](https://github.com/lgcarrier/chokepoint-game-server) · [Bot training](https://github.com/lgcarrier/chokepoint-game-ml) · [Community maps](#community-maps-mods) · [Test a change](#test-a-change)
 
@@ -96,13 +96,17 @@ To try a community map, replace `--map Frimas` with `--package ../chokepoint-gam
 
 ## Maps
 
-The 28 official maps offer 101 variants, including 26 Bomb Defusal scenarios, 21 Hostage Rescue scenarios, 3 VIP Escort scenarios, 50 single-round missions and the Proving Grounds training course.
+The 32 official maps offer 117 variants, including 30 Bomb Defusal scenarios, 25 Hostage Rescue scenarios, 3 VIP Escort scenarios, 58 single-round missions and the Proving Grounds training course.
 
 Under **Play Solo**, choose **[Single-round missions](docs/player-manual.md#single-round-missions)** for an assigned side and a short briefing. Pick a mission or play one at random. For a full match, choose Bomb Defusal, Hostage Rescue or VIP Escort and pick your side. The first team to win 16 rounds wins the match.
 
 [Abyss](docs/abyss.md) takes you inside an aquarium after closing. Rescue the lab and restaurant staff through the rainforest, the shark tunnel or the maintenance passages under the tank.
 
+[Aurora](docs/aurora.md) links a bright cryo lab to a geothermal plant under the northern lights. [Trace the routes](docs/aurora-plan.svg) across the skybridge and through the heated trench. Choose the hour and clear skies, a tropical storm, coastal rain, a heat wave, light snow or a snowstorm.
+
 [Béton](docs/beton.md) links a rooftop birch garden to a two-storey duplex by a glass bridge. [Trace the routes](docs/beton-plan.svg) from the riverfront garage to the terraces, then choose a time of day and clear skies, rain, light snow or a snowstorm.
+
+[Caldera](docs/caldera.md) climbs from a fishing harbor to a blue-domed chapel. Follow the [upper and lower routes](docs/caldera-plan.svg) to the wine cellar, or listen for footsteps in the vault beneath Mid. Choose maritime wind, a heat wave or coastal rain and set the hour.
 
 [Ferry](docs/ferry.md) takes you across the St. Lawrence. Fight through the passenger lounge, cut below the car deck through the engine room or rescue the crew. Choose coastal wind, rain, light snow or a snowstorm and set the hour.
 
@@ -111,6 +115,10 @@ On [Frimas](http://127.0.0.1:8768/chokepoint.html?map=frontenac&variant=hostage)
 [Gorge](docs/gorge.md) links a riverside square and a hillside church by three bridges. Rescue two hostages, play Bomb Defusal or pick a side in two solo missions. Choose a time of day and clear skies or a tropical rainstorm.
 
 [Line 42](docs/line42.md) connects a street entrance to a tiled mezzanine, a service tunnel and two trains you can cross on foot. Choose a time of day and clear skies or a rainstorm.
+
+[Medina](docs/medina.md) puts A on the tannery roofs and B among the dye vats. [Plan a route](docs/medina-plan.svg) across the souk bridge or through the vaulted cellar. In Hostage Rescue, escort both captives from the riad to the south gate. Choose the hour and switch between coastal wind, coastal rain, a heat wave and a tropical storm.
+
+[Monsoon](docs/monsoon.md) links the infinity pool and spa by two arched lagoon bridges. [Follow the service tunnels](docs/monsoon-plan.svg) beneath the resort and listen for footsteps as the rain gives way to dry concrete. Choose a time of day and tropical storm, coastal rain, heat wave or coastal wind.
 
 [Ruelle](docs/ruelle.md) connects a Montréal triplex courtyard and a corner dépanneur by an alley, an apartment bridge and a cellar. Choose clear skies or a rainstorm, set the hour and [plan a route](docs/ruelle-plan.svg).
 
@@ -200,7 +208,7 @@ npm test
 npm run test:browser
 ```
 
-The browser suite tests the launcher, map installation and replays, then starts all 101 variants. Use the map ID `frontenac` to test Bomb Defusal, Hostage Rescue and VIP Escort on Frimas. You can also save screenshots or test a different server.
+The browser suite tests the launcher, map installation and replays, then starts all 117 variants. Use the map ID `frontenac` to test Bomb Defusal, Hostage Rescue and VIP Escort on Frimas. You can also save screenshots or test a different server.
 
 ```sh
 npm run test:rounds

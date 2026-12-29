@@ -2,11 +2,13 @@
 // map before the engine starts. No renderer, audio context or load gate of its own.
 (() => {
   'use strict';
+  const rainy = {rainstorm:'rain'};
+  const wintry = {...rainy, winter:'snow', snow:'snow', snowstorm:'snow'};
   const scenes = {
     "sandstone": {
       "ops": "sonder_9",
       "mrc": "free_rifles",
-      "weather": "embers",
+      "weather": "none", "weatherByLayer": {sandstorm:'sand'},
       "haze": "#21140a",
       "landmark": [
         "Pont de pierre",
@@ -16,39 +18,64 @@
       "deck": "loading/sandstone.webp"
     },
     "beton": {
-      "ops": "navtac", "mrc": "red_cell", "weather": "embers", "haze": "#484238",
+      "ops": "navtac", "mrc": "red_cell", "weather": "none", "weatherByLayer": wintry, "haze": "#484238",
       "landmark": ["Jardin sur le toit · Site A", "Rooftop garden · Site A", "A"],
       "hostage": "janitor", "exit": ["Quai du fleuve", "Riverfront quay"],
-      "poster": "vintage-maps/beton.jpg", "deck": "loading/decks/cloister.webp"
+      "poster": "vintage-maps/beton.jpg", "deck": "loading/decks/beton.webp"
     },
     "ruelle": {
-      "ops": "gi_7", "mrc": "red_cell", "weather": "embers", "haze": "#36201a",
+      "ops": "gi_7", "mrc": "red_cell", "weather": "none", "weatherByLayer": rainy, "haze": "#36201a",
       "landmark": ["Cour arrière · Site A", "Backyard · Site A", "A"],
       "hostage": "janitor", "exit": ["Intersection sud", "South intersection"],
-      "poster": "vintage-maps/ruelle.jpg", "deck": "loading/decks/cloister.webp"
+      "poster": "vintage-maps/ruelle.jpg", "deck": "loading/decks/ruelle.webp"
     },
     "sugar-shack": {
-      "ops": "navtac", "mrc": "free_rifles", "weather": "snow", "haze": "#423527",
+      "ops": "navtac", "mrc": "free_rifles", "weather": "none", "weatherByLayer": wintry, "haze": "#423527",
       "landmark": ["Salle à manger", "Dining hall"],
       "hostage": "quebec_guide", "exit": ["Fourgonnettes", "Grove vans"],
-      "poster": "vintage-maps/sugar-shack.jpg", "deck": "loading/decks/switchback.webp"
+      "poster": "vintage-maps/sugar-shack.jpg", "deck": "loading/decks/sugar-shack.webp"
+    },
+    "caldera": {
+      "ops": "navtac", "mrc": "free_rifles", "weather": "none", "haze": "#21364a",
+      "weatherByLayer": {"rainstorm":"rain", "coastal-rain":"rain"},
+      "landmark": ["Terrasse de la chapelle · Site A", "Chapel terrace · Site A", "A"],
+      "rescueLandmark": ["Place du village", "Village square"],
+      "hostage": "marina", "exit": ["Quai du port", "Harbor landing"],
+      "poster": "loading/posters/caldera.webp", "deck": "loading/decks/caldera.webp"
+    },
+    "monsoon": {
+      "ops": "navtac", "mrc": "free_rifles", "weather": "rain", "haze": "#123337",
+      "weatherByLayer": {"coastal-wind":"none", "heat-wave":"none"},
+      "landmark": ["Bungalows du spa · Site B", "Spa bungalows · Site B", "B"],
+      "rescueLandmark": ["Bungalows du spa", "Spa bungalows"],
+      "hostage": "marina", "exit": ["Quai d’arrivée", "Arrival pier"],
+      "poster": "loading/posters/monsoon.webp", "deck": "loading/decks/monsoon.webp"
+    },
+    "medina": {
+      "ops": "sonder_9", "mrc": "free_rifles", "weather": "none", "haze": "#492916",
+      "weatherByLayer": {"rainstorm":"rain", "tropical-storm":"rain", "coastal-rain":"rain"},
+      "landmark": ["Toits de la tannerie · Site A", "Tannery rooftops · Site A", "A"],
+      "rescueLandmark": ["Cour du riad", "Riad courtyard"],
+      "hostage": "marina", "exit": ["Porte sud", "South gate"],
+      "poster": "loading/posters/medina.webp", "deck": "loading/decks/medina.webp",
+      "views": {"hostage":"riad", "medina_gallery_hold":"gallery", "medina_rooftop_sweep":"roofs"}
     },
     "gorge": {
-      "ops": "navtac", "mrc": "free_rifles", "weather": "rain", "haze": "#16302b",
+      "ops": "navtac", "mrc": "free_rifles", "weather": "none", "weatherByLayer": rainy, "haze": "#16302b",
       "landmark": ["Parvis de l’église", "Church courtyard"],
       "hostage": "brother_matteo", "exit": ["Quai d’extraction", "Extraction dock"],
-      "poster": "vintage-maps/gorge.jpg", "deck": "loading/decks/cloister.webp"
+      "poster": "vintage-maps/gorge.jpg", "deck": "loading/decks/gorge.webp"
     },
     "spillway": {
       "ops": "c_squadron",
       "mrc": "jackal_crew",
-      "weather": "rain",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#132c32",
       "landmark": ["Pont de service", "Service bridge"],
       "hostage": "janitor",
       "exit": ["Poste de commande", "Control station"],
       "poster": "vintage-maps/spillway.jpg",
-      "deck": "loading/decks/isotope.webp"
+      "deck": "loading/decks/spillway.webp"
     },
     "abyss": {
       "ops": "navtac", "mrc": "red_cell", "first": "OPS",
@@ -58,10 +85,10 @@
       "poster": "vintage-maps/abyss.jpg", "deck": "loading/decks/abyss.webp"
     },
     "line42": {
-      "ops": "gi_7", "mrc": "red_cell", "weather": "rain", "haze": "#162635",
+      "ops": "gi_7", "mrc": "red_cell", "weather": "none", "weatherByLayer": rainy, "hour": 19, "haze": "#162635",
       "landmark": ["Quai ouest", "West platform", "B"],
       "hostage": "janitor", "exit": ["Poste de contrôle", "Transit Control"],
-      "poster": "vintage-maps/line42.jpg", "deck": "loading/decks/nightshift.webp"
+      "poster": "vintage-maps/line42.jpg", "deck": "loading/decks/line42.webp"
     },
     "dry-dock": {
       "ops": "navtac",
@@ -88,10 +115,19 @@
       "poster": "loading/posters/chasm.webp",
       "deck": "loading/decks/chasm.webp"
     },
+    "aurora": {
+      "ops": "c_squadron", "mrc": "cold_front", "weather": "none", "hour": 0, "haze": "#18283b",
+      "weatherByLayer": {"rainstorm":"rain","coastal-rain":"rain","tropical-storm":"rain","tropical-rainstorm":"rain",
+        "winter":"snow","snow":"snow","snowstorm":"snow"},
+      "landmark": ["Dôme de cryogénie · Site A", "Cryo dome · Site A", "A"],
+      "rescueLandmark": ["Aire des chenillettes", "Snowcat pad"],
+      "hostage": "field_biologist", "exit": ["Bunker nord", "North bunker"],
+      "poster": "loading/posters/aurora.webp", "deck": "loading/decks/aurora.webp"
+    },
     "whiteout": {
       "ops": "c_squadron",
       "mrc": "cold_front",
-      "weather": "snow",
+      "weather": "none", "weatherByLayer": {snowstorm:'snow'},
       "haze": "#18283b",
       "landmark": [
         "Épave du cargo",
@@ -116,7 +152,7 @@
     "bayou": {
       "ops": "gi_7",
       "mrc": "free_rifles",
-      "weather": "embers",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#070e0d",
       "landmark": [
         "Scierie des cyprès",
@@ -203,7 +239,7 @@
     "canopy": {
       "ops": "navtac",
       "mrc": "free_rifles",
-      "weather": "rain",
+      "weather": "none", "weatherByLayer": {...rainy, 'tropical-rainstorm':'rain', tropical_rainstorm:'rain'},
       "haze": "#10281f",
       "landmark": [
         "Hangar radio",
@@ -221,7 +257,7 @@
     "cloister": {
       "ops": "gi_7",
       "mrc": "free_rifles",
-      "weather": "embers",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#262416",
       "landmark": [
         "Cour du clocher",
@@ -238,7 +274,7 @@
     "bastion": {
       "ops": "navtac",
       "mrc": "red_cell",
-      "weather": "rain",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#0d2430",
       "landmark": [
         "Pont de la citerne",
@@ -256,7 +292,7 @@
     "basilique": {
       "ops": "gi_7",
       "mrc": "red_cell",
-      "weather": "embers",
+      "weather": "none", "weatherByLayer": wintry,
       "haze": "#301914",
       "landmark": [
         "Parvis du sanctuaire",
@@ -272,7 +308,7 @@
     "frontenac": {
       "ops": "c_squadron",
       "mrc": "free_rifles",
-      "weather": "snow",
+      "weather": "none", "weatherByLayer": {...wintry, autumn:'leaves'},
       "haze": "#151b2f",
       "landmark": [
         "Terrasse des Flocons",
@@ -290,7 +326,7 @@
     "tarmac": {
       "ops": "c_squadron",
       "mrc": "jackal_crew",
-      "weather": "rain",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#15162b",
       "landmark": [
         "Passerelle vitrée",
@@ -306,15 +342,15 @@
       "deck": "loading/decks/tarmac.webp"
     },
     "ferry": {
-      "ops": "navtac", "mrc": "jackal_crew", "weather": "rain", "haze": "#172c43",
+      "ops": "navtac", "mrc": "jackal_crew", "weather": "none", "weatherByLayer": wintry, "haze": "#172c43",
       "landmark": ["Cafétéria · Site A", "Passenger lounge · Site A", "A"],
       "hostage": "janitor", "exit": ["Poupe", "Stern apron"],
-      "poster": "vintage-maps/ferry.jpg", "deck": "loading/decks/rig09.webp"
+      "poster": "vintage-maps/ferry.jpg", "deck": "loading/decks/ferry.webp"
     },
     "rig09": {
       "ops": "navtac",
       "mrc": "cold_front",
-      "weather": "rain",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#111e2a",
       "landmark": [
         "Tour de forage",
@@ -331,8 +367,7 @@
     },
     "yokocho": {
       "ops": "gi_7", "mrc": "jackal_crew", "first": "MRC",
-      "weather": "rain", "haze": "#28152e",
-      "weatherByLayer": {"coastal-wind":"none", "winter":"snow", "snow":"snow", "snowstorm":"snow"},
+      "weather": "rain", "weatherByLayer": {...wintry, 'coastal-wind':'none'}, "hour": 0, "haze": "#28152e",
       "landmark": ["Passerelle du Shōtengai","Shotengai Bridge"], "hostage": "dr_nakamura",
       "exit": ["Station de taxis","Taxi stand"],
       "poster": "vintage-maps/yokocho.jpg", "deck": "loading/decks/yokocho.webp"
@@ -340,7 +375,7 @@
     "kowloon": {
       "ops": "gi_7",
       "mrc": "red_cell",
-      "weather": "rain",
+      "weather": "rain", "weatherByLayer": {'coastal-wind':'none','maritime-wind':'none'}, "hour": 0,
       "haze": "#071a1e",
       "landmark": [
         "Marché de nuit",
@@ -357,7 +392,7 @@
     "proving-grounds": {
       "ops": "sonder_9",
       "mrc": "cold_front",
-      "weather": "embers",
+      "weather": "none", "weatherByLayer": rainy,
       "haze": "#152126",
       "landmark": [
         "Rotonde de l’arsenal",
@@ -369,10 +404,16 @@
   };
   // A solo briefing can take the squad along a different route on the same map.
   const routes = {
+    caldera_rooftop_watch:['Cave à vin · Site B','Wine cellar · Site B','B'],
+    caldera_cliff_breach:['Terrasse de la chapelle · Site A','Chapel terrace · Site A','A'],
     spillway_penstock_watch:['Pont de service','Service bridge'],
     spillway_powerhouse_breach:['Salle des machines · Site B','Turbine hall · Site B','B'],
     sandstone_mid_control:['Doubles portes','Double gates'],
     sandstone_desert_split:['Belvédère · Site A','Overlook · Site A','A'],
+    medina_gallery_hold:['Galerie de cèdre · Site B','Cedar gallery · Site B','B'],
+    medina_rooftop_sweep:['Toits de la tannerie · Site A','Tannery rooftops · Site A','A'],
+    aurora_skybridge_hold:['Passerelle vitrée','Glass skybridge'],
+    aurora_blackout_breach:['Dôme de cryogénie · Site A','Cryo dome · Site A','A'],
     whiteout_blackbox:['Pont suspendu','Suspension bridge'],
     whiteout_ice_breach:['Grottes de glace · Site B','Ice caves · Site B','B'],
     'vent-blitz':['Conduit du réacteur · Site B','Reactor vent · Site B','B'],
@@ -389,6 +430,8 @@
     sugar_forest_flank:['Érablière · Site A','Maple grove · Site A','A'],
     gorge_church_siege:['Pont nord','North arch bridge'],
     gorge_high_ground_hold:['Clocher','Bell tower'],
+    monsoon_service_intercept:['Ponts du lagon','Lagoon bridges'],
+    monsoon_bungalow_sweep:['Bungalows du spa · Site B','Spa bungalows · Site B','B'],
     abyss_pipe_extract:['Restaurant panoramique','Reef restaurant'],
     abyss_catwalk_lockdown:['Passerelle de filtration','Filtration catwalk'],
     line42_platform_hold:['Passerelle · Site B','Footbridge · Site B','B'],
@@ -471,6 +514,19 @@
     const team = params.get('team')?.toUpperCase();
     if (team === 'MRC') return 'MRC';
     if (team === 'OPS' || team === 'VIP') return 'OPS';
+    // Show the opening lineup while a private room connects. A custom seat
+    // can still change sides in the lobby, before the host starts play.
+    const match = params.get('localMatch'), access = params.get('private');
+    if (match === 'coop' || match === 'versus') {
+      if (access === 'host') {
+        try {
+          if (JSON.parse(sessionStorage.getItem('frimas.setup'))?.team === 'MRC') return 'MRC';
+        } catch { /* Storage is optional. */ }
+        return 'OPS';
+      }
+      if ((access === 'join' || access === 'guest') && !params.has('slot'))
+        return match === 'versus' ? 'MRC' : 'OPS';
+    }
     // Before team selection, alternate the illustrated perspective per match.
     // The menu only reads it. Commit on map entry, never on a cancelled fade.
     const key = 'chokepoint.crossing-side.v1.' + map.id + '.' + mode;
@@ -515,6 +571,87 @@
     name.append(svg);
   }
 
+  function crossingHour(params, fallback) {
+    const raw = params.get('hour') ?? params.get('timeOfDay');
+    return /^(?:[01]?\d|2[0-3])$/.test(raw ?? '') ? Number(raw) : fallback;
+  }
+
+  // The launcher and boot both choose a single poster before requesting art.
+  // Keep the hour separate from precipitation so a storm can continue after dark.
+  function atmosphere(root, map, scene, params) {
+    const id = map.presentation || map.id;
+    const layer = params.get('layer') ?? params.get('weather');
+    const selected = crossingHour(params, null);
+    const layers = scene.weatherByLayer;
+    const fixed = !layers;
+    // Fixed environments retain their own weather and illustration. Local time
+    // only colours the light passing through the scene, never the simulation.
+    const hour = selected ?? scene.hour ?? (fixed ? new Date().getHours() : 12);
+    const night = hour < 6 || hour > 18;
+    const phase = night ? 'night' : hour === 6 ? 'dawn' : hour === 18 ? 'dusk' : 'day';
+    const twilight = phase === 'dawn' || phase === 'dusk';
+    const weather = map.loading?.arid && layer === 'sandstorm' ? 'sand' :
+      layers && Object.hasOwn(layers, layer) ? layers[layer] : scene.weather;
+    const shower = layer === 'coastal-rain';
+    let sky = weather === 'rain' ? (shower ? 'rain' : 'storm') :
+      weather === 'snow' && layer === 'snowstorm' ? 'blizzard' :
+      weather === 'none' ? 'wind' : weather;
+    let light = twilight ? 'twilight' : phase;
+    let poster = scene.poster;
+    let deck = scene.deck;
+    if (fixed) {
+      root.dataset.ambient = 'true';
+    } else if (scene === scenes.monsoon) {
+      sky = layer === 'coastal-wind' ? 'day' : layer === 'heat-wave' ? 'heat' :
+        shower ? 'rain' : 'storm';
+      if (phase === 'day') light = sky;
+      if (light !== 'storm') poster = 'loading/posters/monsoon-' + light + '.webp';
+    } else if (scene === scenes.aurora) {
+      // Heavy cloud hides the northern lights. Light winter flurries do not.
+      const storm = sky === 'blizzard' || sky === 'storm';
+      if (layer === 'heat-wave' || layer === 'summer') sky = 'heat';
+      if (storm || (!night && weather === 'rain')) light = night ? 'storm' : 'overcast';
+      else if (phase === 'day' && sky === 'heat') light = 'heat';
+      if (light !== 'night') poster = 'loading/posters/aurora-' + light + '.webp';
+    } else if (scene === scenes.caldera || scene === scenes.medina) {
+      if (layer === 'heat-wave' || (scene === scenes.caldera && layer === 'summer')) sky = 'heat';
+      if (!night && weather === 'rain') light = 'rain';
+      else if (phase === 'day' && sky === 'heat') light = 'heat';
+      const view = scene.views?.[map.variant];
+      const suffix = (view ? '-' + view : '') + (light === 'day' ? '' : '-' + light);
+      poster = scene.poster.replace('.webp', suffix + '.webp');
+    } else {
+      // Keep the original key art for the authored setting. The alternate
+      // views are photographed in the map with its own lights and reflections.
+      const season = scene === scenes.frontenac && (layer === 'summer' || layer === 'autumn');
+      if (season) sky = layer;
+      if (phase === 'day') {
+        if (season) light = layer;
+        else if (weather !== 'none') light = weather;
+      }
+      // Rain in Québec City uses the summer landscape, including after dark.
+      if (scene === scenes.frontenac && (season || weather === 'rain')) {
+        deck = 'loading/decks/frimas-terrace.webp';
+        if (phase !== 'day') light = (layer === 'autumn' ? 'autumn-' : 'summer-') + light;
+      }
+      if (selected !== null || season || weather !== scene.weather) {
+        poster = 'loading/posters/' + id + '-' + light + '.webp';
+      }
+    }
+    Object.assign(root.dataset, {phase, light, sky, weather});
+    // Carry the sun (or moon) across the frame between the fixed camera takes.
+    const angle = (hour - (night ? 0 : 12)) * Math.PI / 12;
+    root.style.setProperty('--azimuth', (62 + 34 * Math.sin(angle)).toFixed(1) + '%');
+    const prefix = map.loading ? '' : assets;
+    root.style.setProperty('--poster', 'url("' + prefix + poster + '")');
+    root.style.setProperty('--deck', 'url("' + prefix + deck + '")');
+    element(root, 'cp-air');
+    if (weather !== 'none') {
+      root.style.setProperty('--weather', 'url("' + assets + 'loading/' + weather + '.webp")');
+      element(root, 'cp-sky');
+    }
+  }
+
   function create(parent, map, params) {
     // Loading data comes from the same validated entry on departure and boot.
     const scene = map.loading ? {...community, ...map.loading} : sceneFor(map.presentation || map.id);
@@ -529,7 +666,7 @@
       mode !== 'defusal' ? mode : merc ? 'deliver' :
       solo && variant !== 'core-retake' ? 'hold' : 'disarm';
     const follower = merc ? null : vip ? 'vip' : rescue ? scene.hostage : null;
-    const landmark = routes[variant] || scene.landmark;
+    const landmark = routes[variant] || (rescue && scene.rescueLandmark) || scene.landmark;
     const backup = !!map.side || (!!scene.backup && variant === scene.backup);
     const cat = map.id === 'kowloon' && !merc;
     const root = element(parent, 'cp-crossing');
@@ -538,19 +675,9 @@
     root.dataset.side = side;
     root.dataset.task = task;
     root.dataset.variant = variant;
-    const layer = params.get('layer') ?? params.get('weather');
-    const weather = scene.weatherByLayer && Object.hasOwn(scene.weatherByLayer, layer)
-      ? scene.weatherByLayer[layer] : scene.weather;
-    root.dataset.weather = weather;
     if (scene.signal) root.dataset.signal = scene.signal;
     root.style.setProperty('--haze', scene.haze);
-    const prefix = map.loading ? '' : assets;
-    root.style.setProperty('--poster', 'url("' + prefix + scene.poster + '")');
-    root.style.setProperty('--deck', 'url("' + prefix + scene.deck + '")');
-    if (weather !== 'none') {
-      root.style.setProperty('--weather', 'url("' + assets + 'loading/' + weather + '.webp")');
-      element(root, 'cp-sky');
-    }
+    atmosphere(root, map, scene, params);
     const logo = element(root, 'cp-crossing-logo');
     logo.innerHTML = '<svg viewBox="0 0 750 136" aria-label="Chokepoint" role="img"><text y="131" textLength="750" lengthAdjust="spacingAndGlyphs">CHOKE<tspan>POINT</tspan></text></svg>';
     const title = element(root, 'cp-crossing-title');
@@ -566,7 +693,11 @@
       disarm:t('Désamorçage','Bomb defusal')
     }[task];
     const label = mode === 'uplink' ? objective : map.names?.[language.language] || objective;
-    element(title, 'cp-crossing-mode', solo ? 'Solo  /  ' + label : objective + t('  /  5 c. 5','  /  5v5'));
+    const custom = params.get('localMatch') === 'versus';
+    const size = custom && /^([1-5])v([1-5])$/.exec(params.get('size'));
+    const lineup = size ? size[1] + t(' c. ','v') + size[2] :
+      custom && params.has('slot') ? t('Équipes personnalisées','Custom teams') : t('5 c. 5','5v5');
+    element(title, 'cp-crossing-mode', solo ? 'Solo  /  ' + label : objective + '  /  ' + lineup);
     mapTitle(title, language.name(map.id));
 
     const deck = element(root, 'cp-deck');
@@ -617,9 +748,13 @@
     const bar = element(track,'cp-crossing-fill');
     let dataHint, sets;
     function preload(done,total) {
-      if (!dataHint) dataHint = element(title,'cp-crossing-data',t(
-        'Environ 101 Mo de plus au premier chargement · Wi-Fi recommandé',
-        'About 101 MB extra on first load · Wi-Fi recommended'));
+      if (!dataHint) {
+        dataHint = element(title,'cp-crossing-data',t(
+          'Environ 101 Mo de plus au premier chargement','About 101 MB extra on first load'));
+        const advice = document.createElement('span');
+        advice.textContent = t('Wi-Fi recommandé','Wi-Fi recommended');
+        dataHint.append(' · ', advice);
+      }
       sets = total && done < total ? done + ' / ' + total : null;
     }
     meter.hidden = !showPercent();
@@ -645,6 +780,10 @@
       }
       if (value >= 82) return team;
       if (value >= 66) return t('Préparation de l’équipement','Preparing equipment');
+      // Show these routes early. The equipment counter can occupy the
+      // entire normal landmark stage on first load.
+      if ((scene === scenes.caldera || scene === scenes.medina || scene === scenes.monsoon) && value >= 12)
+        return task === 'rescue' && value >= 24 ? team : t(...landmark);
       if (value >= 34) return t(...landmark);
       return t('Ouverture de la carte','Opening map');
     }

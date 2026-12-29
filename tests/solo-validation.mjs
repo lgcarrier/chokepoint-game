@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import registry from '../registry.json' with { type: 'json' };
 import { plan, summarize } from '../tools/solo-validation.mjs';
 
 test('all official solo missions get paired bot runs except the human practice range', () => {
   const tasks = plan();
   const registered = tasks.filter(t => t.key === t.map+'/'+t.variant);
   const missions = Map.groupBy(registered, t => t.key);
-  assert.equal(new Set(tasks.map(t => t.map)).size,28);
-  assert.equal(missions.size,101);
-  assert.equal(registered.length,201);
-  assert.equal(tasks.length,203);
+  const keys = registry.flatMap(m=>m.variants.map(v=>m.id+'/'+v.id));
+  assert.deepEqual(new Set(missions.keys()),new Set(keys));
+  assert.equal(registered.length,2*keys.length-1);
+  assert.equal(tasks.length,registered.length+2);
   assert.equal(missions.get('proving-grounds/practice').length,1);
   for (const [key,runs] of missions) {
     for (const run of runs) {

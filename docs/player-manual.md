@@ -9,7 +9,7 @@
 | Try the controls and every weapon | **Learn to Play → Enter training grounds** |
 | Compare damage, zoom, recoil and equipment timers | [Appendix A — Weapons and equipment](weapon-reference.md) · [Sortable data (CSV)](weapon-reference.csv) |
 | Play a full 5v5 match | **Play Solo** → mode → map → side → **Enter match** |
-| Play Bomb Defusal online | **Play Multiplayer** → choose a map and teams → **Create private match** |
+| Play Bomb Defusal or Hostage Rescue online | **Play Multiplayer** → choose a mission, map and teams → **Create private match** |
 | Play 1v1 or choose uneven teams | Choose a map and side → **Custom match** → select both team sizes → **Apply** |
 | Play a single round with a briefing | **Play Solo → Single-round missions** → choose a mission → **Start mission** |
 | Watch both teams play | **Play Solo** → mode → map → **Spectate → Watch match** |
@@ -73,7 +73,7 @@ Choose **Play as VIP** to control the VIP yourself. Stay with your escort and en
 
 ### Single-round missions
 
-Under **Play Solo**, choose **Single-round missions** for a quick round with an assigned side and objective. Browse 50 missions across 25 maps or choose **Play a random mission**. Search by map, mission, side or mode to narrow the choices. Random play picks from the visible results.
+Under **Play Solo**, choose **Single-round missions** for a quick round with an assigned side and objective. Browse 58 missions across 29 maps or choose **Play a random mission**. Search by map, mission, side or mode to narrow the choices. Random play picks from the visible results.
 
 Each card shows your assignment. Open it to read the briefing, then choose **Start mission**. You still have teammates, a buy menu and team radio. A mission can change where you start or which sites you can use. In **Meltdown Retake** on Isotope, you start live play with a kit and the bomb already ticking at B.
 
@@ -117,6 +117,20 @@ Choose **Play as VIP** to see the VIP lineup. There’s currently one VIP, selec
 | Multiplayer shortcuts | **F3** opens options, hold **F4** for controls or press **F6** for network stats. Hosts can also press **I** to manage the match. |
 
 With the shop and radio menus closed, **1–5** select items you carry. Empty slots leave your current item in hand. The wheel skips empty slots. With a defusal kit, **5** shows the kit and its **E** prompt. You can keep your gun drawn until you start defusing.
+
+### Multiplayer maps
+
+Choose **Mission** first. The **Map** list shows every official combat map with that objective. If you switch missions, the lobby keeps your map when possible. Check the map name before creating the room. Guests and spectators follow the host's selection.
+
+| Mission | Maps |
+|---|---|
+| Bomb Defusal and Hostage Rescue | 24 maps, including Frimas, Bayou, Canopy and Nocturne |
+| Bomb Defusal only | Basilique, Chasm, Dry Dock, Isotope, Sandstone and Whiteout |
+| Hostage Rescue only | Marquee |
+
+In multiplayer, breakable panes on Dry Dock, Isotope, Nightshift and Switchback start open. The vent grille on Dry Dock and the sliding door on Isotope also stay open so everyone sees the same routes. Bayou returns you to your last safe footing if you fall into deep water.
+
+VIP Escort, single-round missions and Proving Grounds remain available in Solo.
 
 ### Multiplayer match menu
 

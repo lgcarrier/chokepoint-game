@@ -170,11 +170,10 @@ test('atomic admission, replay protection, rate limits and aggregate-only dashbo
     assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
 });
 
-test('all 101 official variants plus the practice scrimmage aggregate independently', async t => {
+test('all official variants plus the practice scrimmage aggregate independently', async t => {
   const {post,issue,read} = setup(t);
   const cases = registry.flatMap(m=>m.variants.map(v=>[m.id,v.id,v.objective || v.id,v.side || 'OPS']));
   cases.push(['proving-grounds','scrimmage','defusal','MRC']);
-  assert.equal(cases.length,102);
   for (const [map,variant,mode,team] of cases) {
     const practice = mode==='practice' ? {team:'practice',ops:0,mrc:0,won:0,policy:'none',
       takeover:'off',takeovers:0,routeFailures:0,stalledMs:0,drills:1} : {};
@@ -182,8 +181,8 @@ test('all 101 official variants plus the practice scrimmage aggregate independen
     assert.equal((await post(intake,{seq:1,token:await issue(),report:r})).status,204,map+'/'+variant);
   }
   const {rows} = await read();
-  assert.equal(rows.length,102);
-  assert.equal(new Set(rows.map(row=>row.map)).size,28);
+  assert.equal(rows.length,cases.length);
+  assert.equal(new Set(rows.map(row=>row.map)).size,registry.length);
 });
 
 test('authored missions cannot claim an opposing-side result', async t => {

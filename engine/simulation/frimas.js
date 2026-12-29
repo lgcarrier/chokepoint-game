@@ -21,7 +21,8 @@ import { operatorEvent } from './operator-state.js';
 export const TICK_RATE = 60;
 // Increment for incompatible controller, simulation or snapshot contracts.
 export const FRIMAS_PROTOCOL = 7;
-export { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS } from './multiplayer-maps.js';
+export { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS, MULTIPLAYER_DEFUSAL_MAPS,
+  MULTIPLAYER_RESCUE_MAPS, supportsMultiplayerMission } from './multiplayer-maps.js';
 export { MAX_REWIND_TICKS };
 const dt = 1 / TICK_RATE;
 

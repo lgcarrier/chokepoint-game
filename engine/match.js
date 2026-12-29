@@ -1,5 +1,5 @@
 import { createVintageActors } from './sprites/actors.js';
-import { MULTIPLAYER_MAPS, MULTIPLAYER_VARIANTS } from './simulation/multiplayer-maps.js';
+import { supportsMultiplayerMission } from './simulation/multiplayer-maps.js';
 import { actorEyeHeight, createRoundBots } from './simulation/round-bots.js';
 import { hitScale } from './simulation/hit-volumes.js';
 import { bindNativeOperator, operatorEvent } from './simulation/operator-state.js';
@@ -899,10 +899,11 @@ async function installMatchRounds(G, config, {
   // match, step the planter, or drive a native player from remote input.
   if ((privateClient || ['127.0.0.1','localhost'].includes(location.hostname)) &&
       ['coop','versus'].includes(query.get('localMatch')) &&
-      MULTIPLAYER_MAPS.includes(query.get('map')) && query.get('variant') === mode && MULTIPLAYER_VARIANTS.includes(mode) &&
+      query.get('variant') === mode && supportsMultiplayerMission(query.get('map'), mode) &&
       query.get('spectator') === '1' && query.get('manual') === '1' && query.get('dbg') === '1') {
     api.useSnapshotView = () => {
       if (human || !G.matchQA?.manual || !spectator.active) throw Error('Expected a manual spectator');
+      G.level.useSnapshotView?.();
       // A legacy host can omit rows. Discard the local preview's poses
       // before the first packet so those clients retain local animation.
       for (const actor of match.state.players) delete actor.operatorRow;

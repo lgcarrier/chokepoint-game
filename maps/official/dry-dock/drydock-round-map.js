@@ -1,7 +1,7 @@
-import { createDefusalLocations, installDefusalRounds } from '../../../engine/defusal.js';
+import { createDefusalLocations } from '../../../engine/simulation/defusal.js';
 
 // Dry Dock round data in the layout's metres: Spec-Ops start north, Mercs south.
-function createDrydockRoundMap(G) {
+export function createDrydockRoundMap(G) {
   const {floor, staging} = createDefusalLocations(G, 'Dry Dock');
   const zone = (minX, minZ, maxX, maxZ, y = 0, height = 2.6) => ({
     min: {x: minX, y: y - .1, z: minZ},
@@ -31,9 +31,3 @@ function createDrydockRoundMap(G) {
   };
   return {spawns, buyZones, sites, siteGoals, sitePositions, staging, crates: G.level.crates};
 }
-
-function installDrydockRounds(G, config) {
-  return installDefusalRounds(G, config, 'Dry Dock', createDrydockRoundMap);
-}
-
-export { installDrydockRounds };

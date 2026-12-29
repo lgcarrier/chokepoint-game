@@ -206,6 +206,8 @@ import { validateV2, previewPlan } from './maps/community/v2/format.js';
   function entry(data,hash,enabled) {
     const {id,version,author,names,description} = data;
     const art=isLandscape(data)||isDistrict(data)||isHarbor(data) ? presentationEntry(data.presentation) : null;
+    const arid=isDistrict(data)&&data.climate==='sandstone'&&data.variants[0].id==='defusal';
+    if(arid)art.loading.arid=true;
     const preview = art?.image ?? image(data);
     const variants = data.variants.map(({id:mission,group=mission,names,objective}) => ({
       id:mission, group, ...(names?{names}:{}), ...(objective?{objective}:{}),
@@ -214,7 +216,7 @@ import { validateV2, previewPlan } from './maps/community/v2/format.js';
       url:'chokepoint.html?map='+id+'&variant='+mission
     }));
     return {id,version,author,names,description,hash,enabled,mod:true,format:data.format,variants,
-      ...(isDistrict(data)&&data.climate==='sandstone'&&data.variants[0].id==='defusal'?{sandstorm:true,timeOfDay:true}:{}),
+      ...(arid?{sandstorm:true,timeOfDay:true}:{}),
       image:preview,vintageImage:preview};
   }
 

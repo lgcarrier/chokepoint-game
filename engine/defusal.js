@@ -1,30 +1,8 @@
-import { createDefusalLocations, createDefusalPlantSurfaces as createSurfaces } from './simulation/defusal.js';
+import { createWindHearing, createDefusalLocations, createDefusalPlantSurfaces as createSurfaces } from './simulation/defusal.js';
 import { createVintageActors } from './sprites/actors.js';
 import { installMatchRounds } from './match.js';
 import { createDefusalBotObjectives } from './bots/defusal.js';
 import { itemLabel } from './audio/scene.js';
-
-// Local masking is evaluated at the listening actor, even across an exposed lane.
-function createWindHearing(G) {
-  const earY = listener => listener.position.y + (listener.hitboxScale < 1 ? .8 : 1.6);
-  return {
-    footstepHearingScale(listener) {
-      const {x,z} = listener.position;
-      return G.level.windAcousticsAt(x,earY(listener),z).footstepRangeScale;
-    },
-    gunshotHearingScale(listener, origin, distance) {
-      const closeRange = 12;
-      if (distance <= closeRange) return 1;
-      const {x,z} = listener.position, y = earY(listener);
-      const atEar = G.level.windAcousticsAt(x,y,z).excess;
-      const across = G.level.windAcousticsAt((x+origin.x)/2,(y+origin.y)/2,(z+origin.z)/2).excess;
-      // Only the distant part of the report has to carry over the wind.
-      // Scaling its existing radius preserves weapon, suppressor and wall attenuation.
-      const extraDistance = (distance-closeRange) * 1.1 * (.7*atEar + .3*across);
-      return distance / (distance + extraDistance);
-    },
-  };
-}
 
 // Team objectives depend on public bomb state and friendly positions only.
 // Enemy knowledge remains entirely in the shared finite-perception bot brain.

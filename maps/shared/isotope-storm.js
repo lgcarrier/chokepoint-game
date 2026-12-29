@@ -32,18 +32,21 @@ function isotopeRainCover(T,layout,{size=240,origin=-8,span=120,bottom=-15,range
       if(u>=0&&v>=0&&u+v<=1)return a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]);
     });
   }
-  const texture=new T.DataTexture(pixels,size,size,T.RedFormat,T.UnsignedByteType);
-  texture.minFilter=texture.magFilter=T.NearestFilter;
-  texture.generateMipmaps=false;texture.needsUpdate=true;
   function heightAt(x,z) {
     const i=Math.floor((x-origin)*size/span),j=Math.floor((z-origin)*size/span);
     return i<0||i>=size||j<0||j>=size?bottom:bottom+pixels[i+j*size]/255*range;
   }
+  // A headless room needs the same roof heights for hearing, without a GPU.
+  if(!T)return {heightAt};
+  const texture=new T.DataTexture(pixels,size,size,T.RedFormat,T.UnsignedByteType);
+  texture.minFilter=texture.magFilter=T.NearestFilter;
+  texture.generateMipmaps=false;texture.needsUpdate=true;
   return {texture,bounds:new T.Vector4(origin,span,bottom,range),time:{value:0},heightAt};
 }
 
-function isotopeRainStreaks(T,cover,quality,lamps,skyLight=new T.Color(.33,.47,.73)) {
-  const capacity=({test:1200,low:1100,medium:1700,high:2200,ultra:2700})[quality]||1700;
+function isotopeRainStreaks(T,cover,quality,lamps,skyLight=new T.Color(.33,.47,.73),density=1) {
+  const budget=({test:1200,low:1100,medium:1700,high:2200,ultra:2700})[quality]||1700;
+  const capacity=Math.round(budget*density);
   const geom=new T.InstancedBufferGeometry();
   geom.setIndex([0,1,2,2,1,3]);
   geom.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));

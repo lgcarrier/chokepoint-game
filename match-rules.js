@@ -55,7 +55,7 @@ globalThis.CPMapLinks = (() => {
     return url;
   }
   function weatherLayers(map) {
-    return ['rainstorm','winter','snowstorm','autumn','summer','sandstorm'].filter(id => map?.[id]);
+    return ['rainstorm','coastal-rain','heat-wave','winter','snowstorm','autumn','summer','sandstorm'].filter(id => map?.[id]);
   }
   function weatherFor(map) {
     const saved = read(weatherKey)[map?.id];

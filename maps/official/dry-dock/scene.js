@@ -1,6 +1,11 @@
-import { installDrydockRounds } from './drydock-round-map.js';
+import { installDefusalRounds } from '../../../engine/defusal.js';
+import { createDrydockRoundMap } from './drydock-round-map.js';
 import { drydockBackdrop, drydockConfigure, drydockGround, drydockSky } from '../../shared/drydock-environment.js';
 import { C1 } from './drydock-level.js';
+
+function installDrydockRounds(G, config) {
+  return installDefusalRounds(G, config, 'Dry Dock', createDrydockRoundMap);
+}
 
 export function createScene(mode) {
   const install = { defusal: installDrydockRounds };

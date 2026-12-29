@@ -2,18 +2,18 @@
 // quarter-sawn boards use the same field, including the painted shutters.
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>x<0?0:x>1?1:x*x*(3-2*x);
-function random(x,y){
+export function random(x,y){
   let h=Math.imul(x+1541,374761393)^Math.imul(y+149,668265263);
   h=Math.imul(h^(h>>>13),1274126177);
   return ((h^(h>>>16))>>>0)/4294967296;
 }
-function grain(u,v,w,h){
+export function grain(u,v,w,h){
   const a=u*w,b=v*h,i=Math.floor(a),j=Math.floor(b);
   const x=i&(w-1),y=j&(h-1),X=(i+1)&(w-1),Y=(j+1)&(h-1),t=smooth(a-i);
   return mix(mix(random(x,y),random(X,y),t),mix(random(x,Y),random(X,Y),t),smooth(b-j));
 }
 
-function bake(T,name,w,h,s,t,sample){
+export function bake(T,name,w,h,s,t,sample){
   const color=new Uint8ClampedArray(4*w*h),normal=new Uint8ClampedArray(color.length);
   const orm=new Uint8ClampedArray(color.length),height=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){

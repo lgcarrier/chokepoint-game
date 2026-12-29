@@ -214,7 +214,10 @@ function createBasiliqueWeather(G,root,layout,art,options={}) {
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const cover=options.cover ?? basiliqueRoofChart(T,layout);
   const scatter=new T.Color(.39+.32*day,.49+.26*day,.68+.16*day);
-  const rain=storm?isotopeRainStreaks(T,cover,G.quality?.name,lights,scatter):null;
+  // A lighter shower can share the downpour's shelter chart without a
+  // lightning cycle. Existing storm maps retain the full particle budget.
+  const rainScale=options.rainScale ?? (storm?1:0);
+  const rain=rainScale>0?isotopeRainStreaks(T,cover,G.quality?.name,lights,scatter,options.rainDensity ?? rainScale):null;
   const drift=rain?.uniforms.drift ?? {value:new T.Vector2()};
   const leaves=reduced||winter?null:particles(T,root,cover,climate,drift);
   const snow=winter?basiliqueWinter(G,root,cover,climate,drift,reduced,options.snowSurface):null;
@@ -223,7 +226,7 @@ function createBasiliqueWeather(G,root,layout,art,options={}) {
   if(rain){
     rain.mesh.name=id+'-downpour';
     root.add(rain.mesh);
-    applyMapRainWetness(root,cover);
+    applyMapRainWetness(root,cover,rainScale);
   }
   const matchFog=new T.Fog(en.fog,storm?38:winter?49:fog[0],storm?140:winter?166:fog[1]);
   const overviewFog=new T.Fog(en.fog,205,405);
@@ -250,13 +253,13 @@ function createBasiliqueWeather(G,root,layout,art,options={}) {
     {id:'crypt-echo',synth:'drip',position:[52,1.7,53],range:18,gain:.073,eqProfile:'stone_vault'},
     {id:'nave-air',synth:'pipe',position:[81,10,25],range:21,gain:.044,eqProfile:'stone_vault'}
   ];
-  if(storm)ambientSources.push({id:'mount-royal-rain',synth:'rain',diffuse:true,position:[50,3,58],range:145,gain:.28});
+  if(rain)ambientSources.push({id:'mount-royal-rain',synth:'rain',diffuse:true,position:[50,3,58],range:145,gain:.28*rainScale});
   else if(!options.ambience&&!winter&&day>.3)ambientSources.push({id:'garden-birds',synth:'bird',position:[37,10,11],range:42,gain:.12,triggered:true,interval:20.5});
   const wetPoint=new T.Vector3();
   let time=0,gust=0,lastThunder=-1,cut=false;
   const covered=p=>p.y+.18<cover.heightAt(p.x,p.z);
   function wetnessAt(p){
-    return !p || !rain || covered(p) ? 0 : .64+.19*gust;
+    return !p || !rain || covered(p) ? 0 : (.64+.19*gust)*rainScale;
   }
   function groundWetnessAt(x,z){
     if(!rain)return 0;
@@ -293,7 +296,8 @@ function createBasiliqueWeather(G,root,layout,art,options={}) {
     if(!rain)return;
     const u=rain.uniforms;
     u.t.value=time;
-    u.wind.value.set(5.4+1.45*Math.sin(time*.32),-1.8+.67*Math.cos(time*.21));
+    u.wind.value.set(5.4+1.45*Math.sin(time*.32),-1.8+.67*Math.cos(time*.21)).multiplyScalar(speed);
+    if(!storm)return;
     const cycle=53,strike=21.5,offset=(time-strike+cycle/2)%cycle-cycle/2;
     const flash=Math.exp(-((offset/.55)**2))*(reduced?.18:1);
     sheet.value=u.flash.value=flash;

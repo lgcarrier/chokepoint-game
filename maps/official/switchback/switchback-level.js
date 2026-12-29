@@ -37,9 +37,11 @@ function switchbackGlazing(G,root,layout,material) {
   const horizontal=p=>p.max[1]-p.min[1]<.25&&Math.min(p.max[0]-p.min[0],p.max[2]-p.min[2])>.6;
   const within=(x,z,p,extra)=>x>=p.min[0]-extra&&x<=p.max[0]+extra&&z>=p.min[2]-extra&&z<=p.max[2]+extra;
   const crossing=new Set();
-  function reset(){crossing.clear();for(const pane of parts)sync(pane,true);mesh.computeBoundingSphere();}
+  let snapshot=false;
+  function reset(){crossing.clear();for(const pane of parts)sync(pane,!snapshot);mesh.computeBoundingSphere();}
   function update() {
-    const rounds=G.matchRounds||G.matchRounds;
+    if(snapshot)return;
+    const rounds=G.matchRounds;
     if(G.game?.state!=='playing'||!rounds?.state?.players)return;
     for(const actor of rounds.state.players) {
       if(!actor.alive){crossing.delete(actor.id);continue;}
@@ -65,7 +67,7 @@ function switchbackGlazing(G,root,layout,material) {
     }
   }
   reset();
-  return {reset,update,broken:()=>parts.filter(p=>!p.box).map(p=>p.id)};
+  return {reset,update,useSnapshotView(){snapshot=true;reset();},broken:()=>parts.filter(p=>!p.box).map(p=>p.id)};
 }
 
 async function C1(G) {
@@ -120,7 +122,7 @@ async function C1(G) {
     groundSurfaceAt(x,z){
       const feet=G.player?.pos,ceiling=feet&&Math.hypot(x-feet.x,z-feet.z)<.85?feet.y+.40:22;
       return G.physics.raycast(probe.set(x,ceiling,z),down,32)?.surface||'dirt';
-    },reset:glazing.reset,update(dt){lights.update();glazing.update();fire.value+=dt||0;}
+    },reset:glazing.reset,useSnapshotView:glazing.useSnapshotView,update(dt){lights.update();glazing.update();fire.value+=dt||0;}
   };
 }
 
