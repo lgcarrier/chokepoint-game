@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { buildNotices } from './credits.mjs';
 import { buildOpeningSheets } from './opening-sheets.mjs';
 import { worlds } from '../maps/official/worlds.js';
+import pkg from '../package.json' with { type: 'json' };
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const dist=join(root,'dist');
@@ -99,14 +100,19 @@ try {
   for (const file of files) if (/\.(?:js|css|json|html|cpmap)$/.test(file))
     digest.update(file).update(await readFile(join(stage,file)));
   const notices=await buildNotices();
-  await writeFile(join(stage,'credits-data.js'),notices);
   digest.update('credits-data.js').update(notices);
-  const version=digest.digest('hex').slice(0,20);
+  const gameBuild=digest.digest('hex').slice(0,20);
+  // Both launchers already load this module before the game starts.
+  await writeFile(join(stage,'credits-data.js'),notices+
+    `export const gameVersion = ${JSON.stringify(pkg.version)}, gameBuild = '${gameBuild}';\n`);
   const start=join(stage,'engine/start.js');
-  await writeFile(start,(await readFile(start,'utf8')).replace("'chokepoint-1.0.0'","'"+version+"'"));
+  const source=await readFile(start,'utf8');
+  const marker="'chokepoint-"+pkg.version+"'";
+  if (!source.includes(marker)) throw Error('Game startup version must match package.json');
+  await writeFile(start,source.replace(marker,"'"+gameBuild+"'"));
   await rm(dist,{recursive:true,force:true});
   await rename(stage,dist);
-  console.log('Chokepoint',version,'·',files.length+1,'files ·',catalog.size,'maps ·',
+  console.log('Chokepoint',gameBuild,'·',files.length+1,'files ·',catalog.size,'maps ·',
     registry.reduce((n,m)=>n+m.variants.length,0),'missions');
 } finally {
   await rm(stage,{recursive:true,force:true});

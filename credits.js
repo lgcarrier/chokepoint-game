@@ -1,4 +1,4 @@
-import notices from './credits-data.js';
+import notices, {gameVersion, gameBuild} from './credits-data.js';
 
 const openButton = document.getElementById('open-credits');
 const qrLicence = document.getElementById('uqr-licence')?.content.textContent.trim();
@@ -12,6 +12,19 @@ function node(name,...children) {
   el.append(...children);
   return el;
 }
+
+// Solo, the hosted lobby and the local lobby each translate their own tagline.
+const tagline = document.querySelector('#home > .tagline, main > .tag, main > .eyebrow');
+if (tagline) {
+  const row = node('div');
+  row.className = 'menu-meta';
+  const version = node('span','v'+gameVersion+' · '+gameBuild.slice(0,8));
+  version.className = 'game-version';
+  version.title = gameBuild;
+  tagline.before(row);
+  row.append(tagline,version);
+}
+
 function link(label,href) {
   return Object.assign(node('a',label),{href,target:'_blank',rel:'noopener noreferrer'});
 }

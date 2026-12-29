@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const official = require('../registry.json');
+const { version } = require('../package.json');
 const base = new URL('./',process.env.CHOKEPOINT_URL || 'http://127.0.0.1:8768/');
 const example = path.join(__dirname, '../examples/kiln-gardens.cpmap');
 
@@ -11,6 +12,16 @@ async function multiplayerLink(page, lang) {
   await link.waitFor();
   assert.equal(await link.textContent(),lang === 'fr' ? 'Jouer en multijoueur' : 'Play Multiplayer');
   assert.equal(await link.getAttribute('href'),'https://chokepoint-multiplayer.aidaredevils.chatgpt.site/?lang='+lang);
+}
+
+async function menuVersion(page) {
+  const entry = await page.request.get(new URL('engine/start.js', base).href);
+  const build = /window\.CPGameplayBuild\s*=\s*'([a-f0-9]{20})'/.exec(await entry.text())?.[1];
+  assert.ok(build, 'Missing gameplay build ID');
+  const label = page.locator('#home .game-version');
+  await label.waitFor({state:'visible'});
+  assert.equal(await label.innerText(), 'v'+version+' · '+build.slice(0,8));
+  assert.equal(await label.getAttribute('title'), build);
 }
 
 async function credits(page, french) {
@@ -344,6 +355,7 @@ async function run() {
     page.on('response',response => {if (response.status() >= 400) errors.push(response.url());});
     await page.goto(base+'?style=invalid');
     await multiplayerLink(page,'fr');
+    await menuVersion(page);
     await credits(page,true);
     await quickPlay(page);
     await gallery(page);
@@ -355,6 +367,7 @@ async function run() {
     await page.setViewportSize({width:390,height:844});
     await page.goto(base+'#home');
     await multiplayerLink(page,'en');
+    await menuVersion(page);
     await credits(page,false);
     await quickPlay(page);
     await gallery(page);
