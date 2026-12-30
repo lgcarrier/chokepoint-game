@@ -50,10 +50,37 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
   const charge = await groundedSprite('c4');
   const bomb = charge.root;
   await charge.prepareBrick();
+  const ground = G.vintageAssets.groundWeapons;
+  const groundKit = ground?.has('defusal_kit'), groundC4 = ground?.has('c4');
   const kits = [];
   // A lineup change or halftime can enlarge the defending team.
-  for (let i = 0; i < getMatch().config.teamSize; i++) {
+  for (let i = 0; !groundKit && i < getMatch().config.teamSize; i++) {
     kits.push((await groundedSprite('defusal_kit')).root);
+  }
+  // Guest snapshots replace position objects. Preserve the pose and mesh
+  // across packets, including two kits at the same coordinates.
+  const loose = new Map();
+  function clearLoose(key,instance) {
+    instance.root.removeFromParent();
+    instance.dispose();
+    loose.delete(key);
+  }
+  function syncLoose(seed) {
+    const {state} = getMatch(), o = state.objective;
+    if (!loose.size && !o.dropped && !o.kits.length) return;
+    const keys = new Set();
+    function place(item,position) {
+      let key = [item,position.x,position.y,position.z].join('/');
+      while (keys.has(key)) key += '+';
+      keys.add(key);
+      if (loose.has(key)) return;
+      const instance = ground.create({item,position},state,seed);
+      root.add(instance.root);
+      loose.set(key,instance);
+    }
+    if (groundC4 && o.dropped) place('c4',o.dropped);
+    if (groundKit) for (const point of o.kits) place('defusal_kit',point);
+    for (const [key,instance] of loose) if (!keys.has(key)) clearLoose(key,instance);
   }
   bomb.name = 'C4 objective';
   let nextBeep = Infinity, flashUntil = -Infinity, markerKey = '', attemptedEquip = false;
@@ -90,7 +117,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
       return { kind: 'defuse', label, text: fr ? 'Maintenir E pour désamorcer' + (human.hasDefusalKit ? ' · Trousse' : '') : 'Hold E to ' + label.toLowerCase(), progress };
     }
     if (match.mode.canRecover(human)) {
-      return { kind: 'recover', label: 'Recover C4', text: fr ? 'E · Ramasser le C4' : 'E · Pick up C4', progress: 0 };
+      return { kind: 'recover', label: 'Recover C4', text: fr ? 'E · Ramasser le C4' : 'E · Pick up C4', progress: 0, grounded:groundC4 };
     }
     return null;
   }
@@ -125,6 +152,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
     flashUntil = -Infinity;
     markerKey = '';
     bomb.visible = false;
+    for (const [key,instance] of loose) clearLoose(key,instance);
     for (const kit of kits) kit.visible = false;
   }
   function onEvent(event) {
@@ -176,7 +204,8 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
     approachingOperator = surfaces.stepPlanter(getMatch(), dt);
     const workTarget = o.actor && o.action === 'plant' ? o.plantTarget : null;
     const showDefused = o.planted && o.resolution === 'defused';
-    const position = armed() || showDefused ? o.position : workTarget?.position || o.dropped;
+    // Planted charges retain their timer, status light and work animation.
+    const position = armed() || showDefused ? o.position : workTarget?.position || (!groundC4 && o.dropped);
     bomb.visible = !!position;
     if (position) bomb.position.set(position.x, position.y, position.z);
     for (const [index, kit] of kits.entries()) {
@@ -197,7 +226,7 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
     return approachingOperator;
   }
   return {
-    interaction, captureInput, canEquipC4, blocksCombat, drop,
+    interaction, captureInput, canEquipC4, blocksCombat, drop, syncLoose,
     groundPosition, lineOfSightToBomb, reset, update, onEvent, stationaryDefuse: true,
     plantTarget: (player, site, input) => player.human
         ? input.plantTarget ?? null : surfaces.select(player, site, input.stance),
@@ -205,8 +234,9 @@ async function createDefusalPresentation(G, { map, getMatch, getHuman }) {
     defuseView: () => ({eye:G.player.eye, direction:G.camera.getWorldDirection(new Vector3())}),
     defuseApproaches: (target, origin) => surfaces.approachFeet(target, origin, 1.8, 1.68, getMatch().config.defuseDistance),
     diagnostics: () => ({
-      errors: [], worldAsset: 'c4', kitAsset: 'defusal_kit', bombVisible: bomb.visible, bombDesign: 'brick',
-      kitsVisible: kits.filter(kit => kit.visible).length,
+      errors: [], worldAsset: 'c4', kitAsset: 'defusal_kit', bombVisible: bomb.visible || !!(groundC4 && objective().dropped),
+      bombDesign: groundC4 && objective().dropped ? 'profile' : 'brick',
+      kitsVisible: groundKit ? objective().kits.length : kits.filter(kit => kit.visible).length,
       siteGoals: Object.fromEntries(Object.entries(map.siteGoals).map(([id, point]) => [id, { ...point }])),
     }),
   };

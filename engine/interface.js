@@ -418,6 +418,7 @@ function installMatchRoundUI(G, rounds, radar) {
     const hint = human?.alive && !buyMenu.open && !showScore && s.phase !== 'matchEnd' ? rounds.interactionHint() : null;
     write(promptText, s.phase === 'matchEnd' && !mission ? t('R · New match','R · Nouvelle partie') : hint?.text || '');
     prompt.hidden = !promptText.textContent;
+    prompt.classList.toggle('ground-pickup',!!hint?.grounded);
     progress.hidden = !(hint?.progress > 0);
     if (!progress.hidden) {
       progress.value = hint.progress;

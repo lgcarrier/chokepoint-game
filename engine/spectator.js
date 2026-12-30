@@ -1,6 +1,6 @@
 import './simulation/hit-volumes.js';
 import { actorCrosshairSpread, isSniper, reticleType, scopeFov, scopeZoomLabel, showAimDot, showHipCrosshair } from './combat/firearms.js';
-import { alignSight, configureScope, createHipReticle, defuseAbortTime, objectiveItem } from './sprites/gear-renderer.js';
+import { alignSight, configureScope, createHipReticle, defuseAbortTime, objectiveItem, throwProgress } from './sprites/gear-renderer.js';
 import { CPEquipmentRules, grenadeIds } from './simulation/equipment.js';
 import { VintageAssets } from './sprites/atlas.js';
 import { gearViewKey } from './sprites/gear-preload.js';
@@ -1095,6 +1095,7 @@ function createSpectatorWeapon(game) {
       clip = equipment.clip;
       const duration = atlas.frameEnds[clip]?.at(-1) || 1;
       progress = (state.elapsed-equipment.start)/duration;
+      if (clip === 'throw') progress = throwProgress(atlas,progress);
       if (clip === 'hold') progress %= 1;
     } else if (actor.primedGrenade) {
       const remaining = actor.primedGrenade.remaining;
@@ -1186,7 +1187,7 @@ function createSpectatorWeapon(game) {
     const x = pose.x + (f.ox || 0)*scale, y = pose.y + (f.oy || 0)*scale;
     const cellKey = [f.x,f.y,f.w,f.h].join(',');
     const hd = atlas.vintageCells?.[cellKey];
-    const gunCell = atlas.vintageGunCells?.[cellKey];
+    const gunCell = clip === 'throw' ? null : atlas.vintageGunCells?.[cellKey];
     if (atlas.vintageCells) {
       if (hd || (gunCell && atlas.gunImage)) {
         const density = atlas.vintageDensity || (hd ? hd[0][2] / (hd[3]-hd[1]) : (gunCell[0][2] / (gunCell[3]-gunCell[1])));

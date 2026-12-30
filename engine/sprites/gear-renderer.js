@@ -2,6 +2,16 @@ import { VintageAssets } from './atlas.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { crosshairGap, showHipCrosshair } from '../combat/firearms.js';
 
+// The projectile is already in the world at the start of throw recovery.
+// Skip the two closed-hand drawings and play the open palm/follow-through
+// over the same clock in local and observed first-person views.
+export function throwProgress(atlas,progress) {
+  const ends = atlas.frameEnds.throw;
+  if (!atlas.vintageGunCells || !ends || ends.length <= 2) return progress;
+  const release = ends[1]/ends.at(-1);
+  return release + (1-release)*Math.max(0,progress);
+}
+
 // Drawing a firearm while carrying the bomb still shows the gun's sight.
 // Only the operator actually planting or defusing has occupied hands.
 export function objectiveItem(actor, objective) {
@@ -177,7 +187,7 @@ export function createGearRenderer(overlay, operator, diagnostics, lighting) {
     // and never samples neighboring cells from a tightly packed atlas.
     const cellKey = [f.x,f.y,f.w,f.h].join(',');
     const hdCell = atlas.vintageCells?.[cellKey];
-    const gunCell = atlas.vintageGunCells?.[cellKey];
+    const gunCell = clip === 'throw' ? null : atlas.vintageGunCells?.[cellKey];
     const density = atlas.vintageDensity || (hdCell ? hdCell[0][2] / (hdCell[3]-hdCell[1]) : 1);
     const state = diagnostics.vintage;
     state.registered = !!atlas.vintageCells;

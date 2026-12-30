@@ -545,6 +545,8 @@ body[data-cp-rounds] {
   padding:.4em .7em; max-width:74vw; text-align:center; background:var(--plate);
 }
 .cp-match-prompt:empty, .cp-match-instructions:empty { display:none; }
+/* Leave room for the weapon between the fallen operator and the player. */
+.cp-match-prompt.ground-pickup { top:80%; }
 .cp-match-prompt + .cp-match-instructions { top:68%; }
 body[data-cp-rounds] :is(.h-health,.h-ammo,.h-compass,.h-prompt,.h-obj,.loc-card,#hud-relays,.hud-relays,.cp-equipment-status,.cp-equipment-open,.cp-inventory-hint,.cp-inventory-status) { display:none; }
 body[data-cp-rounds]:has(.tactical-radar[data-zoom="overview"]) .h-compass { display:block; top:calc(var(--match-top) + 55px); }

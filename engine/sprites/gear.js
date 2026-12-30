@@ -1,9 +1,10 @@
-import { createGearRenderer, configureScope, defuseAbortTime } from './gear-renderer.js';
+import { createGearRenderer, configureScope, defuseAbortTime, throwProgress } from './gear-renderer.js';
 import { createOperator } from './operator.js';
 import { CP_WEAPON_DATA } from '../combat/arsenal.js';
 import { scopeZoomLabel } from '../combat/firearms.js';
 import { VintageAssets } from './atlas.js';
 import { VintageC4Brick } from './c4.js';
+import { prepareGroundWeapons } from './ground-weapons.js';
 import { carriedGear, createGearPreload, friendlyDropItems, gearCandidates, gearViewKey, spectatorViews } from './gear-preload.js';
 
 // The native controller owns the shot, reload, zoom and objective clocks.
@@ -54,6 +55,12 @@ async function installVintageGear(G) {
 
   const practice = map.mode === 'practice';
   const privateMatch = 'localMatch' in G.params || 'private' in G.params;
+  // Shared by the player, bots, spectators and network guests. Decode once
+  // alongside held gear so a first drop or throw never waits for a download.
+  const groundReady = prepareGroundWeapons(G).catch(error => {
+    console.warn('Using original ground sprites', error);
+    return null;
+  });
   const prepareCombat = !['playback','bench','inspect','shot'].some(name => name in G.params);
   const allowPreload = prepareCombat && !privateMatch && !navigator.connection?.saveData;
   const limited = navigator.deviceMemory <= 4 || G.quality.name === 'low';
@@ -449,6 +456,7 @@ async function installVintageGear(G) {
       const spent = isGren && !G.cpEquipment.state().counts[selected];
       clip = animation?.clip || (raised ? 'raised' : holding ? 'hold' : spent && clips.after_throw ? 'after_throw' : 'idle');
       progress = animation ? animation.age/animation.duration : 0;
+      if (clip === 'throw') progress = throwProgress(atlas,progress);
       looping = baked && !animation && !(spent && clips.after_throw);
     } else {
       const modes = G.cpModes, suppressible = selected === 'kestrel_m4' || selected === 'rh_45_covert';
@@ -703,13 +711,15 @@ async function installVintageGear(G) {
     animate(drawClip, viewAtlas().frameEnds[drawClip]?.at(-1) ?? .32);
     return library.weapon;
   }
+  const groundWeapons = await groundReady;
   const library = G.cp = {
     firearms, diagnostics,
     equipWeapon:equip, equipEquipment:equip, holsterWeapon:holster,
     dispose(){disposed=true;holster();preload.dispose();for(const off of subscriptions)off?.();overlay.remove();scope.remove();operator.dispose();
+      groundWeapons?.dispose();
       for(const promise of vintageProps.values())promise.then(frame=>frame.map.dispose()).catch(()=>{});vintageProps.clear();}
   };
-  G.vintageAssets = {createWorldProp, draw, queueTracer, flushTracers, operator, refreshGear, prepareGear,
+  G.vintageAssets = {createWorldProp, groundWeapons, draw, queueTracer, flushTracers, operator, refreshGear, prepareGear,
     preparedView:key => customViews.get(key),
     cancelGearPreparation:preload.cancelPreparation,
     iconURL:VintageAssets.iconURL

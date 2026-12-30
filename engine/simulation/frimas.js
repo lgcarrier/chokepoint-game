@@ -179,6 +179,13 @@ export function createFrimasSimulation({ mapId = 'frontenac', variant = 'defusal
 
   return { step, state, seed, mapId, variant, get tick() { return tick; },
     hostageTarget(id) { return controllers.hostageTarget(match.getPlayer(id)); },
+    // A projectile can enter sight without its thrower. Never publish the
+    // thrower's identity or keep references to moving simulation vectors.
+    projectileSnapshot() {
+      return host.cpEquipment.projectiles.map(({id,type,position,velocity,bounces}) => ({
+        id,type,position:position.clone(),velocity:velocity.clone(),bounces,
+      }));
+    },
     objectiveSnapshot() {
       return rescue ? {kind:variant,...(castSeed!==undefined && {castSeed}),
         hostages:state.objective.hostages.map(civilianSnapshot)} : state.objective;

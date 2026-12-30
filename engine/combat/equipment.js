@@ -224,6 +224,13 @@ function installCPEquipment(G){
     },
     effects: {
       spawn(p) {
+        const flight = G.vintageAssets.groundWeapons?.createProjectile(p.type);
+        if (flight) {
+          props.set(p, {root:flight.root, instance:flight});
+          flight.updateFlight(p,0);
+          world.add(flight.root);
+          return;
+        }
         const root = new T.Group();
         root.name = 'Thrown ' + p.type;
         props.set(p, { root, instance: attachWorldItem(root, p.type) });
@@ -231,7 +238,8 @@ function installCPEquipment(G){
         world.add(root);
       },
       move(p, dt) {
-        const { root } = props.get(p);
+        const { root, instance } = props.get(p);
+        if (instance.updateFlight) return instance.updateFlight(p,dt);
         root.position.copy(p.position);
         root.rotation.x += dt*5;
         root.rotation.z += dt*3;
@@ -354,7 +362,12 @@ function installCPEquipment(G){
     root.name = 'PRACTICE C4';
     root.position.copy(position);
     world.add(root);
-    bomb = {root, instance:attachWorldItem(root,'c4'), position:root.position, remaining:R.bombSeconds, defuse:0, beep:0};
+    const placed = G.vintageAssets.groundWeapons?.create({item:'c4',position});
+    if (placed) {
+      placed.root.position.sub(position);
+      root.add(placed.root);
+    }
+    bomb = {root, instance:placed ?? attachWorldItem(root,'c4'), position:root.position, remaining:R.bombSeconds, defuse:0, beep:0};
     counts.c4 = 0;
     retire = {id:'c4', t:.65};
     plantT = 0;

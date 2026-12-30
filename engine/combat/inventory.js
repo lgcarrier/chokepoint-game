@@ -165,10 +165,15 @@ function installCPInventory(G) {
     const position=safeDropPosition();if(!position){message('Move to clear, level ground to drop');return false;}
     const id=active,ticket=epoch;remember();weapon.cancelAction();busy=true;error=null;paint();let instance;
     try{
-      instance=G.vintageAssets.createWorldProp(id, owned.get(id)?.silenced);
+      const ammo=owned.get(id);
+      const placed=G.vintageAssets.groundWeapons?.create({item:id,position,ammo});
+      instance=placed ?? G.vintageAssets.createWorldProp(id, ammo?.silenced);
       await instance.ready;
       if(ticket!==epoch||!playable()||active!==id){instance.dispose();return false;}
       const root=new T.Group();root.name='Dropped '+label(id);root.add(instance.root);
+      // Practice keeps its reach marker at the logical pickup. The placed
+      // mesh already has a world-space pose, so parent it relative to that.
+      if(placed)instance.root.position.sub(position);
       const marker=new T.Mesh(new T.RingGeometry(.32,.35,32),new T.MeshBasicMaterial({color:0xe6bd76,transparent:true,opacity:.65,side:T.DoubleSide,depthWrite:false}));
       marker.rotation.x=-Math.PI/2;marker.position.y=-.01;root.add(marker);root.position.copy(position);G.scene.add(root);
       const item={id:++serial,weapon:id,...owned.get(id),reserve:0,position:position.clone(),root,instance,marker};drops.push(item);owned.delete(id);

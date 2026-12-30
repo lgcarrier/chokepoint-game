@@ -118,7 +118,7 @@ export function createEquipmentLighting(G,stats){
       }
     }
   }
-  function trackProp(mesh){
+  function trackProp(mesh,minimum=.49){
     // Drops and thrown items sample their own position, never the viewer's.
     // The objective's live LED and text retain a conservative brightness floor.
     let next=0;
@@ -132,7 +132,7 @@ export function createEquipmentLighting(G,stats){
       p.y+=.17;
       const shaded=boxes.some(b=>contains(b,p));
       const day=clamp(G.level?.spriteDaylightAt?.(p)??ambient);
-      const intensity=clamp((shaded ? .70 : 1)*day,.49,1);
+      const intensity=clamp((shaded ? .70 : 1)*day,minimum,1);
       mesh.material.color.setRGB(intensity,intensity,intensity*(shaded?1.04:1));
       state.propSamples++;
     };

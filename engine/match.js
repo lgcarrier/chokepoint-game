@@ -290,12 +290,15 @@ async function installMatchRounds(G, config, {
     for (const [drop, model] of dropModels) if (!drops.includes(drop)) removeDropModel(drop, model);
     for (const drop of drops) {
       if (dropModels.has(drop)) continue;
-      const instance = G.vintageAssets.createWorldProp(drop.item, drop.ammo?.silenced);
-      instance.root.position.copy(vec(drop.position, .005));
+      const placed = G.vintageAssets.groundWeapons?.create(drop, match.state, seed);
+      const instance = placed ?? G.vintageAssets.createWorldProp(drop.item, drop.ammo?.silenced);
+      if (!placed) instance.root.position.copy(vec(drop.position, .005));
       dropRoot.add(instance.root);
       dropModels.set(drop, { root: instance.root, instance });
       instance.ready.catch(error => { dropError = error.message; });
     }
+    // Allocate room for the objective beside the firearm and sidearm.
+    objective?.syncLoose?.(seed);
   }
 
   function syncVitals() {
@@ -805,7 +808,8 @@ async function installMatchRounds(G, config, {
         progress:hostage.progress / matchConfig.hostageUseTime};
       if (hostage) return {text: fr ? 'Maintenir E pour escorter' : 'Hold E to escort', progress:hostage.progress / matchConfig.hostageUseTime};
       const drop = this.canFight && closestDrop();
-      return drop ? {text:(fr ? 'E · Ramasser ' : 'E · Pick up ') + (itemLabel(drop.item) || drop.item.toUpperCase()), progress:0} : null;
+      return drop ? {text:(fr ? 'E · Ramasser ' : 'E · Pick up ') + (itemLabel(drop.item) || drop.item.toUpperCase()),
+        progress:0,grounded:dropModels.get(drop)?.instance.grounded} : null;
     },
     prompt() {
       const hint = this.interactionHint();
